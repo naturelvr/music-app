@@ -36,11 +36,33 @@ protocol StreamResolver: Sendable {
 
 enum ResolverError: LocalizedError {
     case noPlayableAudio(totalStreams: Int, audioOnly: Int)
+    /// YouTube requires sign-in for this video; the app doesn't sign in.
+    case ageRestricted
 
     var errorDescription: String? {
         switch self {
         case let .noPlayableAudio(total, audioOnly):
             "No playable m4a audio stream (\(total) streams, \(audioOnly) audio-only)."
+        case .ageRestricted:
+            "Video is age-restricted."
+        }
+    }
+
+    /// Plain words for the user, for permanent reasons. Nil: show the raw error.
+    var plainMessage: String? {
+        switch self {
+        case .ageRestricted:
+            "This song is age-restricted on YouTube, so it can only be played when signed in. This app doesn't sign in, so it can't play it."
+        case .noPlayableAudio:
+            nil
+        }
+    }
+
+    /// A few words for the now-playing bar.
+    var shortLabel: String? {
+        switch self {
+        case .ageRestricted: "Age-restricted, can't play"
+        case .noPlayableAudio: nil
         }
     }
 }

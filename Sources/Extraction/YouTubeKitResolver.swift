@@ -10,7 +10,12 @@ struct YouTubeKitResolver: StreamResolver {
 
         let beforeFetch = MemoryProbe.read()
         let fetchStart = clock.now
-        let streams = try await video.streams
+        let streams: [YouTubeKit.Stream]
+        do {
+            streams = try await video.streams
+        } catch YouTubeKitError.videoAgeRestricted {
+            throw ResolverError.ageRestricted
+        }
         let fetchEnd = clock.now
         let afterFetch = MemoryProbe.read()
 

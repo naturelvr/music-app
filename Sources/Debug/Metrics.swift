@@ -14,6 +14,7 @@ final class Metrics {
         let resolveMs: Double
         let bufferMs: Double
         let extract: ExtractTiming?
+        let buffer: BufferSummary?
         var totalMs: Double { resolveMs + bufferMs }
     }
 
@@ -41,6 +42,8 @@ final class Metrics {
     private(set) var battery: BatteryTest?
     /// Last search that went to the network (cache hits are not recorded).
     private(set) var lastSearch: (query: String, timing: SearchTiming, count: Int)?
+    /// Result of the manual stream probe on the debug screen.
+    var probeResult: String?
     var audioSessionError: String?
 
     func recordLaunch() {
@@ -54,13 +57,15 @@ final class Metrics {
         tap: ContinuousClock.Instant,
         resolved: ContinuousClock.Instant,
         sound: ContinuousClock.Instant,
-        extract: ExtractTiming?
+        extract: ExtractTiming?,
+        buffer: BufferSummary?
     ) {
         let entry = TapToSound(
             videoID: videoID,
             resolveMs: (resolved - tap).milliseconds,
             bufferMs: (sound - resolved).milliseconds,
-            extract: extract
+            extract: extract,
+            buffer: buffer
         )
         tapToSound.insert(entry, at: 0)
         if tapToSound.count > 20 { tapToSound.removeLast() }

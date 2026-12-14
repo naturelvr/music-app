@@ -8,6 +8,7 @@ struct DebugView: View {
     @State private var memory = MemoryProbe.read()
     /// Rick Astley – Never Gonna Give You Up (official music video).
     @State private var videoID = "dQw4w9WgXcQ"
+    @State private var probing = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -50,6 +51,16 @@ struct DebugView: View {
                     }
                 } header: { Text("Tap to sound (newest first)") } footer: {
                     Text("Fetch: YouTubeKit's stream fetch (pages, player responses, signature solving). Wait: waitUntilAvailable (preroll ad period). Buffer: URL ready until AVPlayer plays. Memory is now / peak since launch; a peak that rises between two points happened in between.")
+                }
+
+                Section {
+                    if let result = metrics.probeResult {
+                        Text(result).font(.caption.monospaced())
+                    }
+                    Button(probing ? "Probing…" : "Probe current stream") { probe() }
+                        .disabled(probing || player.stream == nil || player.state == .playing || player.state == .buffering)
+                } header: { Text("Stream probe") } footer: {
+                    Text("Pause first. Downloads the first 512 KB of the current stream twice, with and without a Range header (about 1 MB), to measure time to first byte and speed and to see whether YouTube throttles open-ended requests.")
                 }
 
                 Section {
@@ -115,16 +126,40 @@ struct DebugView: View {
         LabeledContent(label) { Text(value).monospacedDigit() }
     }
 
-    private static func detailLines(_ entry: Metrics.TapToSound) -> [String] {
-        guard let extract = entry.extract else {
-            return ["extract \(ms(entry.resolveMs)) · buffer \(ms(entry.bufferMs))"]
+    private func probe() {
+        guard let url = player.stream?.url else { return }
+        probing = true
+        Task {
+            let result = await StreamProbe.run(url)
+            metrics.probeResult = result
+            probing = false
         }
-        return [
-            "fetch \(ms(extract.fetchMs)) · wait \(ms(extract.waitMs)) · buffer \(ms(entry.bufferMs))",
-            "mem before fetch \(reading(extract.beforeFetch))",
-            "mem after fetch \(reading(extract.afterFetch))",
-            "mem after wait \(reading(extract.afterWait))",
-        ]
+    }
+
+    private static func detailLines(_ entry: Metrics.TapToSound) -> [String] {
+        var lines: [String]
+        if let extract = entry.extract {
+            lines = [
+                "fetch \(ms(extract.fetchMs)) · wait \(ms(extract.waitMs)) · buffer \(ms(entry.bufferMs))",
+                "mem before fetch \(reading(extract.beforeFetch))",
+                "mem after fetch \(reading(extract.afterFetch))",
+                "mem after wait \(reading(extract.afterWait))",
+            ]
+        } else {
+            lines = ["extract \(ms(entry.resolveMs)) · buffer \(ms(entry.bufferMs))"]
+        }
+        if let buffer = entry.buffer {
+            lines.append("network \(buffer.network)")
+            lines.append("stream \(buffer.stream)")
+            for event in buffer.events {
+                lines.append("  +\(ms(event.ms)) \(event.label)")
+            }
+            if let loaded = buffer.loadedSecondsAtPlay {
+                lines.append(String(format: "buffered at start: %.1f s of audio", loaded))
+            }
+            lines.append("access log: \(buffer.accessLog ?? "none")")
+        }
+        return lines
     }
 
     private var report: String {
@@ -135,6 +170,9 @@ struct DebugView: View {
         for entry in metrics.tapToSound.reversed() {
             lines.append("Tap to sound \(entry.videoID): \(Self.ms(entry.totalMs))")
             lines.append(contentsOf: Self.detailLines(entry).map { "  " + $0 })
+        }
+        if let probe = metrics.probeResult {
+            lines.append("Probe:\n" + probe)
         }
         if let search = metrics.lastSearch {
             lines.append("Last search \"\(search.query)\": network \(Self.ms(search.timing.networkMs)), parse \(Self.ms(search.timing.parseMs)), \(search.timing.bytes / 1024) KB, \(search.count) songs")

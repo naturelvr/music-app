@@ -22,6 +22,10 @@ final class Player {
     private(set) var lastVideoID: String?
     /// What the now-playing bar shows. Nil when played by bare ID.
     private(set) var nowPlaying: Song?
+    /// Short failure text for the bar, e.g. "Age-restricted". Nil means generic.
+    private(set) var shortError: String?
+    /// False when retrying can't help (e.g. age-restricted).
+    private(set) var canRetry = true
 
     private static let resolveTimeout: Double = 20
     private static let bufferTimeout: Double = 15
@@ -35,6 +39,8 @@ final class Player {
     @ObservationIgnored private var watchdog: Task<Void, Never>?
     /// Set while a tap is waiting for first sound.
     @ObservationIgnored private var pendingTiming: (tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant)?
+    /// Debug: what AVPlayer does between play() and sound.
+    @ObservationIgnored private var trace: BufferTrace?
 
     init(resolver: any StreamResolver, metrics: Metrics) {
         self.resolver = resolver
@@ -64,12 +70,14 @@ final class Player {
         let resolver = self.resolver
 
         loadTask = Task {
+            // Debug: network type, read once, alongside extraction.
+            async let network = NetworkProbe.describe()
             do {
                 let resolved = try await withTimeout(Self.resolveTimeout, what: "Extraction") {
                     try await resolver.audioStream(for: id)
                 }
                 try Task.checkCancellation()
-                self.start(resolved, tap: tap)
+                self.start(resolved, tap: tap, network: await network)
             } catch is CancellationError {
                 // A newer tap replaced this one.
             } catch {
@@ -109,17 +117,28 @@ final class Player {
         player.pause()
         player.replaceCurrentItem(with: nil)
         pendingTiming = nil
+        trace = nil
         stream = nil
         errorText = nil
+        shortError = nil
+        canRetry = true
     }
 
-    private func start(_ resolved: ResolvedStream, tap: ContinuousClock.Instant) {
+    private func start(_ resolved: ResolvedStream, tap: ContinuousClock.Instant, network: String) {
         stream = resolved
-        pendingTiming = (tap, ContinuousClock.now)
+        let ready = ContinuousClock.now
+        pendingTiming = (tap, ready)
         state = .buffering
 
         let item = AVPlayerItem(url: resolved.url)
         observe(item)
+        trace = BufferTrace(
+            start: ready,
+            item: item,
+            player: player,
+            network: network,
+            stream: StreamURLInfo.describe(resolved.url)
+        )
         player.replaceCurrentItem(with: item)
         activateSession()
         player.play()
@@ -162,12 +181,16 @@ final class Player {
         case .playing:
             watchdog?.cancel()
             if let timing = pendingTiming {
+                let sound = ContinuousClock.now
+                let buffer = trace?.finish(item: player.currentItem)
+                trace = nil
                 metrics.recordTapToSound(
                     videoID: lastVideoID ?? "?",
                     tap: timing.tap,
                     resolved: timing.resolved,
-                    sound: .now,
-                    extract: stream?.timing
+                    sound: sound,
+                    extract: stream?.timing,
+                    buffer: buffer
                 )
                 pendingTiming = nil
             }
@@ -207,9 +230,17 @@ final class Player {
     private func fail(_ title: String, _ error: (any Error)?) {
         watchdog?.cancel()
         pendingTiming = nil
+        trace = nil
         player.pause()
         state = .failed
-        errorText = Self.describe(title, error)
+        if let resolverError = error as? ResolverError, let plain = resolverError.plainMessage {
+            // Known, permanent reasons get plain words instead of the raw error.
+            errorText = plain
+            shortError = resolverError.shortLabel
+            canRetry = false
+        } else {
+            errorText = Self.describe(title, error)
+        }
     }
 
     private func activateSession() {

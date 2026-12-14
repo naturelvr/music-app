@@ -63,7 +63,7 @@ struct NowPlayingBar: View {
         case .buffering: "Buffering…"
         case .playing: player.nowPlaying?.artist ?? "Playing"
         case .paused: "Paused"
-        case .failed: "Failed – tap for details"
+        case .failed: player.shortError ?? "Failed – tap for details"
         }
     }
 
@@ -71,7 +71,9 @@ struct NowPlayingBar: View {
     private var controls: some View {
         switch player.state {
         case .failed:
-            Button("Retry") { player.retry() }.buttonStyle(.bordered)
+            if player.canRetry {
+                Button("Retry") { player.retry() }.buttonStyle(.bordered)
+            }
         case .playing, .buffering:
             Button { player.togglePause() } label: {
                 Image(systemName: "pause.fill").font(.title2)
@@ -96,16 +98,20 @@ struct NowPlayingBar: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
             }
-            .navigationTitle("Playback error")
+            .navigationTitle(player.canRetry ? "Playback error" : "Can't play this song")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Copy") { UIPasteboard.general.string = player.errorText }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Retry") {
-                        showError = false
-                        player.retry()
+                    if player.canRetry {
+                        Button("Retry") {
+                            showError = false
+                            player.retry()
+                        }
+                    } else {
+                        Button("Done") { showError = false }
                     }
                 }
             }

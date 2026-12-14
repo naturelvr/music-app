@@ -7,14 +7,16 @@ options:
   createIntermediateGroups: true
 
 packages:
+  # Fork: YouTubeKit 0.4.12 + preprocessed player cache (bishoe01 d55ac022).
+  # Tag 0.4.12-musicapp.1. To roll back: alexeichhorn/YouTubeKit exactVersion 0.4.12.
   YouTubeKit:
-    url: https://github.com/alexeichhorn/YouTubeKit
-    exactVersion: 0.4.12
+    url: https://github.com/naturelvr/YouTubeKit
+    revision: cac76db866c24496440f4ad059fb2ca8138eb2af
 
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.3.0"
+    MARKETING_VERSION: "0.4.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
