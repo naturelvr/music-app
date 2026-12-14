@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import Foundation
+import MediaPlayer
 import Observation
 import UIKit
 
@@ -59,7 +60,10 @@ final class Player {
     }
 
     private(set) var state: State = .idle {
-        didSet { updateBackgroundMarker() }
+        didSet {
+            updateBackgroundMarker()
+            updateNowPlaying()
+        }
     }
     private(set) var queue: [QueueEntry] = []
     private(set) var currentIndex: Int?
@@ -129,6 +133,7 @@ final class Player {
     @ObservationIgnored private var bypassBackoffOnce = false
     @ObservationIgnored private var lastExtractionFailure: ContinuousClock.Instant?
     @ObservationIgnored private var isInBackground = false
+    @ObservationIgnored private var nowPlayingCenter: NowPlaying?
 
     // Debug
     @ObservationIgnored private var pendingTiming: (tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant)?
@@ -149,6 +154,27 @@ final class Player {
         if backoff.isActive() {
             metrics.recordQueueEvent("Bot-check back-off active until \(Self.clock(backoff.until))")
         }
+
+        nowPlayingCenter = NowPlaying(handlers: NowPlaying.Handlers(
+            play: { [weak self] in self?.remotePlay() ?? false },
+            pause: { [weak self] in self?.remotePause() ?? false },
+            toggle: { [weak self] in
+                guard let self else { return false }
+                return self.state == .playing || self.state == .buffering ? self.remotePause() : self.remotePlay()
+            },
+            next: { [weak self] in
+                guard let self, self.hasNext else { return false }
+                self.next()
+                return true
+            },
+            previous: { [weak self] in
+                guard let self, self.currentIndex != nil else { return false }
+                self.previous()
+                return true
+            },
+            seek: { [weak self] seconds in self?.seek(to: seconds) ?? false },
+            log: { [weak self] line in self?.metrics.recordQueueEvent(line) }
+        ))
 
         player.publisher(for: \.timeControlStatus)
             .receive(on: DispatchQueue.main)
@@ -232,14 +258,79 @@ final class Player {
     func previous() {
         guard let index = currentIndex else { return }
         if player.currentTime().seconds > 3 || index == 0 {
-            player.seek(to: .zero)
+            _ = seek(to: 0)
             return
         }
         if let previous = queue.indices[..<index].last(where: { !queue[$0].isSkipped }) {
             startEntry(previous, userInitiated: true)
         } else {
-            player.seek(to: .zero)
+            _ = seek(to: 0)
         }
+    }
+
+    /// Seeks within the real length (never into AVPlayer's doubled part).
+    @discardableResult
+    func seek(to seconds: Double) -> Bool {
+        guard player.currentItem != nil else { return false }
+        var target = max(seconds, 0)
+        if let duration = currentDuration { target = min(target, max(duration - 0.5, 0)) }
+        player.seek(to: CMTime(seconds: target, preferredTimescale: 1000)) { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.updateNowPlaying() } }
+        }
+        return true
+    }
+
+    // MARK: Remote commands
+
+    private func remotePlay() -> Bool {
+        switch state {
+        case .paused:
+            togglePause()
+            return true
+        case .failed where retryEnabled(at: Date()):
+            retry()
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func remotePause() -> Bool {
+        guard state == .playing || state == .buffering else { return false }
+        togglePause()
+        return true
+    }
+
+    // MARK: Lock screen info
+
+    private func updateNowPlaying() {
+        guard let nowPlayingCenter else { return }
+        let entry = currentEntry
+        let artist: String? = switch state {
+        case .failed: shortError ?? "Can't play – open the app"
+        default: entry?.song?.artist
+        }
+        let playbackState: MPNowPlayingPlaybackState = switch state {
+        case .playing, .buffering, .resolving: .playing
+        case .paused, .failed: .paused
+        case .idle: .stopped
+        }
+        let elapsed = player.currentItem == nil ? 0 : player.currentTime().seconds
+        nowPlayingCenter.update(NowPlaying.Snapshot(
+            entryID: entry?.id,
+            title: entry?.title ?? "",
+            artist: artist,
+            album: entry?.song?.album,
+            artworkURL: entry?.song?.artworkURL,
+            duration: currentDuration,
+            elapsed: elapsed.isFinite ? elapsed : 0,
+            playing: state == .playing,
+            playbackState: playbackState,
+            queueIndex: currentIndex,
+            queueCount: queue.count,
+            hasNext: hasNext,
+            hasCurrent: entry != nil
+        ))
     }
 
     // MARK: App state
@@ -560,6 +651,7 @@ final class Player {
         canRetry = backoff.manualRetryAvailable
         retryAvailableAt = backoff.until
         statusNote = nil
+        updateNowPlaying()
     }
 
     /// Waits for the network (or a delay, if online) and runs `action`. Offline waits
@@ -622,7 +714,7 @@ final class Player {
             player.seek(to: position)
             metrics.recordQueueEvent(String(format: "Resuming %@ at %.0f s", queue[index].videoID, position.seconds))
         }
-        if state != .paused { state = .buffering }
+        if state != .paused { state = .buffering } else { updateNowPlaying() }
         needsPrepareNext = true
         startWatchdog()
     }
@@ -974,6 +1066,7 @@ final class Player {
             shortError = nil
             canRetry = true
         }
+        updateNowPlaying()
     }
 
     private func activateSession() {

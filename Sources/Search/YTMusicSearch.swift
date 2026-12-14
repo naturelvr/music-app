@@ -32,13 +32,33 @@ struct YTMusicSearch: SongSearch {
 
         let clock = ContinuousClock()
         let start = clock.now
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: request)
+        } catch let error as URLError {
+            throw await Self.networkFailure(error)
+        }
         let received = clock.now
 
-        if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-            throw SearchError.http(status: http.statusCode)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let host = response.url?.host() ?? "?"
+        var detail = "HTTP \(status), \(data.count / 1024) KB, from \(host)"
+
+        // A redirect elsewhere (e.g. a consent page) is a refusal, whatever its status.
+        guard host == Self.endpoint.host() else {
+            throw SearchError.refused(detail: detail + ", " + Self.preview(data))
         }
-        let songs = try Self.parse(data)
+        switch status {
+        case 200: break
+        case 401, 403, 429, 451, 503:
+            throw SearchError.refused(detail: detail + ", " + Self.preview(data))
+        default:
+            throw SearchError.http(status: status, detail: detail + ", " + Self.preview(data))
+        }
+
+        let (songs, shape) = try Self.parse(data, detail: detail)
+        detail += ", " + shape
         let parsed = clock.now
 
         return SearchResult(
@@ -47,23 +67,60 @@ struct YTMusicSearch: SongSearch {
                 networkMs: (received - start).milliseconds,
                 parseMs: (parsed - received).milliseconds,
                 bytes: data.count
-            )
+            ),
+            detail: detail
         )
+    }
+
+    /// No network: say so. Otherwise a network that can't reach YouTube (timeouts,
+    /// blocked connections) gets the VPN / switch-network advice.
+    private static func networkFailure(_ error: URLError) async -> any Error {
+        switch error.code {
+        case .cancelled:
+            return error
+        case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff:
+            return SearchError.offline
+        default:
+            if await !Connectivity.isOnline() { return SearchError.offline }
+            return SearchError.refused(detail: "network error \(error.code.rawValue): \(error.localizedDescription)")
+        }
+    }
+
+    /// The first 200 characters of an unexpected answer, on one line.
+    private static func preview(_ data: Data) -> String {
+        let text = String(decoding: data.prefix(600), as: UTF8.self)
+            .components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+        return "starts: " + String(text.prefix(200))
     }
 
     // MARK: Parsing
     // The response is deeply nested and changes shape now and then, so this
     // looks for song rows anywhere in it and skips rows it can't read.
 
-    static func parse(_ data: Data) throws -> [Song] {
+    /// Returns the songs and a short description of the response's shape.
+    /// Zero songs only counts as "no results" if the response has the usual
+    /// search-results structure; anything else is a refusal.
+    static func parse(_ data: Data, detail: String = "") throws -> (songs: [Song], shape: String) {
         guard let root = try? JSONSerialization.jsonObject(with: data) else {
-            throw SearchError.unreadableResponse
+            throw SearchError.refused(detail: detail + ", not JSON, " + preview(data))
         }
+        let keys = ((root as? [String: Any])?.keys.sorted() ?? []).joined(separator: ",")
+        let shape = "keys: " + (keys.isEmpty ? "none" : keys)
+
         var rows: [[String: Any]] = []
         collect("musicResponsiveListItemRenderer", in: root, into: &rows)
-
         var seen = Set<String>()
-        return rows.compactMap(song(from:)).filter { seen.insert($0.videoID).inserted }
+        let songs = rows.compactMap(song(from:)).filter { seen.insert($0.videoID).inserted }
+        if !songs.isEmpty { return (songs, shape) }
+
+        var markers: [[String: Any]] = []
+        collect("tabbedSearchResultsRenderer", in: root, into: &markers)
+        collect("sectionListRenderer", in: root, into: &markers)
+        let hasError = (root as? [String: Any])?["error"] != nil
+        guard !markers.isEmpty, !hasError else {
+            throw SearchError.refused(detail: detail + ", " + shape + ", no search results structure, " + preview(data))
+        }
+        return ([], shape + ", genuinely empty")
     }
 
     private static func collect(_ key: String, in node: Any, into rows: inout [[String: Any]]) {

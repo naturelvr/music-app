@@ -72,6 +72,9 @@ struct DebugView: View {
                     } else {
                         Text("No searches yet").foregroundStyle(.secondary)
                     }
+                    if let detail = metrics.lastSearchDetail {
+                        Text(detail).font(.caption.monospaced()).textSelection(.enabled)
+                    }
                 } header: { Text("Last search") } footer: {
                     Text("Only searches that went to the network; repeated queries come from the in-memory cache.")
                 }
@@ -210,6 +213,9 @@ struct DebugView: View {
         }
         if let search = metrics.lastSearch {
             lines.append("Last search \"\(search.query)\": network \(Self.ms(search.timing.networkMs)), parse \(Self.ms(search.timing.parseMs)), \(search.timing.bytes / 1024) KB, \(search.count) songs")
+        }
+        if let detail = metrics.lastSearchDetail {
+            lines.append("Search response: " + detail)
         }
         if let memory {
             lines.append("Memory: now \(Self.mb(memory.currentMB)), peak \(Self.mb(memory.peakMB))")

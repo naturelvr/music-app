@@ -32,6 +32,8 @@ struct SearchTiming: Sendable {
 struct SearchResult: Sendable {
     let songs: [Song]
     let timing: SearchTiming
+    /// HTTP status, final host and response shape, for the debug screen.
+    let detail: String
 }
 
 protocol SongSearch: Sendable {
@@ -39,15 +41,29 @@ protocol SongSearch: Sendable {
 }
 
 enum SearchError: LocalizedError {
-    case http(status: Int)
-    case unreadableResponse
+    /// The phone has no network.
+    case offline
+    /// YouTube Music refused the search, or the answer wasn't a search result
+    /// (seen behind VPNs and some networks). `detail` is for the debug screen.
+    case refused(detail: String)
+    /// Another HTTP error, e.g. an outdated client version.
+    case http(status: Int, detail: String)
 
     var errorDescription: String? {
         switch self {
-        case let .http(status):
+        case .offline:
+            "No internet connection. Check Wi-Fi or mobile data."
+        case .refused:
+            "YouTube Music refused the search or sent an unexpected answer. If you're using a VPN, turn it off, or switch between Wi-Fi and mobile data."
+        case let .http(status, _):
             "Search failed with HTTP \(status). If this persists, the client version may need an update."
-        case .unreadableResponse:
-            "Search returned a response the app couldn't read."
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .offline: "offline"
+        case let .refused(detail), let .http(_, detail): detail
         }
     }
 }

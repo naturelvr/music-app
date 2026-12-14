@@ -1,0 +1,160 @@
+import Foundation
+import MediaPlayer
+import UIKit
+
+/// Lock screen / Control Center info and the remote commands (lock screen,
+/// Control Center, headphones, AirPods). Updated only on events; iOS moves
+/// the progress bar itself from the elapsed time and rate.
+@MainActor
+final class NowPlaying {
+    struct Snapshot {
+        let entryID: UUID?
+        let title: String
+        let artist: String?
+        let album: String?
+        let artworkURL: URL?
+        /// The real length, never AVPlayer's doubled one.
+        let duration: Double?
+        let elapsed: Double
+        /// True only while sound is actually playing.
+        let playing: Bool
+        let playbackState: MPNowPlayingPlaybackState
+        let queueIndex: Int?
+        let queueCount: Int
+        let hasNext: Bool
+        let hasCurrent: Bool
+    }
+
+    /// What the player does for each command. Each returns false if there
+    /// was nothing to do (reported to iOS as a failed command).
+    struct Handlers: Sendable {
+        let play: @MainActor @Sendable () -> Bool
+        let pause: @MainActor @Sendable () -> Bool
+        let toggle: @MainActor @Sendable () -> Bool
+        let next: @MainActor @Sendable () -> Bool
+        let previous: @MainActor @Sendable () -> Bool
+        let seek: @MainActor @Sendable (Double) -> Bool
+        let log: @MainActor @Sendable (String) -> Void
+    }
+
+    private static let artworkPixels = 600
+
+    private let center = MPNowPlayingInfoCenter.default()
+    private let commands = MPRemoteCommandCenter.shared()
+    private var artworkEntry: UUID?
+    private var artwork: MPMediaItemArtwork?
+    private var artworkTask: Task<Void, Never>?
+    private var last: Snapshot?
+
+    init(handlers: Handlers) {
+        Self.install(handlers, on: commands)
+    }
+
+    func update(_ snapshot: Snapshot) {
+        last = snapshot
+        commands.nextTrackCommand.isEnabled = snapshot.hasNext
+        commands.previousTrackCommand.isEnabled = snapshot.hasCurrent
+        commands.changePlaybackPositionCommand.isEnabled = snapshot.hasCurrent && snapshot.duration != nil
+
+        guard snapshot.hasCurrent else {
+            artworkTask?.cancel()
+            artworkEntry = nil
+            artwork = nil
+            center.nowPlayingInfo = nil
+            center.playbackState = .stopped
+            return
+        }
+
+        if snapshot.entryID != artworkEntry {
+            artworkEntry = snapshot.entryID
+            artwork = nil
+            loadArtwork(for: snapshot)
+        }
+
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: snapshot.title,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyPlaybackRate: snapshot.playing ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+            MPNowPlayingInfoPropertyPlaybackQueueCount: snapshot.queueCount,
+        ]
+        if let artist = snapshot.artist { info[MPMediaItemPropertyArtist] = artist }
+        if let album = snapshot.album { info[MPMediaItemPropertyAlbumTitle] = album }
+        if let duration = snapshot.duration {
+            info[MPMediaItemPropertyPlaybackDuration] = duration
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = min(max(snapshot.elapsed, 0), duration)
+        } else {
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = max(snapshot.elapsed, 0)
+        }
+        if let index = snapshot.queueIndex { info[MPNowPlayingInfoPropertyPlaybackQueueIndex] = index }
+        if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
+        center.nowPlayingInfo = info
+        center.playbackState = snapshot.playbackState
+    }
+
+    private func loadArtwork(for snapshot: Snapshot) {
+        artworkTask?.cancel()
+        guard let url = snapshot.artworkURL, let entryID = snapshot.entryID else { return }
+        artworkTask = Task {
+            guard let image = await ArtworkLoader.shared.image(for: url, pixels: Self.artworkPixels),
+                  !Task.isCancelled, self.artworkEntry == entryID else { return }
+            self.artwork = Self.makeArtwork(image)
+            if let last = self.last { self.update(last) }
+        }
+    }
+
+    /// iOS calls the request handler off the main thread; a handler tied to the
+    /// main actor crashes there under Swift 6. Built outside the actor, it only
+    /// returns the already-decoded image.
+    private nonisolated static func makeArtwork(_ image: UIImage) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
+    }
+
+    // MARK: Remote commands
+
+    /// Nonisolated, so the handlers aren't tied to the main actor: iOS may call
+    /// them from another thread, which would crash a main-actor closure.
+    private nonisolated static func install(_ handlers: Handlers, on commands: MPRemoteCommandCenter) {
+        func on(_ command: MPRemoteCommand, _ name: String, _ action: @escaping @MainActor @Sendable () -> Bool) {
+            command.isEnabled = true
+            command.addTarget { _ in
+                onMain {
+                    handlers.log("Remote: \(name)")
+                    return action()
+                }
+            }
+        }
+        on(commands.playCommand, "play", handlers.play)
+        on(commands.pauseCommand, "pause", handlers.pause)
+        on(commands.togglePlayPauseCommand, "play/pause", handlers.toggle)
+        on(commands.nextTrackCommand, "next", handlers.next)
+        on(commands.previousTrackCommand, "previous", handlers.previous)
+
+        commands.changePlaybackPositionCommand.isEnabled = false
+        commands.changePlaybackPositionCommand.addTarget { event in
+            let position = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime ?? 0
+            return onMain {
+                handlers.log(String(format: "Remote: seek to %.1f s", position))
+                return handlers.seek(position)
+            }
+        }
+
+        // No buttons that would do nothing.
+        for command in [commands.skipForwardCommand, commands.skipBackwardCommand,
+                        commands.seekForwardCommand, commands.seekBackwardCommand,
+                        commands.changeRepeatModeCommand, commands.changeShuffleModeCommand,
+                        commands.changePlaybackRateCommand, commands.ratingCommand,
+                        commands.likeCommand, commands.dislikeCommand, commands.bookmarkCommand] {
+            command.isEnabled = false
+        }
+    }
+
+    /// Command handlers run on the main thread; if not, the action is moved there.
+    private nonisolated static func onMain(_ action: @escaping @MainActor @Sendable () -> Bool) -> MPRemoteCommandHandlerStatus {
+        if Thread.isMainThread {
+            return MainActor.assumeIsolated { action() } ? .success : .commandFailed
+        }
+        DispatchQueue.main.async { MainActor.assumeIsolated { _ = action() } }
+        return .success
+    }
+}

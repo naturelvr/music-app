@@ -42,6 +42,8 @@ final class Metrics {
     private(set) var battery: BatteryTest?
     /// Last search that went to the network (cache hits are not recorded).
     private(set) var lastSearch: (query: String, timing: SearchTiming, count: Int)?
+    /// Response details of the last search that reached the network (or failed).
+    private(set) var lastSearchDetail: String?
     /// How songs ended, newest first, at most 20: where AVPlayer was and how long it played.
     private(set) var endings: [String] = []
     /// Every stream resolve, newest first, at most 30: time, foreground/background, memory.
@@ -126,8 +128,13 @@ final class Metrics {
         if list.count > limit { list.removeLast() }
     }
 
-    func recordSearch(query: String, timing: SearchTiming, count: Int) {
+    func recordSearch(query: String, timing: SearchTiming, count: Int, detail: String) {
         lastSearch = (query, timing, count)
+        lastSearchDetail = detail
+    }
+
+    func recordSearchFailure(query: String, message: String, detail: String) {
+        lastSearchDetail = "\"\(query)\" failed: \(message) [\(detail)]"
     }
 
     // MARK: Battery test

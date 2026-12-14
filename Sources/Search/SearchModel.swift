@@ -68,13 +68,16 @@ final class SearchModel {
             do {
                 let result = try await backend.search(key)
                 guard !Task.isCancelled, key == self.normalizedQuery else { return }
-                self.store(result.songs, for: key)
+                // Empty results aren't cached, so a refusal can't stick to a query.
+                if !result.songs.isEmpty { self.store(result.songs, for: key) }
                 self.results = result.songs
                 self.status = .loaded
-                self.metrics.recordSearch(query: key, timing: result.timing, count: result.songs.count)
+                self.metrics.recordSearch(query: key, timing: result.timing, count: result.songs.count, detail: result.detail)
             } catch {
                 guard !Task.isCancelled, key == self.normalizedQuery else { return }
                 if (error as? URLError)?.code == .cancelled { return }
+                let detail = (error as? SearchError)?.detail ?? String(describing: error)
+                self.metrics.recordSearchFailure(query: key, message: error.localizedDescription, detail: detail)
                 self.status = .failed(error.localizedDescription)
             }
         }
