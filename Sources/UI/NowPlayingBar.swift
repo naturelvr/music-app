@@ -1,13 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// What is playing, its state, Pause/Resume, and any error with Retry.
-/// Long-press the build number to open the debug screen.
+/// What is playing, its state, Previous/Pause/Next, and any error with Retry.
+/// Tap the bar for the queue (or the error). Long-press the build number for the debug screen.
 struct NowPlayingBar: View {
     let player: Player
     let onShowDebug: () -> Void
 
     @State private var showError = false
+    @State private var showQueue = false
 
     private static let version: String = {
         let info = Bundle.main.infoDictionary
@@ -39,7 +40,9 @@ struct NowPlayingBar: View {
                     controls
                 }
                 .contentShape(.rect)
-                .onTapGesture { if player.state == .failed { showError = true } }
+                .onTapGesture {
+                    if player.state == .failed { showError = true } else { showQueue = true }
+                }
             }
 
             Text("Build \(Self.version)")
@@ -54,39 +57,61 @@ struct NowPlayingBar: View {
         .padding(.bottom, 4)
         .background(.bar)
         .sheet(isPresented: $showError) { errorSheet }
+        .sheet(isPresented: $showQueue) { QueueSheet(player: player) }
     }
 
     private var subtitle: String {
         switch player.state {
-        case .idle: player.nowPlaying?.artist ?? "Ready"
+        case .idle: withLength(player.nowPlaying?.artist ?? "Ready")
         case .resolving: "Extracting…"
         case .buffering: "Buffering…"
-        case .playing: player.nowPlaying?.artist ?? "Playing"
-        case .paused: "Paused"
+        case .playing: withLength(player.nowPlaying?.artist ?? "Playing")
+        case .paused: withLength("Paused")
         case .failed: player.shortError ?? "Failed – tap for details"
         }
     }
 
+    /// Appends the song's real length (YouTube's, not AVPlayer's doubled one).
+    private func withLength(_ text: String) -> String {
+        guard let seconds = player.currentDuration else { return text }
+        return "\(text) · \(formatLength(seconds))"
+    }
+
     @ViewBuilder
     private var controls: some View {
-        switch player.state {
-        case .failed:
-            if player.canRetry {
-                Button("Retry") { player.retry() }.buttonStyle(.bordered)
+        HStack(spacing: 18) {
+            Button { player.previous() } label: {
+                Image(systemName: "backward.fill").font(.title3)
             }
-        case .playing, .buffering:
-            Button { player.togglePause() } label: {
-                Image(systemName: "pause.fill").font(.title2)
+            .accessibilityLabel("Previous")
+            .disabled(player.currentIndex == nil)
+
+            switch player.state {
+            case .failed:
+                if player.canRetry {
+                    Button("Retry") { player.retry() }.buttonStyle(.bordered)
+                }
+            case .playing, .buffering:
+                Button { player.togglePause() } label: {
+                    Image(systemName: "pause.fill").font(.title2)
+                }
+                .accessibilityLabel("Pause")
+            case .paused:
+                Button { player.togglePause() } label: {
+                    Image(systemName: "play.fill").font(.title2)
+                }
+                .accessibilityLabel("Resume")
+            case .idle, .resolving:
+                Image(systemName: "play.fill").font(.title2).hidden()
             }
-            .accessibilityLabel("Pause")
-        case .paused:
-            Button { player.togglePause() } label: {
-                Image(systemName: "play.fill").font(.title2)
+
+            Button { player.next() } label: {
+                Image(systemName: "forward.fill").font(.title3)
             }
-            .accessibilityLabel("Resume")
-        case .idle, .resolving:
-            EmptyView()
+            .accessibilityLabel("Next")
+            .disabled(!player.hasNext)
         }
+        .buttonStyle(.borderless)
     }
 
     private var errorSheet: some View {
@@ -117,5 +142,56 @@ struct NowPlayingBar: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// "3:23" from seconds.
+func formatLength(_ seconds: Double) -> String {
+    let total = Int(seconds.rounded(.down))
+    return String(format: "%d:%02d", total / 60, total % 60)
+}
+
+/// The play queue with each song's status.
+struct QueueSheet: View {
+    let player: Player
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List(Array(player.queue.enumerated()), id: \.element.id) { index, entry in
+                HStack(spacing: 12) {
+                    ArtworkView(url: entry.song?.artworkURL, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.title)
+                            .font(.subheadline)
+                            .fontWeight(index == player.currentIndex ? .bold : .regular)
+                            .lineLimit(1)
+                        Text(Self.status(entry.status))
+                            .font(.caption)
+                            .foregroundStyle(entry.isSkipped ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                            .lineLimit(1)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .navigationTitle("Queue")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private static func status(_ status: QueueEntry.Status) -> String {
+        switch status {
+        case .waiting: "Up next"
+        case .preparing: "Preparing…"
+        case let .retrying(reason): "Will retry (\(reason))"
+        case .ready: "Ready"
+        case .playing: "Now playing"
+        case .played: "Played"
+        case let .skipped(reason): "Skipped: \(reason)"
+        }
     }
 }

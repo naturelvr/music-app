@@ -6,6 +6,7 @@ struct MusicApp: App {
     @State private var metrics: Metrics
     @State private var player: Player
     @State private var search: SearchModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let metrics = Metrics()
@@ -23,6 +24,13 @@ struct MusicApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(player: player, metrics: metrics, search: search)
+                .onChange(of: scenePhase) { _, phase in
+                    switch phase {
+                    case .background: player.appMovedToBackground()
+                    case .active: player.appBecameActive()
+                    default: break
+                    }
+                }
         }
     }
 }

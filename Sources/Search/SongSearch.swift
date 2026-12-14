@@ -13,6 +13,14 @@ struct Song: Sendable, Hashable, Identifiable {
     let artworkURL: URL?
 
     var id: String { videoID }
+
+    /// `duration` in seconds ("3:34" -> 214). Whole seconds only.
+    var durationSeconds: Double? {
+        guard let duration else { return nil }
+        let parts = duration.split(separator: ":").compactMap { Double($0) }
+        guard !parts.isEmpty, parts.count == duration.split(separator: ":").count else { return nil }
+        return parts.reduce(0) { $0 * 60 + $1 }
+    }
 }
 
 struct SearchTiming: Sendable {

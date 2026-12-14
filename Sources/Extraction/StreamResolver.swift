@@ -10,6 +10,9 @@ struct ResolvedStream: Sendable, Equatable {
     let bitrate: Int?
     /// When the stream URL stops working, read from its `expire` parameter.
     let expiresAt: Date?
+    /// The song's real length in seconds, from the URL's `dur` parameter.
+    /// AVPlayer reports about twice the real length for YouTube's m4a audio.
+    let duration: Double?
     /// Where extraction time and memory went, for the debug screen.
     let timing: ExtractTiming?
 }

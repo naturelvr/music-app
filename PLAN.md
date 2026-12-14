@@ -23,7 +23,7 @@ Do not copy code from tryliner/desktop: its license forbids running builds again
 
 ## Decisions
 - SwiftUI, iPhone first. No web version. Linux later, after daily use on iPhone.
-- On-device audio extraction with YouTubeKit (alexeichhorn/YouTubeKit), local method only. Pin the version.
+- On-device audio extraction with YouTubeKit, local method only. Uses the fork naturelvr/YouTubeKit: 0.4.12 plus bishoe01's d55ac022 (caches the preprocessed player script), pinned to commit cac76db (tag 0.4.12-musicapp.1). Rollback: alexeichhorn/YouTubeKit exactly 0.4.12.
 - Search through YouTube Music's unofficial internal API.
 - AVFoundation and MediaPlayer for playback and lock screen.
 - Later: LRCLIB for lyrics, Supabase for sync.

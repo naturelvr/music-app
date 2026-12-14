@@ -12,9 +12,9 @@ struct ContentView: View {
         @Bindable var search = search
 
         NavigationStack {
-            List(search.results) { song in
+            List(Array(search.results.enumerated()), id: \.element.id) { index, song in
                 Button {
-                    player.play(song)
+                    player.play(search.results, startAt: index)
                 } label: {
                     SongRow(song: song, isCurrent: player.nowPlaying?.videoID == song.videoID)
                 }

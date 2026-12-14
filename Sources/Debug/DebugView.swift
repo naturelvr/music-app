@@ -77,6 +77,18 @@ struct DebugView: View {
                 }
 
                 Section {
+                    if let since = metrics.previousSessionEndedWhilePlaying {
+                        Text("The previous session stopped while playing in the background (marker set \(since.formatted(date: .omitted, time: .standard))). iOS may have killed it, or it was force-quit.")
+                            .font(.footnote).foregroundStyle(.red)
+                    }
+                    ForEach(metrics.queueEvents.prefix(8), id: \.self) { Text($0).font(.caption.monospaced()) }
+                    ForEach(metrics.solves.prefix(8), id: \.self) { Text($0).font(.caption.monospaced()) }
+                    ForEach(metrics.endings.prefix(5), id: \.self) { Text($0).font(.caption.monospaced()) }
+                } header: { Text("Queue, solves, endings (newest first)") } footer: {
+                    Text("BG/FG: whether the app was in the background when the solve ran. Copy all has the full lists.")
+                }
+
+                Section {
                     row("Now", memory.map { Self.mb($0.currentMB) } ?? "–")
                     row("Peak since launch", memory.map { Self.mb($0.peakMB) } ?? "–")
                     Button("Refresh") { memory = MemoryProbe.read() }
@@ -172,8 +184,17 @@ struct DebugView: View {
             lines.append("Tap to sound \(entry.videoID): \(Self.ms(entry.totalMs))")
             lines.append(contentsOf: Self.detailLines(entry).map { "  " + $0 })
         }
-        for ending in metrics.endings.reversed() {
-            lines.append(ending)
+        if let since = metrics.previousSessionEndedWhilePlaying {
+            lines.append("Previous session stopped while playing in background (since \(since.formatted(date: .omitted, time: .standard)))")
+        }
+        lines.append(contentsOf: metrics.endings.reversed())
+        if !metrics.solves.isEmpty {
+            lines.append("Solves:")
+            lines.append(contentsOf: metrics.solves.reversed().map { "  " + $0 })
+        }
+        if !metrics.queueEvents.isEmpty {
+            lines.append("Queue:")
+            lines.append(contentsOf: metrics.queueEvents.reversed().map { "  " + $0 })
         }
         if let probe = metrics.probeResult {
             lines.append("Probe:\n" + probe)

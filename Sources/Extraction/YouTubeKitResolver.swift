@@ -35,6 +35,7 @@ struct YouTubeKitResolver: StreamResolver {
             codec: stream.audioCodec.map { String(describing: $0) } ?? stream.fileExtension.rawValue,
             bitrate: stream.averageBitrate ?? stream.bitrate,
             expiresAt: Self.expiry(of: stream.url),
+            duration: Self.queryValue("dur", in: stream.url).flatMap(Double.init),
             timing: ExtractTiming(
                 fetchMs: (fetchEnd - fetchStart).milliseconds,
                 waitMs: (waitEnd - fetchEnd).milliseconds,
@@ -46,9 +47,11 @@ struct YouTubeKitResolver: StreamResolver {
     }
 
     private static func expiry(of url: URL) -> Date? {
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
-        guard let value = items?.first(where: { $0.name == "expire" })?.value,
-              let seconds = TimeInterval(value) else { return nil }
+        guard let seconds = queryValue("expire", in: url).flatMap(TimeInterval.init) else { return nil }
         return Date(timeIntervalSince1970: seconds)
+    }
+
+    private static func queryValue(_ name: String, in url: URL) -> String? {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == name }?.value
     }
 }

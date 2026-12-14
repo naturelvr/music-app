@@ -44,6 +44,12 @@ final class Metrics {
     private(set) var lastSearch: (query: String, timing: SearchTiming, count: Int)?
     /// How songs ended, newest first, at most 20: where AVPlayer was and how long it played.
     private(set) var endings: [String] = []
+    /// Every stream resolve, newest first, at most 30: time, foreground/background, memory.
+    private(set) var solves: [String] = []
+    /// Queue events, newest first, at most 30: gaps between songs, skips, retries.
+    private(set) var queueEvents: [String] = []
+    /// Set at launch if the last session stopped while playing in the background.
+    var previousSessionEndedWhilePlaying: Date?
     /// Result of the manual stream probe on the debug screen.
     var probeResult: String?
     var audioSessionError: String?
@@ -73,11 +79,36 @@ final class Metrics {
         if tapToSound.count > 20 { tapToSound.removeLast() }
     }
 
-    func recordEnd(videoID: String, itemSeconds: Double, itemDuration: Double, wallSeconds: Double?) {
-        var line = String(format: "Ended %@: at %.1f s of %.1f s", videoID, itemSeconds, itemDuration)
-        if let wallSeconds { line += String(format: ", after %.1f s of real time since sound", wallSeconds) }
-        endings.insert(line, at: 0)
-        if endings.count > 20 { endings.removeLast() }
+    func recordEnd(videoID: String, itemSeconds: Double, avDuration: Double, realDuration: Double?, realSource: String?, wallSeconds: Double?) {
+        var line = String(format: "Ended %@: at %.1f s; AVPlayer duration %.1f s", videoID, itemSeconds, avDuration)
+        if let realDuration {
+            line += String(format: "; end time %.1f s (%@)", realDuration, realSource ?? "?")
+        } else {
+            line += "; no end time set"
+        }
+        if let wallSeconds { line += String(format: "; %.1f s of real time since sound", wallSeconds) }
+        Self.push(line, to: &endings, limit: 20)
+    }
+
+    func recordSolve(videoID: String, ms: Double, background: Bool, timing: ExtractTiming?, note: String?) {
+        var line = String(format: "%@ %@: %.0f ms", background ? "BG" : "FG", videoID, ms)
+        if let timing {
+            func mb(_ r: MemoryProbe.Reading?) -> String { r.map { String(format: "%.0f", $0.currentMB) } ?? "?" }
+            line += ", mem \(mb(timing.beforeFetch)) -> \(mb(timing.afterFetch)) MB"
+            if let peak = timing.afterFetch?.peakMB { line += String(format: " (peak %.0f)", peak) }
+        }
+        if let note { line += ", \(note)" }
+        Self.push(line, to: &solves, limit: 30)
+    }
+
+    func recordQueueEvent(_ line: String) {
+        Self.push(line, to: &queueEvents, limit: 30)
+    }
+
+    private static func push(_ line: String, to list: inout [String], limit: Int) {
+        let time = Date().formatted(date: .omitted, time: .standard)
+        list.insert("[\(time)] \(line)", at: 0)
+        if list.count > limit { list.removeLast() }
     }
 
     func recordSearch(query: String, timing: SearchTiming, count: Int) {
