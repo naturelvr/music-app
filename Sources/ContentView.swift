@@ -1,92 +1,40 @@
 import SwiftUI
-import UIKit
 
-/// Phase 1 test screen: play one video ID.
+/// Phase 1 test screen: search songs, tap to play. Plain system UI.
 struct ContentView: View {
     let player: Player
     let metrics: Metrics
+    let search: SearchModel
 
-    /// Rick Astley – Never Gonna Give You Up (official music video).
-    @State private var videoID = "dQw4w9WgXcQ"
     @State private var showDebug = false
 
-    private let version: String = {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "?"
-        let build = info?["CFBundleVersion"] as? String ?? "?"
-        return "\(short) (\(build))"
-    }()
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("Music App").font(.largeTitle.bold())
+        @Bindable var search = search
 
-            TextField("Video ID", text: $videoID)
-                .textFieldStyle(.roundedBorder)
-                .font(.body.monospaced())
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.go)
-                .onSubmit { player.play(videoID: videoID) }
-
-            HStack(spacing: 12) {
-                Button("Play") { player.play(videoID: videoID) }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(videoID.trimmingCharacters(in: .whitespaces).isEmpty)
-
-                Button(player.state == .paused ? "Resume" : "Pause") { player.togglePause() }
-                    .buttonStyle(.bordered)
-                    .disabled(![.playing, .buffering, .paused].contains(player.state))
-
-                if player.state == .failed {
-                    Button("Retry") { player.retry() }.buttonStyle(.bordered)
+        NavigationStack {
+            List(search.results) { song in
+                Button {
+                    player.play(song)
+                } label: {
+                    SongRow(song: song, isCurrent: player.nowPlaying?.videoID == song.videoID)
+                }
+                .buttonStyle(.plain)
+            }
+            .listStyle(.plain)
+            .overlay { emptyState }
+            .navigationTitle("Music App")
+            .toolbar {
+                if search.status == .loading && !search.results.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) { ProgressView() }
                 }
             }
-
-            HStack(spacing: 8) {
-                if player.state == .resolving || player.state == .buffering {
-                    ProgressView()
-                }
-                Text(stateText).font(.headline)
+            .searchable(text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs")
+            .autocorrectionDisabled()
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                NowPlayingBar(player: player, onShowDebug: { showDebug = true })
             }
-
-            if let stream = player.stream {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Codec: \(stream.codec)")
-                    Text("Bitrate: \(stream.bitrate.map { "\($0 / 1000) kbps" } ?? "unknown")")
-                    Text("URL expires: \(stream.expiresAt.map { $0.formatted(date: .omitted, time: .shortened) } ?? "unknown")")
-                }
-                .font(.footnote.monospaced())
-                .foregroundStyle(.secondary)
-            }
-
-            if let error = player.errorText {
-                VStack(alignment: .leading, spacing: 8) {
-                    ScrollView {
-                        Text(error)
-                            .font(.footnote.monospaced())
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: 220)
-                    Button("Copy error") { UIPasteboard.general.string = error }
-                        .font(.footnote)
-                }
-                .padding(12)
-                .background(.red.opacity(0.1), in: .rect(cornerRadius: 10))
-            }
-
-            Spacer()
-
-            Text("Build \(version)")
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .contentShape(.rect)
-                .onLongPressGesture { showDebug = true }
         }
-        .padding()
-        .sheet(isPresented: $showDebug) { DebugView(metrics: metrics) }
+        .sheet(isPresented: $showDebug) { DebugView(metrics: metrics, player: player) }
         .onAppear {
             // Next main-loop turn, so the first frame has been committed.
             Task { @MainActor in
@@ -96,14 +44,60 @@ struct ContentView: View {
         }
     }
 
-    private var stateText: String {
-        switch player.state {
-        case .idle: "Ready"
-        case .resolving: "Extracting…"
-        case .buffering: "Buffering…"
-        case .playing: "Playing"
-        case .paused: "Paused"
-        case .failed: "Failed"
+    @ViewBuilder
+    private var emptyState: some View {
+        if search.results.isEmpty {
+            switch search.status {
+            case .idle:
+                ContentUnavailableView("Search for songs", systemImage: "magnifyingglass")
+            case .loading:
+                ProgressView()
+            case .loaded:
+                ContentUnavailableView.search(text: search.query)
+            case let .failed(message):
+                ContentUnavailableView {
+                    Label("Search failed", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(message)
+                } actions: {
+                    Button("Retry") { search.retry() }
+                }
+            }
+        } else if case let .failed(message) = search.status {
+            // Old results are still shown; say the new search failed.
+            VStack {
+                Spacer()
+                HStack {
+                    Text(message).font(.footnote).lineLimit(2)
+                    Button("Retry") { search.retry() }.font(.footnote.bold())
+                }
+                .padding(10)
+                .background(.regularMaterial, in: .rect(cornerRadius: 10))
+                .padding()
+            }
         }
+    }
+}
+
+private struct SongRow: View {
+    let song: Song
+    let isCurrent: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ArtworkView(url: song.artworkURL, size: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(song.title)
+                    .font(.body)
+                    .foregroundStyle(isCurrent ? Color.accentColor : .primary)
+                    .lineLimit(1)
+                Text([song.artist, song.duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(.rect)
     }
 }

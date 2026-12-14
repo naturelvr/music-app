@@ -1,0 +1,45 @@
+import Foundation
+
+/// One song from search. The rest of the app only sees this, never the
+/// search backend, so the backend can be replaced.
+struct Song: Sendable, Hashable, Identifiable {
+    let videoID: String
+    let title: String
+    let artist: String
+    let album: String?
+    /// As shown by the service, e.g. "3:34".
+    let duration: String?
+    /// Any size; the artwork loader requests the size it displays.
+    let artworkURL: URL?
+
+    var id: String { videoID }
+}
+
+struct SearchTiming: Sendable {
+    let networkMs: Double
+    let parseMs: Double
+    let bytes: Int
+}
+
+struct SearchResult: Sendable {
+    let songs: [Song]
+    let timing: SearchTiming
+}
+
+protocol SongSearch: Sendable {
+    func search(_ query: String) async throws -> SearchResult
+}
+
+enum SearchError: LocalizedError {
+    case http(status: Int)
+    case unreadableResponse
+
+    var errorDescription: String? {
+        switch self {
+        case let .http(status):
+            "Search failed with HTTP \(status). If this persists, the client version may need an update."
+        case .unreadableResponse:
+            "Search returned a response the app couldn't read."
+        }
+    }
+}

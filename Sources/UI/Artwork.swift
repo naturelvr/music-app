@@ -1,0 +1,79 @@
+import ImageIO
+import SwiftUI
+import UIKit
+
+/// Loads cover art at the size it is shown: requests that size from the
+/// server, decodes it at that size off the main thread, and keeps decoded
+/// images in a bounded memory cache. The URL cache keeps the bytes on disk.
+final class ArtworkLoader: @unchecked Sendable {
+    // @unchecked: NSCache and URLSession are thread-safe; nothing else is stored.
+    static let shared = ArtworkLoader()
+
+    private let images = NSCache<NSString, UIImage>()
+    private let session: URLSession
+
+    private init() {
+        images.totalCostLimit = 16 * 1024 * 1024 // decoded bytes
+        let config = URLSessionConfiguration.default
+        config.urlCache = URLCache(memoryCapacity: 0, diskCapacity: 50 * 1024 * 1024)
+        config.requestCachePolicy = .returnCacheDataElseLoad
+        session = URLSession(configuration: config)
+    }
+
+    func image(for url: URL, pixels: Int) async -> UIImage? {
+        let sized = Self.resized(url, pixels: pixels)
+        let key = sized.absoluteString as NSString
+        if let cached = images.object(forKey: key) { return cached }
+
+        guard let (data, _) = try? await session.data(from: sized),
+              !Task.isCancelled,
+              let image = Self.decode(data, maxPixels: pixels) else { return nil }
+        images.setObject(image, forKey: key, cost: pixels * pixels * 4)
+        return image
+    }
+
+    /// YouTube image URLs carry their size, e.g. `=w120-h120-l90-rj`.
+    private static func resized(_ url: URL, pixels: Int) -> URL {
+        let string = url.absoluteString
+        let replaced = string.replacing(/=w\d+-h\d+/, with: "=w\(pixels)-h\(pixels)")
+        return URL(string: replaced) ?? url
+    }
+
+    private static func decode(_ data: Data, maxPixels: Int) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else {
+            return nil
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: cgImage)
+    }
+}
+
+struct ArtworkView: View {
+    let url: URL?
+    let size: CGFloat
+
+    @Environment(\.displayScale) private var displayScale
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.quaternary)
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(.rect(cornerRadius: 4))
+        .task(id: url) {
+            image = nil
+            guard let url else { return }
+            image = await ArtworkLoader.shared.image(for: url, pixels: Int((size * displayScale).rounded()))
+        }
+    }
+}

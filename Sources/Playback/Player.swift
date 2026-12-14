@@ -20,6 +20,8 @@ final class Player {
     /// Full error text, shown on screen and copyable.
     private(set) var errorText: String?
     private(set) var lastVideoID: String?
+    /// What the now-playing bar shows. Nil when played by bare ID.
+    private(set) var nowPlaying: Song?
 
     private static let resolveTimeout: Double = 20
     private static let bufferTimeout: Double = 15
@@ -48,10 +50,15 @@ final class Player {
 
     // MARK: Controls
 
-    func play(videoID: String) {
+    func play(_ song: Song) {
+        play(videoID: song.videoID, song: song)
+    }
+
+    func play(videoID: String, song: Song? = nil) {
         let id = videoID.trimmingCharacters(in: .whitespacesAndNewlines)
         reset()
         lastVideoID = id
+        nowPlaying = song
         state = .resolving
         let tap = ContinuousClock.now
         let resolver = self.resolver
@@ -74,7 +81,7 @@ final class Player {
 
     func retry() {
         guard let id = lastVideoID else { return }
-        play(videoID: id)
+        play(videoID: id, song: nowPlaying)
     }
 
     func togglePause() {
@@ -173,7 +180,10 @@ final class Player {
         case .paused:
             // iOS paused us (call, Siri, headphones unplugged): show it, so
             // the screen never claims to be playing in silence.
-            if state == .playing || state == .buffering {
+            // Events arrive late: swapping in a new item can deliver "paused"
+            // after play() was called. The rate is the current truth: play()
+            // sets it to 1, a real pause sets it to 0.
+            if (state == .playing || state == .buffering) && player.rate == 0 {
                 watchdog?.cancel()
                 pendingTiming = nil
                 state = .paused

@@ -4,12 +4,27 @@ import UIKit
 /// Hidden screen: long-press the build number on the main screen.
 struct DebugView: View {
     let metrics: Metrics
+    let player: Player
     @State private var memory = MemoryProbe.read()
+    /// Rick Astley – Never Gonna Give You Up (official music video).
+    @State private var videoID = "dQw4w9WgXcQ"
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    TextField("Video ID", text: $videoID)
+                        .font(.body.monospaced())
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("Play this ID") {
+                        player.play(videoID: videoID)
+                        dismiss()
+                    }
+                    .disabled(videoID.trimmingCharacters(in: .whitespaces).isEmpty)
+                } header: { Text("Play by ID") }
+
                 Section {
                     row("Process start to first screen", metrics.launchMs.map(Self.ms) ?? "–")
                     if metrics.launchWasPrewarmed {
@@ -35,6 +50,19 @@ struct DebugView: View {
                     }
                 } header: { Text("Tap to sound (newest first)") } footer: {
                     Text("Fetch: YouTubeKit's stream fetch (pages, player responses, signature solving). Wait: waitUntilAvailable (preroll ad period). Buffer: URL ready until AVPlayer plays. Memory is now / peak since launch; a peak that rises between two points happened in between.")
+                }
+
+                Section {
+                    if let search = metrics.lastSearch {
+                        row("Query", search.query)
+                        row("Network", Self.ms(search.timing.networkMs))
+                        row("Parse", Self.ms(search.timing.parseMs))
+                        row("Response", "\(search.timing.bytes / 1024) KB, \(search.count) songs")
+                    } else {
+                        Text("No searches yet").foregroundStyle(.secondary)
+                    }
+                } header: { Text("Last search") } footer: {
+                    Text("Only searches that went to the network; repeated queries come from the in-memory cache.")
                 }
 
                 Section {
@@ -107,6 +135,9 @@ struct DebugView: View {
         for entry in metrics.tapToSound.reversed() {
             lines.append("Tap to sound \(entry.videoID): \(Self.ms(entry.totalMs))")
             lines.append(contentsOf: Self.detailLines(entry).map { "  " + $0 })
+        }
+        if let search = metrics.lastSearch {
+            lines.append("Last search \"\(search.query)\": network \(Self.ms(search.timing.networkMs)), parse \(Self.ms(search.timing.parseMs)), \(search.timing.bytes / 1024) KB, \(search.count) songs")
         }
         if let memory {
             lines.append("Memory: now \(Self.mb(memory.currentMB)), peak \(Self.mb(memory.peakMB))")

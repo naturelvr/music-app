@@ -5,6 +5,7 @@ import SwiftUI
 struct MusicApp: App {
     @State private var metrics: Metrics
     @State private var player: Player
+    @State private var search: SearchModel
 
     init() {
         let metrics = Metrics()
@@ -16,11 +17,12 @@ struct MusicApp: App {
         }
         _metrics = State(initialValue: metrics)
         _player = State(initialValue: Player(resolver: YouTubeKitResolver(), metrics: metrics))
+        _search = State(initialValue: SearchModel(backend: YTMusicSearch(), metrics: metrics))
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(player: player, metrics: metrics)
+            ContentView(player: player, metrics: metrics, search: search)
         }
     }
 }

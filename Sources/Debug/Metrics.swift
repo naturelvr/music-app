@@ -39,6 +39,8 @@ final class Metrics {
     /// Newest first, at most 20.
     private(set) var tapToSound: [TapToSound] = []
     private(set) var battery: BatteryTest?
+    /// Last search that went to the network (cache hits are not recorded).
+    private(set) var lastSearch: (query: String, timing: SearchTiming, count: Int)?
     var audioSessionError: String?
 
     func recordLaunch() {
@@ -62,6 +64,10 @@ final class Metrics {
         )
         tapToSound.insert(entry, at: 0)
         if tapToSound.count > 20 { tapToSound.removeLast() }
+    }
+
+    func recordSearch(query: String, timing: SearchTiming, count: Int) {
+        lastSearch = (query, timing, count)
     }
 
     // MARK: Battery test
