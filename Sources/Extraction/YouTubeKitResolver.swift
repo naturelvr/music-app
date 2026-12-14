@@ -18,7 +18,7 @@ struct YouTubeKitResolver: StreamResolver {
 
         return ResolvedStream(
             url: stream.url,
-            codec: stream.audioCodec.map { String(describing: $0) } ?? stream.mimeType,
+            codec: stream.audioCodec.map { String(describing: $0) } ?? stream.fileExtension.rawValue,
             bitrate: stream.averageBitrate ?? stream.bitrate,
             expiresAt: Self.expiry(of: stream.url)
         )
