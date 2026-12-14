@@ -41,6 +41,8 @@ final class Player {
     @ObservationIgnored private var pendingTiming: (tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant)?
     /// Debug: what AVPlayer does between play() and sound.
     @ObservationIgnored private var trace: BufferTrace?
+    /// Debug: when sound started, to compare real time played with the song's length.
+    @ObservationIgnored private var soundStartedAt: ContinuousClock.Instant?
 
     init(resolver: any StreamResolver, metrics: Metrics) {
         self.resolver = resolver
@@ -118,6 +120,7 @@ final class Player {
         player.replaceCurrentItem(with: nil)
         pendingTiming = nil
         trace = nil
+        soundStartedAt = nil
         stream = nil
         errorText = nil
         shortError = nil
@@ -166,9 +169,17 @@ final class Player {
 
         NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification, object: item)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
+            .sink { [weak self, weak item] _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    if let item {
+                        self.metrics.recordEnd(
+                            videoID: self.lastVideoID ?? "?",
+                            itemSeconds: item.currentTime().seconds,
+                            itemDuration: item.duration.seconds,
+                            wallSeconds: self.soundStartedAt.map { (ContinuousClock.now - $0).milliseconds / 1000 }
+                        )
+                    }
                     self.watchdog?.cancel()
                     self.state = .idle
                 }
@@ -182,6 +193,7 @@ final class Player {
             watchdog?.cancel()
             if let timing = pendingTiming {
                 let sound = ContinuousClock.now
+                soundStartedAt = sound
                 let buffer = trace?.finish(item: player.currentItem)
                 trace = nil
                 metrics.recordTapToSound(

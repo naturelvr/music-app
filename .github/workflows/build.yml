@@ -57,18 +57,22 @@ jobs:
         run: |
           APP="build/Build/Products/Release-iphoneos/$APP_NAME.app"
           test -d "$APP"
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$APP/Info.plist")
+          IPA_NAME="$APP_NAME-$VERSION-b$BUILD"
+          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
           mkdir Payload
           cp -R "$APP" Payload/
-          zip -qry "$APP_NAME.ipa" Payload
+          zip -qry "$IPA_NAME.ipa" Payload
           {
-            echo "### $APP_NAME build $GITHUB_RUN_NUMBER"
-            echo "- IPA size: $(du -h "$APP_NAME.ipa" | cut -f1)"
+            echo "### $IPA_NAME"
+            echo "- IPA size: $(du -h "$IPA_NAME.ipa" | cut -f1)"
             echo "- Installed .app size: $(du -sh "$APP" | cut -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.APP_NAME }}-${{ github.run_number }}
-          path: ${{ env.APP_NAME }}.ipa
+          name: ${{ env.IPA_NAME }}
+          path: ${{ env.IPA_NAME }}.ipa
           if-no-files-found: error
           retention-days: 14

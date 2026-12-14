@@ -75,6 +75,9 @@ struct BufferSummary: Sendable {
     let stream: String
     let events: [Event]
     let loadedSecondsAtPlay: Double?
+    /// AVPlayer's idea of the length and its raw loaded ranges, to compare with the URL's `dur`.
+    let itemDuration: String
+    let loadedRanges: String
     let accessLog: String?
 }
 
@@ -153,6 +156,16 @@ final class BufferTrace {
         observers.removeAll()
 
         var loaded: Double?
+        var duration = "unknown"
+        var ranges = "none"
+        if let item {
+            let seconds = item.duration.seconds
+            duration = seconds.isFinite ? String(format: "%.1f s", seconds) : "indefinite"
+            ranges = item.loadedTimeRanges
+                .map(\.timeRangeValue)
+                .map { String(format: "%.1f–%.1f", $0.start.seconds, $0.end.seconds) }
+                .joined(separator: ", ")
+        }
         if let item {
             let now = item.currentTime()
             loaded = item.loadedTimeRanges
@@ -174,7 +187,15 @@ final class BufferTrace {
             log = parts.isEmpty ? "no fields" : parts.joined(separator: ", ")
         }
 
-        return BufferSummary(network: network, stream: stream, events: events, loadedSecondsAtPlay: loaded, accessLog: log)
+        return BufferSummary(
+            network: network,
+            stream: stream,
+            events: events,
+            loadedSecondsAtPlay: loaded,
+            itemDuration: duration,
+            loadedRanges: ranges.isEmpty ? "none" : ranges,
+            accessLog: log
+        )
     }
 }
 

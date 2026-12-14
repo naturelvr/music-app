@@ -9,6 +9,7 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 - Check current docs before relying on an API, library version or runner label. Do not guess.
 - Never ask for or store Apple ID credentials. None go in the repo or CI secrets.
 - UI work from phase 2 on: show a true-size mockup first; show motion as a video or interactive demo. Navigation behaves like native iOS.
+- Every IPA has a unique file name with version and build number, e.g. `MusicApp-0.4.1-b7.ipa`, both in the GitHub artifact and in the local build folder.
 
 ## Product
 Lightweight, minimalist, personal music app using YouTube Music as the source, inspired by Liner. Eventually: search, discovery, playlists, liked songs, library, synced lyrics, queue. No podcasts, social, ads or gamification.
@@ -39,6 +40,8 @@ Targets on iPhone 17 (rough; revise with me after phase 1):
 - Scrolling: no visible stutter
 - Installed app size: under 30 MB
 
+Status: the 2 s tap-to-sound target is not met yet (build 6: 2.8-4.2 s for later songs, 5.8 s for the first after launch). Revisit after phase 1.
+
 Rules:
 - All Swift for now. No Rust, Tauri or web UI. Decide Linux technology later.
 - YouTubeKit is the only outside library unless I approve another.
@@ -48,6 +51,7 @@ Rules:
 - Prepare the next song in advance. Load cover art at display size and cache it.
 - Save the library on the phone. Long lists load lazily.
 - No analytics, polling or background work beyond playback.
+- Any downloading of stream data must use HTTP Range requests. YouTube throttles requests without Range (build 6 probe: 34 KB/s without, 2.4 MB/s with).
 - From phase 1, record launch time and tap-to-sound time on a hidden debug screen. Also check memory and battery use, and tell me how you measured them.
 
 ## Phase 0: build chain (target Dec 14-20)

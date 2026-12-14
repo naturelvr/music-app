@@ -42,6 +42,8 @@ final class Metrics {
     private(set) var battery: BatteryTest?
     /// Last search that went to the network (cache hits are not recorded).
     private(set) var lastSearch: (query: String, timing: SearchTiming, count: Int)?
+    /// How songs ended, newest first, at most 20: where AVPlayer was and how long it played.
+    private(set) var endings: [String] = []
     /// Result of the manual stream probe on the debug screen.
     var probeResult: String?
     var audioSessionError: String?
@@ -69,6 +71,13 @@ final class Metrics {
         )
         tapToSound.insert(entry, at: 0)
         if tapToSound.count > 20 { tapToSound.removeLast() }
+    }
+
+    func recordEnd(videoID: String, itemSeconds: Double, itemDuration: Double, wallSeconds: Double?) {
+        var line = String(format: "Ended %@: at %.1f s of %.1f s", videoID, itemSeconds, itemDuration)
+        if let wallSeconds { line += String(format: ", after %.1f s of real time since sound", wallSeconds) }
+        endings.insert(line, at: 0)
+        if endings.count > 20 { endings.removeLast() }
     }
 
     func recordSearch(query: String, timing: SearchTiming, count: Int) {

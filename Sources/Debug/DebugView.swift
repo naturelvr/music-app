@@ -157,6 +157,7 @@ struct DebugView: View {
             if let loaded = buffer.loadedSecondsAtPlay {
                 lines.append(String(format: "buffered at start: %.1f s of audio", loaded))
             }
+            lines.append("AVPlayer duration \(buffer.itemDuration) · loaded ranges \(buffer.loadedRanges)")
             lines.append("access log: \(buffer.accessLog ?? "none")")
         }
         return lines
@@ -170,6 +171,9 @@ struct DebugView: View {
         for entry in metrics.tapToSound.reversed() {
             lines.append("Tap to sound \(entry.videoID): \(Self.ms(entry.totalMs))")
             lines.append(contentsOf: Self.detailLines(entry).map { "  " + $0 })
+        }
+        for ending in metrics.endings.reversed() {
+            lines.append(ending)
         }
         if let probe = metrics.probeResult {
             lines.append("Probe:\n" + probe)
