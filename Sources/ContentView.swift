@@ -14,7 +14,7 @@ struct ContentView: View {
         NavigationStack {
             List(Array(search.results.enumerated()), id: \.element.id) { index, song in
                 Button {
-                    player.play(search.results, startAt: index)
+                    player.play(search.results, startAt: index, query: search.query)
                 } label: {
                     SongRow(song: song, isCurrent: player.nowPlaying?.videoID == song.videoID)
                 }

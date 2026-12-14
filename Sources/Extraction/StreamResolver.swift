@@ -38,34 +38,73 @@ protocol StreamResolver: Sendable {
 }
 
 enum ResolverError: LocalizedError {
+    /// Why YouTube refused a video, read from what its clients said.
+    enum Refusal: Equatable {
+        /// A client's reason says "confirm you're not a bot".
+        case botCheck
+        /// A reason mentions age, or the watch page carries the age-restriction tag.
+        case ageRestricted
+        /// Unavailable, private, members-only or otherwise not playable here.
+        case unavailable
+    }
+
     case noPlayableAudio(totalStreams: Int, audioOnly: Int)
-    /// YouTube requires sign-in for this video; the app doesn't sign in.
-    case ageRestricted
+    /// `reason` is YouTube's own text; `reports` has one line per client for the log.
+    case refused(Refusal, reason: String, reports: [String])
+    /// Extraction failed for another reason; `reports` says what each client answered.
+    case failed(String, reports: [String])
+    /// No request was made: the app is backing off after a bot check.
+    case backingOff(until: Date)
 
     var errorDescription: String? {
         switch self {
         case let .noPlayableAudio(total, audioOnly):
             "No playable m4a audio stream (\(total) streams, \(audioOnly) audio-only)."
-        case .ageRestricted:
-            "Video is age-restricted."
+        case let .refused(.botCheck, reason, _):
+            "Bot check: \(reason)"
+        case let .refused(.ageRestricted, reason, _):
+            "Age-restricted: \(reason)"
+        case let .refused(.unavailable, reason, _):
+            "Not available: \(reason)"
+        case let .failed(message, _):
+            message
+        case let .backingOff(until):
+            "Backing off after a bot check until \(until.formatted(date: .omitted, time: .shortened))."
         }
     }
 
-    /// Plain words for the user, for permanent reasons. Nil: show the raw error.
-    var plainMessage: String? {
+    var refusal: Refusal? {
+        if case let .refused(refusal, _, _) = self { return refusal }
+        return nil
+    }
+
+    var reports: [String] {
         switch self {
+        case let .refused(_, _, reports), let .failed(_, reports): reports
+        default: []
+        }
+    }
+
+    /// Plain words for permanent per-song reasons. Nil: not permanent, or handled elsewhere.
+    var plainMessage: String? {
+        switch refusal {
         case .ageRestricted:
             "This song is age-restricted on YouTube, so it can only be played when signed in. This app doesn't sign in, so it can't play it."
-        case .noPlayableAudio:
+        case .unavailable:
+            "YouTube says this song isn't available. It may not be licensed where you are."
+        default:
             nil
         }
     }
 
-    /// A few words for the now-playing bar.
+    /// A few words for the bar and the queue.
     var shortLabel: String? {
         switch self {
-        case .ageRestricted: "Age-restricted, can't play"
-        case .noPlayableAudio: nil
+        case .refused(.botCheck, _, _): "Bot check"
+        case .refused(.ageRestricted, _, _): "Age-restricted, can't play"
+        case .refused(.unavailable, _, _): "Not available"
+        case .backingOff: "Paused after bot check"
+        default: nil
         }
     }
 }

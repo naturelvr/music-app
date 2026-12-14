@@ -48,6 +48,11 @@ final class Metrics {
     private(set) var solves: [String] = []
     /// Queue events, newest first, at most 30: gaps between songs, skips, retries.
     private(set) var queueEvents: [String] = []
+    /// Songs YouTube called not available, newest first, at most 30, with where they came from.
+    private(set) var unavailable: [String] = []
+    /// Extractions that reached YouTube, and how many of them were "not available".
+    private(set) var resolveCount = 0
+    private(set) var unavailableCount = 0
     /// Set at launch if the last session stopped while playing in the background.
     var previousSessionEndedWhilePlaying: Date?
     /// Result of the manual stream probe on the debug screen.
@@ -99,6 +104,16 @@ final class Metrics {
         }
         if let note { line += ", \(note)" }
         Self.push(line, to: &solves, limit: 30)
+    }
+
+    func recordResolveOutcome(unavailable: Bool) {
+        resolveCount += 1
+        if unavailable { unavailableCount += 1 }
+    }
+
+    func recordUnavailable(_ song: String, reason: String, reports: [String]) {
+        recordResolveOutcome(unavailable: true)
+        Self.push("\(song): \(reason) [\(reports.joined(separator: "; "))]", to: &unavailable, limit: 30)
     }
 
     func recordQueueEvent(_ line: String) {

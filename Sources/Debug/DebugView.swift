@@ -89,6 +89,13 @@ struct DebugView: View {
                 }
 
                 Section {
+                    row("Not available", "\(metrics.unavailableCount) of \(metrics.resolveCount) extractions")
+                    ForEach(metrics.unavailable.prefix(8), id: \.self) { Text($0).font(.caption.monospaced()) }
+                } header: { Text("Not available (newest first)") } footer: {
+                    Text("Songs YouTube refused as unavailable, with the search they came from and what each client said.")
+                }
+
+                Section {
                     row("Now", memory.map { Self.mb($0.currentMB) } ?? "–")
                     row("Peak since launch", memory.map { Self.mb($0.peakMB) } ?? "–")
                     Button("Refresh") { memory = MemoryProbe.read() }
@@ -192,6 +199,8 @@ struct DebugView: View {
             lines.append("Solves:")
             lines.append(contentsOf: metrics.solves.reversed().map { "  " + $0 })
         }
+        lines.append("Not available: \(metrics.unavailableCount) of \(metrics.resolveCount) extractions")
+        lines.append(contentsOf: metrics.unavailable.reversed().map { "  " + $0 })
         if !metrics.queueEvents.isEmpty {
             lines.append("Queue:")
             lines.append(contentsOf: metrics.queueEvents.reversed().map { "  " + $0 })

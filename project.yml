@@ -7,16 +7,18 @@ options:
   createIntermediateGroups: true
 
 packages:
-  # Fork: YouTubeKit 0.4.12 + preprocessed player cache (bishoe01 d55ac022).
-  # Tag 0.4.12-musicapp.1. To roll back: alexeichhorn/YouTubeKit exactVersion 0.4.12.
+  # Fork: YouTubeKit 0.4.12 + preprocessed player cache (bishoe01 d55ac022)
+  # + per-client playability reports. Tag 0.4.12-musicapp.2.
+  # To roll back: alexeichhorn/YouTubeKit exactVersion 0.4.12 (the app then
+  # loses playabilityReports and must not reference it).
   YouTubeKit:
     url: https://github.com/naturelvr/YouTubeKit
-    revision: cac76db866c24496440f4ad059fb2ca8138eb2af
+    revision: 997268a20f93635ddbffc977896d896827deea14
 
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.5.0"
+    MARKETING_VERSION: "0.6.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:

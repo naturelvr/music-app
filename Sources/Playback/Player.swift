@@ -9,7 +9,7 @@ struct QueueEntry: Identifiable, Equatable {
     enum Status: Equatable {
         case waiting
         case preparing
-        /// Preparing failed; tries again later (after 15 s, then when the current song ends).
+        /// Preparing failed; tries again later.
         case retrying(String)
         case ready
         case playing
@@ -21,6 +21,9 @@ struct QueueEntry: Identifiable, Equatable {
     let videoID: String
     /// Nil when played by bare ID from the debug screen.
     let song: Song?
+    /// The search query and the position in its results, for the "not available" log.
+    let query: String?
+    let position: Int?
     var status: Status = .waiting
 
     var title: String { song?.title ?? videoID }
@@ -34,6 +37,15 @@ struct QueueEntry: Identifiable, Equatable {
 /// Plays a queue with AVQueuePlayer. Holds at most two items: the current
 /// song and the prepared next one, which is resolved as soon as the current
 /// one starts playing.
+///
+/// Failure rules:
+/// - Bot check (a client's reason says so): stop, no skipping or retrying; no
+///   extraction for 5, then 15, then 60 minutes. One manual retry in the first back-off.
+/// - Network errors and timeouts: wait for the network and retry; never skipped,
+///   never counted toward the skip limit.
+/// - Age-restricted / not available: skipped, counted.
+/// - Other extraction errors: retried (15 s, then at song end), then skipped, counted.
+/// - 3 skips in a row: stop (after the current song, if one is playing).
 @MainActor
 @Observable
 final class Player {
@@ -53,14 +65,18 @@ final class Player {
     private(set) var currentIndex: Int?
     /// The current song's stream.
     private(set) var stream: ResolvedStream?
-    /// The current song's real length in seconds (see `realDuration`), if known.
+    /// The current song's real length in seconds, if known.
     private(set) var currentDuration: Double?
     /// Full error text, shown on screen and copyable.
     private(set) var errorText: String?
-    /// Short failure text for the bar, e.g. "Age-restricted". Nil means generic.
+    /// Short failure text for the bar. Nil means generic.
     private(set) var shortError: String?
-    /// False when retrying can't help (e.g. age-restricted).
+    /// Whether Retry works right now.
     private(set) var canRetry = true
+    /// When Retry becomes available (end of a bot-check back-off).
+    private(set) var retryAvailableAt: Date?
+    /// Overrides the bar's subtitle, e.g. "Waiting for network…".
+    private(set) var statusNote: String?
 
     var currentEntry: QueueEntry? { currentIndex.flatMap { queue.indices.contains($0) ? queue[$0] : nil } }
     var nowPlaying: Song? { currentEntry?.song }
@@ -70,10 +86,17 @@ final class Player {
     private static let resolveTimeout: Double = 20
     private static let bufferTimeout: Double = 15
     private static let prepareRetryDelay: Duration = .seconds(15)
+    private static let networkRetryDelays: [Duration] = [.seconds(5), .seconds(15), .seconds(30), .seconds(60)]
+    private static let maxNetworkAttempts = 6
+    /// Minimum time between an extraction failure and the next extraction.
+    private static let failureSpacing: Duration = .seconds(3)
     private static let maxSkipsInARow = 3
     private static let queueLimit = 20
     /// Stream URLs are reused until this long before they expire.
     private static let cacheMargin: TimeInterval = 10 * 60
+
+    private enum FailureKind { case network, botCheck, backingOff, permanent, other }
+    private enum StopReason { case botCheck, skipLimit(String) }
 
     @ObservationIgnored private let resolver: any StreamResolver
     @ObservationIgnored private let metrics: Metrics
@@ -89,7 +112,10 @@ final class Player {
     @ObservationIgnored private var prepareTask: Task<Void, Never>?
     @ObservationIgnored private var watchdog: Task<Void, Never>?
     @ObservationIgnored private var prepareAttempts: [UUID: Int] = [:]
+    @ObservationIgnored private var networkAttempts: [UUID: Int] = [:]
     @ObservationIgnored private var playbackRetries: [UUID: Int] = [:]
+    /// Where to continue a song that is resolved again after failing mid-way.
+    @ObservationIgnored private var resumeAt: [UUID: CMTime] = [:]
     @ObservationIgnored private var skipsInARow = 0
     /// The entry the user tapped; its failures are shown instead of skipped.
     @ObservationIgnored private var userStartedEntry: UUID?
@@ -97,14 +123,17 @@ final class Player {
     @ObservationIgnored private var startNextWhenReady = false
     /// Prepare the next song once the current one makes sound.
     @ObservationIgnored private var needsPrepareNext = false
+    /// Stop when the current song ends instead of moving on.
+    @ObservationIgnored private var stopAfterCurrent: StopReason?
+    @ObservationIgnored private var backoff = BotCheckBackoff.load()
+    @ObservationIgnored private var bypassBackoffOnce = false
+    @ObservationIgnored private var lastExtractionFailure: ContinuousClock.Instant?
     @ObservationIgnored private var isInBackground = false
 
     // Debug
-    /// Set while a tap is waiting for first sound.
     @ObservationIgnored private var pendingTiming: (tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant)?
     @ObservationIgnored private var trace: BufferTrace?
     @ObservationIgnored private var soundStartedAt: ContinuousClock.Instant?
-    /// When the previous song ended, to measure the gap to the next one.
     @ObservationIgnored private var previousEnded: (at: ContinuousClock.Instant, videoID: String, nextWasReady: Bool)?
 
     private static let backgroundMarkerKey = "playingInBackgroundSince"
@@ -113,10 +142,12 @@ final class Player {
         self.resolver = resolver
         self.metrics = metrics
 
-        // A marker left from last time means the app stopped while playing in the background.
         if let since = UserDefaults.standard.object(forKey: Self.backgroundMarkerKey) as? Date {
             metrics.previousSessionEndedWhilePlaying = since
             UserDefaults.standard.removeObject(forKey: Self.backgroundMarkerKey)
+        }
+        if backoff.isActive() {
+            metrics.recordQueueEvent("Bot-check back-off active until \(Self.clock(backoff.until))")
         }
 
         player.publisher(for: \.timeControlStatus)
@@ -137,9 +168,11 @@ final class Player {
     // MARK: Controls
 
     /// Plays `songs[index]` and queues the songs after it.
-    func play(_ songs: [Song], startAt index: Int) {
+    func play(_ songs: [Song], startAt index: Int, query: String? = nil) {
         guard songs.indices.contains(index) else { return }
-        let entries = songs[index...].prefix(Self.queueLimit + 1).map { QueueEntry(videoID: $0.videoID, song: $0) }
+        let entries = songs.indices[index...].prefix(Self.queueLimit + 1).map { i in
+            QueueEntry(videoID: songs[i].videoID, song: songs[i], query: query, position: i + 1)
+        }
         replaceQueue(with: entries)
     }
 
@@ -147,11 +180,24 @@ final class Player {
     func play(videoID: String) {
         let id = videoID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty else { return }
-        replaceQueue(with: [QueueEntry(videoID: id, song: nil)])
+        replaceQueue(with: [QueueEntry(videoID: id, song: nil, query: nil, position: nil)])
+    }
+
+    /// Whether Retry should be offered at `date`.
+    func retryEnabled(at date: Date) -> Bool {
+        if let until = retryAvailableAt, until <= date { return true }
+        return canRetry
     }
 
     func retry() {
-        guard let index = currentIndex else { return }
+        guard let index = currentIndex, retryEnabled(at: Date()) else { return }
+        if backoff.isActive() {
+            guard backoff.manualRetryAvailable else { return }
+            backoff.useManualRetry()
+            backoff.save()
+            bypassBackoffOnce = true
+            metrics.recordQueueEvent("Manual retry during bot-check back-off")
+        }
         startEntry(index, userInitiated: true, fresh: true)
     }
 
@@ -185,8 +231,7 @@ final class Player {
     /// Restarts the song if it's past 3 s, otherwise goes back one.
     func previous() {
         guard let index = currentIndex else { return }
-        let elapsed = player.currentTime().seconds
-        if elapsed > 3 || index == 0 {
+        if player.currentTime().seconds > 3 || index == 0 {
             player.seek(to: .zero)
             return
         }
@@ -227,32 +272,48 @@ final class Player {
     private func replaceQueue(with entries: [QueueEntry]) {
         queue = entries
         skipsInARow = 0
+        stopAfterCurrent = nil
         prepareAttempts = [:]
+        networkAttempts = [:]
         playbackRetries = [:]
+        resumeAt = [:]
         entryStream = [:]
         entryDuration = [:]
         startEntry(0, userInitiated: true)
     }
 
-    /// Clears the player and starts `queue[index]` from scratch.
-    private func startEntry(_ index: Int, userInitiated: Bool, fresh: Bool = false) {
+    /// Starts `queue[index]` from scratch. With `keepNext`, a prepared next song stays queued.
+    private func startEntry(_ index: Int, userInitiated: Bool, fresh: Bool = false, keepNext: Bool = false) {
         guard queue.indices.contains(index) else { return }
+        let keptNext: (item: AVPlayerItem, entryID: UUID)? = keepNext
+            ? player.items().first { $0 !== player.currentItem }.flatMap { item in
+                itemEntry[ObjectIdentifier(item)].map { (item, $0) }
+            }
+            : nil
         clearPlayer()
 
-        for i in queue.indices {
+        for i in queue.indices where i != index {
             switch queue[i].status {
-            case .playing where i != index: queue[i].status = .played
-            case .ready, .preparing, .retrying: if i != index { queue[i].status = .waiting }
+            case .playing: queue[i].status = .played
+            case .ready where queue[i].id == keptNext?.entryID: break
+            case .ready, .preparing, .retrying: queue[i].status = .waiting
             default: break
             }
         }
         currentIndex = index
         queue[index].status = .preparing
-        userStartedEntry = userInitiated ? queue[index].id : nil
+        if userInitiated {
+            userStartedEntry = queue[index].id
+            stopAfterCurrent = nil
+        } else if !keepNext {
+            userStartedEntry = nil
+        }
         if fresh { streamCache[queue[index].videoID] = nil }
         errorText = nil
         shortError = nil
         canRetry = true
+        retryAvailableAt = nil
+        statusNote = nil
         stream = nil
         currentDuration = nil
         state = .resolving
@@ -265,61 +326,78 @@ final class Player {
                 let resolved = try await self.resolve(entry)
                 try Task.checkCancellation()
                 let item = self.makeItem(resolved, for: entry)
-                self.begin(item, entry: entry, tap: userInitiated ? tap : nil, network: await network)
+                self.begin(item, entry: entry, tap: userInitiated ? tap : nil, network: await network, keptNext: keptNext)
             } catch is CancellationError {
                 // Replaced by a newer action.
             } catch {
                 guard !Task.isCancelled else { return }
+                if let keptNext, let i = self.index(of: keptNext.entryID), self.queue[i].status == .ready {
+                    self.queue[i].status = .waiting
+                }
                 self.startFailed(entry, error: error)
             }
         }
     }
 
     /// Puts `item` in the empty player and plays it.
-    private func begin(_ item: AVPlayerItem, entry: QueueEntry, tap: ContinuousClock.Instant?, network: String?) {
+    private func begin(_ item: AVPlayerItem, entry: QueueEntry, tap: ContinuousClock.Instant?, network: String?,
+                       keptNext: (item: AVPlayerItem, entryID: UUID)? = nil) {
         guard let index = index(of: entry.id) else { return }
         let ready = ContinuousClock.now
         if let tap {
             pendingTiming = (tap, ready)
             if let resolved = entryStream[entry.id] {
-                trace = BufferTrace(
-                    start: ready,
-                    item: item,
-                    player: player,
-                    network: network ?? "unknown",
-                    stream: StreamURLInfo.describe(resolved.url)
-                )
+                trace = BufferTrace(start: ready, item: item, player: player, network: network ?? "unknown",
+                                    stream: StreamURLInfo.describe(resolved.url))
             }
         }
         currentIndex = index
         queue[index].status = .ready
+        statusNote = nil
         register(item, for: entry.id)
         player.insert(item, after: nil)
+        if let keptNext, let nextIndex = self.index(of: keptNext.entryID) {
+            if player.canInsert(keptNext.item, after: item) {
+                register(keptNext.item, for: keptNext.entryID)
+                player.insert(keptNext.item, after: item)
+            } else {
+                queue[nextIndex].status = .waiting
+            }
+        }
         activateSession()
         player.play()
         state = .buffering
         startWatchdog()
     }
 
+    /// The current song couldn't be resolved (nothing is playing).
     private func startFailed(_ entry: QueueEntry, error: any Error) {
         guard let index = index(of: entry.id) else { return }
-        if entry.id == userStartedEntry {
-            queue[index].status = .skipped(Self.shortReason(error))
-            fail("Extraction failed", error)
-        } else {
-            skip(index, error: error)
+        let userStarted = entry.id == userStartedEntry
+        switch Self.kind(of: error) {
+        case .botCheck:
+            botCheckHit(error)
+        case .backingOff:
+            queue[index].status = .waiting
+            failForBackoff()
+        case .network:
+            queue[index].status = .retrying(Self.shortReason(error))
+            let scheduled = scheduleNetworkRetry(for: entry, slot: \.loadTask) { [weak self] in
+                self?.startEntry(index, userInitiated: userStarted)
+            }
+            if !scheduled { fail("Network keeps failing", error) }
+        case .permanent, .other:
+            if userStarted {
+                queue[index].status = .skipped(Self.shortReason(error))
+                fail("Extraction failed", error)
+            } else if !registerSkip(index, error: error) {
+                moveOn(after: index)
+            }
         }
     }
 
-    /// Marks `queue[index]` skipped and moves on, stopping after too many in a row.
-    private func skip(_ index: Int, error: any Error) {
-        queue[index].status = .skipped(Self.shortReason(error))
-        skipsInARow += 1
-        metrics.recordQueueEvent("Skipped \(queue[index].videoID): \(Self.shortReason(error))")
-        if skipsInARow >= Self.maxSkipsInARow {
-            fail("Stopped after \(Self.maxSkipsInARow) songs in a row couldn't play", error)
-            return
-        }
+    /// Starts the next playable song after `index`, or ends the queue.
+    private func moveOn(after index: Int) {
         if let next = nextPlayableIndex(after: index) {
             startEntry(next, userInitiated: false)
         } else {
@@ -331,7 +409,8 @@ final class Player {
     // MARK: Preparing the next song
 
     private func prepareNext() {
-        guard let current = currentIndex, let next = nextPlayableIndex(after: current) else { return }
+        guard stopAfterCurrent == nil,
+              let current = currentIndex, let next = nextPlayableIndex(after: current) else { return }
         switch queue[next].status {
         case .waiting, .played:
             queue[next].status = .preparing
@@ -373,38 +452,158 @@ final class Player {
 
     private func prepareFailed(_ entry: QueueEntry, error: any Error) {
         guard let index = index(of: entry.id) else { return }
-        let attempts = (prepareAttempts[entry.id] ?? 0) + 1
-        prepareAttempts[entry.id] = attempts
-        metrics.recordQueueEvent("Preparing \(entry.videoID) failed (attempt \(attempts)): \(Self.shortReason(error))")
-
-        if (error as? ResolverError)?.plainMessage != nil {
-            // Permanent (age-restricted): skip at once and prepare the one after.
-            queue[index].status = .skipped(Self.shortReason(error))
-            skipsInARow += 1
-            if startNextWhenReady {
-                startNextWhenReady = false
-                skip(index, error: error)
-            } else {
-                prepareNext()
-            }
-            return
-        }
         if startNextWhenReady {
-            // The current song has ended and this was the last try.
+            // The current song has ended: this is now the song to start.
             startNextWhenReady = false
-            skip(index, error: error)
+            startFailed(entry, error: error)
             return
         }
-        queue[index].status = .retrying(Self.shortReason(error))
-        if attempts == 1 {
-            prepareTask = Task {
-                try? await Task.sleep(for: Self.prepareRetryDelay)
-                guard !Task.isCancelled, let i = self.index(of: entry.id), case .retrying = self.queue[i].status else { return }
+        switch Self.kind(of: error) {
+        case .botCheck:
+            botCheckHit(error)
+        case .backingOff:
+            queue[index].status = .waiting
+            stopAfterCurrent = .botCheck
+        case .network:
+            queue[index].status = .retrying(Self.shortReason(error))
+            _ = scheduleNetworkRetry(for: entry, slot: \.prepareTask) { [weak self] in
+                guard let self, let i = self.index(of: entry.id), case .retrying = self.queue[i].status else { return }
                 self.queue[i].status = .preparing
                 self.runPrepare(entry)
             }
+            // If the retries run out, the song is tried once more when the current one ends.
+        case .permanent:
+            if !registerSkip(index, error: error) { prepareNext() }
+        case .other:
+            let attempts = (prepareAttempts[entry.id] ?? 0) + 1
+            prepareAttempts[entry.id] = attempts
+            metrics.recordQueueEvent("Preparing \(entry.videoID) failed (attempt \(attempts)): \(Self.shortReason(error))")
+            queue[index].status = .retrying(Self.shortReason(error))
+            if attempts == 1 {
+                prepareTask = Task {
+                    try? await Task.sleep(for: Self.prepareRetryDelay)
+                    guard !Task.isCancelled, let i = self.index(of: entry.id), case .retrying = self.queue[i].status else { return }
+                    self.queue[i].status = .preparing
+                    self.runPrepare(entry)
+                }
+            }
+            // After the second failure: one more try when the current song ends.
         }
-        // After the second failure: one more try when the current song ends (see `itemEnded`).
+    }
+
+    // MARK: Failure policies
+
+    /// Marks `queue[index]` skipped. Returns true if that hit the skip limit (and stopped).
+    @discardableResult
+    private func registerSkip(_ index: Int, error: any Error) -> Bool {
+        let reason = Self.shortReason(error)
+        queue[index].status = .skipped(reason)
+        skipsInARow += 1
+        metrics.recordQueueEvent("Skipped \(queue[index].videoID) (\(skipsInARow) in a row): \(reason)")
+        guard skipsInARow >= Self.maxSkipsInARow else { return false }
+
+        let message = "Stopped: \(Self.maxSkipsInARow) songs in a row couldn't play. Last: \(reason)."
+        prepareTask?.cancel()
+        if player.currentItem != nil {
+            stopAfterCurrent = .skipLimit(message)
+            metrics.recordQueueEvent("Skip limit reached; stopping after the current song")
+        } else {
+            fail(message, nil)
+        }
+        return true
+    }
+
+    /// Stops the queue after a bot check and starts (or extends) the back-off.
+    private func botCheckHit(_ error: any Error) {
+        backoff.trigger()
+        backoff.save()
+        prepareTask?.cancel()
+        startNextWhenReady = false
+        for i in queue.indices where i != currentIndex {
+            switch queue[i].status {
+            case .preparing, .retrying, .ready: queue[i].status = .waiting
+            default: break
+            }
+        }
+        let reason: String
+        if case let .refused(.botCheck, botReason, _)? = error as? ResolverError {
+            reason = botReason
+        } else {
+            reason = error.localizedDescription
+        }
+        metrics.recordQueueEvent("Bot check (\"\(reason)\"): no extraction until \(Self.clock(backoff.until))")
+
+        if player.currentItem != nil && (state == .playing || state == .buffering || state == .paused) {
+            // The current song is already streaming; let it finish, then stop.
+            stopAfterCurrent = .botCheck
+            for item in player.items() where item !== player.currentItem {
+                unregister(item)
+                player.remove(item)
+            }
+        } else {
+            failForBackoff(reason: reason)
+        }
+    }
+
+    private func failForBackoff(reason: String? = nil) {
+        clearPlayer()
+        state = .failed
+        let until = Self.clock(backoff.until)
+        var text = "YouTube asked to confirm that this isn't a bot"
+        if let reason { text += " (\"\(reason)\")" }
+        text += ". To avoid making it worse, the app won't contact YouTube until \(until)."
+        if backoff.manualRetryAvailable {
+            text += " You can try once before then with Retry."
+        }
+        errorText = text
+        shortError = "Bot check: paused until \(until)"
+        canRetry = backoff.manualRetryAvailable
+        retryAvailableAt = backoff.until
+        statusNote = nil
+    }
+
+    /// Waits for the network (or a delay, if online) and runs `action`. Offline waits
+    /// don't count as attempts. Returns false if the attempts are used up.
+    private func scheduleNetworkRetry(for entry: QueueEntry,
+                                      slot: ReferenceWritableKeyPath<Player, Task<Void, Never>?>,
+                                      action: @escaping @MainActor () -> Void) -> Bool {
+        let used = networkAttempts[entry.id] ?? 0
+        guard used < Self.maxNetworkAttempts else { return false }
+        self[keyPath: slot] = Task {
+            if await Connectivity.isOnline() {
+                let attempt = (self.networkAttempts[entry.id] ?? 0) + 1
+                self.networkAttempts[entry.id] = attempt
+                let delay = Self.networkRetryDelays[min(attempt - 1, Self.networkRetryDelays.count - 1)]
+                self.metrics.recordQueueEvent("Network error on \(entry.videoID); retry \(attempt) in \(delay)")
+                try? await Task.sleep(for: delay)
+            } else {
+                self.metrics.recordQueueEvent("Offline; \(entry.videoID) waits for the network")
+                if entry.id == self.currentEntry?.id { self.statusNote = "Waiting for network…" }
+                await Connectivity.waitUntilOnline()
+            }
+            guard !Task.isCancelled else { return }
+            self.statusNote = nil
+            action()
+        }
+        return true
+    }
+
+    private static func kind(of error: any Error) -> FailureKind {
+        if error is TimeoutError { return .network }
+        if let resolverError = error as? ResolverError {
+            switch resolverError {
+            case .refused(.botCheck, _, _): return .botCheck
+            case .refused: return .permanent
+            case .backingOff: return .backingOff
+            case .failed, .noPlayableAudio: return .other
+            }
+        }
+        var nsError: NSError? = error as NSError
+        while let current = nsError {
+            if current.domain == NSURLErrorDomain { return .network }
+            nsError = current.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return .other
     }
 
     // MARK: Player events
@@ -419,6 +618,10 @@ final class Player {
         stream = entryStream[entryID]
         currentDuration = entryDuration[entryID]?.seconds
         soundStartedAt = nil
+        if let position = resumeAt.removeValue(forKey: entryID) {
+            player.seek(to: position)
+            metrics.recordQueueEvent(String(format: "Resuming %@ at %.0f s", queue[index].videoID, position.seconds))
+        }
         if state != .paused { state = .buffering }
         needsPrepareNext = true
         startWatchdog()
@@ -437,6 +640,19 @@ final class Player {
         )
         queue[index].status = .played
         watchdog?.cancel()
+
+        if let stop = stopAfterCurrent {
+            stopAfterCurrent = nil
+            previousEnded = nil
+            switch stop {
+            case .botCheck:
+                failForBackoff()
+            case let .skipLimit(message):
+                clearPlayer()
+                fail(message, nil)
+            }
+            return
+        }
 
         guard let next = nextPlayableIndex(after: index) else {
             previousEnded = nil
@@ -461,15 +677,12 @@ final class Player {
         // The next song isn't ready yet.
         currentIndex = next
         state = .resolving
-        switch queue[next].status {
-        case .preparing:
+        if queue[next].status == .preparing {
             startNextWhenReady = true
-        default:
-            // Waiting, or failed twice: one more try now, then skip.
+        } else {
+            // Waiting, or retries used up: try now (start rules apply from here).
             prepareTask?.cancel()
-            queue[next].status = .preparing
-            startNextWhenReady = true
-            runPrepare(queue[next])
+            startEntry(next, userInitiated: false)
         }
     }
 
@@ -477,26 +690,40 @@ final class Player {
         guard let entryID = itemEntry[ObjectIdentifier(item)], let index = index(of: entryID) else { return }
         let entry = queue[index]
         streamCache[entry.videoID] = nil
+        let failure = error ?? ResolverError.failed(title, reports: [])
+        metrics.recordQueueEvent("\(entry.videoID) item failed: \(Self.shortReason(failure))")
 
         guard player.currentItem === item else {
-            // The prepared next song failed while loading: drop it; it's tried again when needed.
+            // The prepared next song failed while loading: drop it and treat it as a failed prepare.
             unregister(item)
             player.remove(item)
-            queue[index].status = .waiting
-            metrics.recordQueueEvent("Prepared \(entry.videoID) failed while loading: \(error?.localizedDescription ?? title)")
+            queue[index].status = .preparing
+            prepareFailed(entry, error: failure)
             return
         }
 
-        let retries = playbackRetries[entryID] ?? 0
-        if retries == 0 {
-            // Resolve once more (the URL may have been rejected), then give up.
-            playbackRetries[entryID] = 1
-            metrics.recordQueueEvent("\(entry.videoID) failed while playing; resolving again")
-            startEntry(index, userInitiated: entryID == userStartedEntry, fresh: true)
-        } else if entryID == userStartedEntry {
-            fail(title, error)
-        } else {
-            skip(index, error: error ?? ResolverError.noPlayableAudio(totalStreams: 0, audioOnly: 0))
+        let position = item.currentTime()
+        if position.seconds > 1 { resumeAt[entryID] = position }
+
+        switch Self.kind(of: failure) {
+        case .network:
+            queue[index].status = .retrying(Self.shortReason(failure))
+            state = .resolving
+            let scheduled = scheduleNetworkRetry(for: entry, slot: \.loadTask) { [weak self] in
+                self?.startEntry(index, userInitiated: entryID == self?.userStartedEntry, fresh: true, keepNext: true)
+            }
+            if !scheduled { fail(title, failure) }
+        default:
+            let retries = playbackRetries[entryID] ?? 0
+            if retries == 0 {
+                playbackRetries[entryID] = 1
+                metrics.recordQueueEvent("\(entry.videoID) failed while playing; resolving again")
+                startEntry(index, userInitiated: entryID == userStartedEntry, fresh: true, keepNext: true)
+            } else if entryID == userStartedEntry {
+                fail(title, failure)
+            } else if !registerSkip(index, error: failure) {
+                moveOn(after: index)
+            }
         }
     }
 
@@ -505,19 +732,16 @@ final class Player {
         case .playing:
             watchdog?.cancel()
             let sound = ContinuousClock.now
-            if soundStartedAt == nil { soundStartedAt = sound }
-            skipsInARow = 0
+            if soundStartedAt == nil {
+                // A new song makes its first sound.
+                soundStartedAt = sound
+                skipsInARow = 0
+            }
             if let timing = pendingTiming {
                 let buffer = trace?.finish(item: player.currentItem)
                 trace = nil
-                metrics.recordTapToSound(
-                    videoID: lastVideoID ?? "?",
-                    tap: timing.tap,
-                    resolved: timing.resolved,
-                    sound: sound,
-                    extract: stream?.timing,
-                    buffer: buffer
-                )
+                metrics.recordTapToSound(videoID: lastVideoID ?? "?", tap: timing.tap, resolved: timing.resolved,
+                                         sound: sound, extract: stream?.timing, buffer: buffer)
                 pendingTiming = nil
             }
             if let ended = previousEnded {
@@ -551,7 +775,7 @@ final class Player {
         }
     }
 
-    // MARK: Helpers
+    // MARK: Resolving
 
     /// Returns a cached stream if it is far from expiring, otherwise resolves one.
     private func resolve(_ entry: QueueEntry) async throws -> ResolvedStream {
@@ -561,6 +785,15 @@ final class Player {
             metrics.recordSolve(videoID: entry.videoID, ms: 0, background: isInBackground, timing: nil, note: "cached URL")
             return cached
         }
+        if backoff.isActive() && !bypassBackoffOnce {
+            throw ResolverError.backingOff(until: backoff.until ?? Date())
+        }
+        bypassBackoffOnce = false
+        if let last = lastExtractionFailure {
+            let remaining = Self.failureSpacing - (ContinuousClock.now - last)
+            if remaining > .zero { try await Task.sleep(for: remaining) }
+        }
+
         let background = isInBackground
         let resolver = self.resolver
         let id = entry.videoID
@@ -571,27 +804,49 @@ final class Player {
             }
             streamCache[id] = resolved
             entryStream[entry.id] = resolved
-            metrics.recordSolve(
-                videoID: id,
-                ms: (ContinuousClock.now - start).milliseconds,
-                background: background || isInBackground,
-                timing: resolved.timing,
-                note: nil
-            )
+            networkAttempts[entry.id] = nil
+            lastExtractionFailure = nil
+            if backoff.level > 0 {
+                backoff.succeeded()
+                backoff.save()
+            }
+            metrics.recordResolveOutcome(unavailable: false)
+            metrics.recordSolve(videoID: id, ms: (ContinuousClock.now - start).milliseconds,
+                                background: background || isInBackground, timing: resolved.timing, note: nil)
             return resolved
         } catch {
-            if !(error is CancellationError) {
-                metrics.recordSolve(
-                    videoID: id,
-                    ms: (ContinuousClock.now - start).milliseconds,
-                    background: background || isInBackground,
-                    timing: nil,
-                    note: "failed: \(Self.shortReason(error))"
-                )
+            if error is CancellationError { throw error }
+            lastExtractionFailure = ContinuousClock.now
+            let resolverError = error as? ResolverError
+            var note = "failed: \(Self.shortReason(error))"
+            if let reports = resolverError?.reports, !reports.isEmpty {
+                note += " [" + reports.joined(separator: "; ") + "]"
+            }
+            metrics.recordSolve(videoID: id, ms: (ContinuousClock.now - start).milliseconds,
+                                background: background || isInBackground, timing: nil, note: note)
+            if resolverError?.refusal == .unavailable, case let .refused(_, reason, reports)? = resolverError {
+                metrics.recordUnavailable(Self.describeForLog(entry), reason: reason, reports: reports)
+            } else {
+                metrics.recordResolveOutcome(unavailable: false)
             }
             throw error
         }
     }
+
+    private static func describeForLog(_ entry: QueueEntry) -> String {
+        var parts = [entry.videoID]
+        if let song = entry.song {
+            parts.append("\"\(song.title)\" by \(song.artist)")
+            if let album = song.album { parts.append("album \"\(album)\"") }
+            if let duration = song.duration { parts.append(duration) }
+        }
+        if let query = entry.query {
+            parts.append("search \"\(query)\"" + (entry.position.map { " #\($0)" } ?? ""))
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    // MARK: Items
 
     /// The song's real length. AVPlayer reports about twice the real length
     /// for YouTube's m4a audio, so playback is stopped at this time instead.
@@ -705,6 +960,8 @@ final class Player {
         pendingTiming = nil
         trace = nil
         startNextWhenReady = false
+        statusNote = nil
+        retryAvailableAt = nil
         player.pause()
         state = .failed
         if let resolverError = error as? ResolverError, let plain = resolverError.plainMessage {
@@ -727,6 +984,10 @@ final class Player {
         }
     }
 
+    private static func clock(_ date: Date?) -> String {
+        date?.formatted(date: .omitted, time: .shortened) ?? "?"
+    }
+
     private static func shortReason(_ error: any Error) -> String {
         if let resolverError = error as? ResolverError, let label = resolverError.shortLabel {
             return label
@@ -745,6 +1006,10 @@ final class Player {
         while let current = nsError {
             lines.append("\(current.domain) \(current.code)")
             nsError = current.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        if let resolverError = error as? ResolverError, !resolverError.reports.isEmpty {
+            lines.append("What each client said:")
+            lines.append(contentsOf: resolverError.reports)
         }
         lines.append(String(reflecting: error))
         return lines.joined(separator: "\n")

@@ -63,8 +63,8 @@ struct NowPlayingBar: View {
     private var subtitle: String {
         switch player.state {
         case .idle: withLength(player.nowPlaying?.artist ?? "Ready")
-        case .resolving: "Extracting…"
-        case .buffering: "Buffering…"
+        case .resolving: player.statusNote ?? "Extracting…"
+        case .buffering: player.statusNote ?? "Buffering…"
         case .playing: withLength(player.nowPlaying?.artist ?? "Playing")
         case .paused: withLength("Paused")
         case .failed: player.shortError ?? "Failed – tap for details"
@@ -88,8 +88,11 @@ struct NowPlayingBar: View {
 
             switch player.state {
             case .failed:
-                if player.canRetry {
-                    Button("Retry") { player.retry() }.buttonStyle(.bordered)
+                // Re-checked each minute so Retry returns when a back-off ends.
+                TimelineView(.everyMinute) { context in
+                    if player.retryEnabled(at: context.date) {
+                        Button("Retry") { player.retry() }.buttonStyle(.bordered)
+                    }
                 }
             case .playing, .buffering:
                 Button { player.togglePause() } label: {
@@ -123,14 +126,14 @@ struct NowPlayingBar: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
             }
-            .navigationTitle(player.canRetry ? "Playback error" : "Can't play this song")
+            .navigationTitle(player.retryAvailableAt != nil ? "Paused after bot check" : player.canRetry ? "Playback error" : "Can't play this song")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Copy") { UIPasteboard.general.string = player.errorText }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    if player.canRetry {
+                    if player.retryEnabled(at: Date()) {
                         Button("Retry") {
                             showError = false
                             player.retry()

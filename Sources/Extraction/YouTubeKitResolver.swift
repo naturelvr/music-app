@@ -13,8 +13,8 @@ struct YouTubeKitResolver: StreamResolver {
         let streams: [YouTubeKit.Stream]
         do {
             streams = try await video.streams
-        } catch YouTubeKitError.videoAgeRestricted {
-            throw ResolverError.ageRestricted
+        } catch {
+            throw await Self.classify(error, video: video)
         }
         let fetchEnd = clock.now
         let afterFetch = MemoryProbe.read()
@@ -44,6 +44,64 @@ struct YouTubeKitResolver: StreamResolver {
                 afterWait: afterWait
             )
         )
+    }
+
+    // MARK: Classifying failures
+    // YouTubeKit throws `videoAgeRestricted` whenever no client returned streams
+    // (its last fallback, WEB_CREATOR, always asks to sign in). So the error name is
+    // not trusted: the per-client reasons decide.
+
+    private static let agePhrases = ["age-restricted", "age restricted", "confirm your age", "inappropriate for some users"]
+
+    private static func classify(_ error: any Error, video: YouTube) async -> any Error {
+        // Network problems and cancellation pass through unchanged.
+        if error is CancellationError || error is URLError { return error }
+        if (error as NSError).domain == NSURLErrorDomain { return error }
+
+        let reports = video.playabilityReports
+        let lines = reports.map(describe)
+        let texts = reports.flatMap { [$0.reason, $0.subreason].compactMap { $0 } }
+
+        if let bot = texts.first(where: { $0.localizedCaseInsensitiveContains("not a bot") }) {
+            return ResolverError.refused(.botCheck, reason: bot, reports: lines)
+        }
+        // The watch page is already loaded at this point, so this makes no request.
+        let ageTagged = (try? await video.ageRestricted) ?? false
+        if let age = texts.first(where: { text in agePhrases.contains { text.localizedCaseInsensitiveContains($0) } }) {
+            return ResolverError.refused(.ageRestricted, reason: age, reports: lines)
+        }
+        if ageTagged {
+            return ResolverError.refused(.ageRestricted, reason: "watch page has the age-restriction tag", reports: lines)
+        }
+
+        let refusedStatuses: Set<String> = ["UNPLAYABLE", "ERROR", "LOGIN_REQUIRED"]
+        let clientRefusals = reports.filter { $0.source != "webCreator" && refusedStatuses.contains($0.status ?? "") }
+        let anyStreams = reports.contains { $0.hasStreams }
+        let knownPermanent: Bool = {
+            guard let kitError = error as? YouTubeKitError else { return false }
+            switch kitError {
+            case .videoUnavailable, .videoPrivate, .membersOnly, .videoRegionBlocked, .recordingUnavailable: return true
+            default: return false
+            }
+        }()
+        if knownPermanent || (!clientRefusals.isEmpty && !anyStreams) {
+            let reason = clientRefusals.compactMap { $0.subreason ?? $0.reason }.first
+                ?? texts.first
+                ?? String(describing: error)
+            return ResolverError.refused(.unavailable, reason: reason, reports: lines)
+        }
+        return ResolverError.failed(String(describing: error), reports: lines)
+    }
+
+    private static func describe(_ report: PlayabilityReport) -> String {
+        if let requestError = report.requestError {
+            return "\(report.source): request failed (\(requestError))"
+        }
+        var line = "\(report.source): \(report.status ?? "?")"
+        if let reason = report.reason, !reason.isEmpty { line += " \"\(reason)\"" }
+        if let sub = report.subreason, !sub.isEmpty { line += " (\(sub))" }
+        if report.hasStreams { line += " +streams" }
+        return line
     }
 
     private static func expiry(of url: URL) -> Date? {
