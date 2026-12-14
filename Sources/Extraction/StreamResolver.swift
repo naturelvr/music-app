@@ -10,6 +10,24 @@ struct ResolvedStream: Sendable, Equatable {
     let bitrate: Int?
     /// When the stream URL stops working, read from its `expire` parameter.
     let expiresAt: Date?
+    /// Where extraction time and memory went, for the debug screen.
+    let timing: ExtractTiming?
+}
+
+struct ExtractTiming: Sendable, Equatable {
+    /// Fetching pages and player responses and solving signatures.
+    let fetchMs: Double
+    /// Waiting until YouTube serves the stream (preroll ad period).
+    let waitMs: Double
+    let beforeFetch: MemoryProbe.Reading?
+    let afterFetch: MemoryProbe.Reading?
+    let afterWait: MemoryProbe.Reading?
+}
+
+extension Duration {
+    var milliseconds: Double {
+        Double(components.seconds) * 1000 + Double(components.attoseconds) / 1e15
+    }
 }
 
 protocol StreamResolver: Sendable {

@@ -5,8 +5,15 @@ import YouTubeKit
 /// remote server is never used.
 struct YouTubeKitResolver: StreamResolver {
     func audioStream(for videoID: String) async throws -> ResolvedStream {
+        let clock = ContinuousClock()
         let video = YouTube(videoID: videoID, methods: [.local])
+
+        let beforeFetch = MemoryProbe.read()
+        let fetchStart = clock.now
         let streams = try await video.streams
+        let fetchEnd = clock.now
+        let afterFetch = MemoryProbe.read()
+
         let audioOnly = streams.filterAudioOnly()
         let candidates = audioOnly.filter { $0.fileExtension == .m4a && $0.isNativelyPlayable }
 
@@ -15,12 +22,21 @@ struct YouTubeKitResolver: StreamResolver {
         }
         // Some videos return 403 for a few seconds; this waits until the stream is served.
         try await stream.waitUntilAvailable()
+        let waitEnd = clock.now
+        let afterWait = MemoryProbe.read()
 
         return ResolvedStream(
             url: stream.url,
             codec: stream.audioCodec.map { String(describing: $0) } ?? stream.fileExtension.rawValue,
             bitrate: stream.averageBitrate ?? stream.bitrate,
-            expiresAt: Self.expiry(of: stream.url)
+            expiresAt: Self.expiry(of: stream.url),
+            timing: ExtractTiming(
+                fetchMs: (fetchEnd - fetchStart).milliseconds,
+                waitMs: (waitEnd - fetchEnd).milliseconds,
+                beforeFetch: beforeFetch,
+                afterFetch: afterFetch,
+                afterWait: afterWait
+            )
         )
     }
 

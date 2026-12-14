@@ -4,7 +4,7 @@ import UIKit
 /// Hidden screen: long-press the build number on the main screen.
 struct DebugView: View {
     let metrics: Metrics
-    @State private var memory = Metrics.memory()
+    @State private var memory = MemoryProbe.read()
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -26,21 +26,45 @@ struct DebugView: View {
                     }
                     ForEach(metrics.tapToSound) { entry in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(Self.ms(entry.totalMs)).font(.body.monospacedDigit().bold())
-                            Text("extract \(Self.ms(entry.resolveMs)) · buffer \(Self.ms(entry.bufferMs))")
-                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            Text("\(Self.ms(entry.totalMs))  \(entry.videoID)")
+                                .font(.body.monospacedDigit().bold())
+                            ForEach(Self.detailLines(entry), id: \.self) { line in
+                                Text(line).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 } header: { Text("Tap to sound (newest first)") } footer: {
-                    Text("Extract: tap until the stream URL is ready. Buffer: URL ready until AVPlayer reports playing.")
+                    Text("Fetch: YouTubeKit's stream fetch (pages, player responses, signature solving). Wait: waitUntilAvailable (preroll ad period). Buffer: URL ready until AVPlayer plays. Memory is now / peak since launch; a peak that rises between two points happened in between.")
                 }
 
                 Section {
                     row("Now", memory.map { Self.mb($0.currentMB) } ?? "–")
-                    row("Peak", memory.map { Self.mb($0.peakMB) } ?? "–")
-                    Button("Refresh") { memory = Metrics.memory() }
+                    row("Peak since launch", memory.map { Self.mb($0.peakMB) } ?? "–")
+                    Button("Refresh") { memory = MemoryProbe.read() }
                 } header: { Text("Memory footprint") } footer: {
                     Text("task_info phys_footprint, the number iOS uses to decide when to kill an app. Read only when this screen opens or you tap Refresh.")
+                }
+
+                Section {
+                    if let test = metrics.battery {
+                        row("Start", "\(Self.percent(test.startLevel)) at \(test.startedAt.formatted(date: .omitted, time: .shortened))")
+                        if let end = test.endLevel, let ended = test.endedAt {
+                            row("Stop", "\(Self.percent(end)) at \(ended.formatted(date: .omitted, time: .shortened))")
+                            row("Rate", test.percentPerHour.map { String(format: "%.1f %%/h", $0) } ?? "–")
+                            row("Peak memory", test.peakMemoryMB.map(Self.mb) ?? "–")
+                            if !test.unpluggedThroughout {
+                                Text("Charger was connected at start or stop, so the rate is not valid.")
+                                    .font(.footnote).foregroundStyle(.red)
+                            }
+                        }
+                    }
+                    if metrics.batteryTestRunning {
+                        Button("Stop battery test") { metrics.stopBatteryTest() }
+                    } else {
+                        Button("Start battery test") { metrics.startBatteryTest() }
+                    }
+                } header: { Text("Battery") } footer: {
+                    Text("Reads the battery level only at start and stop. iOS reports it in 5% steps, so run it for about an hour with the charger unplugged. Compare with Settings › Battery.")
                 }
 
                 if let error = metrics.audioSessionError {
@@ -63,21 +87,52 @@ struct DebugView: View {
         LabeledContent(label) { Text(value).monospacedDigit() }
     }
 
+    private static func detailLines(_ entry: Metrics.TapToSound) -> [String] {
+        guard let extract = entry.extract else {
+            return ["extract \(ms(entry.resolveMs)) · buffer \(ms(entry.bufferMs))"]
+        }
+        return [
+            "fetch \(ms(extract.fetchMs)) · wait \(ms(extract.waitMs)) · buffer \(ms(entry.bufferMs))",
+            "mem before fetch \(reading(extract.beforeFetch))",
+            "mem after fetch \(reading(extract.afterFetch))",
+            "mem after wait \(reading(extract.afterWait))",
+        ]
+    }
+
     private var report: String {
         var lines: [String] = []
         let info = Bundle.main.infoDictionary
         lines.append("Build \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))")
         lines.append("Launch: \(metrics.launchMs.map(Self.ms) ?? "–")\(metrics.launchWasPrewarmed ? " (prewarmed)" : "")")
-        for entry in metrics.tapToSound {
-            lines.append("Tap to sound: \(Self.ms(entry.totalMs)) (extract \(Self.ms(entry.resolveMs)), buffer \(Self.ms(entry.bufferMs)))")
+        for entry in metrics.tapToSound.reversed() {
+            lines.append("Tap to sound \(entry.videoID): \(Self.ms(entry.totalMs))")
+            lines.append(contentsOf: Self.detailLines(entry).map { "  " + $0 })
         }
         if let memory {
             lines.append("Memory: now \(Self.mb(memory.currentMB)), peak \(Self.mb(memory.peakMB))")
+        }
+        if let test = metrics.battery {
+            var line = "Battery: \(Self.percent(test.startLevel)) at \(test.startedAt.formatted(date: .omitted, time: .shortened))"
+            if let end = test.endLevel, let ended = test.endedAt {
+                line += " -> \(Self.percent(end)) at \(ended.formatted(date: .omitted, time: .shortened))"
+                line += test.percentPerHour.map { String(format: ", %.1f %%/h", $0) } ?? ""
+                line += test.peakMemoryMB.map { ", peak memory \(Self.mb($0))" } ?? ""
+                if !test.unpluggedThroughout { line += " (charger connected: invalid)" }
+            } else {
+                line += " (running)"
+            }
+            lines.append(line)
         }
         if let error = metrics.audioSessionError { lines.append("Audio session: \(error)") }
         return lines.joined(separator: "\n")
     }
 
+    private static func reading(_ value: MemoryProbe.Reading?) -> String {
+        guard let value else { return "–" }
+        return "\(mb(value.currentMB)) / \(mb(value.peakMB))"
+    }
+
     private static func ms(_ value: Double) -> String { "\(Int(value.rounded())) ms" }
     private static func mb(_ value: Double) -> String { String(format: "%.1f MB", value) }
+    private static func percent(_ level: Float) -> String { level < 0 ? "unknown" : "\(Int((level * 100).rounded()))%" }
 }

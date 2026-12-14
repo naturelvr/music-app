@@ -155,7 +155,13 @@ final class Player {
         case .playing:
             watchdog?.cancel()
             if let timing = pendingTiming {
-                metrics.recordTapToSound(tap: timing.tap, resolved: timing.resolved, sound: .now)
+                metrics.recordTapToSound(
+                    videoID: lastVideoID ?? "?",
+                    tap: timing.tap,
+                    resolved: timing.resolved,
+                    sound: .now,
+                    extract: stream?.timing
+                )
                 pendingTiming = nil
             }
             if state != .failed { state = .playing }
@@ -165,7 +171,13 @@ final class Player {
                 startWatchdog()
             }
         case .paused:
-            break
+            // iOS paused us (call, Siri, headphones unplugged): show it, so
+            // the screen never claims to be playing in silence.
+            if state == .playing || state == .buffering {
+                watchdog?.cancel()
+                pendingTiming = nil
+                state = .paused
+            }
         @unknown default:
             break
         }

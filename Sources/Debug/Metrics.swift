@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import Observation
+import UIKit
 
 /// Numbers for the hidden debug screen. Nothing here runs in the background:
 /// values are recorded when events happen, and memory is read on demand.
@@ -9,14 +10,26 @@ import Observation
 final class Metrics {
     struct TapToSound: Identifiable {
         let id = UUID()
+        let videoID: String
         let resolveMs: Double
         let bufferMs: Double
+        let extract: ExtractTiming?
         var totalMs: Double { resolveMs + bufferMs }
     }
 
-    struct Memory {
-        let currentMB: Double
-        let peakMB: Double
+    struct BatteryTest {
+        let startedAt: Date
+        let startLevel: Float
+        var endedAt: Date?
+        var endLevel: Float?
+        var unpluggedThroughout: Bool
+        var peakMemoryMB: Double?
+
+        var hours: Double? { endedAt.map { $0.timeIntervalSince(startedAt) / 3600 } }
+        var percentPerHour: Double? {
+            guard let hours, hours > 0, let endLevel else { return nil }
+            return Double(startLevel - endLevel) * 100 / hours
+        }
     }
 
     /// Process start to first screen, in ms.
@@ -25,6 +38,7 @@ final class Metrics {
     private(set) var launchWasPrewarmed = false
     /// Newest first, at most 20.
     private(set) var tapToSound: [TapToSound] = []
+    private(set) var battery: BatteryTest?
     var audioSessionError: String?
 
     func recordLaunch() {
@@ -33,27 +47,50 @@ final class Metrics {
         launchWasPrewarmed = ProcessInfo.processInfo.environment["ActivePrewarm"] == "1"
     }
 
-    func recordTapToSound(tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant, sound: ContinuousClock.Instant) {
-        let entry = TapToSound(resolveMs: Self.ms(resolved - tap), bufferMs: Self.ms(sound - resolved))
+    func recordTapToSound(
+        videoID: String,
+        tap: ContinuousClock.Instant,
+        resolved: ContinuousClock.Instant,
+        sound: ContinuousClock.Instant,
+        extract: ExtractTiming?
+    ) {
+        let entry = TapToSound(
+            videoID: videoID,
+            resolveMs: (resolved - tap).milliseconds,
+            bufferMs: (sound - resolved).milliseconds,
+            extract: extract
+        )
         tapToSound.insert(entry, at: 0)
         if tapToSound.count > 20 { tapToSound.removeLast() }
     }
 
-    /// The app's memory footprint as iOS counts it (the number jetsam uses).
-    static func memory() -> Memory? {
-        var info = task_vm_info_data_t()
-        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
-        let result = withUnsafeMutablePointer(to: &info) { pointer in
-            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
-            }
-        }
-        guard result == KERN_SUCCESS else { return nil }
-        let mb = 1024.0 * 1024.0
-        return Memory(
-            currentMB: Double(info.phys_footprint) / mb,
-            peakMB: Double(info.ledger_phys_footprint_peak) / mb
+    // MARK: Battery test
+    // Reads the level only at start and stop. iOS reports it in 5% steps,
+    // so a test needs about an hour to mean anything.
+
+    var batteryTestRunning: Bool { battery != nil && battery?.endedAt == nil }
+
+    func startBatteryTest() {
+        let device = UIDevice.current
+        device.isBatteryMonitoringEnabled = true
+        battery = BatteryTest(
+            startedAt: Date(),
+            startLevel: device.batteryLevel,
+            unpluggedThroughout: device.batteryState == .unplugged
         )
+        device.isBatteryMonitoringEnabled = false
+    }
+
+    func stopBatteryTest() {
+        guard var test = battery, test.endedAt == nil else { return }
+        let device = UIDevice.current
+        device.isBatteryMonitoringEnabled = true
+        test.endedAt = Date()
+        test.endLevel = device.batteryLevel
+        test.unpluggedThroughout = test.unpluggedThroughout && device.batteryState == .unplugged
+        test.peakMemoryMB = MemoryProbe.read()?.peakMB
+        device.isBatteryMonitoringEnabled = false
+        battery = test
     }
 
     private static func processStartDate() -> Date? {
@@ -63,10 +100,5 @@ final class Metrics {
         guard sysctl(&mib, u_int(mib.count), &info, &size, nil, 0) == 0 else { return nil }
         let start = info.kp_proc.p_un.__p_starttime
         return Date(timeIntervalSince1970: TimeInterval(start.tv_sec) + TimeInterval(start.tv_usec) / 1_000_000)
-    }
-
-    private static func ms(_ duration: Duration) -> Double {
-        let parts = duration.components
-        return Double(parts.seconds) * 1000 + Double(parts.attoseconds) / 1e15
     }
 }

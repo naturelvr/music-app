@@ -14,7 +14,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -25,6 +25,11 @@ targets:
       - Sources
     dependencies:
       - package: YouTubeKit
+    # Merged by Xcode with the INFOPLIST_KEY_* settings below.
+    info:
+      path: Generated/Info.plist
+      properties:
+        UIBackgroundModes: [audio]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.naturelvr.musicapp
