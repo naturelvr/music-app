@@ -134,6 +134,14 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Never ask for or store Apple ID credentials. None go in the repo or CI secrets.
 - UI work from phase 2 on: show a true-size mockup first; show motion as a video or interactive demo. Navigation behaves like native iOS.
 - Every IPA has a unique file name with version and build number, e.g. `MusicApp-0.4.1-b7.ipa`, both in the GitHub artifact and in the local build folder.
+- Nikola's mockup values (padding, spacing, sizes, colors) win over any skill's advice such as SwiftUI Pro's "avoid hard-coded padding". Mockups are built 1:1.
+
+## Installed skills
+Project scope, in `.claude/skills/`, committed with the repo. Pinned copies: no `npx`, no marketplace, no auto-update.
+- **swiftui-pro** (installed 2026-12-15). Source: `twostraws/swiftui-agent-skill`, folder `swiftui-pro/`, commit `f2920b63995263f57b3e198674e89a602efba6d2`, skill version 2.0.0, MIT (LICENSE copied in). Text only, no scripts or network. Why: reviews Swift/SwiftUI for outdated APIs, data flow, accessibility and performance; reports problems and suggests unrelated modernization separately instead of applying it. Update: replace the folder from a newer commit and record it here. Remove: `git rm -r .claude/skills/swiftui-pro` and commit.
+- Considered and skipped (2026-12-15):
+  - **ui-ux-pro-max** (`nextlevelbuilder/ui-ux-pro-max-skill`, commit `2fb3173`): web-oriented (GSAP, CSS tokens, Google Fonts); its "Music Streaming" profile prescribes a dark vibrant style with social features, against the product and the mockups; its SwiftUI data targets iOS 16-17; largest context cost. If wanted in phase 2: manual invocation only (`disable-model-invocation: true`), no `--design-system`/`--persist`/`--preview`, review checklist only.
+  - **mobile-ios-design** (`wshobson/agents`, plugin ui-design 1.0.5): generic and dated (iOS 16-18 examples), mostly repeats swiftui-pro, its sample styling (blue accents, shadowed cards) pushes against the mockups.
 
 ## Product
 Lightweight, minimalist, personal music app using YouTube Music as the source, inspired by Liner. Eventually: search, discovery, playlists, liked songs, library, synced lyrics, queue. No podcasts, social, ads or gamification.
