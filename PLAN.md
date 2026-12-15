@@ -29,9 +29,8 @@ A new chat should be able to continue from this file alone. Read this section, t
   - network errors wait and retry
   - skip limit of 3
 
-**Current build:** 0.8.1, build 13 (measurement build; build 12 failed to compile and was not shipped).
-- IPA: `MusicApp-0.8.1-b13.ipa`, both the GitHub artifact and `build/ipa/`.
-- Previous: 0.8.0 build 11 (`MusicApp-0.8.0-b11.ipa`, commit `667712d`).
+**Current build:** 0.8.2 (build number set by CI; see the IPA name in `build/ipa/`). Chooses the link YouTube serves first (visionOS, no ad wait) and keeps the other clients' links as fallbacks. Not yet tested on the phone.
+- Previous: 0.8.1 build 13 (`MusicApp-0.8.1-b13.ipa`), the measurement build; build 12 failed to compile and was not shipped. Before that 0.8.0 build 11 (commit `667712d`).
 
 **Open items**
 - The 30-minute pause test was not tested. That acceptance item is still open.
@@ -47,7 +46,10 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Over a VPN, tap-to-sound was 16-20 s, against about 7 s without.
 - **Range requests:** any download of stream data must use HTTP Range requests. Without them YouTube throttles to about 34 KB/s.
 - **IPA names:** every IPA name is unique and includes the version and build: `MusicApp-<version>-b<build>.ipa`.
-- **YouTubeKit fork pin:** `naturelvr/YouTubeKit` at commit `5ec98a9` (tag `0.4.12-musicapp.3`, branch `perf/preprocessed-cache`). It's 0.4.12 plus bishoe01's d55ac022 (preprocessed player cache) plus per-client playability reports plus, per client, response time, preroll ad count and wait, and itags, and `Stream.source` (measurement only; extraction unchanged). Previous pin: `997268a` (tag `0.4.12-musicapp.2`). Rollback: `alexeichhorn/YouTubeKit` exactly 0.4.12; the app must then stop using `playabilityReports`, the per-client timing fields and `Stream.source` (`YouTubeKitResolver.swift`). Each fork change gets its own tag.
+- **YouTubeKit fork pin:** `naturelvr/YouTubeKit` at commit `367dbeb` (tag `0.4.12-musicapp.4`, branch `perf/preprocessed-cache`). It's 0.4.12 plus bishoe01's d55ac022 (preprocessed player cache) plus per-client playability reports plus, per client, response time, preroll ad count and wait, and itags, and `Stream.source` (`.3`) plus `allStreams`: every client's streams, not de-duplicated by itag (`.4`). `streams` itself is unchanged. Previous pins: `5ec98a9` (`.3`), `997268a` (`.2`). Rollback options:
+  - to `.3` (`5ec98a9`): the app's resolver must use `streams` again (tvSamsung first, 5-6 s ad wait, no fallbacks).
+  - to `alexeichhorn/YouTubeKit` exactly 0.4.12: the app must also stop using `playabilityReports`, the per-client timing fields and `Stream.source` (`YouTubeKitResolver.swift`).
+  - Each fork change gets its own tag, made only after a green CI build.
 
 **Next step: speed.** Tap-to-sound on mobile data without a VPN is 7-8 s. The target is under 2 s.
 - Breakdown:
@@ -66,8 +68,16 @@ A new chat should be able to continue from this file alone. Read this section, t
   - The fork asks tvSamsung, visionOS and web at once and keeps one stream per itag, first client wins, so the m4a audio almost always comes from tvSamsung and its ads set the wait.
   - The ad timer starts when that response arrives, so the real ad wait is the measured "wait" plus part of "fetch".
   - yt-dlp uses the same formula (sum of preroll ads, skippable ads up to the skip point, no cap, all clients). "Early request fails permanently" is not proven anywhere.
-- Step 1, measurement build 0.8.1 (no behaviour change): the debug screen's "Clients per extraction" list shows, per extraction, the chosen itag and its client, and per client the response time, preroll ads and wait, and itags. Nikola plays 10-12 songs on mobile data and pastes "Copy all".
-- Step 2 depends on the data: prefer the stream with the earliest `availableAt` if another client has m4a without ads; otherwise a controlled early-request test (a few songs, small Range request, stop at the first bot check). Not built yet.
+- Step 1, measurement build 0.8.1 (13), results (2026-12-15, mobile data, no VPN, 20 extractions: 19 succeeded, 1 age-restricted refused by every client):
+  - visionOS: OK, no ads and itag 140 in all 19; fastest, 97-186 ms. It returns 139 but not 18.
+  - tvSamsung: 1 ad in all 19, wait 5.0 s (17) or 6.0 s (2); 200-280 ms. Every chosen stream came from it.
+  - web: 1 ad in 18, wait 5.0 s (10) or 6.0 s (8); 195-304 ms; once UNPLAYABLE "The page needs to be reloaded."
+  - Tap-to-sound 7.1-10.6 s: fetch 1.2-1.7 s (outliers 2.4-3.2 s; the first fetch after launch 3.2 s), wait 3.5-6.0 s, buffer 0.75-3.2 s (median about 1.6 s).
+  - tvSamsung links: life 359 min; AVPlayer's observed throughput 8.7-64 Mbit/s, no throttling.
+  - The 1352 ms tap-to-sound entry (SR0UoyWASuc) was a replay from a cached link: the entry shows that link's original fetch/wait, but the real time was about 1.3 s.
+  - Expected after removing the wait: about fetch + buffer, roughly 2.5-3 s. The 2 s target needs fetch or buffer work too.
+- Step 2 (0.8.2): choose the stream with the earliest `availableAt` (visionOS wins), keep the other clients' links as fallbacks if a link fails to start, stalls past the buffer timeout before sound, or fails while downloading. Each fallback is used once per song, before the existing retries; network errors keep the old retry path. The debug screen's "Links per song" logs client, expiry, played time, download speed (AVPlayer's own log), last HTTP error and fallback; plus a per-client summary.
+- Cancelled: the early-request test (step 2's other branch). Left out on purpose: demoting a client after repeated failures in a session.
 
 ## Rules for Claude Code
 - Before changing any file, creating the repo, committing or pushing: describe the change and wait for Nikola's go-ahead.
@@ -89,7 +99,7 @@ Do not copy code from tryliner/desktop: its license forbids running builds again
 
 ## Decisions
 - SwiftUI, iPhone first. No web version. Linux later, after daily use on iPhone.
-- On-device audio extraction with YouTubeKit, local method only. Uses the fork naturelvr/YouTubeKit: 0.4.12 plus bishoe01's d55ac022 (caches the preprocessed player script) plus per-client playability reports plus per-client timing/ads/itags reporting, pinned to commit 5ec98a9 (tag 0.4.12-musicapp.3). Rollback: alexeichhorn/YouTubeKit exactly 0.4.12 (see "Status and handoff" for what the app must drop).
+- On-device audio extraction with YouTubeKit, local method only. Uses the fork naturelvr/YouTubeKit: 0.4.12 plus bishoe01's d55ac022 (caches the preprocessed player script) plus per-client playability reports plus per-client timing/ads/itags reporting plus allStreams, pinned to commit 367dbeb (tag 0.4.12-musicapp.4). Rollback: alexeichhorn/YouTubeKit exactly 0.4.12 (see "Status and handoff" for what the app must drop).
 - Search through YouTube Music's unofficial internal API.
 - AVFoundation and MediaPlayer for playback and lock screen.
 - Later: LRCLIB for lyrics, Supabase for sync.

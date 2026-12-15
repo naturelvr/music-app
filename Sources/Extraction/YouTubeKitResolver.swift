@@ -12,7 +12,8 @@ struct YouTubeKitResolver: StreamResolver {
         let fetchStart = clock.now
         let streams: [YouTubeKit.Stream]
         do {
-            streams = try await video.streams
+            // Every client's streams, so the one YouTube serves first can be chosen.
+            streams = try await video.allStreams
         } catch {
             throw await Self.classify(error, video: video)
         }
@@ -22,32 +23,49 @@ struct YouTubeKitResolver: StreamResolver {
         let audioOnly = streams.filterAudioOnly()
         let candidates = audioOnly.filter { $0.fileExtension == .m4a && $0.isNativelyPlayable }
 
-        guard let stream = candidates.highestAudioBitrateStream() else {
+        // Best stream per client, then the one available first (no preroll ad wait), then higher bitrate.
+        let perClient = Dictionary(grouping: candidates) { $0.source ?? "?" }
+            .values
+            .compactMap { $0.highestAudioBitrateStream() }
+            .sorted { a, b in
+                if a.availableAt != b.availableAt { return a.availableAt < b.availableAt }
+                return (a.averageBitrate ?? a.bitrate ?? 0) > (b.averageBitrate ?? b.bitrate ?? 0)
+            }
+        guard let stream = perClient.first else {
             throw ResolverError.noPlayableAudio(totalStreams: streams.count, audioOnly: audioOnly.count)
         }
-        // Some videos return 403 for a few seconds; this waits until the stream is served.
+        // Links with a preroll ad answer 403 until it could have been skipped; this waits until then.
         try await stream.waitUntilAvailable()
         let waitEnd = clock.now
         let afterWait = MemoryProbe.read()
 
-        return ResolvedStream(
+        let timing = ExtractTiming(
+            fetchMs: (fetchEnd - fetchStart).milliseconds,
+            waitMs: (waitEnd - fetchEnd).milliseconds,
+            beforeFetch: beforeFetch,
+            afterFetch: afterFetch,
+            afterWait: afterWait,
+            // ITag's number isn't public; the URL always carries it.
+            chosenItag: Self.queryValue("itag", in: stream.url).flatMap(Int.init),
+            chosenSource: stream.source,
+            chosenAdWait: video.playabilityReports.last { $0.source == stream.source }?.prerollWait,
+            clients: video.playabilityReports.map(Self.describe)
+        )
+        let fallbacks = perClient.dropFirst().map { Self.resolved($0, fallbacks: [], timing: nil) }
+        return Self.resolved(stream, fallbacks: fallbacks, timing: timing)
+    }
+
+    private static func resolved(_ stream: YouTubeKit.Stream, fallbacks: [ResolvedStream], timing: ExtractTiming?) -> ResolvedStream {
+        ResolvedStream(
             url: stream.url,
             codec: stream.audioCodec.map { String(describing: $0) } ?? stream.fileExtension.rawValue,
             bitrate: stream.averageBitrate ?? stream.bitrate,
-            expiresAt: Self.expiry(of: stream.url),
-            duration: Self.queryValue("dur", in: stream.url).flatMap(Double.init),
-            timing: ExtractTiming(
-                fetchMs: (fetchEnd - fetchStart).milliseconds,
-                waitMs: (waitEnd - fetchEnd).milliseconds,
-                beforeFetch: beforeFetch,
-                afterFetch: afterFetch,
-                afterWait: afterWait,
-                // ITag's number isn't public; the URL always carries it.
-                chosenItag: Self.queryValue("itag", in: stream.url).flatMap(Int.init),
-                chosenSource: stream.source,
-                chosenAdWait: video.playabilityReports.last { $0.source == stream.source }?.prerollWait,
-                clients: video.playabilityReports.map(Self.describe)
-            )
+            expiresAt: expiry(of: stream.url),
+            duration: queryValue("dur", in: stream.url).flatMap(Double.init),
+            timing: timing,
+            source: stream.source,
+            availableAt: stream.availableAt,
+            fallbacks: fallbacks
         )
     }
 

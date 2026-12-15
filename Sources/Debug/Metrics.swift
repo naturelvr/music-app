@@ -51,6 +51,11 @@ final class Metrics {
     /// What each client answered per successful extraction, newest first, at most 60:
     /// response time, preroll ads, itags, and which client the chosen stream came from.
     private(set) var clientLog: [String] = []
+    /// One line per link when its song ends, fails or is stopped, newest first, at most 40:
+    /// client, expiry, how much played, download speed, errors, fallback.
+    private(set) var links: [String] = []
+    /// The same links as numbers, for the per-client summary.
+    private(set) var linkRecords: [LinkRecord] = []
     /// Queue events, newest first, at most 30: gaps between songs, skips, retries.
     private(set) var queueEvents: [String] = []
     /// Songs YouTube called not available, newest first, at most 30, with where they came from.
@@ -132,6 +137,62 @@ final class Metrics {
     func recordUnavailable(_ song: String, reason: String, reports: [String]) {
         recordResolveOutcome(unavailable: true)
         Self.push("\(song): \(reason) [\(reports.joined(separator: "; "))]", to: &unavailable, limit: 30)
+    }
+
+    struct LinkRecord {
+        let source: String
+        let failed: Bool
+        let fellBack: Bool
+        let bytesPerSecond: Double?
+    }
+
+    func recordLink(videoID: String, source: String?, url: URL, expiresAt: Date?, linkLife: TimeInterval?,
+                    played: Double?, length: Double?, transfer: LinkTransfer, outcome: String,
+                    failed: Bool, fellBackTo: String?) {
+        let client = source ?? "?"
+        var parts = ["\(videoID) · \(client)"]
+        if let expiresAt {
+            var expiry = "expires \(expiresAt.formatted(date: .omitted, time: .shortened))"
+            if let linkLife { expiry += " (link life \(Int((linkLife / 60).rounded())) min)" }
+            parts.append(expiry)
+        } else {
+            parts.append("no expiry in link")
+        }
+        if let played, played.isFinite {
+            parts.append(length.map { String(format: "played %.0f/%.0f s", played, $0) } ?? String(format: "played %.0f s", played))
+        }
+        if let speed = transfer.bytesPerSecond {
+            parts.append(String(format: "%.1f MB in %.1f s = %.1f MB/s", Double(transfer.bytes) / 1_048_576, transfer.seconds, speed / 1_048_576))
+        } else {
+            parts.append("\(transfer.bytes / 1024) KB, no transfer time")
+        }
+        parts.append("\(transfer.requests) requests")
+        parts.append("error \(transfer.lastError ?? "none")")
+        parts.append("fallback \(fellBackTo ?? "none")")
+        if Self.isDRC(url) { parts.append("DRC audio") }
+        parts.append(outcome)
+        Self.push(parts.joined(separator: " · "), to: &links, limit: 40)
+        linkRecords.insert(LinkRecord(source: client, failed: failed, fellBack: fellBackTo != nil,
+                                      bytesPerSecond: transfer.bytesPerSecond), at: 0)
+        if linkRecords.count > 40 { linkRecords.removeLast() }
+    }
+
+    /// Per client: links, failures, fallbacks taken, median download speed.
+    var linkSummary: [String] {
+        Dictionary(grouping: linkRecords, by: \.source)
+            .sorted { $0.key < $1.key }
+            .map { client, records in
+                let speeds = records.compactMap(\.bytesPerSecond).sorted()
+                let median = speeds.isEmpty ? "–" : String(format: "%.1f MB/s", speeds[speeds.count / 2] / 1_048_576)
+                return "\(client): \(records.count) links, \(records.filter(\.failed).count) failed, "
+                    + "\(records.filter(\.fellBack).count) fell back, median \(median)"
+            }
+    }
+
+    /// Dynamic-range-compressed audio is marked in the link's `xtags` (e.g. "drc=1").
+    private static func isDRC(_ url: URL) -> Bool {
+        let xtags = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "xtags" }?.value
+        return xtags?.localizedCaseInsensitiveContains("drc") ?? false
     }
 
     func recordQueueEvent(_ line: String) {

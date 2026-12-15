@@ -65,6 +65,34 @@ enum StreamURLInfo {
     }
 }
 
+/// What AVPlayer downloaded for one item, from its access and error logs. AVPlayer fetches
+/// progressive audio with Range requests itself, so this adds no requests.
+struct LinkTransfer: Sendable {
+    var bytes: Int64 = 0
+    var seconds: Double = 0
+    var requests: Int = 0
+    /// Last HTTP error AVPlayer logged, e.g. "HTTP 403 (…)"; nil if none.
+    var lastError: String?
+
+    var bytesPerSecond: Double? { seconds > 0 && bytes > 0 ? Double(bytes) / seconds : nil }
+
+    @MainActor
+    static func read(_ item: AVPlayerItem) -> LinkTransfer {
+        var result = LinkTransfer()
+        for event in item.accessLog()?.events ?? [] {
+            if event.numberOfBytesTransferred > 0 { result.bytes += event.numberOfBytesTransferred }
+            if event.transferDuration > 0 { result.seconds += event.transferDuration }
+            if event.numberOfMediaRequests > 0 { result.requests += event.numberOfMediaRequests }
+        }
+        if let error = item.errorLog()?.events.last {
+            var text = "HTTP \(error.errorStatusCode)"
+            if let comment = error.errorComment, !comment.isEmpty { text += " (\(comment))" }
+            result.lastError = text
+        }
+        return result
+    }
+}
+
 struct BufferSummary: Sendable {
     struct Event: Sendable {
         let ms: Double

@@ -15,6 +15,19 @@ struct ResolvedStream: Sendable, Equatable {
     let duration: Double?
     /// Where extraction time and memory went, for the debug screen.
     let timing: ExtractTiming?
+    /// The client whose response the link came from, e.g. "visionOS".
+    let source: String?
+    /// YouTube serves the link from this time on (preroll ad period); requesting it earlier can fail.
+    let availableAt: Date
+    /// Links from other clients of the same extraction, best first, not yet waited for.
+    /// Used if this link fails to start or download.
+    let fallbacks: [ResolvedStream]
+
+    /// This stream with other fallbacks, e.g. when it is promoted from a fallback.
+    func withFallbacks(_ fallbacks: [ResolvedStream]) -> ResolvedStream {
+        ResolvedStream(url: url, codec: codec, bitrate: bitrate, expiresAt: expiresAt, duration: duration,
+                       timing: timing, source: source, availableAt: availableAt, fallbacks: fallbacks)
+    }
 }
 
 struct ExtractTiming: Sendable, Equatable {

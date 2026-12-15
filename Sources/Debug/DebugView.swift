@@ -98,6 +98,16 @@ struct DebugView: View {
                 }
 
                 Section {
+                    if metrics.links.isEmpty {
+                        Text("No songs finished yet").foregroundStyle(.secondary)
+                    }
+                    ForEach(metrics.linkSummary, id: \.self) { Text($0).font(.caption.monospaced().bold()) }
+                    ForEach(metrics.links.prefix(8), id: \.self) { Text($0).font(.caption.monospaced()) }
+                } header: { Text("Links per song (newest first)") } footer: {
+                    Text("Recorded when a song ends, fails or is stopped: client, link expiry, how much played, download speed from AVPlayer's own log (no extra requests), last HTTP error and any fallback. Copy all has up to 40.")
+                }
+
+                Section {
                     if metrics.clientLog.isEmpty {
                         Text("No extractions yet").foregroundStyle(.secondary)
                     }
@@ -217,6 +227,11 @@ struct DebugView: View {
         if !metrics.solves.isEmpty {
             lines.append("Solves:")
             lines.append(contentsOf: metrics.solves.reversed().map { "  " + $0 })
+        }
+        if !metrics.links.isEmpty {
+            lines.append("Links per song:")
+            lines.append(contentsOf: metrics.linkSummary.map { "  " + $0 })
+            lines.append(contentsOf: metrics.links.reversed().map { "  " + $0 })
         }
         if !metrics.clientLog.isEmpty {
             lines.append("Clients per extraction:")
