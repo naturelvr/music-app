@@ -98,6 +98,15 @@ struct DebugView: View {
                 }
 
                 Section {
+                    if metrics.clientLog.isEmpty {
+                        Text("No extractions yet").foregroundStyle(.secondary)
+                    }
+                    ForEach(metrics.clientLog.prefix(8), id: \.self) { Text($0).font(.caption.monospaced()) }
+                } header: { Text("Clients per extraction (newest first)") } footer: {
+                    Text("Which client the chosen stream came from and its preroll ad wait (counted from when that response arrived), then what each client answered: status, response time from its request, preroll ads, itags. Copy all has up to 60.")
+                }
+
+                Section {
                     row("Not available", "\(metrics.unavailableCount) of \(metrics.resolveCount) extractions")
                     ForEach(metrics.unavailable.prefix(8), id: \.self) { Text($0).font(.caption.monospaced()) }
                 } header: { Text("Not available (newest first)") } footer: {
@@ -169,10 +178,11 @@ struct DebugView: View {
         if let extract = entry.extract {
             lines = [
                 "fetch \(ms(extract.fetchMs)) · wait \(ms(extract.waitMs)) · buffer \(ms(entry.bufferMs))",
+                Metrics.chosenLine(extract),
                 "mem before fetch \(reading(extract.beforeFetch))",
                 "mem after fetch \(reading(extract.afterFetch))",
                 "mem after wait \(reading(extract.afterWait))",
-            ]
+            ] + extract.clients.map { "  " + $0 }
         } else {
             lines = ["extract \(ms(entry.resolveMs)) · buffer \(ms(entry.bufferMs))"]
         }
@@ -207,6 +217,10 @@ struct DebugView: View {
         if !metrics.solves.isEmpty {
             lines.append("Solves:")
             lines.append(contentsOf: metrics.solves.reversed().map { "  " + $0 })
+        }
+        if !metrics.clientLog.isEmpty {
+            lines.append("Clients per extraction:")
+            lines.append(contentsOf: metrics.clientLog.reversed().map { "  " + $0 })
         }
         lines.append("Not available: \(metrics.unavailableCount) of \(metrics.resolveCount) extractions")
         lines.append(contentsOf: metrics.unavailable.reversed().map { "  " + $0 })

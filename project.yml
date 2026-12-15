@@ -8,17 +8,19 @@ options:
 
 packages:
   # Fork: YouTubeKit 0.4.12 + preprocessed player cache (bishoe01 d55ac022)
-  # + per-client playability reports. Tag 0.4.12-musicapp.2.
+  # + per-client playability reports + per-client response time, preroll ads,
+  # itags and stream source (measurement only). Tag 0.4.12-musicapp.3.
   # To roll back: alexeichhorn/YouTubeKit exactVersion 0.4.12 (the app then
-  # loses playabilityReports and must not reference it).
+  # loses playabilityReports, the per-client timing fields and Stream.source,
+  # and must not reference them).
   YouTubeKit:
     url: https://github.com/naturelvr/YouTubeKit
-    revision: 997268a20f93635ddbffc977896d896827deea14
+    revision: 5ec98a9370669f44693a4af3f87b409194492e2a
 
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.8.0"
+    MARKETING_VERSION: "0.8.1"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:

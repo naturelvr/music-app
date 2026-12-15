@@ -48,6 +48,9 @@ final class Metrics {
     private(set) var endings: [String] = []
     /// Every stream resolve, newest first, at most 30: time, foreground/background, memory.
     private(set) var solves: [String] = []
+    /// What each client answered per successful extraction, newest first, at most 60:
+    /// response time, preroll ads, itags, and which client the chosen stream came from.
+    private(set) var clientLog: [String] = []
     /// Queue events, newest first, at most 30: gaps between songs, skips, retries.
     private(set) var queueEvents: [String] = []
     /// Songs YouTube called not available, newest first, at most 30, with where they came from.
@@ -106,6 +109,19 @@ final class Metrics {
         }
         if let note { line += ", \(note)" }
         Self.push(line, to: &solves, limit: 30)
+        if let timing {
+            var entry = String(format: "%@ %@: %@ · slept %.0f ms after fetch (fetch %.0f ms)",
+                               background ? "BG" : "FG", videoID, Self.chosenLine(timing), timing.waitMs, timing.fetchMs)
+            entry += timing.clients.map { "\n    " + $0 }.joined()
+            Self.push(entry, to: &clientLog, limit: 60)
+        }
+    }
+
+    /// "itag 140 from tvSamsung · ad wait 5.0 s"
+    static func chosenLine(_ timing: ExtractTiming) -> String {
+        var line = "itag \(timing.chosenItag) from \(timing.chosenSource ?? "?")"
+        if let wait = timing.chosenAdWait { line += String(format: " · ad wait %.1f s", wait) }
+        return line
     }
 
     func recordResolveOutcome(unavailable: Bool) {

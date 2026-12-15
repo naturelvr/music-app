@@ -41,7 +41,11 @@ struct YouTubeKitResolver: StreamResolver {
                 waitMs: (waitEnd - fetchEnd).milliseconds,
                 beforeFetch: beforeFetch,
                 afterFetch: afterFetch,
-                afterWait: afterWait
+                afterWait: afterWait,
+                chosenItag: stream.itag.itag,
+                chosenSource: stream.source,
+                chosenAdWait: video.playabilityReports.last { $0.source == stream.source }?.prerollWait,
+                clients: video.playabilityReports.map(Self.describe)
             )
         )
     }
@@ -95,12 +99,20 @@ struct YouTubeKitResolver: StreamResolver {
 
     private static func describe(_ report: PlayabilityReport) -> String {
         if let requestError = report.requestError {
-            return "\(report.source): request failed (\(requestError))"
+            let ms = report.responseMs.map { " after \($0) ms" } ?? ""
+            return "\(report.source): request failed\(ms) (\(requestError))"
         }
         var line = "\(report.source): \(report.status ?? "?")"
         if let reason = report.reason, !reason.isEmpty { line += " \"\(reason)\"" }
         if let sub = report.subreason, !sub.isEmpty { line += " (\(sub))" }
         if report.hasStreams { line += " +streams" }
+        if let ms = report.responseMs { line += " \(ms) ms" }
+        if report.prerollAdCount > 0 || report.prerollWait > 0 {
+            line += String(format: " · %ld ad%@, wait %.1f s", report.prerollAdCount, report.prerollAdCount == 1 ? "" : "s", report.prerollWait)
+        } else if report.hasStreams {
+            line += " · no ads"
+        }
+        if !report.itags.isEmpty { line += " · itags " + report.itags.map(String.init).joined(separator: " ") }
         return line
     }
 
