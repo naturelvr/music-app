@@ -29,6 +29,9 @@ struct RootView: View {
         Group {
             if nativeDock { nativeTabs } else { customDock }
         }
+        // The keyboard must not shrink the tab container: the fixed 402 x 874 pages would be
+        // centred in the smaller space and move up (Search field rose by about half the keyboard).
+        .ignoresSafeArea(.keyboard)
         .preferredColorScheme(.dark)
         .onChange(of: tab) { _, _ in collapsedByScroll = false }
         .sheet(isPresented: $showDebug) { DebugView(metrics: metrics, player: player) }
@@ -74,7 +77,7 @@ struct RootView: View {
     }
 
     private var searchScreen: some View {
-        SearchScreen(player: player, search: search, likes: likes, recents: recents,
+        SearchScreen(player: player, search: search, likes: likes, recents: recents, metrics: metrics,
                      isActive: tab == .search, focusRequest: searchFocusRequest, onScroll: scrolled)
     }
 

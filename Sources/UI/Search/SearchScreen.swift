@@ -10,6 +10,8 @@ struct SearchScreen: View {
     let search: SearchModel
     let likes: LikedSongs
     let recents: RecentSearches
+    /// Debug log: the field's y whenever its frame changes.
+    let metrics: Metrics
     /// True while the Search tab is the one shown. Opening it does not focus the field; leaving it
     /// closes the keyboard and clears the text (Nikola, after b27).
     let isActive: Bool
@@ -20,6 +22,7 @@ struct SearchScreen: View {
     @FocusState private var fieldFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
     @State private var scrollPosition = ScrollPosition(edge: .top)
+    @State private var fieldY: CGFloat = 0
 
     private typealias V = SearchValues
     private typealias H = HomeValues
@@ -47,6 +50,11 @@ struct SearchScreen: View {
             }
 
             field
+                // Measured inside the offset, so the y is the field's real top on screen.
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { y in
+                    fieldY = y
+                    logFieldY()
+                }
                 .offset(y: V.Field.y)
 
             HomeBottomFade()
@@ -62,6 +70,9 @@ struct SearchScreen: View {
             search.query = ""
             scrollPosition.scrollTo(edge: .top)
         }
+        // Debug: one line per keyboard open/close too, so both states are logged even when the
+        // field does not move.
+        .onChange(of: keyboardHeight > 0) { _, _ in logFieldY() }
         .onChange(of: focusRequest) { _, _ in
             if isActive { fieldFocused = true }
         }
@@ -72,6 +83,11 @@ struct SearchScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardHeight = 0
         }
+    }
+
+    private func logFieldY() {
+        let keyboard = keyboardHeight > 0 ? "open" : "closed"
+        metrics.recordQueueEvent(String(format: "Search field y = %.1f, keyboard = %@", fieldY, keyboard))
     }
 
     // MARK: Field
