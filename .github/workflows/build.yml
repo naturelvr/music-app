@@ -1,24 +1,34 @@
 name: Build unsigned IPA
 
+# Only manual starts (Actions tab or `gh workflow run`); pushes never start a build.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "xcode-27 (normal, Xcode 27.2) or macos-26 (backup, Xcode 26.6). Never xcode-27-xlarge (paid)."
+        type: choice
+        options: [xcode-27, macos-26]
+        default: xcode-27
 
+# One group per runner: a backup build doesn't cancel a queued normal one.
+# `|| 'xcode-27'`: same default wherever inputs.runner is read, in case it is ever empty.
 concurrency:
-  group: build
+  group: build-${{ inputs.runner || 'xcode-27' }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 env:
-  XCODE_APP: /Applications/Xcode_27.2.app
+  RUNNER_LABEL: ${{ inputs.runner || 'xcode-27' }}
+  XCODE_APP: ${{ (inputs.runner || 'xcode-27') == 'macos-26' && '/Applications/Xcode_26.6.app' || '/Applications/Xcode_27.2.app' }}
   XCODEGEN_VERSION: "2.49.1"
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
   APP_NAME: MusicApp
 
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -72,8 +82,11 @@ jobs:
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry "$IPA_NAME.ipa" Payload
+          SDK=$(/usr/libexec/PlistBuddy -c "Print DTSDKName" "$APP/Info.plist" 2>/dev/null || echo "?")
+          XCODE_BUILD=$(/usr/libexec/PlistBuddy -c "Print DTXcodeBuild" "$APP/Info.plist" 2>/dev/null || echo "?")
           {
             echo "### $IPA_NAME"
+            echo "- Runner: $RUNNER_LABEL, $(basename "$XCODE_APP" .app) ($XCODE_BUILD), SDK $SDK"
             echo "- IPA size: $(du -h "$IPA_NAME.ipa" | cut -f1)"
             echo "- Installed .app size: $(du -sh "$APP" | cut -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
