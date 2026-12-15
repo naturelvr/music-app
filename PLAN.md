@@ -3,7 +3,7 @@
 Name is not decided. Working repo name: `music-app` (confirm with Nikola).
 GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 
-## Status and handoff (2026-12-15)
+## Status and handoff (2026-12-15, evening)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
 **Standing rules (summary; full list under "Rules for Claude Code")**
@@ -44,7 +44,8 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Lock-screen Next, Back and Pause work (Nikola, by hand). A phone call pauses playback. Siri opened with the button only lowers the volume and playback continues; taken as normal iOS ducking, not a bug (not compared with Spotify or Apple Music).
   - Screens look the same as on 0.8.3 (Nikola, by eye; no screenshots taken).
 
-**Current build:** 0.8.4, build 16. IPA `MusicApp-0.8.4-b16.ipa` in `build/ipa/` (GitHub artifact expires 29 Dec). Commit `bf736c7`; Xcode 27.2 on `xcode-27`, iOS 27.2 SDK, deployment target iOS 26.0; fork unchanged (`0.4.12-musicapp.4`). Same app code as build 15. Tested on the phone 15 Dec (results under "Toolchain move").
+**Current build:** 0.10.0, build 25 (`MusicApp-0.10.0-b25.ipa` in `build/ipa/`, commit `dffe125`, runner `macos-26-intel`, Xcode 26.6). Home screen and dock; not yet tested on the phone (see "Phase 2, screen 2"). Builds 17-24 were the 0.9.0 Now Playing builds.
+- Earlier: 0.8.4, build 16. IPA `MusicApp-0.8.4-b16.ipa` in `build/ipa/` (GitHub artifact expires 29 Dec). Commit `bf736c7`; Xcode 27.2 on `xcode-27`, iOS 27.2 SDK, deployment target iOS 26.0; fork unchanged (`0.4.12-musicapp.4`). Same app code as build 15. Tested on the phone 15 Dec (results under "Toolchain move").
 - **Rollback to build 15:** `git revert bf736c7` (puts back `macos-26` / Xcode 26.6 and version 0.8.3), or reinstall `build/ipa/MusicApp-0.8.3-b15.ipa` with SideStore over 0.8.4 (same bundle ID). Build 15 is commit `bc59af9`. Keep `MusicApp-0.8.3-b15.ipa` in `build/ipa/`; its GitHub artifact expires about 29 Dec, so the local copy is the one that counts. The `macos-26` image is still a supported GA image.
 - Previous: 0.8.3 build 15 (`MusicApp-0.8.3-b15.ipa`, commit `bc59af9`, Xcode 26.6 / iOS 26.5 SDK): a 403 falls back to the next client; tap-to-sound counts failed attempts; "Links per song" shows the real error and AVPlayer's observed speed; the background-session entry shows when the session was last seen playing.
 - Previous: 0.8.2 build 14 (`MusicApp-0.8.2-b14.ipa`): visionOS first, other clients as fallbacks.
@@ -102,6 +103,13 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Icons are SVG template assets. If an icon renders wrong on the phone, convert that icon's path into a SwiftUI Shape instead of retrying the asset.
 - Content: the real Player's current song; if none, the hard-coded test song (L8gGHqPBuZM, used in the playback tests).
 - Report honestly how the full-bleed cover looks with real art (delivered pixel size, black bars). The debug-only original-size download (`CoverArtProbe`) is removed after the cover test.
+
+**Phase 2, screen 2: Home + dock (started 15 Dec, Nikola's go). Status: built (0.10.0 b25), waiting for the phone test and the native/custom screenshots.** Source: `design/Home-values.md`, `design/Home.dc.html`, `design/icons/` (home, search, library, dock-play, dock-pause; committed unchanged). Values: `Sources/UI/HomeValues.swift` (approved by Nikola 15 Dec). Strings: `Sources/UI/HomeStrings.swift` + `Resources/Localizable.xcstrings` (English; Macedonian later).
+- Decisions by Nikola (15 Dec): Search tab keeps the old unstyled phase 1 search list until the Search design arrives; Library is an empty placeholder. Debug screen = long press on "N" (the old build-number bar is gone; the build number is on the debug screen). Tapping a Recently played card or Quick picks tile plays only that song (queue comes in the Player phase). Playback failed: tapping the mini player opens the error sheet with Retry. Recently played max 10. History: a song counts once per queue entry when it first makes sound; kept on the phone (`play-history.json` in Application Support), newest 500.
+- Claude's choices (not in the mockup, report if wrong): the dock expands when the tab changes (otherwise a collapsed dock on the non-scrolling Library placeholder could not bring Search back); the collapse rule compares each scroll callback with the previous one, as the mockup compares scroll events, so a very slow drag (under 3 pt per frame) may not collapse; marquee pauses under Reduce Motion; "N" is a placeholder string (no user name in the app yet). Playlists section not built (no playlists yet).
+- Dock: two versions in one build, switched on the debug screen ("Native TabView dock (comparison)", off = custom). Custom = `.glassEffect` overlay at the mockup's absolute positions. Native = `TabView` + `.tabBarMinimizeBehavior(.onScrollDown)` + `.tabViewBottomAccessory`; expected not to match (system shapes and sizes; minimised it shows only the selected tab and Search, not Home + Library circles; the accessory shows even without a song). Choose after the screenshots.
+- Not checked (no Mac, no simulator): any of the layout. The 3x screenshots decide. Things to watch: text baselines in the mini player (placed by font ascender), the 550 weight (UIFont raw 0.265), the blob blur (same CSS-profile masks as Now Playing, sigma 80), whether `.ignoresSafeArea()` puts the list content at exactly 62 pt, glass fading with opacity during the collapse.
+- Next: Nikola installs b25 and takes screenshots (both docks, expanded/collapsed, top/scrolled); Claude overlays them on the mockup and reports differences in pt; Nikola picks native or custom; then swiftui-pro review.
 
 The `swiftui-pro` skill is installed at project scope (see "Installed skills"). Toolchain: Xcode 27.2, iOS 27.2 SDK, deployment target iOS 26.0; iOS 27-only APIs need `if #available(iOS 27, *)` unless Nikola raises the target. Phase 1 still has three open acceptance items (above); they can run alongside phase 2 whenever Nikola chooses.
 
