@@ -131,10 +131,14 @@ enum NowPlayingValues {
         static let minimumBrightnessDistance: Double = 0.15
         /// Nikola (16 Dec): grey or very low-colour art keeps its own desaturated colours
         /// (brightness range still applies, no saturation boost).
-        /// PROPOSED by Claude, needs Nikola's OK: art counts as "very low-colour" when the
-        /// colours with saturation 0.15 or more cover less than 10% of the art.
+        /// Art counts as "very low-colour" when pixels with saturation 0.15 or more cover less
+        /// than 10% of the art (Claude's proposal; Nikola 16 Dec: fine as the starting limit,
+        /// tune on real covers with the logged share).
         static let lowColourSaturation: Double = 0.15
         static let lowColourShare: Double = 0.10
+        /// Nikola: near-black and near-white pixels never count as colourful (saturation unreliable).
+        static let ignoreBelowBrightness: Double = 0.15
+        static let ignoreAboveBrightness: Double = 0.95
     }
 
     // MARK: - Cover (full bleed)

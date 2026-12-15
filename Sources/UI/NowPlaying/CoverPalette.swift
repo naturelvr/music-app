@@ -78,6 +78,8 @@ struct CoverAnalysis: Sendable {
     var fallbackReason: String?
     /// Grey or very low-colour art: colours kept desaturated.
     var lowColour: Bool
+    /// Share of opaque pixels with saturation >= 0.15, not near-black or near-white (0...1).
+    var colourShare: Double = 0
     /// How many distinct colours the art had (1-3); missing ones repeat the last found.
     var distinctFound: Int
     /// Rows at the top and bottom that are nearly black across the whole width (in a 64 px sample).
@@ -107,6 +109,7 @@ enum CoverColourExtractor {
         var count = [Int](repeating: 0, count: 512)
         var sum = [(Double, Double, Double)](repeating: (0, 0, 0), count: 512)
         var total = 0
+        var colourful = 0
         for i in 0..<(n * n) {
             let a = pixels[i * 4 + 3]
             guard a >= 128 else { continue } // transparent pixels don't count
@@ -117,6 +120,12 @@ enum CoverColourExtractor {
             sum[key].1 += Double(g) / 255
             sum[key].2 += Double(b) / 255
             total += 1
+            // Colour share, per pixel. Near-black and near-white pixels never count as
+            // colourful (Nikola): their saturation is unreliable.
+            let hsb = RGB(r: Double(r) / 255, g: Double(g) / 255, b: Double(b) / 255).hsb
+            if hsb.v >= V.ignoreBelowBrightness, hsb.v <= V.ignoreAboveBrightness, hsb.s >= V.lowColourSaturation {
+                colourful += 1
+            }
         }
         guard total > 0 else {
             return CoverAnalysis(palette: .fallback, fallbackReason: "no opaque pixels", lowColour: false, distinctFound: 0, darkRowsTop: top, darkRowsBottom: bottom)
@@ -131,10 +140,9 @@ enum CoverColourExtractor {
 
         // Grey or very low-colour art (Nikola): its own dominant colours, kept desaturated,
         // brightness range applied, no saturation boost.
-        let colourfulShare = count.indices
-            .filter { count[$0] > 0 && bucketColour($0).hsb.s >= V.lowColourSaturation }
-            .reduce(0) { $0 + count[$1] }
-        let lowColour = Double(colourfulShare) / Double(total) < V.lowColourShare
+        // Share = colourful pixels / all opaque pixels.
+        let colourShare = Double(colourful) / Double(total)
+        let lowColour = colourShare < V.lowColourShare
 
         // Colourful art: near-grey colours have no hue of their own; they borrow the hue of
         // the art's most saturated colour (then get the 0.5 minimum like the others).
@@ -158,7 +166,7 @@ enum CoverColourExtractor {
         }
         guard !chosen.isEmpty else {
             return CoverAnalysis(palette: .fallback, fallbackReason: "no colour covers 1% of the art", lowColour: lowColour,
-                                 distinctFound: 0, darkRowsTop: top, darkRowsBottom: bottom)
+                                 colourShare: colourShare, distinctFound: 0, darkRowsTop: top, darkRowsBottom: bottom)
         }
         let found = chosen.count
         while chosen.count < 3, let last = chosen.last { chosen.append(last) }
@@ -169,7 +177,7 @@ enum CoverColourExtractor {
                 v: min(max(c.v, V.brightnessRange.lowerBound), V.brightnessRange.upperBound))
         }
         return CoverAnalysis(palette: CoverPalette(c1: adjusted[0], c2: adjusted[1], c3: adjusted[2]),
-                             fallbackReason: nil, lowColour: lowColour, distinctFound: found,
+                             fallbackReason: nil, lowColour: lowColour, colourShare: colourShare, distinctFound: found,
                              darkRowsTop: top, darkRowsBottom: bottom)
     }
 

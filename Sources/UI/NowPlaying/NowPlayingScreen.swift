@@ -120,7 +120,9 @@ struct NowPlayingScreen: View {
             : "no black bars"
         let colours = analysis.fallbackReason.map { "fallback colours (\($0))" }
             ?? "\(analysis.distinctFound) distinct colour(s)\(analysis.lowColour ? ", low-colour art (kept desaturated)" : "")"
-        metrics.recordQueueEvent("Cover art \(song.videoID): got \(delivered) px (asked 1620), original \(originalText), \(bars), \(colours), host \(url.host ?? "?")")
+        let share = String(format: "colour share %.1f%% (limit %.0f%%)", analysis.colourShare * 100,
+                           NowPlayingValues.CoverColours.lowColourShare * 100)
+        metrics.recordQueueEvent("Cover art \(song.videoID): got \(delivered) px (asked 1620), original \(originalText), \(bars), \(colours), \(share), host \(url.host ?? "?")")
     }
 
     // MARK: Top bar
