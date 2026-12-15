@@ -119,7 +119,7 @@ final class Metrics {
     }
 
     func recordQueueEvent(_ line: String) {
-        Self.push(line, to: &queueEvents, limit: 30)
+        Self.push(line, to: &queueEvents, limit: 60)
     }
 
     private static func push(_ line: String, to list: inout [String], limit: Int) {

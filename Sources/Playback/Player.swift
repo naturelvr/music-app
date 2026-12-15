@@ -61,6 +61,13 @@ final class Player {
 
     private(set) var state: State = .idle {
         didSet {
+            if state == .paused {
+                if pausedSince == nil { pausedSince = Date() }
+            } else {
+                pausedSince = nil
+                if state != .failed && state != .idle { pausedOnPurpose = false }
+            }
+            if state != .resolving && state != .buffering { endResumeTask() }
             updateBackgroundMarker()
             updateNowPlaying()
         }
@@ -104,7 +111,8 @@ final class Player {
 
     @ObservationIgnored private let resolver: any StreamResolver
     @ObservationIgnored private let metrics: Metrics
-    @ObservationIgnored private let player = AVQueuePlayer()
+    /// Replaced only when iOS resets its audio system.
+    @ObservationIgnored private var player = AVQueuePlayer()
     @ObservationIgnored private var playerObservers: Set<AnyCancellable> = []
     @ObservationIgnored private var itemObservers: [ObjectIdentifier: Set<AnyCancellable>] = [:]
     /// Which queue entry each AVPlayerItem belongs to.
@@ -134,6 +142,18 @@ final class Player {
     @ObservationIgnored private var lastExtractionFailure: ContinuousClock.Instant?
     @ObservationIgnored private var isInBackground = false
     @ObservationIgnored private var nowPlayingCenter: NowPlaying?
+    @ObservationIgnored private var sessionObservers: Set<AnyCancellable> = []
+    /// Where and when each video's current link was resolved (links can be tied to the IP).
+    @ObservationIgnored private var linkOrigin: [String: (at: Date, network: String)] = [:]
+    /// Entries whose link must be replaced on the next resume, with the reason.
+    @ObservationIgnored private var staleLinks: [UUID: String] = [:]
+    @ObservationIgnored private var pausedSince: Date?
+    /// Paused by the user (app, lock screen) or by a removed headphone, not by an interruption.
+    @ObservationIgnored private var pausedOnPurpose = false
+    /// An interruption began while playing: resume if iOS says so when it ends.
+    @ObservationIgnored private var resumeAfterInterruption = false
+    /// Keeps the app running while a resume from the lock screen gets a new link.
+    @ObservationIgnored private var resumeTaskID: UIBackgroundTaskIdentifier = .invalid
 
     // Debug
     @ObservationIgnored private var pendingTiming: (tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant)?
@@ -176,6 +196,12 @@ final class Player {
             log: { [weak self] line in self?.metrics.recordQueueEvent(line) }
         ))
 
+        observePlayer()
+        observeSession()
+    }
+
+    private func observePlayer() {
+        playerObservers = []
         player.publisher(for: \.timeControlStatus)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] status in
@@ -189,6 +215,35 @@ final class Player {
                 MainActor.assumeIsolated { self?.currentItemChanged(item) }
             }
             .store(in: &playerObservers)
+    }
+
+    private func observeSession() {
+        let center = NotificationCenter.default
+        let session = AVAudioSession.sharedInstance()
+        // iOS posts these on another thread: read them on the main thread only.
+        center.publisher(for: AVAudioSession.interruptionNotification, object: session)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] note in
+                let interruption = Interruption(note: note)
+                MainActor.assumeIsolated { self?.interrupted(interruption) }
+            }
+            .store(in: &sessionObservers)
+
+        center.publisher(for: AVAudioSession.routeChangeNotification, object: session)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] note in
+                let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
+                    .flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+                MainActor.assumeIsolated { self?.routeChanged(reason) }
+            }
+            .store(in: &sessionObservers)
+
+        center.publisher(for: AVAudioSession.mediaServicesWereResetNotification, object: session)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.mediaServicesReset() }
+            }
+            .store(in: &sessionObservers)
     }
 
     // MARK: Controls
@@ -233,11 +288,9 @@ final class Player {
             player.pause()
             watchdog?.cancel()
             state = .paused
+            pausedOnPurpose = true
         case .paused:
-            activateSession()
-            player.play()
-            state = .buffering
-            startWatchdog()
+            resume(source: "user")
         default:
             break
         }
@@ -299,6 +352,224 @@ final class Player {
         guard state == .playing || state == .buffering else { return false }
         togglePause()
         return true
+    }
+
+    // MARK: Resuming
+
+    /// Continues after a pause. A link that expires soon, was resolved on another
+    /// network, failed while paused, or belongs to a reset player is replaced first,
+    /// keeping the position; otherwise playback continues at once.
+    private func resume(source: String) {
+        guard state == .paused, let index = currentIndex else { return }
+        let entry = queue[index]
+        let item = player.currentItem
+        let pausedMinutes = pausedSince.map { Date().timeIntervalSince($0) / 60 } ?? 0
+        state = .buffering
+        if isInBackground { beginResumeTask() }
+
+        Task {
+            let network = await Connectivity.signature()
+            // The user may have paused again, or started something else, meanwhile.
+            guard self.state == .buffering, self.player.currentItem === item, self.currentIndex == index else { return }
+
+            var nextNote = ""
+            if let nextItem = self.player.items().first(where: { $0 !== item }),
+               let nextID = self.itemEntry[ObjectIdentifier(nextItem)], let next = self.index(of: nextID),
+               let reason = self.staleReason(for: self.queue[next], network: network) {
+                self.unregister(nextItem)
+                self.player.remove(nextItem)
+                self.streamCache[self.queue[next].videoID] = nil
+                self.queue[next].status = .waiting
+                self.staleLinks[nextID] = nil
+                self.needsPrepareNext = true
+                nextNote = "; next song's link dropped (\(reason)), preparing it again"
+            }
+
+            let reason = item == nil
+                ? "audio system was reset"
+                : self.staleReason(for: entry, network: network)
+            let head = String(format: "Resume (%@) after %.0f min: %@", source, pausedMinutes, self.linkSummary(entry, network: network))
+
+            guard let reason else {
+                self.metrics.recordQueueEvent(head + " -> same link" + nextNote)
+                self.activateSession()
+                self.player.play()
+                self.startWatchdog()
+                return
+            }
+            if item != nil && self.backoff.isActive() {
+                self.metrics.recordQueueEvent(head + " -> \(reason), but bot-check back-off is active: trying the old link" + nextNote)
+                self.activateSession()
+                self.player.play()
+                self.startWatchdog()
+                return
+            }
+            self.metrics.recordQueueEvent(head + " -> new link (\(reason))" + nextNote)
+            if let item, self.resumeAt[entry.id] == nil {
+                let position = item.currentTime()
+                if position.seconds > 1 { self.resumeAt[entry.id] = position }
+            }
+            self.staleLinks[entry.id] = nil
+            // After a reset the cached link is still good; otherwise get a new one.
+            self.startEntry(index, userInitiated: entry.id == self.userStartedEntry, fresh: item != nil, keepNext: true)
+        }
+    }
+
+    /// Why `entry`'s link shouldn't be used any more, or nil if it's fine.
+    private func staleReason(for entry: QueueEntry, network: String) -> String? {
+        if let reason = staleLinks[entry.id] { return reason }
+        if let expires = entryStream[entry.id]?.expiresAt, expires.timeIntervalSinceNow < Self.cacheMargin {
+            let minutes = Int((expires.timeIntervalSinceNow / 60).rounded())
+            return minutes > 0 ? "link expires in \(minutes) min" : "link expired \(-minutes) min ago"
+        }
+        if let origin = linkOrigin[entry.videoID], origin.network != network {
+            return "network changed: \(origin.network) -> \(network)"
+        }
+        return nil
+    }
+
+    /// Age, expiry and network of `entry`'s link, for the log.
+    private func linkSummary(_ entry: QueueEntry, network: String?) -> String {
+        var parts: [String] = []
+        if let origin = linkOrigin[entry.videoID] {
+            parts.append("link \(Int(Date().timeIntervalSince(origin.at) / 60)) min old")
+            if let network, network != origin.network {
+                parts.append("resolved on [\(origin.network)], now [\(network)]")
+            } else {
+                parts.append("network [\(origin.network)]")
+            }
+        }
+        if let expires = entryStream[entry.id]?.expiresAt {
+            parts.append("expires in \(Int(expires.timeIntervalSinceNow / 60)) min")
+        }
+        return parts.isEmpty ? "no link info" : parts.joined(separator: ", ")
+    }
+
+    /// Debug: make the next resume (or replay) get new links, as if they had expired.
+    func debugMarkLinksExpired() {
+        var count = 0
+        for item in player.items() {
+            if let id = itemEntry[ObjectIdentifier(item)] {
+                staleLinks[id] = "marked expired (debug)"
+                count += 1
+            }
+        }
+        streamCache = [:]
+        metrics.recordQueueEvent("Debug: \(count) queued link(s) marked expired; cached links cleared")
+    }
+
+    private func beginResumeTask() {
+        endResumeTask()
+        resumeTaskID = UIApplication.shared.beginBackgroundTask(withName: "Resume playback") { [weak self] in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self?.metrics.recordQueueEvent("Background time for resuming ran out")
+                    self?.endResumeTask()
+                }
+            }
+        }
+    }
+
+    private func endResumeTask() {
+        guard resumeTaskID != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(resumeTaskID)
+        resumeTaskID = .invalid
+    }
+
+    // MARK: Interruptions and audio route
+
+    private struct Interruption {
+        /// Nil if iOS sent an unknown type.
+        let began: Bool?
+        let shouldResume: Bool
+        let reason: UInt?
+
+        init(note: Notification) {
+            let info = note.userInfo ?? [:]
+            let type = (info[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+            began = type.map { $0 == .began }
+            let options = AVAudioSession.InterruptionOptions(rawValue: info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+            shouldResume = options.contains(.shouldResume)
+            reason = info[AVAudioSessionInterruptionReasonKey] as? UInt
+        }
+    }
+
+    private func interrupted(_ interruption: Interruption) {
+        switch interruption.began {
+        case true?:
+            // iOS has paused (or is pausing) the player. Resume later only if we were
+            // playing, not if the user had paused.
+            let wasPlaying = state == .playing || state == .buffering || (state == .paused && !pausedOnPurpose)
+            resumeAfterInterruption = wasPlaying && player.currentItem != nil
+            metrics.recordQueueEvent("Interruption began (state \(state), reason \(interruption.reason.map { "\($0)" } ?? "-"), will resume if told: \(resumeAfterInterruption))")
+            if state == .playing || state == .buffering {
+                watchdog?.cancel()
+                pendingTiming = nil
+                state = .paused
+            }
+        case false?:
+            let resume = resumeAfterInterruption && interruption.shouldResume && state == .paused
+            metrics.recordQueueEvent("Interruption ended (shouldResume: \(interruption.shouldResume)) -> \(resume ? "resuming" : "staying paused")")
+            resumeAfterInterruption = false
+            if resume { self.resume(source: "after interruption") }
+        case nil:
+            metrics.recordQueueEvent("Interruption of unknown type")
+        }
+    }
+
+    private func routeChanged(_ reason: AVAudioSession.RouteChangeReason?) {
+        let name: String = switch reason {
+        case .newDeviceAvailable?: "new device"
+        case .oldDeviceUnavailable?: "device removed"
+        case .categoryChange?: "category change"
+        case .override?: "override"
+        case .wakeFromSleep?: "wake from sleep"
+        case .noSuitableRouteForCategory?: "no suitable route"
+        case .routeConfigurationChange?: "configuration change"
+        default: "other (\(reason?.rawValue ?? 0))"
+        }
+        let output = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portName).joined(separator: ", ")
+        metrics.recordQueueEvent("Audio route: \(name), now \(output.isEmpty ? "no output" : output)")
+        guard reason == .oldDeviceUnavailable else { return }
+        // iOS pauses when headphones are removed; show it and don't resume on reconnect.
+        resumeAfterInterruption = false
+        if (state == .playing || state == .buffering) && player.rate == 0 {
+            watchdog?.cancel()
+            pendingTiming = nil
+            state = .paused
+        }
+        if state == .paused { pausedOnPurpose = true }
+    }
+
+    /// iOS restarted its audio system: every player is dead. Build a new one and
+    /// continue the current song where it was (or on the next resume, if paused).
+    private func mediaServicesReset() {
+        let wasPlaying = state == .playing || state == .buffering || state == .resolving
+        let position = player.currentTime()
+        metrics.recordQueueEvent("Audio system was reset (state \(state)); rebuilding the player")
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        } catch {
+            metrics.audioSessionError = "setCategory after reset: \(error.localizedDescription)"
+        }
+        clearPlayer()
+        player = AVQueuePlayer()
+        observePlayer()
+        for i in queue.indices where i != currentIndex {
+            switch queue[i].status {
+            case .ready, .preparing, .retrying: queue[i].status = .waiting
+            default: break
+            }
+        }
+        guard let index = currentIndex, state != .idle, state != .failed else { return }
+        let entry = queue[index]
+        if position.isValid, position.seconds > 1 { resumeAt[entry.id] = position }
+        if wasPlaying {
+            startEntry(index, userInitiated: entry.id == userStartedEntry, keepNext: false)
+        } else {
+            state = .paused
+            updateNowPlaying()
+        }
     }
 
     // MARK: Lock screen info
@@ -368,6 +639,7 @@ final class Player {
         networkAttempts = [:]
         playbackRetries = [:]
         resumeAt = [:]
+        staleLinks = [:]
         entryStream = [:]
         entryDuration = [:]
         startEntry(0, userInitiated: true)
@@ -783,7 +1055,11 @@ final class Player {
         let entry = queue[index]
         streamCache[entry.videoID] = nil
         let failure = error ?? ResolverError.failed(title, reports: [])
-        metrics.recordQueueEvent("\(entry.videoID) item failed: \(Self.shortReason(failure))")
+        let at = item.currentTime().seconds
+        metrics.recordQueueEvent(String(format: "%@ link failed at %.0f s (%@, %@): %@",
+                                        entry.videoID, at.isFinite ? at : 0,
+                                        player.currentItem === item ? "current, \(state)" : "prepared next",
+                                        linkSummary(entry, network: nil), Self.errorDetail(failure)))
 
         guard player.currentItem === item else {
             // The prepared next song failed while loading: drop it and treat it as a failed prepare.
@@ -797,6 +1073,13 @@ final class Player {
         let position = item.currentTime()
         if position.seconds > 1 { resumeAt[entryID] = position }
 
+        if state == .paused {
+            // Don't contact YouTube while paused: get a new link when the user resumes.
+            staleLinks[entryID] = "link failed while paused"
+            metrics.recordQueueEvent("\(entry.videoID): a new link will be fetched on resume")
+            return
+        }
+
         switch Self.kind(of: failure) {
         case .network:
             queue[index].status = .retrying(Self.shortReason(failure))
@@ -809,7 +1092,7 @@ final class Player {
             let retries = playbackRetries[entryID] ?? 0
             if retries == 0 {
                 playbackRetries[entryID] = 1
-                metrics.recordQueueEvent("\(entry.videoID) failed while playing; resolving again")
+                metrics.recordQueueEvent("\(entry.videoID) failed while playing; resolving again (once) and continuing at the same position")
                 startEntry(index, userInitiated: entryID == userStartedEntry, fresh: true, keepNext: true)
             } else if entryID == userStartedEntry {
                 fail(title, failure)
@@ -871,6 +1154,11 @@ final class Player {
 
     /// Returns a cached stream if it is far from expiring, otherwise resolves one.
     private func resolve(_ entry: QueueEntry) async throws -> ResolvedStream {
+        let network = await Connectivity.signature()
+        if streamCache[entry.videoID] != nil, let origin = linkOrigin[entry.videoID], origin.network != network {
+            streamCache[entry.videoID] = nil
+            metrics.recordQueueEvent("Cached link for \(entry.videoID) not used: network changed (\(origin.network) -> \(network))")
+        }
         if let cached = streamCache[entry.videoID],
            let expires = cached.expiresAt, expires.timeIntervalSinceNow > Self.cacheMargin {
             entryStream[entry.id] = cached
@@ -896,6 +1184,7 @@ final class Player {
             }
             streamCache[id] = resolved
             entryStream[entry.id] = resolved
+            linkOrigin[id] = (Date(), network)
             networkAttempts[entry.id] = nil
             lastExtractionFailure = nil
             if backoff.level > 0 {
@@ -903,8 +1192,10 @@ final class Player {
                 backoff.save()
             }
             metrics.recordResolveOutcome(unavailable: false)
+            let expiry = resolved.expiresAt.map { "link expires in \(Int($0.timeIntervalSinceNow / 60)) min" } ?? "no expiry in link"
             metrics.recordSolve(videoID: id, ms: (ContinuousClock.now - start).milliseconds,
-                                background: background || isInBackground, timing: resolved.timing, note: nil)
+                                background: background || isInBackground, timing: resolved.timing,
+                                note: "\(expiry), network [\(network)]")
             return resolved
         } catch {
             if error is CancellationError { throw error }
@@ -956,6 +1247,7 @@ final class Player {
     private func makeItem(_ stream: ResolvedStream, for entry: QueueEntry) -> AVPlayerItem {
         let item = AVPlayerItem(url: stream.url)
         entryStream[entry.id] = stream
+        staleLinks[entry.id] = nil
         if let real = Self.realDuration(stream, song: entry.song) {
             item.forwardPlaybackEndTime = CMTime(seconds: real.seconds, preferredTimescale: 1000)
             entryDuration[entry.id] = real
@@ -1079,6 +1371,19 @@ final class Player {
 
     private static func clock(_ date: Date?) -> String {
         date?.formatted(date: .omitted, time: .shortened) ?? "?"
+    }
+
+    /// Every domain and code in the error chain plus the top description,
+    /// e.g. "CoreMediaErrorDomain -12660 < NSURLErrorDomain -1011: HTTP 403: Forbidden".
+    private static func errorDetail(_ error: any Error) -> String {
+        if error is ResolverError || error is TimeoutError { return shortReason(error) }
+        var codes: [String] = []
+        var current: NSError? = error as NSError
+        while let e = current, codes.count < 4 {
+            codes.append("\(e.domain) \(e.code)")
+            current = e.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return codes.joined(separator: " < ") + ": " + (error as NSError).localizedDescription
     }
 
     private static func shortReason(_ error: any Error) -> String {

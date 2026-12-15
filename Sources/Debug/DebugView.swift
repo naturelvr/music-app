@@ -27,6 +27,12 @@ struct DebugView: View {
                 } header: { Text("Play by ID") }
 
                 Section {
+                    Button("Mark links as expired") { player.debugMarkLinksExpired() }
+                } header: { Text("Stream links") } footer: {
+                    Text("The current and prepared songs get new links on the next resume, as if theirs had expired. Pause first, then press this, then resume.")
+                }
+
+                Section {
                     row("Process start to first screen", metrics.launchMs.map(Self.ms) ?? "–")
                     if metrics.launchWasPrewarmed {
                         Text("iOS prewarmed this launch, so the number is too high.")

@@ -23,7 +23,7 @@ Do not copy code from tryliner/desktop: its license forbids running builds again
 
 ## Decisions
 - SwiftUI, iPhone first. No web version. Linux later, after daily use on iPhone.
-- On-device audio extraction with YouTubeKit, local method only. Uses the fork naturelvr/YouTubeKit: 0.4.12 plus bishoe01's d55ac022 (caches the preprocessed player script), pinned to commit cac76db (tag 0.4.12-musicapp.1). Rollback: alexeichhorn/YouTubeKit exactly 0.4.12.
+- On-device audio extraction with YouTubeKit, local method only. Uses the fork naturelvr/YouTubeKit: 0.4.12 plus bishoe01's d55ac022 (caches the preprocessed player script) plus per-client playability reports, pinned to commit 997268a (tag 0.4.12-musicapp.2). Rollback: alexeichhorn/YouTubeKit exactly 0.4.12.
 - Search through YouTube Music's unofficial internal API.
 - AVFoundation and MediaPlayer for playback and lock screen.
 - Later: LRCLIB for lyrics, Supabase for sync.
@@ -83,6 +83,11 @@ No design, library, playlists, lyrics, sync or downloads.
 - [ ] Works on Wi-Fi and mobile data
 
 If extraction fails: record the exact error, check for a newer YouTubeKit, then discuss the home-server fallback before building it.
+
+## Findings and cancelled work (2026-12-15)
+- Cause of the "Not available" failures (builds 9-10, e.g. "Les" L8gGHqPBuZM, "Comforter" mARrSlRAgd8): a NextDNS blocklist rewrote YouTube's addresses (www.youtube.com and googlevideo.com) to non-Google servers in Albania. With it removed, every song plays. If many songs show "Not available" again, check DNS first: www.youtube.com and googlevideo.com must resolve to Google addresses.
+- The app doesn't work through Mullvad VPN: YouTube flags VPN IP addresses (bot checks, refusals). Use it without a VPN.
+- Cancelled: option A (play another upload of a refused song) and all PO-token work (WEB_REMIX with a PO token, token server, laptop test). Sign-in and a home server stay off the table.
 
 ## Later phases (estimates, ~5 hours a week)
 Design Jan 4-17, player Jan 18 - Feb 7, library Feb 8-28, discovery and lyrics Mar 1-21, polish Mar 22 - Apr 4. Sync and Linux after that. Each needs its own approval.

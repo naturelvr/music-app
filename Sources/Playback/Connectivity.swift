@@ -13,6 +13,29 @@ enum Connectivity {
         _ = await firstStatus { $0 == .satisfied }
     }
 
+    /// The current network as a short label, e.g. "en0 wifi" or "pdp_ip0 cellular, utun4 other".
+    /// A change between two labels means the device's network changed (Wi-Fi to mobile data,
+    /// VPN on or off). A different VPN server on the same tunnel does not change it.
+    static func signature() async -> String {
+        let label = OSAllocatedUnfairLock<String?>(initialState: nil)
+        _ = await firstStatus { _ in true } onPath: { path in
+            let interfaces = path.availableInterfaces.map { "\($0.name) \(typeName($0.type))" }
+            label.withLock { $0 = path.status == .satisfied ? interfaces.joined(separator: ", ") : "offline" }
+        }
+        return label.withLock { $0 } ?? "unknown"
+    }
+
+    private static func typeName(_ type: NWInterface.InterfaceType) -> String {
+        switch type {
+        case .wifi: "wifi"
+        case .cellular: "cellular"
+        case .wiredEthernet: "wired"
+        case .loopback: "loopback"
+        case .other: "other"
+        @unknown default: "unknown"
+        }
+    }
+
     private typealias Waiter = CheckedContinuation<NWPath.Status, Never>
 
     /// Owns the monitor and the waiting continuation; the lock makes resuming happen once.
@@ -36,7 +59,8 @@ enum Connectivity {
         }
     }
 
-    private static func firstStatus(where accept: @escaping @Sendable (NWPath.Status) -> Bool) async -> NWPath.Status {
+    private static func firstStatus(where accept: @escaping @Sendable (NWPath.Status) -> Bool,
+                                    onPath: (@Sendable (NWPath) -> Void)? = nil) async -> NWPath.Status {
         let wait = Wait()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: Waiter) in
@@ -46,7 +70,9 @@ enum Connectivity {
                     return
                 }
                 wait.monitor.pathUpdateHandler = { path in
-                    if accept(path.status) { wait.finish(path.status) }
+                    guard accept(path.status) else { return }
+                    onPath?(path)
+                    wait.finish(path.status)
                 }
                 wait.monitor.start(queue: DispatchQueue(label: "connectivity"))
             }
