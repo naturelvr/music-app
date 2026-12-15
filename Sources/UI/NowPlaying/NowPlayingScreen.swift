@@ -9,6 +9,8 @@ import UIKit
 struct NowPlayingScreen: View {
     let player: Player
     let metrics: Metrics
+    /// Shared with Search: liked here shows liked there and back.
+    let likes: LikedSongs
 
     private typealias V = NowPlayingValues
 
@@ -20,7 +22,6 @@ struct NowPlayingScreen: View {
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var cover: UIImage?
     @State private var palette = CoverPalette.fallback
-    @State private var added = false
     @State private var showQueue = false
     /// Swipe-down-to-close offset.
     @State private var dismissOffset: CGFloat = 0
@@ -69,7 +70,6 @@ struct NowPlayingScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
-        .onChange(of: entryID) { _, _ in added = false }
         .task(id: player.nowPlaying?.artworkURL) { await loadCover() }
         .sheet(isPresented: $showQueue) { QueueSheet(player: player) }
     }
@@ -196,8 +196,10 @@ struct NowPlayingScreen: View {
     }
 
     private var addButton: some View {
-        Button {
-            added.toggle()
+        let song = player.nowPlaying
+        let added = song.map { likes.isLiked($0.videoID) } ?? false
+        return Button {
+            if let song { likes.toggle(song) }
         } label: {
             Group {
                 if added {
@@ -212,7 +214,9 @@ struct NowPlayingScreen: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(added ? "Added to library" : "Add to library")
+        .disabled(song == nil) // the test-song placeholder can't be liked
+        .accessibilityLabel(added ? String(localized: "nowPlaying.unlike", defaultValue: "Remove from Liked songs")
+                                  : String(localized: "nowPlaying.like", defaultValue: "Add to Liked songs"))
         .offset(x: V.AddButton.x, y: V.AddButton.y)
     }
 

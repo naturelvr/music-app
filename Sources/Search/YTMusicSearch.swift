@@ -168,6 +168,14 @@ struct YTMusicSearch: SongSearch {
         let thumbnails = (((row["thumbnail"] as? [String: Any])?["musicThumbnailRenderer"] as? [String: Any])?["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]
         let artworkURL = (thumbnails?.last?["url"] as? String).flatMap(URL.init(string:))
 
-        return Song(videoID: videoID, title: title, artist: artist, album: album, duration: duration, artworkURL: artworkURL)
+        // Checked 15 Dec 2026 against a real WEB_REMIX response: explicit rows carry
+        // badges[].musicInlineBadgeRenderer.icon.iconType == "MUSIC_EXPLICIT_BADGE".
+        let badges = row["badges"] as? [[String: Any]] ?? []
+        let isExplicit = badges.contains {
+            (($0["musicInlineBadgeRenderer"] as? [String: Any])?["icon"] as? [String: Any])?["iconType"] as? String == "MUSIC_EXPLICIT_BADGE"
+        }
+
+        return Song(videoID: videoID, title: title, artist: artist, album: album, duration: duration,
+                    artworkURL: artworkURL, isExplicit: isExplicit)
     }
 }

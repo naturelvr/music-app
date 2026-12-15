@@ -11,6 +11,8 @@ struct Song: Sendable, Hashable, Identifiable {
     let duration: String?
     /// Any size; the artwork loader requests the size it displays.
     let artworkURL: URL?
+    /// YouTube Music's "E" badge (MUSIC_EXPLICIT_BADGE in the search row's `badges`).
+    var isExplicit: Bool = false
 
     var id: String { videoID }
 

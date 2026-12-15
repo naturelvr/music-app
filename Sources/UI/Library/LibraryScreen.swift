@@ -1,0 +1,303 @@
+import SwiftUI
+
+/// The Library tab, built 1:1 from `design/Library.dc.html` (list) and
+/// `design/LibraryGrid.dc.html` (grid). Real data only: today that is the pinned
+/// "Liked songs" entry once a song is liked; playlists, albums and artists don't exist yet.
+struct LibraryScreen: View {
+    let likes: LikedSongs
+    let onScroll: (CGFloat, CGFloat) -> Void
+    let onShowDebug: () -> Void
+
+    enum Layout: String { case list, grid }
+    @AppStorage(LibraryValues.layoutKey) private var layout: Layout = .list
+
+    private typealias V = LibraryValues
+    private typealias H = HomeValues
+
+    /// "Recents": pinned first, then most recently played/added.
+    private var items: [LibraryItem] {
+        var all: [LibraryItem] = []
+        if !likes.isEmpty {
+            all.append(LibraryItem(id: "liked", title: LibraryStrings.likedSongs, kind: .liked,
+                                   pinned: true, covers: [], lastChange: likes.lastChange ?? .distantPast))
+        }
+        return all.sorted { a, b in
+            a.pinned != b.pinned ? a.pinned : a.lastChange > b.lastChange
+        }
+    }
+
+    var body: some View {
+        let items = self.items
+        ZStack(alignment: .topLeading) {
+            HomeBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    sortRow
+                    if items.isEmpty {
+                        Text(LibraryStrings.empty)
+                            .font(.system(size: V.Empty.fontSize))
+                            .foregroundStyle(H.Colours.textSecondary)
+                            .padding(.leading, V.Empty.paddingLeft)
+                            .padding(.top, V.Empty.marginTop)
+                    } else if layout == .list {
+                        list(items)
+                    } else {
+                        grid(items)
+                    }
+                }
+                .padding(.top, V.Content.paddingTop)
+                .padding(.bottom, V.Content.paddingBottom)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea()
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+                onScroll(old, new)
+            }
+
+            HomeBottomFade()
+            TopFade()
+        }
+        .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
+        .clipped()
+        .ignoresSafeArea()
+        .foregroundStyle(H.Colours.textMain)
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        typealias Hd = V.Header
+        return HStack(spacing: 0) {
+            ProfileButton(onLongPress: onShowDebug)
+            Text(LibraryStrings.title)
+                .font(.system(size: Hd.titleSize, weight: Hd.titleWeight))
+                .tracking(Hd.titleTracking)
+                .lineLimit(1)
+                .padding(.leading, Hd.titleMarginLeft)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            // Inert for now: no library search and no playlist creation yet.
+            headerIcon(V.Icon.search, label: LibraryStrings.searchLibrary)
+            headerIcon(V.Icon.plus, label: LibraryStrings.newPlaylist)
+                .padding(.leading, Hd.plusMarginLeft)
+        }
+        .frame(height: Hd.height)
+        .padding(.leading, Hd.paddingLeft)
+        .padding(.trailing, Hd.paddingRight)
+        .padding(.top, Hd.marginTop)
+    }
+
+    private func headerIcon(_ name: String, label: String) -> some View {
+        typealias Hd = V.Header
+        return Image(name)
+            .renderingMode(.template)
+            .resizable()
+            .frame(width: Hd.iconSize, height: Hd.iconSize)
+            .foregroundStyle(H.Colours.textMain)
+            .frame(width: Hd.buttonSize, height: Hd.buttonSize)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isButton)
+    }
+
+    // MARK: Sort row
+
+    private var sortRow: some View {
+        typealias S = V.SortRow
+        let toggleIcon = layout == .list ? V.Icon.grid : V.Icon.list
+        return HStack(spacing: 0) {
+            HStack(spacing: S.iconTextGap) {
+                Image(V.Icon.sort)
+                    .renderingMode(.template)
+                    .resizable()
+                    .frame(width: S.sortIconWidth, height: S.sortIconHeight)
+                    .accessibilityHidden(true)
+                Text(LibraryStrings.recents)
+                    .font(.system(size: S.textSize))
+            }
+            Spacer(minLength: 0)
+            Button {
+                layout = layout == .list ? .grid : .list
+            } label: {
+                Image(toggleIcon)
+                    .renderingMode(.template)
+                    .resizable()
+                    .frame(width: S.toggleIconSize, height: S.toggleIconSize)
+                    .padding(S.togglePadding)
+                    // 44 pt touch target around the 20 pt box, without moving it.
+                    .contentShape(Rectangle().inset(by: -(S.toggleHitSize - S.toggleIconSize - 2 * S.togglePadding) / 2))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(layout == .list ? LibraryStrings.showGrid : LibraryStrings.showList)
+        }
+        .foregroundStyle(H.Colours.textMain)
+        .frame(height: S.height)
+        .padding(.leading, S.paddingLeft)
+        .padding(.trailing, S.paddingRight)
+        .padding(.top, S.marginTop)
+    }
+
+    // MARK: List
+
+    private func list(_ items: [LibraryItem]) -> some View {
+        typealias L = V.List
+        return LazyVStack(alignment: .leading, spacing: L.rowGap) {
+            ForEach(items) { item in
+                // Tapping does nothing yet: no playlist screen exists (Nikola, 15 Dec).
+                HStack(spacing: L.coverGap) {
+                    LibraryCover(item: item, size: L.coverSize, radius: L.coverRadius)
+                    ZStack(alignment: .topLeading) {
+                        Color.clear
+                        Text(item.title)
+                            .font(.system(size: L.titleSize))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(height: L.titleLineHeight)
+                            .offset(y: L.titleTop)
+                        LibrarySubtitle(item: item)
+                            .frame(height: L.subtitleLineHeight)
+                            .offset(y: L.subtitleTop)
+                    }
+                    .frame(height: L.rowHeight)
+                }
+                .padding(.leading, L.paddingLeft)
+                .frame(height: L.rowHeight)
+                .overlay(alignment: .bottomLeading) {
+                    L.separatorColour
+                        .frame(width: H.canvasWidth - L.separatorX, height: L.separatorHeight)
+                        .offset(x: L.separatorX, y: L.separatorBelow)
+                        .accessibilityHidden(true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.top, L.marginTop)
+    }
+
+    // MARK: Grid
+
+    private func grid(_ items: [LibraryItem]) -> some View {
+        typealias G = V.Grid
+        let columns = Array(repeating: GridItem(.fixed(G.cellWidth), spacing: G.gap, alignment: .topLeading),
+                            count: G.columns)
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: G.gap) {
+            ForEach(items) { item in
+                VStack(alignment: .leading, spacing: 0) {
+                    LibraryCover(item: item, size: G.cellWidth, radius: G.coverRadius)
+                    Text(item.title)
+                        .font(.system(size: G.titleSize))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(height: G.titleLineHeight)
+                        .padding(.top, G.titleTop)
+                    LibrarySubtitle(item: item)
+                        .frame(height: G.subtitleLineHeight)
+                        .padding(.top, G.subtitleTop)
+                }
+                .frame(width: G.cellWidth, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.horizontal, G.sidePadding)
+        .padding(.top, G.marginTop)
+    }
+}
+
+/// One Library entry. Only "Liked songs" exists today; `.playlist` is ready for real playlists.
+struct LibraryItem: Identifiable {
+    enum Kind { case liked, playlist }
+    let id: String
+    let title: String
+    let kind: Kind
+    let pinned: Bool
+    /// First song covers, for the 2 x 2 collage (playlists only).
+    let covers: [URL?]
+    let lastChange: Date
+}
+
+/// Pin (if pinned) + "Playlist". No owner name: the app has no user name yet.
+private struct LibrarySubtitle: View {
+    let item: LibraryItem
+    private typealias P = LibraryValues.Pin
+
+    var body: some View {
+        HStack(spacing: P.gap) {
+            if item.pinned {
+                Image(LibraryValues.Icon.pin)
+                    .renderingMode(.template)
+                    .resizable()
+                    .frame(width: P.size, height: P.size)
+                    .rotationEffect(.degrees(P.rotation))
+                    .foregroundStyle(HomeValues.Colours.tabSelected)
+                    .accessibilityLabel(LibraryStrings.pinned)
+            }
+            Text(LibraryStrings.typePlaylist)
+                .font(.system(size: LibraryValues.List.subtitleSize))
+                .foregroundStyle(HomeValues.Colours.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+    }
+}
+
+/// Liked songs: gradient + white heart. Playlists: 2 x 2 collage of the first four song covers
+/// (fewer songs: what exists; none: a plain dark glass square).
+private struct LibraryCover: View {
+    let item: LibraryItem
+    let size: CGFloat
+    let radius: CGFloat
+    private typealias C = LibraryValues.Cover
+
+    var body: some View {
+        Group {
+            switch item.kind {
+            case .liked:
+                ZStack {
+                    LinearGradient(stops: C.likedStops, startPoint: .topLeading, endPoint: .bottomTrailing)
+                    Image(LibraryValues.Icon.heart)
+                        .renderingMode(.template)
+                        .resizable()
+                        .frame(width: size * C.heartFraction, height: size * C.heartFraction)
+                        .foregroundStyle(.white)
+                }
+            case .playlist:
+                collage
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(.rect(cornerRadius: radius))
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var collage: some View {
+        let covers = Array(item.covers.prefix(C.collageCount))
+        if covers.isEmpty {
+            Color.clear.glassEffect(.regular, in: .rect(cornerRadius: radius))
+        } else {
+            let half = size / 2
+            Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+                GridRow {
+                    cell(covers, 0, half)
+                    cell(covers, 1, half)
+                }
+                GridRow {
+                    cell(covers, 2, half)
+                    cell(covers, 3, half)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func cell(_ covers: [URL?], _ index: Int, _ side: CGFloat) -> some View {
+        if covers.indices.contains(index) {
+            CoverArt(url: covers[index], size: side)
+        } else {
+            HomeValues.Colours.coverPlaceholder.frame(width: side, height: side)
+        }
+    }
+}

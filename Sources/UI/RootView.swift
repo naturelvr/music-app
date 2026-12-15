@@ -7,6 +7,7 @@ struct RootView: View {
     let metrics: Metrics
     let search: SearchModel
     let history: PlayHistory
+    let likes: LikedSongs
 
     @State private var tab: AppTab = .home
     /// Collapse state from the scroll rules; ignored while no song is loaded.
@@ -30,7 +31,7 @@ struct RootView: View {
         .sheet(isPresented: $showDebug) { DebugView(metrics: metrics, player: player) }
         .sheet(isPresented: $showError) { PlaybackErrorSheet(player: player, isPresented: $showError) }
         .fullScreenCover(isPresented: $showPlayer) {
-            NowPlayingScreen(player: player, metrics: metrics)
+            NowPlayingScreen(player: player, metrics: metrics, likes: likes)
                 .presentationBackground(.clear) // the screen below shows while swiping down
         }
         .onAppear {
@@ -48,21 +49,13 @@ struct RootView: View {
         ZStack {
             // All tabs stay alive (scroll positions kept); only the selected one shows.
             tabPage(.home) { homeScreen }
-            tabPage(.search) {
-                SearchListScreen(player: player, search: search,
-                                 bottomReserve: searchReserve, onScroll: scrolled)
-            }
-            tabPage(.library) { PlaceholderScreen() }
+            tabPage(.search) { searchScreen }
+            tabPage(.library) { libraryScreen }
 
             DockView(player: player, tab: $tab, collapsed: collapsed, onOpenPlayer: openPlayer)
         }
     }
 
-    /// Room under the search list: from the dock's top to the bottom safe area (34 pt on iPhone 17).
-    private var searchReserve: CGFloat {
-        let top = hasSong ? V.MiniPlayer.y : V.TabBar.y
-        return V.canvasHeight - top - 34
-    }
 
     private func tabPage<Content: View>(_ value: AppTab, @ViewBuilder content: () -> Content) -> some View {
         let shown = tab == value
@@ -73,7 +66,16 @@ struct RootView: View {
     }
 
     private var homeScreen: some View {
-        HomeScreen(player: player, history: history, onScroll: scrolled, onShowDebug: { showDebug = true })
+        HomeScreen(player: player, history: history, onScroll: scrolled)
+    }
+
+    private var searchScreen: some View {
+        SearchScreen(player: player, search: search, likes: likes, isActive: tab == .search, onScroll: scrolled)
+    }
+
+    /// The profile button (long press = debug screen) lives here now (Nikola, 15 Dec).
+    private var libraryScreen: some View {
+        LibraryScreen(likes: likes, onScroll: scrolled, onShowDebug: { showDebug = true })
     }
 
     // MARK: Native comparison
@@ -82,9 +84,9 @@ struct RootView: View {
         TabView(selection: $tab) {
             Tab(HomeStrings.tabHome, image: V.Icon.home, value: AppTab.home) { homeScreen }
             Tab(HomeStrings.tabSearch, image: V.Icon.search, value: AppTab.search, role: .search) {
-                SearchListScreen(player: player, search: search, bottomReserve: 0, onScroll: { _, _ in })
+                searchScreen
             }
-            Tab(HomeStrings.tabLibrary, image: V.Icon.library, value: AppTab.library) { PlaceholderScreen() }
+            Tab(HomeStrings.tabLibrary, image: V.Icon.library, value: AppTab.library) { libraryScreen }
         }
         .tint(V.Colours.tabSelected)
         .tabBarMinimizeBehavior(.onScrollDown)

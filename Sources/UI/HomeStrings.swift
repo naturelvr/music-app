@@ -5,9 +5,6 @@ import Foundation
 /// (Macedonian comes later, wording by Nikola).
 enum HomeStrings {
     static let homeTitle = String(localized: "home.title", defaultValue: "Home")
-    /// First letter of the user's name. There is no user name in the app yet.
-    static let profileInitial = String(localized: "home.profileInitial", defaultValue: "N")
-    static let profileLabel = String(localized: "home.profile", defaultValue: "Profile")
 
     static let recentlyPlayed = String(localized: "home.recentlyPlayed", defaultValue: "Recently played")
     static let quickPicks = String(localized: "home.quickPicks", defaultValue: "Quick picks")

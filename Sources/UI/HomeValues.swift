@@ -83,6 +83,15 @@ enum HomeValues {
         static let solidFromTop: CGFloat = 0.48
     }
 
+    /// Over the content at the top of Home, Search and Library, under the status bar; no touches.
+    /// linear-gradient(to bottom, #121416 at 95%, #121416 at 0%), 0,0 402 x 62 (Nikola, 15 Dec).
+    enum TopFade {
+        static let height: CGFloat = 62
+        static let colour = Color(hex: 0x121416)
+        static let topOpacity: Double = 0.95
+        static let bottomOpacity: Double = 0
+    }
+
     // MARK: - Scrolling content
 
     enum Content {
@@ -96,10 +105,7 @@ enum HomeValues {
         static let titleSize: CGFloat = 30
         static let titleWeight: Font.Weight = .bold // 700
         static let titleTracking: CGFloat = -0.3
-        /// Glass circle, letter = first letter of the user name; tap does nothing yet.
-        static let profileSize: CGFloat = 40
-        static let profileLetterSize: CGFloat = 16
-        static let profileLetterWeight: Font.Weight = .semibold // 600
+        // The "N" profile button moved to Library (Nikola, 15 Dec): see LibraryValues.Profile.
     }
 
     enum SectionTitle {

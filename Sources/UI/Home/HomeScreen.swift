@@ -9,7 +9,6 @@ struct HomeScreen: View {
     let history: PlayHistory
     /// Scroll offset changes (old, new), for the dock's collapse rules.
     let onScroll: (CGFloat, CGFloat) -> Void
-    let onShowDebug: () -> Void
 
     private typealias V = HomeValues
 
@@ -54,6 +53,7 @@ struct HomeScreen: View {
             }
 
             HomeBottomFade()
+            TopFade()
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -63,21 +63,14 @@ struct HomeScreen: View {
 
     // MARK: - Header
 
+    /// Title only; the profile button lives on Library (Nikola, 15 Dec).
     private var header: some View {
         HStack(spacing: 0) {
             Text(HomeStrings.homeTitle)
                 .font(.system(size: V.Header.titleSize, weight: V.Header.titleWeight))
                 .tracking(V.Header.titleTracking)
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            // Tap does nothing yet; long press opens the debug screen (Nikola).
-            Text(HomeStrings.profileInitial)
-                .font(.system(size: V.Header.profileLetterSize, weight: V.Header.profileLetterWeight))
-                .frame(width: V.Header.profileSize, height: V.Header.profileSize)
-                .contentShape(.circle)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .onLongPressGesture(perform: onShowDebug)
-                .accessibilityLabel(HomeStrings.profileLabel)
-                .accessibilityAddTraits(.isButton)
         }
         .frame(height: V.Header.height)
         .padding(.horizontal, V.Content.sidePadding)
@@ -163,15 +156,36 @@ struct HomeScreen: View {
     }
 }
 
-/// Empty screen with the Home background, for Library until it is designed.
-struct PlaceholderScreen: View {
+/// 62 pt fade under the status bar, over the scrolling content of Home, Search and Library.
+struct TopFade: View {
+    private typealias F = HomeValues.TopFade
+
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            HomeBackground()
-            HomeBottomFade()
-        }
-        .frame(width: HomeValues.canvasWidth, height: HomeValues.canvasHeight, alignment: .topLeading)
-        .ignoresSafeArea()
+        LinearGradient(
+            colors: [F.colour.opacity(F.topOpacity), F.colour.opacity(F.bottomOpacity)],
+            startPoint: .top, endPoint: .bottom)
+            .frame(width: HomeValues.canvasWidth, height: F.height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The one "N" profile button (glass circle). Tap does nothing yet (reserved for Settings);
+/// long press opens the debug screen.
+struct ProfileButton: View {
+    let onLongPress: () -> Void
+    private typealias P = LibraryValues.Profile
+
+    var body: some View {
+        Text(LibraryStrings.profileInitial)
+            .font(.system(size: P.letterSize, weight: P.letterWeight))
+            .foregroundStyle(HomeValues.Colours.textMain)
+            .frame(width: P.size, height: P.size)
+            .contentShape(.circle)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .onLongPressGesture(perform: onLongPress)
+            .accessibilityLabel(LibraryStrings.profileLabel)
+            .accessibilityAddTraits(.isButton)
     }
 }
 
