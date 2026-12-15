@@ -8,8 +8,11 @@ struct RootView: View {
     let search: SearchModel
     let history: PlayHistory
     let likes: LikedSongs
+    let recents: RecentSearches
 
     @State private var tab: AppTab = .home
+    /// Bumped when the Search tab is tapped while already selected: the field takes focus.
+    @State private var searchFocusRequest = 0
     /// Collapse state from the scroll rules; ignored while no song is loaded.
     @State private var collapsedByScroll = false
     @State private var showPlayer = false
@@ -52,7 +55,8 @@ struct RootView: View {
             tabPage(.search) { searchScreen }
             tabPage(.library) { libraryScreen }
 
-            DockView(player: player, tab: $tab, collapsed: collapsed, onOpenPlayer: openPlayer)
+            DockView(player: player, tab: $tab, collapsed: collapsed, onOpenPlayer: openPlayer,
+                     onReselect: reselected)
         }
     }
 
@@ -70,7 +74,8 @@ struct RootView: View {
     }
 
     private var searchScreen: some View {
-        SearchScreen(player: player, search: search, likes: likes, isActive: tab == .search, onScroll: scrolled)
+        SearchScreen(player: player, search: search, likes: likes, recents: recents,
+                     isActive: tab == .search, focusRequest: searchFocusRequest, onScroll: scrolled)
     }
 
     /// The profile button (long press = debug screen) lives here now (Nikola, 15 Dec).
@@ -81,7 +86,13 @@ struct RootView: View {
     // MARK: Native comparison
 
     private var nativeTabs: some View {
-        TabView(selection: $tab) {
+        // Proxy binding: a set to the tab already selected counts as a re-tap (not guaranteed
+        // to be called by the system TabView; comparison dock only).
+        let selection = Binding<AppTab>(
+            get: { tab },
+            set: { value in if value == tab { reselected(value) } else { tab = value } }
+        )
+        return TabView(selection: selection) {
             Tab(HomeStrings.tabHome, image: V.Icon.home, value: AppTab.home) { homeScreen }
             Tab(HomeStrings.tabSearch, image: V.Icon.search, value: AppTab.search, role: .search) {
                 searchScreen
@@ -96,6 +107,10 @@ struct RootView: View {
     }
 
     // MARK: Behaviour
+
+    private func reselected(_ value: AppTab) {
+        if value == .search { searchFocusRequest += 1 }
+    }
 
     /// Mockup rules: down by more than 3 pt since the last scroll event collapses, up by more
     /// than 3 pt expands, offset under 8 pt is always expanded. No song: never collapses.

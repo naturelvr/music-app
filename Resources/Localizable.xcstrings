@@ -301,6 +301,26 @@
         }
       }
     },
+    "search.recentTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent searches"
+          }
+        }
+      }
+    },
+    "search.removeRecent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from recent searches"
+          }
+        }
+      }
+    },
     "search.retry" : {
       "localizations" : {
         "en" : {

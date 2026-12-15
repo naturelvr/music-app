@@ -1,19 +1,22 @@
 import CoreGraphics
 import SwiftUI
 
-/// Every value of the Search tab, from Nikola's brief (15 Dec) and `design/Search.dc.html`
-/// (marked "HTML"). Nothing is rounded; the mockup wins. Canvas 402 x 874 pt; x and y are
+/// Every value of the Search tab, from Nikola's briefs (15 Dec), `design/Search.dc.html` and
+/// `design/Search2.dc.html` + `design/Search-opening.png` (recent searches) (marked "HTML"). Nothing is rounded; the mockup wins. Canvas 402 x 874 pt; x and y are
 /// measured from the screen's top-left. Colours and glass come from `HomeValues` (not copied).
 /// Strings live in `SearchStrings`.
 enum SearchValues {
     enum Content {
-        /// Scroll container: padding 70 top, 210 bottom (the last row clears the dock).
-        static let paddingTop: CGFloat = 70
+        /// Scroll container under the pinned field: padding 118 top (70 + 32 + 16), 210 bottom
+        /// (the last row clears the dock).
+        static let paddingTop: CGFloat = 118
         static let paddingBottom: CGFloat = 210
     }
 
-    /// The field scrolls with the list (HTML: it is inside the scroll container).
+    /// Pinned at the top; the list scrolls underneath it (Nikola, after b27).
     enum Field {
+        /// Top edge, from the screen top.
+        static let y: CGFloat = 70
         static let height: CGFloat = 32
         static let sideMargin: CGFloat = 16
         /// HTML: padding 0 14px inside the capsule. No search icon (Nikola, 15 Dec).
@@ -37,7 +40,7 @@ enum SearchValues {
     }
 
     enum Results {
-        /// HTML: margin-top 16 under the field, gap 16 between rows.
+        /// HTML: margin-top 16 under the content padding (first row at y 134), gap 16 between rows.
         static let marginTop: CGFloat = 16
         static let gap: CGFloat = 16
     }
@@ -102,6 +105,34 @@ enum SearchValues {
         static let plusOpacity: Double = 0.85
         /// Claude's proposal: 44 x 44 touch area centred on the circle (fits the 48 pt row).
         static let hitSize: CGFloat = 44
+    }
+
+    /// Recent searches (Search2.dc.html): shown while the field is empty; songs played from Search.
+    /// Rows are the result rows with no dots, a moved like circle and an X.
+    enum Recent {
+        static let titleSize: CGFloat = 20
+        static let titleWeight: Font.Weight = .bold // 700
+        static let titlePaddingLeft: CGFloat = 16
+        /// Under the content padding (118): title top at y 122, centre about y 134.
+        static let titleMarginTop: CGFloat = 4
+        /// List starts 12 pt under the title; rows keep the 16 gap (64 pitch).
+        static let listMarginTop: CGFloat = 12
+        /// HTML: margin-right 84 -> 402 - 76 - 84.
+        static let textWidth: CGFloat = 242
+        /// Like circle (16.5 pt, same top 15.7 as results), centre x 329.7 (Nikola).
+        static let likeCentreX: CGFloat = 329.7
+        /// X: 12 x 12, lines (1,1)-(11,11) and (11,1)-(1,11), stroke 1.7, round caps, 85% white.
+        static let clearSize: CGFloat = 12
+        static let clearInset: CGFloat = 1
+        static let clearStroke: CGFloat = 1.7
+        static let clearOpacity: Double = 0.85
+        /// Centre x 377.6 (Nikola); HTML top 18 -> centre y 24.
+        static let clearCentreX: CGFloat = 377.6
+        static let clearTop: CGFloat = 18
+        /// 44 pt touch areas for the like circle and the X.
+        static let hitSize: CGFloat = 44
+        /// Title of the row whose song is the player's current song.
+        static let playingTitle = Color(red: 0x7f / 255, green: 0xa8 / 255, blue: 0xe0 / 255) // #7fa8e0
     }
 
     /// Error line under the field when a search fails (Claude's proposal; quiet, no design).

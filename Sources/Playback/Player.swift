@@ -260,12 +260,23 @@ final class Player {
     // MARK: Controls
 
     /// Plays `songs[index]` and queues the songs after it.
-    func play(_ songs: [Song], startAt index: Int, query: String? = nil) {
+    /// `recordAtTap`: the song goes into the play history now (Search taps, Nikola 15 Dec), and the
+    /// first-sound rule skips it so it isn't counted twice. Other callers keep the first-sound rule.
+    func play(_ songs: [Song], startAt index: Int, query: String? = nil, recordAtTap: Bool = false) {
         guard songs.indices.contains(index) else { return }
         let entries = songs.indices[index...].prefix(Self.queueLimit + 1).map { i in
             QueueEntry(videoID: songs[i].videoID, song: songs[i], query: query, position: i + 1)
         }
         replaceQueue(with: entries)
+        if recordAtTap, let entry = queue.first, let song = entry.song {
+            historyRecordedEntry = entry.id
+            if let history {
+                history.record(song)
+                metrics.recordQueueEvent("History: recorded \(song.videoID) at the tap (Search)")
+            } else {
+                metrics.recordQueueEvent("History: not recorded \(song.videoID): no history store")
+            }
+        }
     }
 
     /// Debug: play one bare video ID.
@@ -1173,9 +1184,20 @@ final class Player {
                 // A new song makes its first sound.
                 soundStartedAt = sound
                 skipsInARow = 0
-                if let entry = currentEntry, let song = entry.song, entry.id != historyRecordedEntry {
-                    historyRecordedEntry = entry.id
-                    history?.record(song)
+                if let entry = currentEntry {
+                    if entry.id == historyRecordedEntry {
+                        metrics.recordQueueEvent("History: not recorded \(entry.videoID) at first sound: already recorded")
+                    } else if let song = entry.song {
+                        historyRecordedEntry = entry.id
+                        if let history {
+                            history.record(song)
+                            metrics.recordQueueEvent("History: recorded \(entry.videoID) at first sound")
+                        } else {
+                            metrics.recordQueueEvent("History: not recorded \(entry.videoID): no history store")
+                        }
+                    } else {
+                        metrics.recordQueueEvent("History: not recorded \(entry.videoID): no song details (bare video ID)")
+                    }
                 }
             }
             if let timing = pendingTiming {

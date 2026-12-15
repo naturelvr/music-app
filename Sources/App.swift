@@ -8,6 +8,7 @@ struct MusicApp: App {
     @State private var search: SearchModel
     @State private var history: PlayHistory
     @State private var likes = LikedSongs()
+    @State private var recents = RecentSearches()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -29,7 +30,8 @@ struct MusicApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(player: player, metrics: metrics, search: search, history: history, likes: likes)
+            RootView(player: player, metrics: metrics, search: search, history: history, likes: likes,
+                     recents: recents)
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background: player.appMovedToBackground()

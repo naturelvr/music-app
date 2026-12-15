@@ -22,6 +22,8 @@ struct DockView: View {
     /// Already false when no song is loaded.
     let collapsed: Bool
     let onOpenPlayer: () -> Void
+    /// A tap on the tab that is already selected (Search: focus the field).
+    var onReselect: (AppTab) -> Void = { _ in }
 
     private typealias V = HomeValues
     private typealias M = HomeValues.MiniPlayer
@@ -119,7 +121,7 @@ struct DockView: View {
 
     private func tabButton(_ value: AppTab, icon: String, width: CGFloat, height: CGFloat, label: String) -> some View {
         let selected = tab == value
-        return Button { tab = value } label: {
+        return Button { if selected { onReselect(value) } else { tab = value } } label: {
             VStack(spacing: T.iconLabelGap) {
                 IconImage(name: icon, width: width, height: height)
                 Text(label)

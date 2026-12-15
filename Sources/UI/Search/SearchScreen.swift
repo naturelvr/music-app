@@ -1,19 +1,25 @@
 import SwiftUI
 import UIKit
 
-/// The Search tab, built 1:1 from `design/Search.dc.html`: a glass field that scrolls with the
-/// results, song rows under it, nothing else (no idle page, no recents, no Cancel).
+/// The Search tab, built 1:1 from `design/Search.dc.html` (results) and `design/Search2.dc.html` /
+/// `design/Search-opening.png` (recent searches). The glass field is pinned at y 70; the list
+/// scrolls underneath it. Empty field: the songs played from Search (`RecentSearches`), or nothing.
 /// Search itself is the phase 1 `SearchModel` (debounce, cancel, cache), unchanged.
 struct SearchScreen: View {
     let player: Player
     let search: SearchModel
     let likes: LikedSongs
-    /// True while the Search tab is the one shown: the field takes focus and the keyboard opens.
+    let recents: RecentSearches
+    /// True while the Search tab is the one shown. Opening it does not focus the field; leaving it
+    /// closes the keyboard and clears the text (Nikola, after b27).
     let isActive: Bool
+    /// Changes when the Search tab is tapped again while selected: the field takes focus.
+    let focusRequest: Int
     let onScroll: (CGFloat, CGFloat) -> Void
 
     @FocusState private var fieldFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
+    @State private var scrollPosition = ScrollPosition(edge: .top)
 
     private typealias V = SearchValues
     private typealias H = HomeValues
@@ -24,7 +30,6 @@ struct SearchScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    field
                     content
                 }
                 .padding(.top, V.Content.paddingTop)
@@ -32,11 +37,17 @@ struct SearchScreen: View {
                 .padding(.bottom, max(V.Content.paddingBottom, keyboardHeight))
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollPosition($scrollPosition)
+            // Content that fits on screen does not scroll or bounce (empty list: nothing moves).
+            .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .ignoresSafeArea()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 onScroll(old, new)
             }
+
+            field
+                .offset(y: V.Field.y)
 
             HomeBottomFade()
             TopFade()
@@ -45,8 +56,15 @@ struct SearchScreen: View {
         .clipped()
         .ignoresSafeArea()
         .foregroundStyle(H.Colours.textMain)
-        .onAppear { if isActive { fieldFocused = true } }
-        .onChange(of: isActive) { _, active in fieldFocused = active }
+        .onChange(of: isActive) { _, active in
+            guard !active else { return }
+            fieldFocused = false
+            search.query = ""
+            scrollPosition.scrollTo(edge: .top)
+        }
+        .onChange(of: focusRequest) { _, _ in
+            if isActive { fieldFocused = true }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
             keyboardHeight = max(0, H.canvasHeight - frame.minY)
@@ -67,6 +85,8 @@ struct SearchScreen: View {
                           .foregroundStyle(H.Colours.textMain.opacity(F.placeholderOpacity)))
             .font(.system(size: F.textSize))
             .foregroundStyle(H.Colours.textMain)
+            // The text field fills the capsule's height, so a tap anywhere on it focuses.
+            .frame(maxHeight: .infinity)
             .focused($fieldFocused)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
@@ -81,9 +101,10 @@ struct SearchScreen: View {
         .frame(height: F.height)
         .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, F.sideMargin)
+        .frame(width: H.canvasWidth, height: F.height)
     }
 
-    /// Clears the text; the keyboard stays open.
+    /// Clears the text; the keyboard stays open and the recent searches come back.
     private var clearButton: some View {
         typealias C = V.ClearButton
         return Button {
@@ -107,12 +128,12 @@ struct SearchScreen: View {
         .accessibilityLabel(SearchStrings.clear)
     }
 
-    // MARK: Results
+    // MARK: Content
 
     @ViewBuilder
     private var content: some View {
         if search.query.isEmpty {
-            EmptyView()
+            if !recents.entries.isEmpty { recentSection }
         } else if case let .failed(message) = search.status {
             messageLine(message, retry: true)
             results
@@ -126,11 +147,33 @@ struct SearchScreen: View {
     private var results: some View {
         LazyVStack(alignment: .leading, spacing: V.Results.gap) {
             ForEach(search.results) { song in
-                SearchRow(song: song, liked: likes.isLiked(song.videoID),
+                SearchRow(song: song, liked: likes.isLiked(song.videoID), style: .result,
                           onPlay: { play(song) }, onLike: { likes.toggle(song) })
             }
         }
         .padding(.top, V.Results.marginTop)
+    }
+
+    private var recentSection: some View {
+        typealias R = V.Recent
+        let currentID = player.nowPlaying?.videoID
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(SearchStrings.recentTitle)
+                .font(.system(size: R.titleSize, weight: R.titleWeight))
+                .lineLimit(1)
+                .padding(.leading, R.titlePaddingLeft)
+                .padding(.top, R.titleMarginTop)
+                .accessibilityAddTraits(.isHeader)
+            LazyVStack(alignment: .leading, spacing: V.Results.gap) {
+                ForEach(recents.songs) { song in
+                    SearchRow(song: song, liked: likes.isLiked(song.videoID),
+                              style: .recent(isCurrent: song.videoID == currentID),
+                              onPlay: { play(song) }, onLike: { likes.toggle(song) },
+                              onRemove: { recents.remove(song.videoID) })
+                }
+            }
+            .padding(.top, R.listMarginTop)
+        }
     }
 
     private func messageLine(_ text: String, retry: Bool) -> some View {
@@ -149,23 +192,41 @@ struct SearchScreen: View {
         .padding(.top, M.marginTop)
     }
 
-    /// Single song, no queue (same as Home). The keyboard closes.
+    /// Single song, no queue (same as Home). The keyboard closes. The song goes to the top of the
+    /// recent searches and into the play history at the tap (Nikola, after b27).
     private func play(_ song: Song) {
         fieldFocused = false
-        player.play([song], startAt: 0)
+        recents.add(song)
+        player.play([song], startAt: 0, recordAtTap: true)
     }
 }
 
-/// One result row: 48 pt, whole row plays; the like circle toggles Liked songs; dots are inert.
+/// One song row: 48 pt, whole row plays; the like circle toggles Liked songs.
+/// `.result`: dots (inert) and the like circle at x 377 (Search.dc.html).
+/// `.recent`: no dots, like circle at x 329.7, an X that removes the song from the recent
+/// searches, narrower text, and the current song's title in blue (Search2.dc.html).
 private struct SearchRow: View {
+    enum Style: Equatable {
+        case result
+        case recent(isCurrent: Bool)
+    }
+
     let song: Song
     let liked: Bool
+    let style: Style
     let onPlay: () -> Void
     let onLike: () -> Void
+    var onRemove: () -> Void = {}
 
     private typealias V = SearchValues
     private typealias R = SearchValues.Row
     private typealias H = HomeValues
+
+    private var isRecent: Bool { style != .result }
+    private var textWidth: CGFloat { isRecent ? V.Recent.textWidth : R.textWidth }
+    private var titleColour: Color {
+        style == .recent(isCurrent: true) ? V.Recent.playingTitle : H.Colours.textMain
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -177,21 +238,24 @@ private struct SearchRow: View {
                         .offset(x: R.paddingLeft)
                     Text(song.title)
                         .font(.system(size: R.titleSize))
+                        .foregroundStyle(titleColour)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                        .frame(width: R.textWidth, height: R.titleLineHeight, alignment: .leading)
+                        .frame(width: textWidth, height: R.titleLineHeight, alignment: .leading)
                         .offset(x: R.textX, y: R.titleTop)
                     subtitle
-                        .frame(width: R.textWidth, height: R.subtitleLineHeight, alignment: .leading)
+                        .frame(width: textWidth, height: R.subtitleLineHeight, alignment: .leading)
                         .clipped()
                         .offset(x: R.textX, y: R.subtitleTop)
-                    Image(V.Icon.more)
-                        .renderingMode(.template)
-                        .resizable()
-                        .frame(width: V.Dots.width, height: V.Dots.height)
-                        .foregroundStyle(H.Colours.textMain.opacity(V.Dots.opacity))
-                        .offset(x: V.Dots.x, y: V.Dots.y)
-                        .accessibilityHidden(true)
+                    if !isRecent {
+                        Image(V.Icon.more)
+                            .renderingMode(.template)
+                            .resizable()
+                            .frame(width: V.Dots.width, height: V.Dots.height)
+                            .foregroundStyle(H.Colours.textMain.opacity(V.Dots.opacity))
+                            .offset(x: V.Dots.x, y: V.Dots.y)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .frame(width: H.canvasWidth, height: R.height)
                 .contentShape(.rect)
@@ -200,6 +264,7 @@ private struct SearchRow: View {
             .accessibilityElement(children: .combine)
 
             likeButton
+            if isRecent { removeButton }
         }
         .frame(width: H.canvasWidth, height: R.height, alignment: .topLeading)
     }
@@ -235,6 +300,7 @@ private struct SearchRow: View {
 
     private var likeButton: some View {
         typealias L = V.LikeCircle
+        let centreX = isRecent ? V.Recent.likeCentreX : L.centreX
         return Button(action: onLike) {
             Group {
                 if liked {
@@ -253,7 +319,36 @@ private struct SearchRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(liked ? SearchStrings.unlike : SearchStrings.like)
-        // Centre the 44 pt area on the circle's centre (x 377, y 15.7 + 16.5 / 2).
-        .offset(x: L.centreX - L.hitSize / 2, y: L.y + L.size / 2 - L.hitSize / 2)
+        // Centre the 44 pt area on the circle's centre (y 15.7 + 16.5 / 2).
+        .offset(x: centreX - L.hitSize / 2, y: L.y + L.size / 2 - L.hitSize / 2)
+    }
+
+    /// The X (recent searches only): removes the song from that list, nothing else.
+    private var removeButton: some View {
+        typealias X = V.Recent
+        return Button(action: onRemove) {
+            RecentClearCross()
+                .stroke(H.Colours.textMain.opacity(X.clearOpacity),
+                        style: StrokeStyle(lineWidth: X.clearStroke, lineCap: .round))
+                .frame(width: X.clearSize, height: X.clearSize)
+                .frame(width: X.hitSize, height: X.hitSize)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(SearchStrings.removeRecent)
+        .offset(x: X.clearCentreX - X.hitSize / 2, y: X.clearTop + X.clearSize / 2 - X.hitSize / 2)
+    }
+}
+
+/// The 12 x 12 X of a recent-search row: (1,1)-(11,11) and (11,1)-(1,11).
+private struct RecentClearCross: Shape {
+    func path(in rect: CGRect) -> Path {
+        let i = SearchValues.Recent.clearInset * rect.width / SearchValues.Recent.clearSize
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + i, y: rect.minY + i))
+        path.addLine(to: CGPoint(x: rect.maxX - i, y: rect.maxY - i))
+        path.move(to: CGPoint(x: rect.maxX - i, y: rect.minY + i))
+        path.addLine(to: CGPoint(x: rect.minX + i, y: rect.maxY - i))
+        return path
     }
 }
