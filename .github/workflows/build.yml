@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "xcode-27 (normal, Xcode 27.2) or macos-26 (backup, Xcode 26.6). Never xcode-27-xlarge (paid)."
+        description: "xcode-27 (normal, Xcode 27.2), macos-26 (backup, arm64, Xcode 26.6) or macos-26-intel (backup, x64, Xcode 26.6). Never larger runners (paid, not on personal accounts)."
         type: choice
-        options: [xcode-27, macos-26]
+        options: [xcode-27, macos-26, macos-26-intel]
         default: xcode-27
 
 # One group per runner: a backup build doesn't cancel a queued normal one.
@@ -21,7 +21,8 @@ permissions:
 
 env:
   RUNNER_LABEL: ${{ inputs.runner || 'xcode-27' }}
-  XCODE_APP: ${{ (inputs.runner || 'xcode-27') == 'macos-26' && '/Applications/Xcode_26.6.app' || '/Applications/Xcode_27.2.app' }}
+  # macos-26 and macos-26-intel: Xcode 26.6 (the Intel image has no Xcode 27).
+  XCODE_APP: ${{ startsWith(inputs.runner || 'xcode-27', 'macos-26') && '/Applications/Xcode_26.6.app' || '/Applications/Xcode_27.2.app' }}
   XCODEGEN_VERSION: "2.49.1"
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
   APP_NAME: MusicApp
@@ -45,6 +46,7 @@ jobs:
           xcodebuild -version
           swift --version
           xcodebuild -showsdks | grep -i iphoneos
+          echo "Host: $(uname -m), macOS $(sw_vers -productVersion)"
 
       - name: Install XcodeGen
         run: |
