@@ -29,7 +29,7 @@ A new chat should be able to continue from this file alone. Read this section, t
   - network errors wait and retry
   - skip limit of 3
 
-**Current build:** 0.8.3 (build number set by CI; see the IPA name in `build/ipa/`). Fixes from the 0.8.2 test: a 403 now falls back to the next client; tap-to-sound counts failed attempts; "Links per song" shows the real error and AVPlayer's observed speed; the background-session entry shows when the session was last seen playing. Not yet tested on the phone.
+**Current build:** 0.8.3, build 15. IPA `MusicApp-0.8.3-b15.ipa`, both the GitHub artifact and `build/ipa/`. Commit `bc59af9`; fork unchanged (`0.4.12-musicapp.4`). Fixes from the 0.8.2 test: a 403 now falls back to the next client; tap-to-sound counts failed attempts; "Links per song" shows the real error and AVPlayer's observed speed; the background-session entry shows when the session was last seen playing. Not yet tested on the phone.
 - Previous: 0.8.2 build 14 (`MusicApp-0.8.2-b14.ipa`): visionOS first, other clients as fallbacks.
 - Previous: 0.8.1 build 13 (`MusicApp-0.8.1-b13.ipa`), the measurement build; build 12 failed to compile and was not shipped. Before that 0.8.0 build 11 (commit `667712d`).
 
