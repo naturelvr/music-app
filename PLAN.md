@@ -29,9 +29,9 @@ A new chat should be able to continue from this file alone. Read this section, t
   - network errors wait and retry
   - skip limit of 3
 
-**Current build:** 0.8.0, build 11.
-- IPA: `MusicApp-0.8.0-b11.ipa`, both the GitHub artifact and `build/ipa/`.
-- Commit `667712d` on `main`.
+**Current build:** 0.8.1, build 13 (measurement build; build 12 failed to compile and was not shipped).
+- IPA: `MusicApp-0.8.1-b13.ipa`, both the GitHub artifact and `build/ipa/`.
+- Previous: 0.8.0 build 11 (`MusicApp-0.8.0-b11.ipa`, commit `667712d`).
 
 **Open items**
 - The 30-minute pause test was not tested. That acceptance item is still open.
