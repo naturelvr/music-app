@@ -3,6 +3,66 @@
 Name is not decided. Working repo name: `music-app` (confirm with Nikola).
 GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 
+## Status and handoff (2026-12-15)
+A new chat should be able to continue from this file alone. Read this section, then the rules below.
+
+**Standing rules (summary; full list under "Rules for Claude Code")**
+- Confirm before any change: describe it and wait for Nikola's approval before editing files, committing, pushing, building or changing the YouTubeKit fork. Report findings and the proposed fix first.
+- English only. Be critical; flag risks.
+- Don't start the next step until Nikola confirms the current one on the phone.
+- Nothing goes upstream (issues, PRs) without asking. YouTubeKit is the only outside library.
+
+**Done and tested on the iPhone**
+- Phase 0: build chain. GitHub Actions (`macos-26`, Xcode 26.6) builds an unsigned IPA; SideStore installs it.
+- Phase 1, steps 1-6:
+  - search
+  - playback, including background playback with the screen locked (three songs in a row, 5-9 ms gaps, correct lengths)
+  - queue with the next song prepared in advance
+  - lock screen controls
+  - interruptions (calls, Siri, other apps' audio)
+  - headphones removed
+  - fresh links after a Wi-Fi to mobile-data switch
+  - "Mark links as expired" debug test
+  - Mullvad server switch during a pause: resume continued on the old link
+- Failure handling:
+  - bot-check back-off (5/15/60 min)
+  - network errors wait and retry
+  - skip limit of 3
+
+**Current build:** 0.8.0, build 11.
+- IPA: `MusicApp-0.8.0-b11.ipa`, both the GitHub artifact and `build/ipa/`.
+- Commit `667712d` on `main`.
+
+**Open items**
+- The 30-minute pause test was not tested. That acceptance item is still open.
+- Battery test: not done. The debug screen has a start/stop battery test.
+- SideStore 7-day refresh: not yet confirmed on the free account.
+- Unexplained 'Previous session stopped while playing in background' entry (5:59 AM, 15 Dec); cause unknown, possibly the app was closed or a new build installed; watch if it recurs.
+
+**Known problems and lessons**
+- **"Not available" piling up? Check DNS first.** Once, a NextDNS blocklist rewrote www.youtube.com and googlevideo.com to non-Google servers, and many songs failed. Both names must resolve to Google addresses.
+- **VPN:**
+  - YouTube flags some VPN servers (bot checks, refusals).
+  - A server in a country where a song isn't licensed gives a real "Not available".
+  - Over a VPN, tap-to-sound was 16-20 s, against about 7 s without.
+- **Range requests:** any download of stream data must use HTTP Range requests. Without them YouTube throttles to about 34 KB/s.
+- **IPA names:** every IPA name is unique and includes the version and build: `MusicApp-<version>-b<build>.ipa`.
+- **YouTubeKit fork pin:** `naturelvr/YouTubeKit` at commit `997268a` (tag `0.4.12-musicapp.2`). It's 0.4.12 plus bishoe01's d55ac022 (preprocessed player cache) plus per-client playability reports. Rollback: `alexeichhorn/YouTubeKit` exactly 0.4.12; the app must then stop using `playabilityReports`.
+
+**Next step: speed.** Tap-to-sound on mobile data without a VPN is 7-8 s. The target is under 2 s.
+- Breakdown:
+  - fetch: 1.3-2.9 s
+  - "wait": 3.5-5.9 s
+  - buffer: about 1 s
+- Investigate "wait" first; it is unexplained. Starting point, from reading the fork's code (not yet measured):
+  - "Wait" is `Stream.waitUntilAvailable()`. It sleeps until `availableAt`, which is set to the response time plus the total `waitDuration` of the preroll ads in the player response (`InnerTube+PrerollAds.swift`).
+  - The code says asking for the stream earlier can make it fail permanently (YouTubeKit issue #94).
+  - So the questions are:
+    - which client's response carries the ads
+    - whether another client returns none
+    - whether the wait is needed for audio-only streams
+- Measure before changing anything, and propose any fork change before making it.
+
 ## Rules for Claude Code
 - Before changing any file, creating the repo, committing or pushing: describe the change and wait for Nikola's go-ahead.
 - Talk to him in English. Be critical; flag risks briefly.
@@ -40,7 +100,7 @@ Targets on iPhone 17 (rough; revise with me after phase 1):
 - Scrolling: no visible stutter
 - Installed app size: under 30 MB
 
-Status: the 2 s tap-to-sound target is not met yet (build 6: 2.8-4.2 s for later songs, 5.8 s for the first after launch). Revisit after phase 1.
+Status: the 2 s tap-to-sound target is not met (build 11, mobile data, no VPN: 7-8 s). This is the next step; see "Status and handoff".
 
 Rules:
 - All Swift for now. No Rust, Tauri or web UI. Decide Linux technology later.
@@ -75,18 +135,18 @@ Keep extraction and search behind small interfaces so either can be replaced.
 No design, library, playlists, lyrics, sync or downloads.
 
 ## Acceptance (on the real iPhone)
-- [ ] Installs and refreshes through SideStore
-- [ ] Search returns songs; tapping one plays it
-- [ ] Three songs in a row with the screen locked
-- [ ] Lock screen play, pause and next work
-- [ ] After a 30-minute pause, resume works and the next song still starts
-- [ ] Works on Wi-Fi and mobile data
+- [ ] Installs and refreshes through SideStore (installs: yes; 7-day refresh not confirmed)
+- [x] Search returns songs; tapping one plays it
+- [x] Three songs in a row with the screen locked
+- [x] Lock screen play, pause and next work
+- [ ] After a 30-minute pause, resume works and the next song still starts (not tested; the resume logic is in build 11)
+- [x] Works on Wi-Fi and mobile data
 
 If extraction fails: record the exact error, check for a newer YouTubeKit, then discuss the home-server fallback before building it.
 
 ## Findings and cancelled work (2026-12-15)
 - Cause of the "Not available" failures (builds 9-10, e.g. "Les" L8gGHqPBuZM, "Comforter" mARrSlRAgd8): a NextDNS blocklist rewrote YouTube's addresses (www.youtube.com and googlevideo.com) to non-Google servers in Albania. With it removed, every song plays. If many songs show "Not available" again, check DNS first: www.youtube.com and googlevideo.com must resolve to Google addresses.
-- The app doesn't work through Mullvad VPN: YouTube flags VPN IP addresses (bot checks, refusals). Use it without a VPN.
+- Mullvad VPN: YouTube flags some VPN servers (bot checks, refusals), and a server in a country without the song gives a real "Not available". Over VPN, tap-to-sound was 16-20 s. Prefer no VPN.
 - Cancelled: option A (play another upload of a refused song) and all PO-token work (WEB_REMIX with a PO token, token server, laptop test). Sign-in and a home server stay off the table.
 
 ## Later phases (estimates, ~5 hours a week)
