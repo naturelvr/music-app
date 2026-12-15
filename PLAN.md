@@ -29,7 +29,7 @@ A new chat should be able to continue from this file alone. Read this section, t
   - network errors wait and retry
   - skip limit of 3
 
-**Current build:** 0.8.2 (build number set by CI; see the IPA name in `build/ipa/`). Chooses the link YouTube serves first (visionOS, no ad wait) and keeps the other clients' links as fallbacks. Not yet tested on the phone.
+**Current build:** 0.8.2, build 14. IPA `MusicApp-0.8.2-b14.ipa`, both the GitHub artifact and `build/ipa/`. Chooses the link YouTube serves first (visionOS, no ad wait) and keeps the other clients' links as fallbacks. Not yet tested on the phone.
 - Previous: 0.8.1 build 13 (`MusicApp-0.8.1-b13.ipa`), the measurement build; build 12 failed to compile and was not shipped. Before that 0.8.0 build 11 (commit `667712d`).
 
 **Open items**
