@@ -158,12 +158,16 @@ final class Player {
     @ObservationIgnored private var resumeTaskID: UIBackgroundTaskIdentifier = .invalid
 
     // Debug
-    @ObservationIgnored private var pendingTiming: (tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant)?
+    @ObservationIgnored private var pendingTiming: (tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant, attempts: Int)?
+    /// The user's tap that started the current song, kept across failed attempts and retries.
+    @ObservationIgnored private var tapStart: (entryID: UUID, at: ContinuousClock.Instant, attempts: Int)?
     @ObservationIgnored private var trace: BufferTrace?
     @ObservationIgnored private var soundStartedAt: ContinuousClock.Instant?
     @ObservationIgnored private var previousEnded: (at: ContinuousClock.Instant, videoID: String, nextWasReady: Bool)?
 
     private static let backgroundMarkerKey = "playingInBackgroundSince"
+    /// Updated on every state change while playing in the background: roughly when the session was last alive.
+    private static let lastSeenKey = "lastSeenPlayingInBackground"
 
     init(resolver: any StreamResolver, metrics: Metrics) {
         self.resolver = resolver
@@ -171,6 +175,7 @@ final class Player {
 
         if let since = UserDefaults.standard.object(forKey: Self.backgroundMarkerKey) as? Date {
             metrics.previousSessionEndedWhilePlaying = since
+            metrics.previousSessionLastSeen = UserDefaults.standard.object(forKey: Self.lastSeenKey) as? Date
             UserDefaults.standard.removeObject(forKey: Self.backgroundMarkerKey)
         }
         if backoff.isActive() {
@@ -626,8 +631,10 @@ final class Player {
             if UserDefaults.standard.object(forKey: Self.backgroundMarkerKey) == nil {
                 UserDefaults.standard.set(Date(), forKey: Self.backgroundMarkerKey)
             }
+            UserDefaults.standard.set(Date(), forKey: Self.lastSeenKey)
         } else {
             UserDefaults.standard.removeObject(forKey: Self.backgroundMarkerKey)
+            UserDefaults.standard.removeObject(forKey: Self.lastSeenKey)
         }
     }
 
@@ -650,7 +657,8 @@ final class Player {
     }
 
     /// Starts `queue[index]` from scratch. With `keepNext`, a prepared next song stays queued.
-    private func startEntry(_ index: Int, userInitiated: Bool, fresh: Bool = false, keepNext: Bool = false) {
+    /// `retry`: this restarts the same song after a failure, so tap-to-sound keeps counting from the first tap.
+    private func startEntry(_ index: Int, userInitiated: Bool, fresh: Bool = false, keepNext: Bool = false, retry: Bool = false) {
         guard queue.indices.contains(index) else { return }
         let keptNext: (item: AVPlayerItem, entryID: UUID)? = keepNext
             ? player.items().first { $0 !== player.currentItem }.flatMap { item in
@@ -686,7 +694,13 @@ final class Player {
         state = .resolving
 
         let entry = queue[index]
-        let tap = ContinuousClock.now
+        var tap = ContinuousClock.now
+        if retry, let first = tapStart, first.entryID == entry.id {
+            tap = first.at
+            tapStart = (entry.id, first.at, first.attempts + 1)
+        } else if userInitiated {
+            tapStart = (entry.id, tap, 1)
+        }
         loadTask = Task {
             async let network = NetworkProbe.describe()
             do {
@@ -712,7 +726,8 @@ final class Player {
         guard let index = index(of: entry.id) else { return }
         let ready = ContinuousClock.now
         if let tap {
-            pendingTiming = (tap, ready)
+            let attempts = tapStart?.entryID == entry.id ? tapStart?.attempts ?? 1 : 1
+            pendingTiming = (tap, ready, attempts)
             if let resolved = entryStream[entry.id] {
                 trace = BufferTrace(start: ready, item: item, player: player, network: network ?? "unknown",
                                     stream: StreamURLInfo.describe(resolved.url))
@@ -750,7 +765,7 @@ final class Player {
         case .network:
             queue[index].status = .retrying(Self.shortReason(error))
             let scheduled = scheduleNetworkRetry(for: entry, slot: \.loadTask) { [weak self] in
-                self?.startEntry(index, userInitiated: userStarted)
+                self?.startEntry(index, userInitiated: userStarted, retry: true)
             }
             if !scheduled { fail("Network keeps failing", error) }
         case .permanent, .other:
@@ -956,6 +971,16 @@ final class Player {
         return true
     }
 
+    /// YouTube refused the link (HTTP 403, CoreMedia -12660), wherever it sits in the error chain.
+    private static func isRefusedLink(_ error: any Error) -> Bool {
+        var current: NSError? = error as NSError
+        while let e = current {
+            if e.domain == "CoreMediaErrorDomain" && e.code == -12660 { return true }
+            current = e.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return false
+    }
+
     private static func kind(of error: any Error) -> FailureKind {
         if error is TimeoutError { return .network }
         if let resolverError = error as? ResolverError {
@@ -1069,12 +1094,14 @@ final class Player {
         // Another client's link from the same extraction, if this one failed to start or download.
         // Each fallback is used at most once per song, before the existing retries.
         let isCurrent = player.currentItem === item
-        let kind = Self.kind(of: failure)
+        // AVPlayer wraps a 403 in NSURLErrorDomain -1, which would look like a network error.
+        let kind = Self.isRefusedLink(failure) ? FailureKind.other : Self.kind(of: failure)
         let mayFallBack = kind != .network && !(isCurrent && state == .paused)
             && (isCurrent ? playbackRetries[entryID] == nil : prepareAttempts[entryID] == nil)
-        let fellBackTo = mayFallBack ? fallBack(from: entry) : nil
+        let errorText = Self.errorDetail(failure)
+        let fellBackTo = mayFallBack ? fallBack(from: entry, reason: errorText) : nil
         recordLink(item, entryID: entryID, outcome: isCurrent ? "failed (\(state))" : "failed while prepared",
-                   failed: true, fellBackTo: fellBackTo)
+                   failed: true, fellBackTo: fellBackTo, error: errorText)
 
         guard isCurrent else {
             // The prepared next song failed while loading: drop it and treat it as a failed prepare.
@@ -1093,7 +1120,7 @@ final class Player {
         if position.seconds > 1 { resumeAt[entryID] = position }
 
         if fellBackTo != nil {
-            startEntry(index, userInitiated: entryID == userStartedEntry, keepNext: true)
+            startEntry(index, userInitiated: entryID == userStartedEntry, keepNext: true, retry: true)
             return
         }
 
@@ -1109,7 +1136,7 @@ final class Player {
             queue[index].status = .retrying(Self.shortReason(failure))
             state = .resolving
             let scheduled = scheduleNetworkRetry(for: entry, slot: \.loadTask) { [weak self] in
-                self?.startEntry(index, userInitiated: entryID == self?.userStartedEntry, fresh: true, keepNext: true)
+                self?.startEntry(index, userInitiated: entryID == self?.userStartedEntry, fresh: true, keepNext: true, retry: true)
             }
             if !scheduled { fail(title, failure) }
         default:
@@ -1117,7 +1144,7 @@ final class Player {
             if retries == 0 {
                 playbackRetries[entryID] = 1
                 metrics.recordQueueEvent("\(entry.videoID) failed while playing; resolving again (once) and continuing at the same position")
-                startEntry(index, userInitiated: entryID == userStartedEntry, fresh: true, keepNext: true)
+                startEntry(index, userInitiated: entryID == userStartedEntry, fresh: true, keepNext: true, retry: true)
             } else if entryID == userStartedEntry {
                 fail(title, failure)
             } else if !registerSkip(index, error: failure) {
@@ -1140,7 +1167,8 @@ final class Player {
                 let buffer = trace?.finish(item: player.currentItem)
                 trace = nil
                 metrics.recordTapToSound(videoID: lastVideoID ?? "?", tap: timing.tap, resolved: timing.resolved,
-                                         sound: sound, extract: stream?.timing, buffer: buffer)
+                                         sound: sound, extract: stream?.timing, buffer: buffer, attempts: timing.attempts)
+                tapStart = nil
                 pendingTiming = nil
             }
             if let ended = previousEnded {
@@ -1362,28 +1390,32 @@ final class Player {
 
     /// Puts the next unexpired fallback link of `entry`'s failed link in the cache, so the next
     /// resolve uses it instead of extracting again. Returns its client, or nil if none is left.
-    private func fallBack(from entry: QueueEntry) -> String? {
+    private func fallBack(from entry: QueueEntry, reason: String) -> String? {
         guard let failed = entryStream[entry.id] else { return nil }
         var rest = failed.fallbacks
         while !rest.isEmpty {
             let next = rest.removeFirst()
             if let expires = next.expiresAt, expires.timeIntervalSinceNow < Self.cacheMargin { continue }
             streamCache[entry.videoID] = next.withFallbacks(rest)
-            metrics.recordQueueEvent("\(entry.videoID): \(failed.source ?? "?") link failed; falling back to \(next.source ?? "?")")
+            let wait = next.availableAt.timeIntervalSinceNow
+            let when = wait > 0 ? String(format: ", its ad period ends in %.1f s", wait) : ""
+            metrics.recordQueueEvent("\(entry.videoID): \(failed.source ?? "?") link failed (\(reason)); falling back to \(next.source ?? "?")\(when)")
             return next.source ?? "?"
         }
         return nil
     }
 
     /// Writes `item`'s link to the "Links per song" log, once per link.
-    private func recordLink(_ item: AVPlayerItem, entryID: UUID, outcome: String, failed: Bool, fellBackTo: String? = nil) {
+    private func recordLink(_ item: AVPlayerItem, entryID: UUID, outcome: String, failed: Bool,
+                            fellBackTo: String? = nil, error: String? = nil) {
         guard let stream = entryStream[entryID], let index = index(of: entryID) else { return }
         guard linksRecorded.insert("\(entryID)|\(stream.url.absoluteString)").inserted else { return }
         let videoID = queue[index].videoID
         let life = stream.expiresAt.flatMap { expires in linkOrigin[videoID].map { expires.timeIntervalSince($0.at) } }
         metrics.recordLink(videoID: videoID, source: stream.source, url: stream.url, expiresAt: stream.expiresAt,
                            linkLife: life, played: item.currentTime().seconds, length: entryDuration[entryID]?.seconds,
-                           transfer: LinkTransfer.read(item), outcome: outcome, failed: failed, fellBackTo: fellBackTo)
+                           transfer: LinkTransfer.read(item), outcome: outcome, failed: failed, fellBackTo: fellBackTo,
+                           error: error)
     }
 
     private func recordCurrentLink(outcome: String) {
@@ -1399,12 +1431,12 @@ final class Player {
             let reason = self.player.reasonForWaitingToPlay?.rawValue ?? "unknown"
             if let item = self.player.currentItem, let entryID = self.itemEntry[ObjectIdentifier(item)],
                let index = self.index(of: entryID), self.playbackRetries[entryID] == nil,
-               let fellBackTo = self.fallBack(from: self.queue[index]) {
+               let fellBackTo = self.fallBack(from: self.queue[index], reason: "buffering over \(Int(Self.bufferTimeout)) s (\(reason))") {
                 let position = item.currentTime()
                 if position.seconds > 1 { self.resumeAt[entryID] = position }
                 self.recordLink(item, entryID: entryID, outcome: "buffering over \(Int(Self.bufferTimeout)) s (\(reason))",
-                                failed: true, fellBackTo: fellBackTo)
-                self.startEntry(index, userInitiated: entryID == self.userStartedEntry, keepNext: true)
+                                failed: true, fellBackTo: fellBackTo, error: "buffering timeout")
+                self.startEntry(index, userInitiated: entryID == self.userStartedEntry, keepNext: true, retry: true)
                 return
             }
             self.fail("Buffering took longer than \(Int(Self.bufferTimeout)) s (reason: \(reason))", nil)

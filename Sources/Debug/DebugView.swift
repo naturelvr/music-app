@@ -87,7 +87,7 @@ struct DebugView: View {
 
                 Section {
                     if let since = metrics.previousSessionEndedWhilePlaying {
-                        Text("The previous session stopped while playing in the background (marker set \(since.formatted(date: .omitted, time: .standard))). iOS may have killed it, or it was force-quit.")
+                        Text("The previous session stopped while playing in the background (went to background \(since.formatted(date: .omitted, time: .standard)), last seen playing \(metrics.previousSessionLastSeen?.formatted(date: .omitted, time: .standard) ?? "unknown")). iOS may have killed it, or it was force-quit or replaced by an install.")
                             .font(.footnote).foregroundStyle(.red)
                     }
                     ForEach(metrics.queueEvents.prefix(8), id: \.self) { Text($0).font(.caption.monospaced()) }
@@ -184,9 +184,12 @@ struct DebugView: View {
     }
 
     private static func detailLines(_ entry: Metrics.TapToSound) -> [String] {
-        var lines: [String]
+        var lines: [String] = []
+        if entry.attempts > 1 {
+            lines.append("\(entry.attempts) attempts (\(entry.attempts - 1) failed); the total counts from the first tap, the lines below are the last attempt")
+        }
         if let extract = entry.extract {
-            lines = [
+            lines += [
                 "fetch \(ms(extract.fetchMs)) · wait \(ms(extract.waitMs)) · buffer \(ms(entry.bufferMs))",
                 Metrics.chosenLine(extract),
                 "mem before fetch \(reading(extract.beforeFetch))",
@@ -194,7 +197,7 @@ struct DebugView: View {
                 "mem after wait \(reading(extract.afterWait))",
             ] + extract.clients.map { "  " + $0 }
         } else {
-            lines = ["extract \(ms(entry.resolveMs)) · buffer \(ms(entry.bufferMs))"]
+            lines += ["extract \(ms(entry.resolveMs)) · buffer \(ms(entry.bufferMs))"]
         }
         if let buffer = entry.buffer {
             lines.append("network \(buffer.network)")
@@ -221,7 +224,7 @@ struct DebugView: View {
             lines.append(contentsOf: Self.detailLines(entry).map { "  " + $0 })
         }
         if let since = metrics.previousSessionEndedWhilePlaying {
-            lines.append("Previous session stopped while playing in background (since \(since.formatted(date: .omitted, time: .standard)))")
+            lines.append("Previous session stopped while playing in background (went to background \(since.formatted(date: .omitted, time: .standard)), last seen playing \(metrics.previousSessionLastSeen?.formatted(date: .omitted, time: .standard) ?? "unknown"))")
         }
         lines.append(contentsOf: metrics.endings.reversed())
         if !metrics.solves.isEmpty {

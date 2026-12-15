@@ -69,20 +69,27 @@ enum StreamURLInfo {
 /// progressive audio with Range requests itself, so this adds no requests.
 struct LinkTransfer: Sendable {
     var bytes: Int64 = 0
-    var seconds: Double = 0
     var requests: Int = 0
-    /// Last HTTP error AVPlayer logged, e.g. "HTTP 403 (…)"; nil if none.
+    /// Last error AVPlayer logged, e.g. "HTTP 403 (…)"; nil if none.
     var lastError: String?
+    /// AVPlayer's observed throughput, weighted by the bytes of each log event.
+    /// (Its `transferDuration` stays 0 for progressive files; it is only filled for HLS.)
+    private var weightedBits: Double = 0
+    private var weightBytes: Double = 0
 
-    var bytesPerSecond: Double? { seconds > 0 && bytes > 0 ? Double(bytes) / seconds : nil }
+    var bytesPerSecond: Double? { weightBytes > 0 ? weightedBits / weightBytes / 8 : nil }
 
     @MainActor
     static func read(_ item: AVPlayerItem) -> LinkTransfer {
         var result = LinkTransfer()
         for event in item.accessLog()?.events ?? [] {
             if event.numberOfBytesTransferred > 0 { result.bytes += event.numberOfBytesTransferred }
-            if event.transferDuration > 0 { result.seconds += event.transferDuration }
             if event.numberOfMediaRequests > 0 { result.requests += event.numberOfMediaRequests }
+            if event.observedBitrate > 0 {
+                let weight = Double(max(event.numberOfBytesTransferred, 1))
+                result.weightedBits += event.observedBitrate * weight
+                result.weightBytes += weight
+            }
         }
         if let error = item.errorLog()?.events.last {
             var text = "HTTP \(error.errorStatusCode)"

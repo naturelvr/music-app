@@ -29,14 +29,15 @@ A new chat should be able to continue from this file alone. Read this section, t
   - network errors wait and retry
   - skip limit of 3
 
-**Current build:** 0.8.2, build 14. IPA `MusicApp-0.8.2-b14.ipa`, both the GitHub artifact and `build/ipa/`. Chooses the link YouTube serves first (visionOS, no ad wait) and keeps the other clients' links as fallbacks. Not yet tested on the phone.
+**Current build:** 0.8.3 (build number set by CI; see the IPA name in `build/ipa/`). Fixes from the 0.8.2 test: a 403 now falls back to the next client; tap-to-sound counts failed attempts; "Links per song" shows the real error and AVPlayer's observed speed; the background-session entry shows when the session was last seen playing. Not yet tested on the phone.
+- Previous: 0.8.2 build 14 (`MusicApp-0.8.2-b14.ipa`): visionOS first, other clients as fallbacks.
 - Previous: 0.8.1 build 13 (`MusicApp-0.8.1-b13.ipa`), the measurement build; build 12 failed to compile and was not shipped. Before that 0.8.0 build 11 (commit `667712d`).
 
 **Open items**
 - The 30-minute pause test was not tested. That acceptance item is still open.
 - Battery test: not done. The debug screen has a start/stop battery test.
 - SideStore 7-day refresh: not yet confirmed on the free account.
-- Unexplained 'Previous session stopped while playing in background' entry (5:59 AM, 15 Dec); cause unknown, possibly the app was closed or a new build installed; watch if it recurs.
+- 'Previous session stopped while playing in background': the time shown up to 0.8.2 is when the app went to the background while playing, not when it stopped. The 2:35 PM entry (15 Dec) is the b14 install (leave the app for SideStore, install kills it). The 5:59 AM entry is explained by the b11 install (~10:10) only if music played in the background without a pause from 5:59 until then; otherwise iOS killed the app. From 0.8.3 the entry also shows "last seen playing".
 
 **Known problems and lessons**
 - **"Not available" piling up? Check DNS first.** Once, a NextDNS blocklist rewrote www.youtube.com and googlevideo.com to non-Google servers, and many songs failed. Both names must resolve to Google addresses.
@@ -78,6 +79,15 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Expected after removing the wait: about fetch + buffer, roughly 2.5-3 s. The 2 s target needs fetch or buffer work too.
 - Step 2 (0.8.2): choose the stream with the earliest `availableAt` (visionOS wins), keep the other clients' links as fallbacks if a link fails to start, stalls past the buffer timeout before sound, or fails while downloading. Each fallback is used once per song, before the existing retries; network errors keep the old retry path. The debug screen's "Links per song" logs client, expiry, played time, download speed (AVPlayer's own log), last HTTP error and fallback; plus a per-client summary.
 - Cancelled: the early-request test (step 2's other branch). Left out on purpose: demoting a client after repeated failures in a session.
+- Step 2 results, 0.8.2 (14), 2026-12-15 2:37-2:38 PM, mobile data, no VPN, 18 extractions, 0 not available:
+  - visionOS chosen every time; no ad wait. tvSamsung and web still had 1 ad (5-6 s).
+  - Tap-to-sound (as logged): fresh extraction 2.2-3.4 s (first after launch 4.7 s, cold fetch 3.5 s); next song already prepared 0.4-1.9 s. Buffer 0.3-2.0 s. Fetch 1.3-1.8 s (3.0-3.5 s for the first two after launch).
+  - Links: 16 visionOS links logged, link life 360 min. No song played to the end (all stopped by the next tap after 0-11 s), so long-song behaviour is still untested.
+  - 403 at start on 3 of 16 visionOS links: E8jFRATenEA once, 9DnD1vndkps twice in a row. Error `NSURLErrorDomain -1 < CoreMediaErrorDomain -12660` (HTTP 403), 0 KB loaded. AVPlayer wraps the 403 in NSURLErrorDomain, so the app treated it as a network error: 5 s back-off, new extraction, no fallback. The retry counter resets after each successful extraction, so a song that always gets 403 would have retried forever. Real waits: E8jFRATenEA about 8 s from the failure (11 s from the tap); 9DnD1vndkps about 13.5 s from the first failure (15 s from the tap). The logged tap-to-sound (2177 ms, 1587 ms) only counted the last attempt. Fixed in 0.8.3.
+  - First extraction: tvSamsung answered with a bot check ("Sign in to confirm you're not a bot") while visionOS was fine; extraction succeeded, no back-off. Because tvSamsung returned no progressive stream, the fork made one extra request (mediaConnectFrontend). Watch whether tvSamsung bot checks recur.
+  - "Links per song" showed "no transfer time": AVPlayer's `transferDuration` is only filled for HLS. 0.8.3 uses its observed bitrate.
+  - LNuVMifQsUg "buffered at start: 0.0 s", loaded ranges 0.0-0.0, no startup time: a measurement quirk (AVPlayer reported "buffer full" with the whole file, 3968 KB, downloaded, before updating its loaded ranges); it played normally.
+  - Tap-to-sound entries for songs that were already prepared show the prepare's fetch/wait lines, which is misleading; the total is right.
 
 ## Rules for Claude Code
 - Before changing any file, creating the repo, committing or pushing: describe the change and wait for Nikola's go-ahead.

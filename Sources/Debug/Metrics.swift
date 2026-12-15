@@ -15,6 +15,8 @@ final class Metrics {
         let bufferMs: Double
         let extract: ExtractTiming?
         let buffer: BufferSummary?
+        /// Attempts from the tap to sound, counting failed links and retries; the timings above include them all.
+        let attempts: Int
         var totalMs: Double { resolveMs + bufferMs }
     }
 
@@ -65,6 +67,8 @@ final class Metrics {
     private(set) var unavailableCount = 0
     /// Set at launch if the last session stopped while playing in the background.
     var previousSessionEndedWhilePlaying: Date?
+    /// Last state change of that session while it played in the background (song start, buffering, …).
+    var previousSessionLastSeen: Date?
     /// Result of the manual stream probe on the debug screen.
     var probeResult: String?
     var audioSessionError: String?
@@ -81,14 +85,16 @@ final class Metrics {
         resolved: ContinuousClock.Instant,
         sound: ContinuousClock.Instant,
         extract: ExtractTiming?,
-        buffer: BufferSummary?
+        buffer: BufferSummary?,
+        attempts: Int = 1
     ) {
         let entry = TapToSound(
             videoID: videoID,
             resolveMs: (resolved - tap).milliseconds,
             bufferMs: (sound - resolved).milliseconds,
             extract: extract,
-            buffer: buffer
+            buffer: buffer,
+            attempts: attempts
         )
         tapToSound.insert(entry, at: 0)
         if tapToSound.count > 20 { tapToSound.removeLast() }
@@ -148,7 +154,7 @@ final class Metrics {
 
     func recordLink(videoID: String, source: String?, url: URL, expiresAt: Date?, linkLife: TimeInterval?,
                     played: Double?, length: Double?, transfer: LinkTransfer, outcome: String,
-                    failed: Bool, fellBackTo: String?) {
+                    failed: Bool, fellBackTo: String?, error: String?) {
         let client = source ?? "?"
         var parts = ["\(videoID) · \(client)"]
         if let expiresAt {
@@ -162,12 +168,13 @@ final class Metrics {
             parts.append(length.map { String(format: "played %.0f/%.0f s", played, $0) } ?? String(format: "played %.0f s", played))
         }
         if let speed = transfer.bytesPerSecond {
-            parts.append(String(format: "%.1f MB in %.1f s = %.1f MB/s", Double(transfer.bytes) / 1_048_576, transfer.seconds, speed / 1_048_576))
+            parts.append(String(format: "%.1f MB · observed %.1f MB/s", Double(transfer.bytes) / 1_048_576, speed / 1_048_576))
         } else {
-            parts.append("\(transfer.bytes / 1024) KB, no transfer time")
+            parts.append("\(transfer.bytes / 1024) KB, no speed logged")
         }
         parts.append("\(transfer.requests) requests")
-        parts.append("error \(transfer.lastError ?? "none")")
+        let errors = [transfer.lastError, error].compactMap { $0 }
+        parts.append("error " + (errors.isEmpty ? "none" : errors.joined(separator: " / ")))
         parts.append("fallback \(fellBackTo ?? "none")")
         if Self.isDRC(url) { parts.append("DRC audio") }
         parts.append(outcome)
