@@ -130,12 +130,13 @@ struct SearchScreen: View {
             await Task.yield()
             logScheduled = false
             let keyboard = keyboardHeight > 0 ? "open" : "closed"
+            let host = LayoutProbe.hostFrame
             let events = pendingEvents.isEmpty ? "none" : pendingEvents.joined(separator: ", ")
             pendingEvents = []
             metrics.recordQueueEvent(String(
-                format: "Search field y = %.1f, keyboard = %@ | page y %.1f h %.1f | list offset %.1f h %.1f | safe bottom %.1f | keyboard h %.1f | events: %@",
+                format: "Search field y = %.1f, keyboard = %@ | page y %.1f h %.1f | list offset %.1f h %.1f | safe bottom %.1f | keyboard h %.1f | host y %.1f h %.1f | window h %.1f | events: %@",
                 fieldY, keyboard, pageFrame.minY, pageFrame.height, listGeometry.offset, listGeometry.height,
-                safeBottom, keyboardHeight, events
+                safeBottom, keyboardHeight, host.minY, host.height, LayoutProbe.windowHeight, events
             ))
         }
     }

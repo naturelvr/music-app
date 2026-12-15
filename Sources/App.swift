@@ -1,17 +1,44 @@
 import AVFoundation
+import Observation
 import SwiftUI
+import UIKit
 
+/// UIKit app lifecycle (0.11.4). Until 0.11.3 this was a SwiftUI `App` with a `WindowGroup`.
+/// Its root hosting controller placed the whole screen inside the keyboard-reduced safe area,
+/// centred: with the keyboard open every page sat 119.5 pt too high, and no SwiftUI
+/// `.ignoresSafeArea` could reach that level. Now the window's root is our own
+/// `RootHostingController`, whose safe area never includes the keyboard.
 @main
-struct MusicApp: App {
-    @State private var metrics: Metrics
-    @State private var player: Player
-    @State private var search: SearchModel
-    @State private var history: PlayHistory
-    @State private var likes = LikedSongs()
-    @State private var recents = RecentSearches()
-    @Environment(\.scenePhase) private var scenePhase
+final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        true
+    }
 
-    init() {
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        configuration.delegateClass = SceneDelegate.self
+        return configuration
+    }
+}
+
+/// The app's long-lived objects (were `@State` in the SwiftUI `App`).
+@MainActor
+final class AppModel {
+    static let shared = AppModel()
+
+    let metrics: Metrics
+    let player: Player
+    let search: SearchModel
+    let history: PlayHistory
+    let likes = LikedSongs()
+    let recents = RecentSearches()
+    /// Scene phase from the scene delegate, handed to SwiftUI's `scenePhase` environment
+    /// (that environment value only updates by itself under the SwiftUI app lifecycle).
+    let phase = ScenePhaseBox()
+
+    private init() {
         let metrics = Metrics()
         do {
             // .playback ignores the silent switch. Background audio comes in step 2.
@@ -19,28 +46,87 @@ struct MusicApp: App {
         } catch {
             metrics.audioSessionError = "setCategory: \(error.localizedDescription)"
         }
-        _metrics = State(initialValue: metrics)
+        self.metrics = metrics
         let player = Player(resolver: YouTubeKitResolver(), metrics: metrics)
         let history = PlayHistory()
         player.history = history
-        _player = State(initialValue: player)
-        _history = State(initialValue: history)
-        _search = State(initialValue: SearchModel(backend: YTMusicSearch(), metrics: metrics))
+        self.player = player
+        self.history = history
+        search = SearchModel(backend: YTMusicSearch(), metrics: metrics)
+    }
+}
+
+@MainActor
+@Observable
+final class ScenePhaseBox {
+    var value: ScenePhase = .active
+}
+
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: windowScene)
+        window.overrideUserInterfaceStyle = .dark
+        window.rootViewController = RootHostingController(rootView: AppRoot(model: .shared))
+        window.makeKeyAndVisible()
+        self.window = window
     }
 
-    var body: some Scene {
-        WindowGroup {
-            RootView(player: player, metrics: metrics, search: search, history: history, likes: likes,
-                     recents: recents)
-                // The keyboard must not move or shrink anything (Search field pinned at y 70).
-                .ignoresSafeArea(.keyboard)
-                .onChange(of: scenePhase) { _, phase in
-                    switch phase {
-                    case .background: player.appMovedToBackground()
-                    case .active: player.appBecameActive()
-                    default: break
-                    }
-                }
-        }
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        AppModel.shared.phase.value = .active
+        AppModel.shared.player.appBecameActive()
     }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        AppModel.shared.phase.value = .inactive
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        AppModel.shared.phase.value = .background
+        AppModel.shared.player.appMovedToBackground()
+    }
+}
+
+/// The SwiftUI root: the app's screens, with the real scene phase in the environment.
+struct AppRoot: View {
+    let model: AppModel
+
+    var body: some View {
+        RootView(player: model.player, metrics: model.metrics, search: model.search, history: model.history,
+                 likes: model.likes, recents: model.recents)
+            .environment(\.scenePhase, model.phase.value)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
+    }
+}
+
+/// The window's root. Its safe area never contains the keyboard (`safeAreaRegions` without
+/// `.keyboard`), so opening the keyboard changes no layout; the Search list makes room for the
+/// keyboard itself (bottom padding = keyboard height). The view always fills the window.
+final class RootHostingController: UIHostingController<AppRoot> {
+    override init(rootView: AppRoot) {
+        super.init(rootView: rootView)
+        safeAreaRegions = .container
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if let window = view.window, view.frame != window.bounds {
+            view.frame = window.bounds
+        }
+        LayoutProbe.hostFrame = view.frame
+        LayoutProbe.windowHeight = view.window?.bounds.height ?? 0
+    }
+}
+
+/// Debug: the root hosting view's frame and the window height, for the Search field line.
+@MainActor
+enum LayoutProbe {
+    static var hostFrame: CGRect = .zero
+    static var windowHeight: CGFloat = 0
 }

@@ -62,6 +62,8 @@ struct LibraryScreen: View {
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()
+        // Mockup canvas (402 x 874 = the iPhone 17 screen), anchored top-left in a full-screen frame.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .foregroundStyle(H.Colours.textMain)
     }

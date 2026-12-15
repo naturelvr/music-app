@@ -48,6 +48,8 @@ struct DockView: View {
             }
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
+        // Mockup canvas (402 x 874 = the iPhone 17 screen), anchored top-left in a full-screen frame.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .animation(V.animation, value: collapsed)
         .ignoresSafeArea()
     }
