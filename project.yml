@@ -22,7 +22,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.8.4"
+    MARKETING_VERSION: "0.9.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -31,6 +31,8 @@ targets:
     platform: iOS
     sources:
       - Sources
+      # Asset catalog: Now Playing icons (SVG from design/icons, template images).
+      - Resources
     dependencies:
       - package: YouTubeKit
     # Merged by Xcode with the INFOPLIST_KEY_* settings below.

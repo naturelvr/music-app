@@ -6,8 +6,8 @@ struct DebugView: View {
     let metrics: Metrics
     let player: Player
     @State private var memory = MemoryProbe.read()
-    /// Rick Astley – Never Gonna Give You Up (official music video).
-    @State private var videoID = "dQw4w9WgXcQ"
+    /// The phase 1 test song ("Les"), also the Now Playing test song.
+    @State private var videoID = NowPlayingValues.TestSong.videoID
     @State private var probing = false
     @Environment(\.dismiss) private var dismiss
 

@@ -1,0 +1,443 @@
+import AVKit
+import Combine
+import SwiftUI
+import UIKit
+
+/// Full-screen Now Playing, built 1:1 from `design/NowPlaying-values.md`.
+/// Every element sits at its absolute position on the 402 x 874 pt screen (from the screen's
+/// top-left, not the safe area), exactly as in the mockup.
+struct NowPlayingScreen: View {
+    let player: Player
+    let metrics: Metrics
+
+    private typealias V = NowPlayingValues
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var visible = false
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var cover: UIImage?
+    @State private var palette = CoverPalette.fallback
+    @State private var added = false
+    @State private var showQueue = false
+    /// Swipe-down-to-close offset.
+    @State private var dismissOffset: CGFloat = 0
+
+    /// Shown when the Player has no song (phase 1 test song "Les").
+    private static let testTitle = "Les"
+
+    private var entryID: UUID? { player.currentEntry?.id }
+    private var title: String { player.nowPlaying?.title ?? player.currentEntry?.title ?? Self.testTitle }
+    private var artist: String { player.nowPlaying?.artist ?? "" }
+    private var isPlaying: Bool { player.state == .playing }
+    /// Pause icon while playing or about to (buffering, extracting); play icon otherwise.
+    private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.state) }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            V.Colours.screenBase
+
+            NowPlayingBackground(
+                running: isPlaying && visible && scenePhase == .active && !lowPower && !reduceMotion,
+                reduceMotion: reduceMotion,
+                palette: palette)
+
+            coverView
+            topBar
+            titleBlock
+            addButton
+            ProgressScrubber(player: player)
+            transportRow
+            bottomRow
+        }
+        .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
+        .clipped()
+        .offset(y: dismissOffset)
+        .gesture(dismissGesture)
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
+            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        .onChange(of: entryID) { _, _ in added = false }
+        .task(id: player.nowPlaying?.artworkURL) { await loadCover() }
+        .sheet(isPresented: $showQueue) { QueueSheet(player: player) }
+    }
+
+    // MARK: Cover
+
+    private var coverView: some View {
+        ZStack {
+            if let cover {
+                Image(uiImage: cover)
+                    .resizable()
+                    .scaledToFill()
+            }
+        }
+        .frame(width: V.Cover.width, height: V.Cover.height)
+        .clipped()
+        .mask {
+            LinearGradient(stops: [.init(color: .black, location: V.Cover.fadeStart),
+                                   .init(color: .clear, location: V.Cover.fadeEnd)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .offset(x: V.Cover.x, y: V.Cover.y)
+        .accessibilityHidden(true)
+    }
+
+    /// Loads the art at 1620 px, then the colours. Keeps the old art until the new one is there.
+    private func loadCover() async {
+        guard let song = player.nowPlaying, let url = song.artworkURL else {
+            cover = nil
+            palette = .fallback
+            return
+        }
+        guard let image = await ArtworkLoader.shared.image(for: url, pixels: V.Cover.requestPixels),
+              !Task.isCancelled else {
+            if !Task.isCancelled {
+                cover = nil
+                palette = .fallback
+                metrics.recordQueueEvent("Cover art \(song.videoID): failed to load, fallback colours")
+            }
+            return
+        }
+        let analysis = await Task.detached(priority: .userInitiated) { CoverColourExtractor.analyse(image) }.value
+        guard !Task.isCancelled else { return }
+        cover = image
+        palette = analysis.palette
+
+        // Cover test (debug log): delivered size, original size, letterbox rows, colours.
+        let original = await CoverArtProbe.originalSize(of: url)
+        guard !Task.isCancelled else { return }
+        let delivered = image.cgImage.map { "\($0.width)x\($0.height)" } ?? "?"
+        let originalText = original.map { "\($0.width)x\($0.height)" } ?? "unknown"
+        let bars = analysis.darkRowsTop + analysis.darkRowsBottom > 0
+            ? "black rows top \(analysis.darkRowsTop)/64, bottom \(analysis.darkRowsBottom)/64"
+            : "no black bars"
+        let colours = analysis.fallbackReason.map { "fallback colours (\($0))" }
+            ?? "\(analysis.distinctFound) distinct colour(s)"
+        metrics.recordQueueEvent("Cover art \(song.videoID): got \(delivered) px (asked 1620), original \(originalText), \(bars), \(colours), host \(url.host ?? "?")")
+    }
+
+    // MARK: Top bar
+
+    private var topBar: some View {
+        Group {
+            GlassCircleButton(icon: V.Icon.chevronDown, iconSize: V.Close.iconSize, label: "Close player") {
+                dismiss()
+            }
+            .offset(x: V.Close.x, y: V.Close.y)
+
+            Text(V.ContextTitle.text)
+                .font(.system(size: V.ContextTitle.fontSize, weight: V.ContextTitle.fontWeight))
+                .foregroundStyle(V.Colours.textMain)
+                .lineLimit(1)
+                .frame(width: V.ContextTitle.width, height: V.ContextTitle.height)
+                .offset(x: V.ContextTitle.x, y: V.ContextTitle.y)
+
+            GlassCircleButton(icon: V.Icon.more, iconSize: V.More.iconSize, label: "More options") {
+                // Visual only for now (no menu yet).
+            }
+            .offset(x: V.More.x, y: V.More.y)
+        }
+    }
+
+    // MARK: Title, artist, add
+
+    private var titleBlock: some View {
+        Group {
+            Text(title)
+                .font(.system(size: V.SongTitle.fontSize, weight: V.SongTitle.fontWeight))
+                .foregroundStyle(V.Colours.textMain)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(width: V.SongTitle.width, height: V.SongTitle.lineHeight, alignment: .leading)
+                .offset(x: V.SongTitle.x, y: V.SongTitle.y)
+
+            HStack(spacing: V.ArtistRow.badgeGap) {
+                // The E badge needs an explicit flag; search results don't carry one yet.
+                Text(artist)
+                    .font(.system(size: V.ArtistRow.fontSize, weight: V.ArtistRow.fontWeight))
+                    .foregroundStyle(V.Colours.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(width: V.ArtistRow.width, height: V.ArtistRow.lineHeight, alignment: .leading)
+            .offset(x: V.ArtistRow.x, y: V.ArtistRow.y)
+        }
+    }
+
+    private var addButton: some View {
+        Button {
+            added.toggle()
+        } label: {
+            Group {
+                if added {
+                    IconImage(name: V.Icon.added, width: V.AddButton.iconSize, height: V.AddButton.iconSize)
+                        .foregroundStyle(V.Colours.addedCheck)
+                } else {
+                    IconImage(name: V.Icon.add, width: V.AddButton.iconSize, height: V.AddButton.iconSize)
+                        .foregroundStyle(V.Colours.addIcon)
+                }
+            }
+            .frame(width: V.AddButton.hitSize, height: V.AddButton.hitSize)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(added ? "Added to library" : "Add to library")
+        .offset(x: V.AddButton.x, y: V.AddButton.y)
+    }
+
+    // MARK: Transport
+
+    private var transportRow: some View {
+        let t = V.Transport.self
+        return Group {
+            IconButton(icon: V.Icon.shuffle, width: t.shuffleIconWidth, height: t.shuffleIconHeight,
+                       hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
+                       label: "Shuffle") {}
+                .offset(x: t.shuffleX, y: t.y)
+
+            IconButton(icon: V.Icon.previous, width: t.previousIconSize, height: t.previousIconSize,
+                       hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
+                       label: "Previous song") { player.previous() }
+                .offset(x: t.previousX, y: t.y)
+
+            Group {
+                if showsPause {
+                    IconButton(icon: V.Icon.pause, width: t.pauseIconSize, height: t.pauseIconSize,
+                               hitWidth: t.playPauseWidth, hitHeight: t.playPauseHeight,
+                               colour: V.Colours.transportIcons, label: "Pause") { playPause() }
+                } else {
+                    IconButton(icon: V.Icon.play, width: t.playIconSize, height: t.playIconSize,
+                               hitWidth: t.playPauseWidth, hitHeight: t.playPauseHeight,
+                               colour: V.Colours.transportIcons, label: "Play") { playPause() }
+                }
+            }
+            .offset(x: t.playPauseX, y: t.playPauseY)
+
+            IconButton(icon: V.Icon.next, width: t.nextIconSize, height: t.nextIconSize,
+                       hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
+                       label: "Next song") { player.next() }
+                .offset(x: t.nextX, y: t.y)
+
+            IconButton(icon: V.Icon.repeat, width: t.repeatIconSize, height: t.repeatIconSize,
+                       hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
+                       label: "Repeat") {}
+                .offset(x: t.repeatX, y: t.y)
+        }
+    }
+
+    private func playPause() {
+        switch player.state {
+        case .playing, .buffering, .paused: player.togglePause()
+        case .failed: player.retry()
+        case .idle where player.currentEntry == nil: player.play(videoID: V.TestSong.videoID)
+        case .idle, .resolving: break
+        }
+    }
+
+    // MARK: Bottom row
+
+    private var bottomRow: some View {
+        let b = V.BottomRow.self
+        return Group {
+            IconButton(icon: V.Icon.lyrics, width: b.lyricsIconSize, height: b.lyricsIconSize,
+                       hitWidth: b.hitSize, hitHeight: b.hitSize, colour: V.Colours.lyricsIcon,
+                       label: "Lyrics") {}
+                .offset(x: b.lyricsX, y: b.y)
+
+            IconImage(name: V.Icon.outputDevice, width: b.outputIconWidth, height: b.outputIconHeight)
+                .foregroundStyle(V.Colours.bottomIcons)
+                .frame(width: b.hitSize, height: b.hitSize)
+                .overlay { RoutePicker() } // the system's output picker, invisible, takes the tap
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Output device")
+                .accessibilityAddTraits(.isButton)
+                .offset(x: b.outputX, y: b.y)
+
+            IconButton(icon: V.Icon.queue, width: b.queueIconSize, height: b.queueIconSize,
+                       hitWidth: b.hitSize, hitHeight: b.hitSize, colour: V.Colours.bottomIcons,
+                       label: "Queue") { showQueue = true }
+                .offset(x: b.queueX, y: b.y)
+        }
+    }
+
+    // MARK: Swipe down to close
+
+    private var dismissGesture: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { value in
+                dismissOffset = max(value.translation.height, 0)
+            }
+            .onEnded { value in
+                let distance = value.translation.height
+                let projected = value.predictedEndTranslation.height
+                if distance > 140 || projected > 420 {
+                    dismiss()
+                } else {
+                    withAnimation(.spring) { dismissOffset = 0 }
+                }
+            }
+    }
+}
+
+// MARK: - Pieces
+
+/// An SVG asset from `design/icons`, as a template image at its exact size.
+struct IconImage: View {
+    let name: String
+    let width: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        Image(name)
+            .renderingMode(.template)
+            .resizable()
+            .frame(width: width, height: height)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A transparent button with an icon centred in its hit area.
+struct IconButton: View {
+    let icon: String
+    let width: CGFloat
+    let height: CGFloat
+    let hitWidth: CGFloat
+    let hitHeight: CGFloat
+    let colour: Color
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            IconImage(name: icon, width: width, height: height)
+                .foregroundStyle(colour)
+                .frame(width: hitWidth, height: hitHeight)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// 44 x 44 glass circle (Liquid Glass, Nikola's choice) with an icon.
+struct GlassCircleButton: View {
+    let icon: String
+    let iconSize: CGFloat
+    let label: String
+    let action: () -> Void
+
+    private typealias V = NowPlayingValues
+
+    var body: some View {
+        Button(action: action) {
+            IconImage(name: icon, width: iconSize, height: iconSize)
+                .foregroundStyle(V.Colours.textMain)
+                .frame(width: V.Close.size, height: V.Close.size)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .accessibilityLabel(label)
+    }
+}
+
+/// The system output-device picker with its own icon made invisible; our SVG icon shows through.
+struct RoutePicker: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.tintColor = .clear
+        view.activeTintColor = .clear
+        view.prioritizesVideoDevices = false
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ view: AVRoutePickerView, context: Context) {}
+}
+
+/// Progress bar and times. Draggable (Nikola): thickens to 12 pt with a spring, no knob,
+/// seeks on release. Polls the player twice a second, only while on screen.
+struct ProgressScrubber: View {
+    let player: Player
+
+    private typealias P = NowPlayingValues.Progress
+    private typealias T = NowPlayingValues.Times
+    private typealias C = NowPlayingValues.Colours
+
+    /// Fraction while dragging.
+    @State private var dragFraction: Double?
+    /// After release, shown until the player has caught up, so the bar doesn't jump back.
+    @State private var pendingSeek: (fraction: Double, at: Date)?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+            let duration = player.currentDuration ?? 0
+            let elapsed = player.elapsedSeconds
+            let fraction = shownFraction(elapsed: elapsed, duration: duration, now: context.date)
+            let shownSeconds = duration > 0 ? fraction * duration : elapsed
+            let height = dragFraction == nil ? P.height : P.draggingHeight
+
+            ZStack(alignment: .topLeading) {
+                // Bar: grows around its centre line (y 654 + 3.5).
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: P.cornerRadius).fill(C.progressTrack)
+                    RoundedRectangle(cornerRadius: P.cornerRadius).fill(C.progressFill)
+                        .frame(width: P.width * fraction)
+                }
+                .frame(width: P.width, height: height)
+                .frame(width: P.width, height: P.height) // keep the centre line
+                .animation(.spring, value: dragFraction == nil)
+                .frame(width: P.width, height: 44) // 44 pt touch target around the bar
+                .contentShape(.rect)
+                .gesture(scrub(duration: duration))
+                .offset(x: P.x, y: P.y + P.height / 2 - 22)
+
+                HStack {
+                    Text(formatLength(shownSeconds))
+                    Spacer(minLength: 0)
+                    Text("-" + formatLength(max(duration - shownSeconds.rounded(.down), 0)))
+                }
+                .font(.system(size: T.fontSize, weight: T.fontWeight))
+                .foregroundStyle(C.textSecondary)
+                .frame(width: NowPlayingValues.canvasWidth - T.leftX - T.rightInset, height: T.lineHeight)
+                .offset(x: T.leftX, y: T.y)
+                .allowsHitTesting(false)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Song position")
+            .accessibilityValue("\(formatLength(shownSeconds)) of \(formatLength(duration))")
+        }
+    }
+
+    private func shownFraction(elapsed: Double, duration: Double, now: Date) -> Double {
+        if let dragFraction { return dragFraction }
+        guard duration > 0 else { return 0 }
+        let live = min(max(elapsed / duration, 0), 1)
+        if let pending = pendingSeek, now.timeIntervalSince(pending.at) < 2, abs(live - pending.fraction) * duration > 1.5 {
+            return pending.fraction
+        }
+        return live
+    }
+
+    private func scrub(duration: Double) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                guard duration > 0 else { return }
+                dragFraction = min(max(value.location.x / P.width, 0), 1)
+            }
+            .onEnded { value in
+                guard duration > 0 else { dragFraction = nil; return }
+                let fraction = min(max(value.location.x / P.width, 0), 1)
+                player.seek(to: fraction * duration)
+                pendingSeek = (fraction, Date())
+                dragFraction = nil
+            }
+    }
+}

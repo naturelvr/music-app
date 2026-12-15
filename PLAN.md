@@ -83,13 +83,25 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Each fork change gets its own tag, made only after a green CI build.
 
 **Next step: phase 2, Design. Status: waiting for mockups.** Phase 2 starts only when Nikola says so and the `design/` folder is in the repo. Don't build anything before that. Per the rules: true-size mockups first, motion as a video or interactive demo, navigation like native iOS, Nikola's mockups built 1:1 (his values win over any plugin's or skill's advice; see "Plugins and skills during UI work"). Phase 2 plan (agreed 15 Dec):
-1. Inputs: the mockups are made in Nikola's planning chat and arrive as files in `design/` in the repo, with a table of exact values (colours, spacing, sizes, corner radii, fonts) for each screen. The mockups include the status bar and home indicator at the real iPhone 17 size (402x874 pt). Never read values out of images and never guess; if a value is missing from the table, ask Nikola.
+1. Inputs: the mockups are made in Nikola's planning chat and arrive as files in `design/` in the repo, with a table of exact values (colours, spacing, sizes, corner radii, fonts) for each screen. The mockups are drawn at the real iPhone 17 size (402x874 pt) but do not draw the status bar or home indicator; every y value is measured from the top of the screen, so elements are placed from the screen top (not from the safe area) and the screenshot overlay still lines up. Never read values out of images and never guess; if a value is missing from the table, ask Nikola.
 2. Values file: convert Nikola's values table into one Swift values file with the same names and no rounding. Nikola approves it before any view code.
 3. One screen at a time, built 1:1; CI build, IPA `MusicApp-<version>-b<build>.ipa`.
 4. True-size check: Nikola's phone screenshot (3x pixels, divide by 3 for points) overlaid on the mockup at 402x874 pt; report every difference in points.
 5. Motion: an interactive demo first; build it only after Nikola approves the demo.
 6. swiftui-pro reviews the code (API and performance only, never values); phone test; results into PLAN.md, commit.
 - Risk: iOS 27-only APIs need `if #available(iOS 27, *)`.
+
+**Phase 2, screen 1: Now Playing (started 15 Dec, Nikola's go).** Source: `design/NowPlaying-values.md`, `design/NowPlaying.dc.html`, `design/icons/` (committed unchanged, `ae3122d`). Decisions by Nikola (15 Dec), on top of the values table:
+- Drift keyframes come from the HTML code (`dcA`/`dcB`/`dcC`), CSS ease-in-out per segment, alternate. Capped at 30 fps.
+- Cover colours c1/c2/c3 (Nikola's rule, not from the mockup; report how it looks): the three most dominant, distinct colours of the art, c1 = largest area; washed-out colours boosted to HSB saturation at least 0.5, brightness kept in 0.45...0.85 (numbers given 16 Dec) so grey art still tints. Distinct = hues at least 30° apart, or brightness at least 0.15 apart for near-grey colours (Claude's proposal, approved with the values file). Implementation: near-grey colours borrow the hue of the art's most saturated colour; art with no colour at all uses the fallback. If extraction fails: Night drive colours (#1fa59a, #2a5bd7, #0e6f6a).
+- Glass buttons: iOS 26 Liquid Glass (`.glassEffect`). If it looks clearly different on the phone, switch to `.ultraThinMaterial` + 12% white fill + 22% border.
+- Times text line height 16 pt.
+- Progress bar (Nikola's proposal, not in the mockup): draggable, thickens from 7 to about 12 pt with a spring while dragging, no knob, seek on release.
+- `lyrics.svg`: the asset copy drops only its `opacity` style; the 70% is applied as tint in code.
+- Open by tapping the mini bar (full screen); close with the chevron or a swipe down.
+- Icons are SVG template assets. If an icon renders wrong on the phone, convert that icon's path into a SwiftUI Shape instead of retrying the asset.
+- Content: the real Player's current song; if none, the hard-coded test song (L8gGHqPBuZM, used in the playback tests).
+- Report honestly how the full-bleed cover looks with real art (delivered pixel size, black bars).
 
 The `swiftui-pro` skill is installed at project scope (see "Installed skills"). Toolchain: Xcode 27.2, iOS 27.2 SDK, deployment target iOS 26.0; iOS 27-only APIs need `if #available(iOS 27, *)` unless Nikola raises the target. Phase 1 still has three open acceptance items (above); they can run alongside phase 2 whenever Nikola chooses.
 

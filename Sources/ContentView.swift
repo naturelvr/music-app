@@ -7,6 +7,7 @@ struct ContentView: View {
     let search: SearchModel
 
     @State private var showDebug = false
+    @State private var showPlayer = false
 
     var body: some View {
         @Bindable var search = search
@@ -31,10 +32,14 @@ struct ContentView: View {
             .searchable(text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs")
             .autocorrectionDisabled()
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                NowPlayingBar(player: player, onShowDebug: { showDebug = true })
+                NowPlayingBar(player: player, onOpenPlayer: { showPlayer = true }, onShowDebug: { showDebug = true })
             }
         }
         .sheet(isPresented: $showDebug) { DebugView(metrics: metrics, player: player) }
+        .fullScreenCover(isPresented: $showPlayer) {
+            NowPlayingScreen(player: player, metrics: metrics)
+                .presentationBackground(.clear) // the list shows behind while swiping down
+        }
         .onAppear {
             // Next main-loop turn, so the first frame has been committed.
             Task { @MainActor in

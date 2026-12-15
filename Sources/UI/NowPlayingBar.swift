@@ -2,13 +2,13 @@ import SwiftUI
 import UIKit
 
 /// What is playing, its state, Previous/Pause/Next, and any error with Retry.
-/// Tap the bar for the queue (or the error). Long-press the build number for the debug screen.
+/// Tap the bar for the Now Playing screen (or the error). Long-press the build number for the debug screen.
 struct NowPlayingBar: View {
     let player: Player
+    let onOpenPlayer: () -> Void
     let onShowDebug: () -> Void
 
     @State private var showError = false
-    @State private var showQueue = false
 
     private static let version: String = {
         let info = Bundle.main.infoDictionary
@@ -41,7 +41,7 @@ struct NowPlayingBar: View {
                 }
                 .contentShape(.rect)
                 .onTapGesture {
-                    if player.state == .failed { showError = true } else { showQueue = true }
+                    if player.state == .failed { showError = true } else { onOpenPlayer() }
                 }
             }
 
@@ -57,7 +57,6 @@ struct NowPlayingBar: View {
         .padding(.bottom, 4)
         .background(.bar)
         .sheet(isPresented: $showError) { errorSheet }
-        .sheet(isPresented: $showQueue) { QueueSheet(player: player) }
     }
 
     private var subtitle: String {

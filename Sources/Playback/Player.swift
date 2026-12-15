@@ -314,6 +314,13 @@ final class Player {
         }
     }
 
+    /// Current position in seconds. Not observed: the Now Playing screen polls it while visible.
+    var elapsedSeconds: Double {
+        guard player.currentItem != nil else { return 0 }
+        let seconds = player.currentTime().seconds
+        return seconds.isFinite ? max(seconds, 0) : 0
+    }
+
     /// Restarts the song if it's past 3 s, otherwise goes back one.
     func previous() {
         guard let index = currentIndex else { return }
