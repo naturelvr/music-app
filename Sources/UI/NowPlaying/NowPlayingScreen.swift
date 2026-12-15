@@ -24,6 +24,8 @@ struct NowPlayingScreen: View {
     @State private var showQueue = false
     /// Swipe-down-to-close offset.
     @State private var dismissOffset: CGFloat = 0
+    /// Debug: live readout of the drift conditions (toggle on the debug screen).
+    @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
 
     /// Shown when the Player has no song (phase 1 test song "Les").
     private static let testTitle = "Les"
@@ -36,6 +38,7 @@ struct NowPlayingScreen: View {
     private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.state) }
 
     var body: some View {
+        let _ = recordDriftConditions()
         ZStack(alignment: .topLeading) {
             V.Colours.screenBase
 
@@ -51,6 +54,9 @@ struct NowPlayingScreen: View {
             ProgressScrubber(player: player)
             transportRow
             bottomRow
+            if showDriftDiagnostics {
+                DriftDiagnosticsOverlay().offset(x: 14, y: 120)
+            }
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -66,6 +72,22 @@ struct NowPlayingScreen: View {
         .onChange(of: entryID) { _, _ in added = false }
         .task(id: player.nowPlaying?.artworkURL) { await loadCover() }
         .sheet(isPresented: $showQueue) { QueueSheet(player: player) }
+    }
+
+    /// Debug readout: the exact values the drift gate uses.
+    private func recordDriftConditions() {
+        let d = DriftDiagnostics.shared
+        d.playerState = ".\(player.state)"
+        d.iconShowsPause = showsPause
+        d.visible = visible
+        d.scenePhase = switch scenePhase {
+        case .active: "active"
+        case .inactive: "inactive"
+        case .background: "background"
+        @unknown default: "unknown"
+        }
+        d.lowPower = lowPower
+        d.reduceMotion = reduceMotion
     }
 
     // MARK: Cover

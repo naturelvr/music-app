@@ -26,11 +26,14 @@ struct NowPlayingBackground: View {
         let _ = fadeEnds // read, so the end of a cross-fade re-evaluates `paused`
         let fading = fade.isFading(at: Date())
         let masks = B.circles.map { BlurredDisc.mask(diameter: $0.size) } // drawn once, cached
+        let _ = { DriftDiagnostics.shared.running = running; DriftDiagnostics.shared.timelinePaused = !(running || fading) }()
         TimelineView(.animation(minimumInterval: 1 / B.maxFramesPerSecond, paused: !(running || fading))) { context in
             let date = context.date
+            let t = reduceMotion ? nil : clock.time(at: date)
+            let _ = DriftDiagnostics.shared.frameDrawn( // debug readout only
+                drift: t, circle1: t.map { DriftCurve.transform(B.circle1, at: $0) } ?? DriftCurve.identity)
             Canvas { g, size in
                 let colours = fade.palette(at: date).all
-                let t = reduceMotion ? nil : clock.time(at: date)
                 for (index, circle) in B.circles.enumerated() {
                     let mask = masks[index]
                     let drift = t.map { DriftCurve.transform(circle, at: $0) } ?? DriftCurve.identity

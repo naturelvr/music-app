@@ -9,6 +9,7 @@ struct DebugView: View {
     /// The phase 1 test song ("Les"), also the Now Playing test song.
     @State private var videoID = NowPlayingValues.TestSong.videoID
     @State private var probing = false
+    @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -25,6 +26,12 @@ struct DebugView: View {
                     }
                     .disabled(videoID.trimmingCharacters(in: .whitespaces).isEmpty)
                 } header: { Text("Play by ID") }
+
+                Section {
+                    Toggle("Show drift diagnostics on Now Playing", isOn: $showDriftDiagnostics)
+                } header: { Text("Now Playing") } footer: {
+                    Text("A live readout over the Now Playing screen: each condition that gates the background animation, and how many frames were drawn in the last second.")
+                }
 
                 Section {
                     Button("Mark links as expired") { player.debugMarkLinksExpired() }
