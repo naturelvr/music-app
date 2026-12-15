@@ -42,7 +42,8 @@ struct YouTubeKitResolver: StreamResolver {
                 beforeFetch: beforeFetch,
                 afterFetch: afterFetch,
                 afterWait: afterWait,
-                chosenItag: stream.itag.itag,
+                // ITag's number isn't public; the URL always carries it.
+                chosenItag: Self.queryValue("itag", in: stream.url).flatMap(Int.init),
                 chosenSource: stream.source,
                 chosenAdWait: video.playabilityReports.last { $0.source == stream.source }?.prerollWait,
                 clients: video.playabilityReports.map(Self.describe)

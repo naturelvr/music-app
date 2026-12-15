@@ -119,7 +119,7 @@ final class Metrics {
 
     /// "itag 140 from tvSamsung · ad wait 5.0 s"
     static func chosenLine(_ timing: ExtractTiming) -> String {
-        var line = "itag \(timing.chosenItag) from \(timing.chosenSource ?? "?")"
+        var line = "itag \(timing.chosenItag.map(String.init) ?? "?") from \(timing.chosenSource ?? "?")"
         if let wait = timing.chosenAdWait { line += String(format: " · ad wait %.1f s", wait) }
         return line
     }

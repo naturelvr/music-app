@@ -26,7 +26,7 @@ struct ExtractTiming: Sendable, Equatable {
     let afterFetch: MemoryProbe.Reading?
     let afterWait: MemoryProbe.Reading?
     /// Itag of the chosen stream and the client whose response it came from.
-    let chosenItag: Int
+    let chosenItag: Int?
     let chosenSource: String?
     /// Preroll wait of the chosen stream's response, in seconds (counted from when it arrived).
     let chosenAdWait: Double?
