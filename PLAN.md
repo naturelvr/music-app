@@ -69,6 +69,17 @@ A new chat should be able to continue from this file alone. Read this section, t
 - The open phase 1 items above (30-minute pause, battery, SideStore refresh).
 - The Next-button logging gap.
 
+**Candidate for a later step: measurement build 0.8.4 (16). Planned 15 Dec, not built; Nikola deferred it.** Goal: find where the time before AVPlayer's first byte goes on fresh taps, and close the logging gap. Measure only; any fix is proposed afterwards.
+1. Next-button logging gap (`Player.swift`, `next()`): when Next advances to a prepared song via `advanceToNextItem`, write the "Links per song" line for the skipped song and start a tap-to-sound entry for the new one, marked "prepared".
+2. Pre-first-byte split per fresh tap, on the debug screen:
+   - AVPlayer side: item created, `readyToPlay`, first access-log entry, first loaded range.
+   - Network side: optional 2-byte Range probe (`bytes=0-1`) to the same googlevideo URL at the same moment, with `URLSessionTaskMetrics` (DNS, connect, TLS, first byte). Debug toggle, off by default.
+   - Reading: slow probe means cellular or connection setup (fix idea: warm the connection early); fast probe means AVPlayer start-up (fix on the player side).
+3. Version 0.8.4 (16), CI build, IPA `MusicApp-0.8.4-b16.ipa` in the artifact and `build/ipa/`.
+4. Phone test (mobile data, no VPN): about 10 fresh taps with the probe on and 5 with it off, a few fast Nexts; run the 30-minute pause test and start the battery test on the same build.
+5. Results into PLAN.md, commit, push.
+- No fork change. Risk: the probe's own connection may warm the host for AVPlayer and flatter the numbers, hence the on/off comparison.
+
 **Speed step, the "wait" part: done (15 Dec 2026).** History and measurements below. At the start, tap-to-sound on mobile data without a VPN was 7-8 s. The target is under 2 s.
 - Breakdown:
   - fetch: 1.3-2.9 s
