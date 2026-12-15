@@ -437,7 +437,7 @@ struct ProgressScrubber: View {
             }
             .onEnded { value in
                 guard duration > 0 else { dragFraction = nil; return }
-                let fraction = min(max(value.location.x / P.width, 0), 1)
+                let fraction = Double(min(max(value.location.x / P.width, 0), 1))
                 player.seek(to: fraction * duration)
                 pendingSeek = (fraction, Date())
                 dragFraction = nil
