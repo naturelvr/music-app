@@ -1,0 +1,20 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "dock.openPlayer" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Now Playing" } } } },
+    "dock.pause" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Pause" } } } },
+    "dock.play" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Play" } } } },
+    "home.empty" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Play something and it will show up here" } } } },
+    "Playlist · %lld songs" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Playlist · %lld songs" } } } },
+    "home.profile" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Profile" } } } },
+    "home.profileInitial" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "N" } } } },
+    "home.quickPicks" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Quick picks" } } } },
+    "home.recentlyPlayed" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Recently played" } } } },
+    "home.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Home" } } } },
+    "home.yourPlaylists" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Your playlists" } } } },
+    "tab.home" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Home" } } } },
+    "tab.library" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Your Library" } } } },
+    "tab.search" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Search" } } } }
+  },
+  "version" : "1.0"
+}

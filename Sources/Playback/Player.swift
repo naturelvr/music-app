@@ -144,6 +144,10 @@ final class Player {
     @ObservationIgnored private var lastExtractionFailure: ContinuousClock.Instant?
     @ObservationIgnored private var isInBackground = false
     @ObservationIgnored private var nowPlayingCenter: NowPlaying?
+    /// Home's play history: a song is recorded when it makes its first sound.
+    @ObservationIgnored var history: PlayHistory?
+    /// The queue entry last recorded, so a resume on a fresh link doesn't count twice.
+    @ObservationIgnored private var historyRecordedEntry: UUID?
     @ObservationIgnored private var sessionObservers: Set<AnyCancellable> = []
     /// Where and when each video's current link was resolved (links can be tied to the IP).
     @ObservationIgnored private var linkOrigin: [String: (at: Date, network: String)] = [:]
@@ -1169,6 +1173,10 @@ final class Player {
                 // A new song makes its first sound.
                 soundStartedAt = sound
                 skipsInARow = 0
+                if let entry = currentEntry, let song = entry.song, entry.id != historyRecordedEntry {
+                    historyRecordedEntry = entry.id
+                    history?.record(song)
+                }
             }
             if let timing = pendingTiming {
                 let buffer = trace?.finish(item: player.currentItem)

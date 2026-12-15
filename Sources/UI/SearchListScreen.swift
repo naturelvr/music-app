@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// Phase 1 test screen: search songs, tap to play. Plain system UI.
-struct ContentView: View {
+/// The phase 1 search list, unstyled, kept inside the Search tab until the Search design
+/// arrives (Nikola). Same background as Home; leaves room for the dock.
+struct SearchListScreen: View {
     let player: Player
-    let metrics: Metrics
     let search: SearchModel
-
-    @State private var showDebug = false
-    @State private var showPlayer = false
+    /// Space kept free at the bottom for the custom dock (0 with the native tab bar).
+    let bottomReserve: CGFloat
+    let onScroll: (CGFloat, CGFloat) -> Void
 
     var body: some View {
         @Bindable var search = search
@@ -20,8 +20,11 @@ struct ContentView: View {
                     SongRow(song: song, isCurrent: player.nowPlaying?.videoID == song.videoID)
                 }
                 .buttonStyle(.plain)
+                .listRowBackground(Color.clear)
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background { HomeBackground().ignoresSafeArea() }
             .overlay { emptyState }
             .navigationTitle("Music App")
             .toolbar {
@@ -31,20 +34,11 @@ struct ContentView: View {
             }
             .searchable(text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs")
             .autocorrectionDisabled()
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                NowPlayingBar(player: player, onOpenPlayer: { showPlayer = true }, onShowDebug: { showDebug = true })
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+                onScroll(old, new)
             }
-        }
-        .sheet(isPresented: $showDebug) { DebugView(metrics: metrics, player: player) }
-        .fullScreenCover(isPresented: $showPlayer) {
-            NowPlayingScreen(player: player, metrics: metrics)
-                .presentationBackground(.clear) // the list shows behind while swiping down
-        }
-        .onAppear {
-            // Next main-loop turn, so the first frame has been committed.
-            Task { @MainActor in
-                await Task.yield()
-                metrics.recordLaunch()
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: bottomReserve)
             }
         }
     }

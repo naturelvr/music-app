@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Hidden screen: long-press the build number on the main screen.
+/// Hidden screen: long-press the "N" profile button on Home.
 struct DebugView: View {
     let metrics: Metrics
     let player: Player
@@ -10,6 +10,7 @@ struct DebugView: View {
     @State private var videoID = NowPlayingValues.TestSong.videoID
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
+    @AppStorage(DockStyle.nativeKey) private var nativeDock = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -26,6 +27,12 @@ struct DebugView: View {
                     }
                     .disabled(videoID.trimmingCharacters(in: .whitespaces).isEmpty)
                 } header: { Text("Play by ID") }
+
+                Section {
+                    Toggle("Native TabView dock (comparison)", isOn: $nativeDock)
+                } header: { Text("Dock") } footer: {
+                    Text("Off: the custom glass dock built from the mockup. On: iOS 26 TabView with tabBarMinimizeBehavior(.onScrollDown) and tabViewBottomAccessory, for the comparison screenshots.")
+                }
 
                 Section {
                     Toggle("Show drift diagnostics on Now Playing", isOn: $showDriftDiagnostics)

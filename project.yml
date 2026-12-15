@@ -22,7 +22,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.9.0"
+    MARKETING_VERSION: "0.10.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -31,7 +31,8 @@ targets:
     platform: iOS
     sources:
       - Sources
-      # Asset catalog: Now Playing icons (SVG from design/icons, template images).
+      # Asset catalog: Now Playing and Home icons (SVG from design/icons, template images).
+      # Localizable.xcstrings: UI strings (English now; Macedonian later).
       - Resources
     dependencies:
       - package: YouTubeKit
@@ -43,7 +44,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.naturelvr.musicapp
-        ASSETCATALOG_COMPILER_APPICON_NAME: "" # no app icon yet; the catalog only holds Now Playing icons
+        ASSETCATALOG_COMPILER_APPICON_NAME: "" # no app icon yet; the catalog only holds icons
         PRODUCT_NAME: MusicApp
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES

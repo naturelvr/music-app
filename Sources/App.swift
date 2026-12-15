@@ -6,6 +6,7 @@ struct MusicApp: App {
     @State private var metrics: Metrics
     @State private var player: Player
     @State private var search: SearchModel
+    @State private var history: PlayHistory
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -17,13 +18,17 @@ struct MusicApp: App {
             metrics.audioSessionError = "setCategory: \(error.localizedDescription)"
         }
         _metrics = State(initialValue: metrics)
-        _player = State(initialValue: Player(resolver: YouTubeKitResolver(), metrics: metrics))
+        let player = Player(resolver: YouTubeKitResolver(), metrics: metrics)
+        let history = PlayHistory()
+        player.history = history
+        _player = State(initialValue: player)
+        _history = State(initialValue: history)
         _search = State(initialValue: SearchModel(backend: YTMusicSearch(), metrics: metrics))
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(player: player, metrics: metrics, search: search)
+            RootView(player: player, metrics: metrics, search: search, history: history)
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background: player.appMovedToBackground()

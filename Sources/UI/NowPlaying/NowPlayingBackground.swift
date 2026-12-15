@@ -186,12 +186,15 @@ enum BlurredDisc {
     }
 
     static let pixelsPerPoint: CGFloat = 0.5
-    private static var cache: [CGFloat: Mask] = [:]
+    private struct Key: Hashable { let diameter: CGFloat; let sigma: CGFloat }
+    private static var cache: [Key: Mask] = [:]
 
-    static func mask(diameter: CGFloat) -> Mask {
-        if let mask = cache[diameter] { return mask }
-        let mask = render(diameter: diameter, sigma: NowPlayingValues.Background.circleBlur)
-        cache[diameter] = mask
+    /// Default sigma: Now Playing's blur(70px). Home's static blobs pass blur(80px).
+    static func mask(diameter: CGFloat, sigma: CGFloat = NowPlayingValues.Background.circleBlur) -> Mask {
+        let key = Key(diameter: diameter, sigma: sigma)
+        if let mask = cache[key] { return mask }
+        let mask = render(diameter: diameter, sigma: sigma)
+        cache[key] = mask
         return mask
     }
 
