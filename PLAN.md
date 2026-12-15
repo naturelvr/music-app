@@ -28,15 +28,27 @@ A new chat should be able to continue from this file alone. Read this section, t
   - bot-check back-off (5/15/60 min)
   - network errors wait and retry
   - skip limit of 3
+- Speed step, the "wait" part (builds 0.8.1-0.8.3, tested 15 Dec on mobile data, no VPN):
+  - visionOS chosen first: no preroll ad wait (was 5-6 s from tvSamsung).
+  - 403 fallback: FxQXESWOgco's visionOS link failed at start with -12660 (1 of 25 extractions), fell back to tvSamsung, waited 4.6 s for its ad period, sound after 6749 ms, 2 attempts. No 5 s network back-off any more.
+  - Full songs on visionOS links: NMRhx71bGo4 468/468 s with the phone locked, then scqhEOX9B6Y 268/268 s and vWS1oKY6X2k 199/199 s followed on their own; all "ended", gaps 6 ms; background extractions worked.
+  - No song sounded quieter or different than before (Nikola, by ear; no "DRC audio" flag in the log).
 
-**Current build:** 0.8.3, build 15. IPA `MusicApp-0.8.3-b15.ipa`, both the GitHub artifact and `build/ipa/`. Commit `bc59af9`; fork unchanged (`0.4.12-musicapp.4`). Fixes from the 0.8.2 test: a 403 now falls back to the next client; tap-to-sound counts failed attempts; "Links per song" shows the real error and AVPlayer's observed speed; the background-session entry shows when the session was last seen playing. Not yet tested on the phone.
+**Current build:** 0.8.3, build 15. IPA `MusicApp-0.8.3-b15.ipa`, both the GitHub artifact and `build/ipa/`. Commit `bc59af9`; fork unchanged (`0.4.12-musicapp.4`). Fixes from the 0.8.2 test: a 403 now falls back to the next client; tap-to-sound counts failed attempts; "Links per song" shows the real error and AVPlayer's observed speed; the background-session entry shows when the session was last seen playing. Tested on the phone 15 Dec (results under "Speed step").
 - Previous: 0.8.2 build 14 (`MusicApp-0.8.2-b14.ipa`): visionOS first, other clients as fallbacks.
 - Previous: 0.8.1 build 13 (`MusicApp-0.8.1-b13.ipa`), the measurement build; build 12 failed to compile and was not shipped. Before that 0.8.0 build 11 (commit `667712d`).
 
-**Open items**
-- The 30-minute pause test was not tested. That acceptance item is still open.
+**Open items (phase 1)**
+- The 30-minute pause test: skipped, not tested. That acceptance item is still open.
 - Battery test: not done. The debug screen has a start/stop battery test.
 - SideStore 7-day refresh: not yet confirmed on the free account.
+
+**Not proven yet (speed step)**
+- The tvSamsung fallback link (FxQXESWOgco) played only 1 s before the next tap; a fallback link has not been played to the end.
+- The 403 rate on visionOS: 3 of 16 links in 0.8.2, 1 of 22 in 0.8.3. Too few samples to say how often it happens.
+- The 2 s tap-to-sound target is met only when the song was already prepared; fresh taps are 2.2-4.2 s (see "Speed step").
+- Logging gap (logging only, playback is fine): when the next song is already prepared, the Next button calls `advanceToNextItem` directly. That path writes no "Links per song" line for the skipped song and no tap-to-sound entry for the new one (seen in 0.8.3: YsgP88DSWK0 and EV_eMMhS0Iw).
+- Memory: a background extraction raised memory from 64 to 161 MB (vWS1oKY6X2k, 0.8.3); peak since launch 214 MB (first extraction, player script). No problem seen, but iOS limits background memory; watch it.
 - 'Previous session stopped while playing in background': the time shown up to 0.8.2 is when the app went to the background while playing, not when it stopped. The 2:35 PM entry (15 Dec) is the b14 install (leave the app for SideStore, install kills it). The 5:59 AM entry is explained by the b11 install (~10:10) only if music played in the background without a pause from 5:59 until then; otherwise iOS killed the app. From 0.8.3 the entry also shows "last seen playing".
 
 **Known problems and lessons**
@@ -52,7 +64,12 @@ A new chat should be able to continue from this file alone. Read this section, t
   - to `alexeichhorn/YouTubeKit` exactly 0.4.12: the app must also stop using `playabilityReports`, the per-client timing fields and `Stream.source` (`YouTubeKitResolver.swift`).
   - Each fork change gets its own tag, made only after a green CI build.
 
-**Next step: speed.** Tap-to-sound on mobile data without a VPN is 7-8 s. The target is under 2 s.
+**Next step: not chosen yet; Nikola decides.** Candidates, from the 0.8.3 numbers:
+- Fresh taps are still 2.2-4.2 s: fetch 1.2-1.8 s (3.2 s for the first after launch, which loads the player script) plus buffer 0.6-2.9 s. In the slow cases the time goes before AVPlayer's first data (e.g. nctfY1Qon_g 2.8 s with 4.3 MB/s observed), not into download speed.
+- The open phase 1 items above (30-minute pause, battery, SideStore refresh).
+- The Next-button logging gap.
+
+**Speed step, the "wait" part: done (15 Dec 2026).** History and measurements below. At the start, tap-to-sound on mobile data without a VPN was 7-8 s. The target is under 2 s.
 - Breakdown:
   - fetch: 1.3-2.9 s
   - "wait": 3.5-5.9 s
@@ -79,6 +96,16 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Expected after removing the wait: about fetch + buffer, roughly 2.5-3 s. The 2 s target needs fetch or buffer work too.
 - Step 2 (0.8.2): choose the stream with the earliest `availableAt` (visionOS wins), keep the other clients' links as fallbacks if a link fails to start, stalls past the buffer timeout before sound, or fails while downloading. Each fallback is used once per song, before the existing retries; network errors keep the old retry path. The debug screen's "Links per song" logs client, expiry, played time, download speed (AVPlayer's own log), last HTTP error and fallback; plus a per-client summary.
 - Cancelled: the early-request test (step 2's other branch). Left out on purpose: demoting a client after repeated failures in a session.
+- Step 3 results, 0.8.3 (15), 2026-12-15 3:30-3:49 PM, mobile data, no VPN, 25 extractions, 0 not available, no bot checks:
+  - visionOS chosen every time; 22 visionOS links and 1 tvSamsung link logged; link life 360 min.
+  - Tap-to-sound, fresh extraction (12 songs): 2.2-4.2 s, median about 2.9 s. L8gGHqPBuZM, the first after launch, 3.9 s (fetch 3.2 s). The 403 song FxQXESWOgco 6.7 s.
+  - Tap-to-sound, song already prepared (7 songs): 0.45-1.85 s. The extraction was done before the tap; the rest is buffer.
+  - Fetch 1.2-1.8 s (3.1-3.2 s for the first two after launch).
+  - Buffer 0.4-2.9 s. Slowest: nctfY1Qon_g 2.9 s, RvD_jGa8H_Q 2.5 s, _JLdan0Wc20 2.4 s, hYIbkRJIIhE 2.2 s. In these, most of the time passes before AVPlayer's first data arrives (first data at +2.0 to +2.8 s), and at 1.8-4.3 MB/s the first seconds of audio (about 160 KB) take well under 0.1 s. So the delay is latency before the first byte (cellular, connection setup to a new googlevideo host, or AVPlayer's own start-up), not download speed. Not proven which.
+  - Download speed per link (AVPlayer observed): 1.6-8.7 MB/s, visionOS median 3.0 MB/s; tvSamsung 4.6 MB/s (one link). No throttling.
+  - 403 at start: 1 of 22 visionOS links (FxQXESWOgco), fallback worked as designed (see "Done and tested").
+  - Long songs played to the end with the phone locked, next songs followed on their own, gaps 6 ms, background extractions 1.4-1.9 s.
+  - EarPods connected at 3:33:29; playback continued.
 - Step 2 results, 0.8.2 (14), 2026-12-15 2:37-2:38 PM, mobile data, no VPN, 18 extractions, 0 not available:
   - visionOS chosen every time; no ad wait. tvSamsung and web still had 1 ad (5-6 s).
   - Tap-to-sound (as logged): fresh extraction 2.2-3.4 s (first after launch 4.7 s, cold fetch 3.5 s); next song already prepared 0.4-1.9 s. Buffer 0.3-2.0 s. Fetch 1.3-1.8 s (3.0-3.5 s for the first two after launch).
@@ -126,7 +153,7 @@ Targets on iPhone 17 (rough; revise with me after phase 1):
 - Scrolling: no visible stutter
 - Installed app size: under 30 MB
 
-Status: the 2 s tap-to-sound target is not met (build 11, mobile data, no VPN: 7-8 s). This is the next step; see "Status and handoff".
+Status (build 15, mobile data, no VPN): tap-to-sound is 0.45-1.85 s when the song was already prepared, 2.2-4.2 s for a fresh tap (was 7-8 s in build 11). The 2 s target is not met for fresh taps; see "Status and handoff".
 
 Rules:
 - All Swift for now. No Rust, Tauri or web UI. Decide Linux technology later.
