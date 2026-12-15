@@ -23,6 +23,13 @@ struct SearchScreen: View {
     @State private var keyboardHeight: CGFloat = 0
     @State private var scrollPosition = ScrollPosition(edge: .top)
     @State private var fieldY: CGFloat = 0
+    /// Debug line values (b30): the page's frame and bottom safe-area inset, the list geometry,
+    /// and the events since the previous line, in order.
+    @State private var pageFrame: CGRect = .zero
+    @State private var safeBottom: CGFloat = 0
+    @State private var listGeometry = ListGeometry()
+    @State private var pendingEvents: [String] = []
+    @State private var logScheduled = false
 
     private typealias V = SearchValues
     private typealias H = HomeValues
@@ -48,6 +55,12 @@ struct SearchScreen: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 onScroll(old, new)
             }
+            .onScrollGeometryChange(for: ListGeometry.self) {
+                ListGeometry(offset: $0.contentOffset.y + $0.contentInsets.top, height: $0.containerSize.height)
+            } action: { old, new in
+                listGeometry = new
+                if old.offset != new.offset { note("scroll offset change") }
+            }
 
             field
                 // Measured inside the offset, so the y is the field's real top on screen.
@@ -56,14 +69,25 @@ struct SearchScreen: View {
                     logFieldY()
                 }
                 .offset(y: V.Field.y)
+                .ignoresSafeArea(.keyboard)
 
             HomeBottomFade()
             TopFade()
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()
+        .onGeometryChange(for: PageGeometry.self) {
+            PageGeometry(frame: $0.frame(in: .global), safeBottom: $0.safeAreaInsets.bottom)
+        } action: { page in
+            pageFrame = page.frame
+            safeBottom = page.safeBottom
+        }
+        // Anchored top-left in a full-screen frame, never centred; keyboard ignored at this level too.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
+        .ignoresSafeArea(.keyboard)
         .foregroundStyle(H.Colours.textMain)
+        .onChange(of: fieldFocused) { _, focused in note(focused ? "focus on" : "focus off") }
         .onChange(of: isActive) { _, active in
             guard !active else { return }
             fieldFocused = false
@@ -80,14 +104,40 @@ struct SearchScreen: View {
             guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
             keyboardHeight = max(0, H.canvasHeight - frame.minY)
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            note("keyboard will-show")
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            note("keyboard will-hide")
             keyboardHeight = 0
         }
     }
 
+    // MARK: Debug line
+
+    private func note(_ event: String) {
+        // A scroll fires many times in a row; one entry per run is enough.
+        if event == pendingEvents.last { return }
+        pendingEvents.append(event)
+    }
+
+    /// Written one main-loop turn later, so every geometry callback of the same layout pass has
+    /// already updated the values on the line.
     private func logFieldY() {
-        let keyboard = keyboardHeight > 0 ? "open" : "closed"
-        metrics.recordQueueEvent(String(format: "Search field y = %.1f, keyboard = %@", fieldY, keyboard))
+        guard !logScheduled else { return }
+        logScheduled = true
+        Task { @MainActor in
+            await Task.yield()
+            logScheduled = false
+            let keyboard = keyboardHeight > 0 ? "open" : "closed"
+            let events = pendingEvents.isEmpty ? "none" : pendingEvents.joined(separator: ", ")
+            pendingEvents = []
+            metrics.recordQueueEvent(String(
+                format: "Search field y = %.1f, keyboard = %@ | page y %.1f h %.1f | list offset %.1f h %.1f | safe bottom %.1f | keyboard h %.1f | events: %@",
+                fieldY, keyboard, pageFrame.minY, pageFrame.height, listGeometry.offset, listGeometry.height,
+                safeBottom, keyboardHeight, events
+            ))
+        }
     }
 
     // MARK: Field
@@ -215,6 +265,18 @@ struct SearchScreen: View {
         recents.add(song)
         player.play([song], startAt: 0, recordAtTap: true)
     }
+}
+
+/// Debug: the list's scroll offset and visible height.
+private struct ListGeometry: Equatable {
+    var offset: CGFloat = 0
+    var height: CGFloat = 0
+}
+
+/// Debug: the page's frame on screen and the bottom safe-area inset it sees.
+private struct PageGeometry: Equatable {
+    var frame: CGRect
+    var safeBottom: CGFloat
 }
 
 /// One song row: 48 pt, whole row plays; the like circle toggles Liked songs.

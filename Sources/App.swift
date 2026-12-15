@@ -32,6 +32,8 @@ struct MusicApp: App {
         WindowGroup {
             RootView(player: player, metrics: metrics, search: search, history: history, likes: likes,
                      recents: recents)
+                // The keyboard must not move or shrink anything (Search field pinned at y 70).
+                .ignoresSafeArea(.keyboard)
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background: player.appMovedToBackground()

@@ -29,8 +29,9 @@ struct RootView: View {
         Group {
             if nativeDock { nativeTabs } else { customDock }
         }
-        // The keyboard must not shrink the tab container: the fixed 402 x 874 pages would be
-        // centred in the smaller space and move up (Search field rose by about half the keyboard).
+        // Anchored top-left, never centred: if any level still shrinks for the keyboard, only the
+        // bottom is lost and nothing at the top moves (Search field rose 119.5 pt on b28/b29).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea(.keyboard)
         .preferredColorScheme(.dark)
         .onChange(of: tab) { _, _ in collapsedByScroll = false }
@@ -52,7 +53,7 @@ struct RootView: View {
     // MARK: Custom dock (default)
 
     private var customDock: some View {
-        ZStack {
+        ZStack(alignment: .topLeading) {
             // All tabs stay alive (scroll positions kept); only the selected one shows.
             tabPage(.home) { homeScreen }
             tabPage(.search) { searchScreen }
@@ -60,7 +61,11 @@ struct RootView: View {
 
             DockView(player: player, tab: $tab, collapsed: collapsed, onOpenPlayer: openPlayer,
                      onReselect: reselected)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .ignoresSafeArea()
+        .ignoresSafeArea(.keyboard)
     }
 
 
