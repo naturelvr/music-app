@@ -13,7 +13,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Nothing goes upstream (issues, PRs) without asking. YouTubeKit is the only outside library.
 
 **Done and tested on the iPhone**
-- Phase 0: build chain. GitHub Actions (`macos-26`, Xcode 26.6) builds an unsigned IPA; SideStore installs it.
+- Phase 0: build chain. GitHub Actions builds an unsigned IPA; SideStore installs it. Runner since build 16: `xcode-27` with Xcode 27.2 (builds 1-15: `macos-26`, Xcode 26.6).
 - Phase 1, steps 1-6:
   - search
   - playback, including background playback with the screen locked (three songs in a row, 5-9 ms gaps, correct lengths)
@@ -33,8 +33,20 @@ A new chat should be able to continue from this file alone. Read this section, t
   - 403 fallback: FxQXESWOgco's visionOS link failed at start with -12660 (1 of 25 extractions), fell back to tvSamsung, waited 4.6 s for its ad period, sound after 6749 ms, 2 attempts. No 5 s network back-off any more.
   - Full songs on visionOS links: NMRhx71bGo4 468/468 s with the phone locked, then scqhEOX9B6Y 268/268 s and vWS1oKY6X2k 199/199 s followed on their own; all "ended", gaps 6 ms; background extractions worked.
   - No song sounded quieter or different than before (Nikola, by ear; no "DRC audio" flag in the log).
+- Toolchain move to Xcode 27 (0.8.4 build 16, toolchain only, no app code changed; tested 15 Dec ~5:49-5:51 PM on mobile data, no VPN):
+  - CI: runner `xcode-27` (image xcode-27-arm64 20261123.0387.2, macOS 27.0.1), Xcode 27.2 (27B52) pinned at `/Applications/Xcode_27.2.app`, Swift 6.4.2, iOS 27.2 SDK. The workflow logs the installed Xcodes, `swift --version` and the iOS SDKs, and fails instead of falling back if Xcode 27.2 is missing. The image has 27.0, 27.1 (default) and 27.2; no 27.3 yet.
+  - Deployment target stays iOS 26.0 (`MinimumOSVersion` 26.0); `SWIFT_VERSION` 6.0; fork unchanged. The fork compiles in Swift 5 mode (tools 5.9, its warnings suppressed); no compiler warnings in the app.
+  - First CI attempt: no `xcode-27` runner picked the job up in 15 min ("not acquired by Runner of type hosted"), cancelled, nothing billed; the re-run built in under a minute. If it recurs, it's capacity on the new image.
+  - IPA 820 KB, installed .app 3.3 MB (build 15: 3.4 MB). Launch 185 ms.
+  - Three songs ended on their own after Nikola seeked near the end with the lock-screen scrubber: EV_eMMhS0Iw 194/194 s, E8jFRATenEA 170/170 s, nctfY1Qon_g 144/144 s; gaps 5, 5 and 4 ms; next song ready each time. Lock-screen seek (remote seek) works.
+  - Background extractions worked (nctfY1Qon_g, FxQXESWOgco, bUUgmD5Dssk: 1.4-1.5 s). 0 of 9 extractions not available; visionOS chosen every time, 7 links, 0 failed, 0 fallbacks, link life 360 min.
+  - Tap-to-sound, fresh: about 2.1-4.8 s (EV_eMMhS0Iw 2.1 s, YsgP88DSWK0 2.5 s, YtbwEE8-ZO4 4.5 s, L8gGHqPBuZM 4.8 s first after launch with fetch 3.6 s). The 0.75 s entry (eQL-E_TtB0o) was a replay from a cached link (Solves: "0 ms, cached URL"), not a fresh extraction; the entry shows the earlier fetch, as before. Same range as build 15; no speed change expected from the toolchain.
+  - Lock-screen Next, Back and Pause work (Nikola, by hand). A phone call pauses playback. Siri opened with the button only lowers the volume and playback continues; taken as normal iOS ducking, not a bug (not compared with Spotify or Apple Music).
+  - Screens look the same as on 0.8.3 (Nikola, by eye; no screenshots taken).
 
-**Current build:** 0.8.3, build 15. IPA `MusicApp-0.8.3-b15.ipa`, both the GitHub artifact and `build/ipa/`. Commit `bc59af9`; fork unchanged (`0.4.12-musicapp.4`). Fixes from the 0.8.2 test: a 403 now falls back to the next client; tap-to-sound counts failed attempts; "Links per song" shows the real error and AVPlayer's observed speed; the background-session entry shows when the session was last seen playing. Tested on the phone 15 Dec (results under "Speed step").
+**Current build:** 0.8.4, build 16. IPA `MusicApp-0.8.4-b16.ipa` in `build/ipa/` (GitHub artifact expires 29 Dec). Commit `bf736c7`; Xcode 27.2 on `xcode-27`, iOS 27.2 SDK, deployment target iOS 26.0; fork unchanged (`0.4.12-musicapp.4`). Same app code as build 15. Tested on the phone 15 Dec (results under "Toolchain move").
+- **Rollback to build 15:** `git revert bf736c7` (puts back `macos-26` / Xcode 26.6 and version 0.8.3), or reinstall `build/ipa/MusicApp-0.8.3-b15.ipa` with SideStore over 0.8.4 (same bundle ID). Build 15 is commit `bc59af9`. Keep `MusicApp-0.8.3-b15.ipa` in `build/ipa/`; its GitHub artifact expires about 29 Dec, so the local copy is the one that counts. The `macos-26` image is still a supported GA image.
+- Previous: 0.8.3 build 15 (`MusicApp-0.8.3-b15.ipa`, commit `bc59af9`, Xcode 26.6 / iOS 26.5 SDK): a 403 falls back to the next client; tap-to-sound counts failed attempts; "Links per song" shows the real error and AVPlayer's observed speed; the background-session entry shows when the session was last seen playing.
 - Previous: 0.8.2 build 14 (`MusicApp-0.8.2-b14.ipa`): visionOS first, other clients as fallbacks.
 - Previous: 0.8.1 build 13 (`MusicApp-0.8.1-b13.ipa`), the measurement build; build 12 failed to compile and was not shipped. Before that 0.8.0 build 11 (commit `667712d`).
 
@@ -43,12 +55,18 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Battery test: not done. The debug screen has a start/stop battery test.
 - SideStore 7-day refresh: not yet confirmed on the free account.
 
+**Not tested on 0.8.4 (16)**
+- Before/after screenshot comparison: not done. Nikola looked and says the screens are the same; no screenshots taken.
+- Songs playing through to the end without seeking: not on 0.8.4 (all three were seeked near the end). Tested on build 15.
+- The three phase 1 open items above.
+
 **Not proven yet (speed step)**
 - The tvSamsung fallback link (FxQXESWOgco) played only 1 s before the next tap; a fallback link has not been played to the end.
 - The 403 rate on visionOS: 3 of 16 links in 0.8.2, 1 of 22 in 0.8.3. Too few samples to say how often it happens.
-- The 2 s tap-to-sound target is met only when the song was already prepared; fresh taps are 2.2-4.2 s (see "Speed step").
+- The 2 s tap-to-sound target is met only when the song was already prepared; fresh taps are 2.2-4.2 s on build 15 and about 2.1-4.8 s on build 16 (see "Speed step" and "Toolchain move").
 - Logging gap (logging only, playback is fine): when the next song is already prepared, the Next button calls `advanceToNextItem` directly. That path writes no "Links per song" line for the skipped song and no tap-to-sound entry for the new one (seen in 0.8.3: YsgP88DSWK0 and EV_eMMhS0Iw).
 - Memory: a background extraction raised memory from 64 to 161 MB (vWS1oKY6X2k, 0.8.3); peak since launch 214 MB (first extraction, player script). No problem seen, but iOS limits background memory; watch it.
+- Watch: peak memory on the first extraction after launch was 278.7 MB on build 16 (L8gGHqPBuZM, 40 -> 279 MB), against 213.6 MB on build 15 and 250.9 MB on build 14. One sample per build, so not proven to be a regression (from the new toolchain or otherwise). Later extractions on build 16 stayed at 77-92 MB; memory after the test 72.1 MB.
 - 'Previous session stopped while playing in background': the time shown up to 0.8.2 is when the app went to the background while playing, not when it stopped. The 2:35 PM entry (15 Dec) is the b14 install (leave the app for SideStore, install kills it). The 5:59 AM entry is explained by the b11 install (~10:10) only if music played in the background without a pause from 5:59 until then; otherwise iOS killed the app. From 0.8.3 the entry also shows "last seen playing".
 
 **Known problems and lessons**
@@ -64,18 +82,20 @@ A new chat should be able to continue from this file alone. Read this section, t
   - to `alexeichhorn/YouTubeKit` exactly 0.4.12: the app must also stop using `playabilityReports`, the per-client timing fields and `Stream.source` (`YouTubeKitResolver.swift`).
   - Each fork change gets its own tag, made only after a green CI build.
 
-**Next step: not chosen yet; Nikola decides.** Candidates, from the 0.8.3 numbers:
-- Fresh taps are still 2.2-4.2 s: fetch 1.2-1.8 s (3.2 s for the first after launch, which loads the player script) plus buffer 0.6-2.9 s. In the slow cases the time goes before AVPlayer's first data (e.g. nctfY1Qon_g 2.8 s with 4.3 MB/s observed), not into download speed.
-- The open phase 1 items above (30-minute pause, battery, SideStore refresh).
-- The Next-button logging gap.
+**Next step: phase 2, Design (new chat).** Per the rules: true-size mockups first, motion as a video or interactive demo, navigation like native iOS, Nikola's mockups built 1:1 (his values win over any skill's advice). The `swiftui-pro` skill is installed at project scope (see "Installed skills"). Toolchain: Xcode 27.2, iOS 27.2 SDK, deployment target iOS 26.0; iOS 27-only APIs need `if #available(iOS 27, *)` unless Nikola raises the target. Phase 1 still has three open acceptance items (above); they can run alongside phase 2 whenever Nikola chooses.
 
-**Candidate for a later step: measurement build 0.8.4 (16). Planned 15 Dec, not built; Nikola deferred it.** Goal: find where the time before AVPlayer's first byte goes on fresh taps, and close the logging gap. Measure only; any fix is proposed afterwards.
+Later candidates (not scheduled):
+- Fresh taps are still about 2.1-4.8 s: fetch 1.2-1.8 s (3.2-3.6 s for the first after launch, which loads the player script) plus buffer 0.6-2.9 s. In the slow cases the time goes before AVPlayer's first data (e.g. nctfY1Qon_g 2.8 s with 4.3 MB/s observed in 0.8.3), not into download speed.
+- The Next-button logging gap.
+- Both are covered by the measurement build below.
+
+**Candidate for a later step: measurement build (planned 15 Dec as 0.8.4 (16); that number went to the toolchain build, so it gets the next free version). Not built; Nikola deferred it.** Goal: find where the time before AVPlayer's first byte goes on fresh taps, and close the logging gap. Measure only; any fix is proposed afterwards.
 1. Next-button logging gap (`Player.swift`, `next()`): when Next advances to a prepared song via `advanceToNextItem`, write the "Links per song" line for the skipped song and start a tap-to-sound entry for the new one, marked "prepared".
 2. Pre-first-byte split per fresh tap, on the debug screen:
    - AVPlayer side: item created, `readyToPlay`, first access-log entry, first loaded range.
    - Network side: optional 2-byte Range probe (`bytes=0-1`) to the same googlevideo URL at the same moment, with `URLSessionTaskMetrics` (DNS, connect, TLS, first byte). Debug toggle, off by default.
    - Reading: slow probe means cellular or connection setup (fix idea: warm the connection early); fast probe means AVPlayer start-up (fix on the player side).
-3. Version 0.8.4 (16), CI build, IPA `MusicApp-0.8.4-b16.ipa` in the artifact and `build/ipa/`.
+3. Next free version (0.8.5 or later), CI build, IPA `MusicApp-<version>-b<build>.ipa` in the artifact and `build/ipa/`.
 4. Phone test (mobile data, no VPN): about 10 fresh taps with the probe on and 5 with it off, a few fast Nexts; run the 30-minute pause test and start the battery test on the same build.
 5. Results into PLAN.md, commit, push.
 - No fork change. Risk: the probe's own connection may warm the host for AVPlayer and flatter the numbers, hence the on/off comparison.
@@ -172,7 +192,7 @@ Targets on iPhone 17 (rough; revise with me after phase 1):
 - Scrolling: no visible stutter
 - Installed app size: under 30 MB
 
-Status (build 15, mobile data, no VPN): tap-to-sound is 0.45-1.85 s when the song was already prepared, 2.2-4.2 s for a fresh tap (was 7-8 s in build 11). The 2 s target is not met for fresh taps; see "Status and handoff".
+Status (build 15, mobile data, no VPN): tap-to-sound is 0.45-1.85 s when the song was already prepared, 2.2-4.2 s for a fresh tap (was 7-8 s in build 11). Build 16 (same code, Xcode 27.2): fresh taps about 2.1-4.8 s, launch 185 ms, installed .app 3.3 MB. The 2 s target is not met for fresh taps; see "Status and handoff".
 
 Rules:
 - All Swift for now. No Rust, Tauri or web UI. Decide Linux technology later.
