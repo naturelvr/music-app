@@ -11,22 +11,30 @@ permissions:
   contents: read
 
 env:
-  XCODE_APP: /Applications/Xcode_26.6.app
+  XCODE_APP: /Applications/Xcode_27.2.app
   XCODEGEN_VERSION: "2.49.1"
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
   APP_NAME: MusicApp
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
       - name: Select Xcode
         run: |
+          echo "Installed Xcodes:"
+          ls -d /Applications/Xcode*.app
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::$XCODE_APP is not on this image. Not falling back to another Xcode."
+            exit 1
+          fi
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
+          swift --version
+          xcodebuild -showsdks | grep -i iphoneos
 
       - name: Install XcodeGen
         run: |
