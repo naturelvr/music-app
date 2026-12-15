@@ -117,10 +117,11 @@ enum NowPlayingValues {
     // MARK: - Cover colours (Nikola's rule, not from the mockup)
 
     enum CoverColours {
-        /// Fallback if extraction fails: the mockup's "Night drive" colours.
-        static let fallbackC1 = Color(hex: 0x1FA59A)
-        static let fallbackC2 = Color(hex: 0x2A5BD7)
-        static let fallbackC3 = Color(hex: 0x0E6F6A)
+        /// Nikola (16 Dec): neutral blue-grey, used only if extraction fails completely.
+        /// Exempt from the minimum saturation on purpose (meant to be neutral).
+        static let fallbackC1 = Color(hex: 0x8A97A6)
+        static let fallbackC2 = Color(hex: 0x5F6F85)
+        static let fallbackC3 = Color(hex: 0x4D5D70)
         /// Nikola (16 Dec): HSB saturation at least 0.5, brightness kept in 0.45...0.85.
         static let minimumSaturation: Double = 0.5
         static let brightnessRange: ClosedRange<Double> = 0.45...0.85
@@ -128,6 +129,12 @@ enum NowPlayingValues {
         /// (or, for near-grey colours, their brightness differs by at least 0.15).
         static let minimumHueDistance: Double = 30
         static let minimumBrightnessDistance: Double = 0.15
+        /// Nikola (16 Dec): grey or very low-colour art keeps its own desaturated colours
+        /// (brightness range still applies, no saturation boost).
+        /// PROPOSED by Claude, needs Nikola's OK: art counts as "very low-colour" when the
+        /// colours with saturation 0.15 or more cover less than 10% of the art.
+        static let lowColourSaturation: Double = 0.15
+        static let lowColourShare: Double = 0.10
     }
 
     // MARK: - Cover (full bleed)
@@ -231,6 +238,8 @@ enum NowPlayingValues {
         /// Spring parameters were not given: SwiftUI's default `.spring` unless Nikola sets them.
         /// Open: does it grow around its centre line or downwards from y 654? (assumed: centre)
         static let draggingHeight: CGFloat = 12
+        /// Nikola: fully round while dragging (12 / 2).
+        static let draggingCornerRadius: CGFloat = 6
     }
 
     enum Times {

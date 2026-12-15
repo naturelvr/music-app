@@ -119,7 +119,7 @@ struct NowPlayingScreen: View {
             ? "black rows top \(analysis.darkRowsTop)/64, bottom \(analysis.darkRowsBottom)/64"
             : "no black bars"
         let colours = analysis.fallbackReason.map { "fallback colours (\($0))" }
-            ?? "\(analysis.distinctFound) distinct colour(s)"
+            ?? "\(analysis.distinctFound) distinct colour(s)\(analysis.lowColour ? ", low-colour art (kept desaturated)" : "")"
         metrics.recordQueueEvent("Cover art \(song.videoID): got \(delivered) px (asked 1620), original \(originalText), \(bars), \(colours), host \(url.host ?? "?")")
     }
 
@@ -362,8 +362,8 @@ struct RoutePicker: UIViewRepresentable {
     func updateUIView(_ view: AVRoutePickerView, context: Context) {}
 }
 
-/// Progress bar and times. Draggable (Nikola): thickens to 12 pt with a spring, no knob,
-/// seeks on release. Polls the player twice a second, only while on screen.
+/// Progress bar and times. Draggable (Nikola): thickens to 12 pt with a spring, fully round,
+/// no knob, seeks on release. Polls the player twice a second, only while on screen.
 struct ProgressScrubber: View {
     let player: Player
 
@@ -383,12 +383,13 @@ struct ProgressScrubber: View {
             let fraction = shownFraction(elapsed: elapsed, duration: duration, now: context.date)
             let shownSeconds = duration > 0 ? fraction * duration : elapsed
             let height = dragFraction == nil ? P.height : P.draggingHeight
+            let radius = dragFraction == nil ? P.cornerRadius : P.draggingCornerRadius
 
             ZStack(alignment: .topLeading) {
                 // Bar: grows around its centre line (y 654 + 3.5).
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: P.cornerRadius).fill(C.progressTrack)
-                    RoundedRectangle(cornerRadius: P.cornerRadius).fill(C.progressFill)
+                    RoundedRectangle(cornerRadius: radius).fill(C.progressTrack)
+                    RoundedRectangle(cornerRadius: radius).fill(C.progressFill)
                         .frame(width: P.width * fraction)
                 }
                 .frame(width: P.width, height: height)

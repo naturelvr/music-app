@@ -93,15 +93,15 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **Phase 2, screen 1: Now Playing (started 15 Dec, Nikola's go).** Source: `design/NowPlaying-values.md`, `design/NowPlaying.dc.html`, `design/icons/` (committed unchanged, `ae3122d`). Decisions by Nikola (15 Dec), on top of the values table:
 - Drift keyframes come from the HTML code (`dcA`/`dcB`/`dcC`), CSS ease-in-out per segment, alternate. Capped at 30 fps.
-- Cover colours c1/c2/c3 (Nikola's rule, not from the mockup; report how it looks): the three most dominant, distinct colours of the art, c1 = largest area; washed-out colours boosted to HSB saturation at least 0.5, brightness kept in 0.45...0.85 (numbers given 16 Dec) so grey art still tints. Distinct = hues at least 30° apart, or brightness at least 0.15 apart for near-grey colours (Claude's proposal, approved with the values file). Implementation: near-grey colours borrow the hue of the art's most saturated colour; art with no colour at all uses the fallback. If extraction fails: Night drive colours (#1fa59a, #2a5bd7, #0e6f6a).
+- Cover colours c1/c2/c3 (Nikola's rule, not from the mockup; report how it looks): the three most dominant, distinct colours of the art, c1 = largest area; washed-out colours boosted to HSB saturation at least 0.5, brightness kept in 0.45...0.85 (numbers given 16 Dec). Distinct = hues at least 30° apart, or brightness at least 0.15 apart for near-grey colours (Claude's proposal, approved with the values file). In colourful art, near-grey colours borrow the hue of the art's most saturated colour. Grey or very low-colour art (Nikola, 16 Dec): its own dominant colours, kept desaturated, brightness range applied, no saturation boost; "very low-colour" = colours with saturation 0.15 or more cover less than 10% of the art (Claude's proposal, awaiting Nikola's OK). Only if extraction fails completely: neutral blue-grey fallback #8A97A6, #5F6F85, #4D5D70 (exempt from the saturation minimum on purpose; replaced the Night drive colours).
 - Glass buttons: iOS 26 Liquid Glass (`.glassEffect`). If it looks clearly different on the phone, switch to `.ultraThinMaterial` + 12% white fill + 22% border.
 - Times text line height 16 pt.
-- Progress bar (Nikola's proposal, not in the mockup): draggable, thickens from 7 to about 12 pt with a spring while dragging, no knob, seek on release.
+- Progress bar (Nikola's proposal, not in the mockup): draggable, thickens from 7 to 12 pt with a spring while dragging, fully round (radius 6) while dragging, no knob, seek on release.
 - `lyrics.svg`: the asset copy drops only its `opacity` style; the 70% is applied as tint in code.
 - Open by tapping the mini bar (full screen); close with the chevron or a swipe down.
 - Icons are SVG template assets. If an icon renders wrong on the phone, convert that icon's path into a SwiftUI Shape instead of retrying the asset.
 - Content: the real Player's current song; if none, the hard-coded test song (L8gGHqPBuZM, used in the playback tests).
-- Report honestly how the full-bleed cover looks with real art (delivered pixel size, black bars).
+- Report honestly how the full-bleed cover looks with real art (delivered pixel size, black bars). The debug-only original-size download (`CoverArtProbe`) is removed after the cover test.
 
 The `swiftui-pro` skill is installed at project scope (see "Installed skills"). Toolchain: Xcode 27.2, iOS 27.2 SDK, deployment target iOS 26.0; iOS 27-only APIs need `if #available(iOS 27, *)` unless Nikola raises the target. Phase 1 still has three open acceptance items (above); they can run alongside phase 2 whenever Nikola chooses.
 

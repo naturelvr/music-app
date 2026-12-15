@@ -63,8 +63,8 @@ struct CoverPalette: Equatable, Sendable {
 
     var all: [RGB] { [c1, c2, c3] }
 
-    /// The mockup's "Night drive" colours (Nikola: fallback if extraction fails).
-    static let fallback = CoverPalette(c1: RGB(hex: 0x1FA59A), c2: RGB(hex: 0x2A5BD7), c3: RGB(hex: 0x0E6F6A))
+    /// Neutral blue-grey (Nikola): only if extraction fails completely. Same as NowPlayingValues.CoverColours.fallbackC1-3.
+    static let fallback = CoverPalette(c1: RGB(hex: 0x8A97A6), c2: RGB(hex: 0x5F6F85), c3: RGB(hex: 0x4D5D70))
 
     static func mix(_ a: CoverPalette, _ b: CoverPalette, _ t: Double) -> CoverPalette {
         CoverPalette(c1: .mix(a.c1, b.c1, t), c2: .mix(a.c2, b.c2, t), c3: .mix(a.c3, b.c3, t))
@@ -76,6 +76,8 @@ struct CoverAnalysis: Sendable {
     var palette: CoverPalette
     /// Why the fallback colours were used, if they were.
     var fallbackReason: String?
+    /// Grey or very low-colour art: colours kept desaturated.
+    var lowColour: Bool
     /// How many distinct colours the art had (1-3); missing ones repeat the last found.
     var distinctFound: Int
     /// Rows at the top and bottom that are nearly black across the whole width (in a 64 px sample).
@@ -92,10 +94,11 @@ enum CoverColourExtractor {
     private static let minShare = 0.01
 
     /// Nikola's rule: the three most dominant, distinct colours, c1 = largest area;
-    /// saturation raised to at least 0.5, brightness kept in 0.45...0.85.
+    /// saturation raised to at least 0.5, brightness kept in 0.45...0.85. Grey or very
+    /// low-colour art keeps its desaturated colours (no boost). Fallback only on complete failure.
     static func analyse(_ image: UIImage) -> CoverAnalysis {
         guard let cg = image.cgImage, let pixels = downsample(cg) else {
-            return CoverAnalysis(palette: .fallback, fallbackReason: "could not read the image", distinctFound: 0, darkRowsTop: 0, darkRowsBottom: 0)
+            return CoverAnalysis(palette: .fallback, fallbackReason: "could not read the image", lowColour: false, distinctFound: 0, darkRowsTop: 0, darkRowsBottom: 0)
         }
         let n = sample
         let (top, bottom) = darkRows(pixels, n: n)
@@ -116,23 +119,33 @@ enum CoverColourExtractor {
             total += 1
         }
         guard total > 0 else {
-            return CoverAnalysis(palette: .fallback, fallbackReason: "no opaque pixels", distinctFound: 0, darkRowsTop: top, darkRowsBottom: bottom)
+            return CoverAnalysis(palette: .fallback, fallbackReason: "no opaque pixels", lowColour: false, distinctFound: 0, darkRowsTop: top, darkRowsBottom: bottom)
+        }
+        func bucketColour(_ k: Int) -> RGB {
+            RGB(r: sum[k].0 / Double(count[k]), g: sum[k].1 / Double(count[k]), b: sum[k].2 / Double(count[k]))
         }
         let buckets = count.indices
             .filter { Double(count[$0]) / Double(total) >= minShare }
             .sorted { count[$0] > count[$1] }
-            .map { k in RGB(r: sum[k].0 / Double(count[k]), g: sum[k].1 / Double(count[k]), b: sum[k].2 / Double(count[k])) }
+            .map { bucketColour($0) }
 
-        // Near-grey colours have no hue of their own; they borrow the hue of the art's most
-        // saturated colour. If the whole art is grey there is no hue to tint with: fallback.
-        guard let hueSource = buckets.map(\.hsb).filter({ $0.s >= greyLimit }).max(by: { $0.s < $1.s }) else {
-            return CoverAnalysis(palette: .fallback, fallbackReason: "art is grey (no colour to tint with)", distinctFound: 0, darkRowsTop: top, darkRowsBottom: bottom)
-        }
+        // Grey or very low-colour art (Nikola): its own dominant colours, kept desaturated,
+        // brightness range applied, no saturation boost.
+        let colourfulShare = count.indices
+            .filter { count[$0] > 0 && bucketColour($0).hsb.s >= V.lowColourSaturation }
+            .reduce(0) { $0 + count[$1] }
+        let lowColour = Double(colourfulShare) / Double(total) < V.lowColourShare
+
+        // Colourful art: near-grey colours have no hue of their own; they borrow the hue of
+        // the art's most saturated colour (then get the 0.5 minimum like the others).
+        let hueSource = buckets.map(\.hsb).filter { $0.s >= greyLimit }.max { $0.s < $1.s }
 
         var chosen: [(h: Double, s: Double, v: Double, grey: Bool)] = []
         for colour in buckets {
             let c = colour.hsb
-            let candidate = (h: c.s < greyLimit ? hueSource.h : c.h, s: c.s, v: c.v, grey: c.s < greyLimit)
+            let grey = c.s < greyLimit
+            let hue = (grey && !lowColour) ? (hueSource?.h ?? c.h) : c.h
+            let candidate = (h: hue, s: c.s, v: c.v, grey: grey || lowColour)
             let isDistinct = chosen.allSatisfy { other in
                 if candidate.grey || other.grey {
                     return abs(candidate.v - other.v) >= V.minimumBrightnessDistance
@@ -143,16 +156,21 @@ enum CoverColourExtractor {
             if isDistinct { chosen.append(candidate) }
             if chosen.count == 3 { break }
         }
+        guard !chosen.isEmpty else {
+            return CoverAnalysis(palette: .fallback, fallbackReason: "no colour covers 1% of the art", lowColour: lowColour,
+                                 distinctFound: 0, darkRowsTop: top, darkRowsBottom: bottom)
+        }
         let found = chosen.count
         while chosen.count < 3, let last = chosen.last { chosen.append(last) }
 
         let adjusted = chosen.map { c in
             RGB(h: c.h,
-                s: max(c.s, V.minimumSaturation),
+                s: lowColour ? c.s : max(c.s, V.minimumSaturation),
                 v: min(max(c.v, V.brightnessRange.lowerBound), V.brightnessRange.upperBound))
         }
         return CoverAnalysis(palette: CoverPalette(c1: adjusted[0], c2: adjusted[1], c3: adjusted[2]),
-                             fallbackReason: nil, distinctFound: found, darkRowsTop: top, darkRowsBottom: bottom)
+                             fallbackReason: nil, lowColour: lowColour, distinctFound: found,
+                             darkRowsTop: top, darkRowsBottom: bottom)
     }
 
     /// The whole image squeezed into 64 x 64 sRGB pixels (RGBA, not premultiplied by much: art is opaque).
@@ -187,7 +205,7 @@ enum CoverColourExtractor {
     }
 }
 
-/// Debug only (cover test): the art's original pixel size, read from the image header.
+/// Debug only (cover test), REMOVE after the cover test (Nikola): the art's original pixel size, read from the image header.
 /// YouTube Music art URLs (lh3.googleusercontent.com) carry their size, e.g. `=w120-h120-l90-rj`;
 /// `=s0` asks for the original. The server may upscale on request, so the size of the
 /// 1620 px request alone does not say how sharp the art really is.
