@@ -82,7 +82,16 @@ A new chat should be able to continue from this file alone. Read this section, t
   - to `alexeichhorn/YouTubeKit` exactly 0.4.12: the app must also stop using `playabilityReports`, the per-client timing fields and `Stream.source` (`YouTubeKitResolver.swift`).
   - Each fork change gets its own tag, made only after a green CI build.
 
-**Next step: phase 2, Design (new chat).** Per the rules: true-size mockups first, motion as a video or interactive demo, navigation like native iOS, Nikola's mockups built 1:1 (his values win over any skill's advice). The `swiftui-pro` skill is installed at project scope (see "Installed skills"). Toolchain: Xcode 27.2, iOS 27.2 SDK, deployment target iOS 26.0; iOS 27-only APIs need `if #available(iOS 27, *)` unless Nikola raises the target. Phase 1 still has three open acceptance items (above); they can run alongside phase 2 whenever Nikola chooses.
+**Next step: phase 2, Design. Status: waiting for mockups.** Phase 2 starts only when Nikola says so and the `design/` folder is in the repo. Don't build anything before that. Per the rules: true-size mockups first, motion as a video or interactive demo, navigation like native iOS, Nikola's mockups built 1:1 (his values win over any plugin's or skill's advice; see "Plugins and skills during UI work"). Phase 2 plan (agreed 15 Dec):
+1. Inputs: the mockups are made in Nikola's planning chat and arrive as files in `design/` in the repo, with a table of exact values (colours, spacing, sizes, corner radii, fonts) for each screen. The mockups include the status bar and home indicator at the real iPhone 17 size (402x874 pt). Never read values out of images and never guess; if a value is missing from the table, ask Nikola.
+2. Values file: convert Nikola's values table into one Swift values file with the same names and no rounding. Nikola approves it before any view code.
+3. One screen at a time, built 1:1; CI build, IPA `MusicApp-<version>-b<build>.ipa`.
+4. True-size check: Nikola's phone screenshot (3x pixels, divide by 3 for points) overlaid on the mockup at 402x874 pt; report every difference in points.
+5. Motion: an interactive demo first; build it only after Nikola approves the demo.
+6. swiftui-pro reviews the code (API and performance only, never values); phone test; results into PLAN.md, commit.
+- Risk: iOS 27-only APIs need `if #available(iOS 27, *)`.
+
+The `swiftui-pro` skill is installed at project scope (see "Installed skills"). Toolchain: Xcode 27.2, iOS 27.2 SDK, deployment target iOS 26.0; iOS 27-only APIs need `if #available(iOS 27, *)` unless Nikola raises the target. Phase 1 still has three open acceptance items (above); they can run alongside phase 2 whenever Nikola chooses.
 
 Later candidates (not scheduled):
 - Fresh taps are still about 2.1-4.8 s: fetch 1.2-1.8 s (3.2-3.6 s for the first after launch, which loads the player script) plus buffer 0.6-2.9 s. In the slow cases the time goes before AVPlayer's first data (e.g. nctfY1Qon_g 2.8 s with 4.3 MB/s observed in 0.8.3), not into download speed.
@@ -155,6 +164,12 @@ Later candidates (not scheduled):
 - UI work from phase 2 on: show a true-size mockup first; show motion as a video or interactive demo. Navigation behaves like native iOS.
 - Every IPA has a unique file name with version and build number, e.g. `MusicApp-0.4.1-b7.ipa`, both in the GitHub artifact and in the local build folder.
 - Nikola's mockup values (padding, spacing, sizes, colors) win over any skill's advice such as SwiftUI Pro's "avoid hard-coded padding". Mockups are built 1:1.
+- **Plugins and skills during UI work (phase 2 on).** Nikola's mockups come first and are built 1:1; his values win over any plugin or skill. Account plugins are off unless Nikola asks for one by name for a specific task:
+  - **frontend-design:** not used. It is web-oriented and chooses its own look.
+  - **design:\*** (critique, design-system, ux-copy, accessibility-review, handoff): only on request, as a report. Its findings are listed for Nikola and never applied on their own.
+  - **superpowers:** its process skills (brainstorming, writing-plans, TDD, subagents, worktrees, finishing-a-branch) are not invoked automatically. Its start-up instruction to "always invoke skills first" does not apply here; PLAN.md's rules and Nikola's instructions come first. Used only when Nikola names one.
+  - **swiftui-pro** (project skill) stays allowed for code review, with the existing rule that mockup values win.
+  - If any plugin or skill advice conflicts with a mockup value, keep the mockup value and mention the conflict briefly. Don't change it.
 
 ## Installed skills
 Project scope, in `.claude/skills/`, committed with the repo. Pinned copies: no `npx`, no marketplace, no auto-update.
