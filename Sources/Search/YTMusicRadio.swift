@@ -149,8 +149,9 @@ struct YTMusicRadio: SongRadio {
             let value = run["text"] as? String ?? ""
             if value.trimmingCharacters(in: .whitespaces) == "•" { pastArtist = true; continue }
             if !pastArtist { artistParts.append(value) }
-            let pageType = ((((run["navigationEndpoint"] as? [String: Any])?["browseEndpoint"] as? [String: Any])?
-                ["browseEndpointContextSupportedConfigs"] as? [String: Any])?["browseEndpointContextMusicConfig"] as? [String: Any])?["pageType"] as? String
+            let browse = (run["navigationEndpoint"] as? [String: Any])?["browseEndpoint"] as? [String: Any]
+            let configs = browse?["browseEndpointContextSupportedConfigs"] as? [String: Any]
+            let pageType = (configs?["browseEndpointContextMusicConfig"] as? [String: Any])?["pageType"] as? String
             if pageType == "MUSIC_PAGE_TYPE_ALBUM" { album = value }
         }
         var artist = artistParts.joined().trimmingCharacters(in: .whitespaces)
