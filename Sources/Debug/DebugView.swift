@@ -100,6 +100,19 @@ struct DebugView: View {
                 }
 
                 Section {
+                    Text(player.queueDebugLine).font(.caption.monospaced())
+                    Text(player.autoplayDebugLine).font(.caption.monospaced())
+                    if metrics.radioLog.isEmpty {
+                        Text("No radio requests yet").foregroundStyle(.secondary)
+                    }
+                    ForEach(metrics.radioLog.prefix(3), id: \.self) {
+                        Text($0).font(.caption.monospaced()).textSelection(.enabled)
+                    }
+                } header: { Text("Queue and autoplay") } footer: {
+                    Text("Radio lines: page, HTTP status, size, time, the response's top-level keys and the radio containers found, rows, songs, videos, continuation. Copy all has up to 10.")
+                }
+
+                Section {
                     if let since = metrics.previousSessionEndedWhilePlaying {
                         Text("The previous session stopped while playing in the background (went to background \(since.formatted(date: .omitted, time: .standard)), last seen playing \(metrics.previousSessionLastSeen?.formatted(date: .omitted, time: .standard) ?? "unknown")). iOS may have killed it, or it was force-quit or replaced by an install.")
                             .font(.footnote).foregroundStyle(.red)
@@ -256,6 +269,12 @@ struct DebugView: View {
         }
         lines.append("Not available: \(metrics.unavailableCount) of \(metrics.resolveCount) extractions")
         lines.append(contentsOf: metrics.unavailable.reversed().map { "  " + $0 })
+        lines.append(player.queueDebugLine)
+        lines.append(player.autoplayDebugLine)
+        if !metrics.radioLog.isEmpty {
+            lines.append("Radio responses:")
+            lines.append(contentsOf: metrics.radioLog.reversed().map { "  " + $0 })
+        }
         if !metrics.queueEvents.isEmpty {
             lines.append("Queue:")
             lines.append(contentsOf: metrics.queueEvents.reversed().map { "  " + $0 })

@@ -1,0 +1,79 @@
+import Foundation
+
+/// The play queue on disk: `queue.json` in Application Support (items with source tags, original and
+/// play order, current song, played history, position, shuffle, repeat, context, autoplay state) plus
+/// `queue-position.json`, a small file with the current position written every ~5 s while playing,
+/// so the whole queue (it can hold every liked song) isn't rewritten that often.
+/// A missing or broken file means an empty queue, never a crash.
+struct QueueStore: Sendable {
+    struct Entry: Codable {
+        let id: UUID
+        let videoID: String
+        let song: Song?
+        let source: QueueSource
+        let query: String?
+        let position: Int?
+    }
+
+    struct Radio: Codable {
+        let seed: String
+        let started: Bool
+        let continuation: String?
+        let buffer: [Song]
+    }
+
+    struct Saved: Codable {
+        var version = 1
+        let context: QueueContext
+        /// In the original order (without shuffle).
+        let entries: [Entry]
+        let playOrder: [UUID]
+        let currentID: UUID?
+        let history: [UUID]
+        let position: Double
+        let shuffle: Bool
+        let repeatMode: RepeatMode
+        let radio: Radio?
+    }
+
+    struct Position: Codable {
+        let currentID: UUID
+        let position: Double
+    }
+
+    private let queueURL: URL
+    private let positionURL: URL
+
+    init() {
+        let folder = URL.applicationSupportDirectory
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        queueURL = folder.appending(path: "queue.json")
+        positionURL = folder.appending(path: "queue-position.json")
+    }
+
+    /// The saved queue, or nil with the reason (nil reason = no file yet).
+    func load() -> (saved: Saved?, position: Position?, problem: String?) {
+        guard let data = try? Data(contentsOf: queueURL) else { return (nil, nil, nil) }
+        do {
+            let saved = try JSONDecoder().decode(Saved.self, from: data)
+            let position = (try? Data(contentsOf: positionURL)).flatMap { try? JSONDecoder().decode(Position.self, from: $0) }
+            return (saved, position, nil)
+        } catch {
+            return (nil, nil, "queue.json could not be read (\(error.localizedDescription)); starting empty")
+        }
+    }
+
+    /// Returns an error text if writing failed.
+    func save(_ saved: Saved) -> String? {
+        do {
+            try JSONEncoder().encode(saved).write(to: queueURL, options: .atomic)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func savePosition(_ position: Position) {
+        try? JSONEncoder().encode(position).write(to: positionURL, options: .atomic)
+    }
+}

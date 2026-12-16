@@ -2,7 +2,7 @@ import Foundation
 
 /// One song from search. The rest of the app only sees this, never the
 /// search backend, so the backend can be replaced.
-struct Song: Sendable, Hashable, Identifiable {
+struct Song: Sendable, Hashable, Identifiable, Codable {
     let videoID: String
     let title: String
     let artist: String
@@ -13,6 +13,9 @@ struct Song: Sendable, Hashable, Identifiable {
     let artworkURL: URL?
     /// YouTube Music's "E" badge (MUSIC_EXPLICIT_BADGE in the search row's `badges`).
     var isExplicit: Bool = false
+    /// A music video (official or user upload) rather than an audio track. Set from the radio;
+    /// search results are songs only.
+    var isVideo: Bool = false
 
     var id: String { videoID }
 

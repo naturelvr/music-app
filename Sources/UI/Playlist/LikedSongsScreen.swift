@@ -107,18 +107,23 @@ struct LikedSongsScreen: View {
         metrics.recordQueueEvent("Liked: \(likes.entries.count) songs, find shown: \(findShown ? "yes" : "no")")
     }
 
-    /// Single song, no queue (as elsewhere).
+    /// Row tap (0.13.0): the queue is the whole Liked songs list in its order (also while Find
+    /// filters the rows), starting at the tapped song; no autoplay. Shuffle keeps its setting.
     private func play(_ song: Song) {
         findFocused = false
-        player.play([song], startAt: 0)
+        let songs = likes.songs
+        guard let index = songs.firstIndex(where: { $0.videoID == song.videoID }) else { return }
+        player.playList(songs, startAt: index, context: QueueContext.likedSongs)
     }
 
-    /// Play / Shuffle: the first 21 songs only (the player's queue limit until Phase 3).
+    /// Play: the whole list in order from the first song, shuffle off.
+    /// Shuffle: shuffle on, starting at a random song of the whole list.
     private func playAll(shuffled: Bool) {
-        let songs = shuffled ? likes.songs.shuffled() : likes.songs
+        let songs = likes.songs
         guard !songs.isEmpty else { return }
         findFocused = false
-        player.play(Array(songs.prefix(21)), startAt: 0)
+        let start = shuffled ? Int.random(in: songs.indices) : 0
+        player.playList(songs, startAt: start, context: QueueContext.likedSongs, shuffle: shuffled)
     }
 
     // MARK: Top block (title, actions, chips, Add songs)

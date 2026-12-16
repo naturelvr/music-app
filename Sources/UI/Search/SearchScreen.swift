@@ -260,12 +260,12 @@ struct SearchScreen: View {
         .padding(.top, M.marginTop)
     }
 
-    /// Single song, no queue (same as Home). The keyboard closes. The song goes to the top of the
+    /// Single song with autoplay (0.13.0). The keyboard closes. The song goes to the top of the
     /// recent searches and into the play history at the tap (Nikola, after b27).
     private func play(_ song: Song) {
         fieldFocused = false
         recents.add(song)
-        player.play([song], startAt: 0, recordAtTap: true)
+        player.playSingle(song, context: QueueContext.recentSearches, recordAtTap: true)
     }
 }
 

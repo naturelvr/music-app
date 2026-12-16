@@ -95,7 +95,7 @@ struct HomeScreen: View {
         return ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: R.gap) {
                 ForEach(songs) { song in
-                    Button { play(song) } label: {
+                    Button { play(song, section: QueueContext.recentlyPlayed) } label: {
                         VStack(alignment: .leading, spacing: 0) {
                             CoverArt(url: song.artworkURL, size: R.coverSize)
                                 .clipShape(.rect(cornerRadius: R.coverRadius))
@@ -130,7 +130,7 @@ struct HomeScreen: View {
         let columns = Array(repeating: GridItem(.fixed(Q.tileWidth), spacing: Q.gap, alignment: .leading), count: Q.columns)
         return LazyVGrid(columns: columns, alignment: .leading, spacing: Q.gap) {
             ForEach(songs) { song in
-                Button { play(song) } label: {
+                Button { play(song, section: QueueContext.quickPicks) } label: {
                     HStack(spacing: 0) {
                         CoverArt(url: song.artworkURL, size: Q.coverSize)
                         Text(song.title)
@@ -152,9 +152,9 @@ struct HomeScreen: View {
         .padding(.horizontal, V.Content.sidePadding)
     }
 
-    /// Nikola: plays only that song; no queue from the section (queue comes in the Player phase).
-    private func play(_ song: Song) {
-        player.play([song], startAt: 0)
+    /// One song with autoplay (0.13.0); the queue's context is the section's name.
+    private func play(_ song: Song, section: String) {
+        player.playSingle(song, context: section)
     }
 }
 

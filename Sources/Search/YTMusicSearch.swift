@@ -74,7 +74,7 @@ struct YTMusicSearch: SongSearch {
 
     /// No network: say so. Otherwise a network that can't reach YouTube (timeouts,
     /// blocked connections) gets the VPN / switch-network advice.
-    private static func networkFailure(_ error: URLError) async -> any Error {
+    static func networkFailure(_ error: URLError) async -> any Error {
         switch error.code {
         case .cancelled:
             return error
@@ -87,7 +87,7 @@ struct YTMusicSearch: SongSearch {
     }
 
     /// The first 200 characters of an unexpected answer, on one line.
-    private static func preview(_ data: Data) -> String {
+    static func preview(_ data: Data) -> String {
         let text = String(decoding: data.prefix(600), as: UTF8.self)
             .components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
         return "starts: " + String(text.prefix(200))
@@ -123,7 +123,7 @@ struct YTMusicSearch: SongSearch {
         return ([], shape + ", genuinely empty")
     }
 
-    private static func collect(_ key: String, in node: Any, into rows: inout [[String: Any]]) {
+    static func collect(_ key: String, in node: Any, into rows: inout [[String: Any]]) {
         if let dict = node as? [String: Any] {
             for (k, value) in dict {
                 if k == key, let row = value as? [String: Any] {

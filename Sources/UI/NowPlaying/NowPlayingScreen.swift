@@ -226,13 +226,14 @@ struct NowPlayingScreen: View {
         let t = V.Transport.self
         return Group {
             IconButton(icon: V.Icon.shuffle, width: t.shuffleIconWidth, height: t.shuffleIconHeight,
-                       hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
-                       label: "Shuffle") {}
+                       hitWidth: t.buttonSize, hitHeight: t.buttonSize,
+                       colour: player.shuffle ? QueueValues.accent : V.Colours.transportIcons,
+                       label: QueueStrings.shuffle(on: player.shuffle)) { player.toggleShuffle() }
                 .offset(x: t.shuffleX, y: t.y)
 
             IconButton(icon: V.Icon.previous, width: t.previousIconSize, height: t.previousIconSize,
                        hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
-                       label: "Previous song") { player.previous() }
+                       label: QueueStrings.previous) { player.previous() }
                 .offset(x: t.previousX, y: t.y)
 
             Group {
@@ -250,12 +251,24 @@ struct NowPlayingScreen: View {
 
             IconButton(icon: V.Icon.next, width: t.nextIconSize, height: t.nextIconSize,
                        hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
-                       label: "Next song") { player.next() }
+                       label: QueueStrings.next) { player.next() }
                 .offset(x: t.nextX, y: t.y)
 
             IconButton(icon: V.Icon.repeat, width: t.repeatIconSize, height: t.repeatIconSize,
-                       hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
-                       label: "Repeat") {}
+                       hitWidth: t.buttonSize, hitHeight: t.buttonSize,
+                       colour: player.repeatMode == .off ? V.Colours.transportIcons : QueueValues.accent,
+                       label: QueueStrings.repeatLabel(player.repeatMode)) { player.cycleRepeat() }
+                .overlay {
+                    if player.repeatMode == .one {
+                        let r = QueueValues.RepeatOne.self
+                        RepeatOneMark()
+                            .stroke(QueueValues.accent,
+                                    style: StrokeStyle(lineWidth: r.line * t.repeatIconSize / r.grid,
+                                                       lineCap: .round, lineJoin: .round))
+                            .frame(width: t.repeatIconSize, height: t.repeatIconSize)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .offset(x: t.repeatX, y: t.y)
         }
     }
@@ -332,6 +345,19 @@ struct IconImage: View {
 }
 
 /// A transparent button with an icon centred in its hit area.
+/// The "1" drawn inside the repeat icon for Repeat One, in the icon's 24 x 24 grid.
+struct RepeatOneMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        let r = QueueValues.RepeatOne.self
+        let sx = rect.width / r.grid, sy = rect.height / r.grid
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX + r.flagX * sx, y: rect.minY + r.flagY * sy))
+        p.addLine(to: CGPoint(x: rect.minX + r.stemX * sx, y: rect.minY + r.stemTop * sy))
+        p.addLine(to: CGPoint(x: rect.minX + r.stemX * sx, y: rect.minY + r.stemBottom * sy))
+        return p
+    }
+}
+
 struct IconButton: View {
     let icon: String
     let width: CGFloat

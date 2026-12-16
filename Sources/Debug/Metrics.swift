@@ -206,6 +206,13 @@ final class Metrics {
         Self.push(line, to: &queueEvents, limit: 60)
     }
 
+    /// Radio (autoplay) responses, newest first, at most 10: HTTP status, size, response shape, rows.
+    private(set) var radioLog: [String] = []
+
+    func recordRadio(_ line: String) {
+        Self.push(line, to: &radioLog, limit: 10)
+    }
+
     private static func push(_ line: String, to list: inout [String], limit: Int) {
         let time = Date().formatted(date: .omitted, time: .standard)
         list.insert("[\(time)] \(line)", at: 0)

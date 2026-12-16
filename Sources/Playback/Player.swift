@@ -18,7 +18,7 @@ struct QueueEntry: Identifiable, Equatable {
         case skipped(String)
     }
 
-    let id = UUID()
+    var id = UUID()
     let videoID: String
     /// Nil when played by bare ID from the debug screen.
     let song: Song?
@@ -26,12 +26,56 @@ struct QueueEntry: Identifiable, Equatable {
     let query: String?
     let position: Int?
     var status: Status = .waiting
+    /// Where the song came from. Kept when the song moves in the queue.
+    var source: QueueSource = .list
 
     var title: String { song?.title ?? videoID }
 
     var isSkipped: Bool {
         if case .skipped = status { return true }
         return false
+    }
+}
+
+/// Where a queue entry came from.
+enum QueueSource: String, Codable {
+    /// Part of the list the queue was started from (Liked songs; the tapped song of a single queue).
+    case list
+    /// Added by the user (Add to Queue, Build B); plays before autoplay songs.
+    case userAdded
+    /// Recommended by the song's radio (single queues only).
+    case autoplay
+}
+
+/// What the queue was started from.
+struct QueueContext: Codable, Equatable {
+    enum Kind: String, Codable {
+        /// A list (Liked songs; playlists and albums later): no autoplay, the queue ends with the list.
+        case list
+        /// One song from Search or Home: autoplay fills the queue.
+        case single
+    }
+    var kind: Kind
+    /// Stable English name ("Liked Songs", "Recent searches", "Recently played", "Quick picks", "Debug").
+    /// Build B shows it localized in the Queue sheet ("Playing <context>").
+    var name: String
+
+    static let likedSongs = "Liked Songs"
+    static let recentSearches = "Recent searches"
+    static let recentlyPlayed = "Recently played"
+    static let quickPicks = "Quick picks"
+    static let debug = "Debug"
+}
+
+enum RepeatMode: String, Codable {
+    case off, all, one
+
+    var next: RepeatMode {
+        switch self {
+        case .off: .all
+        case .all: .one
+        case .one: .off
+        }
     }
 }
 
@@ -47,6 +91,10 @@ struct QueueEntry: Identifiable, Equatable {
 /// - Age-restricted / not available: skipped, counted.
 /// - Other extraction errors: retried (15 s, then at song end), then skipped, counted.
 /// - 3 skips in a row: stop (after the current song, if one is playing).
+///
+/// Queue (0.13.0): `queue` is the play order (shuffled when shuffle is on); `originalOrder` keeps
+/// the order without shuffle. Single queues (Search, Home) get autoplay songs from the song's radio;
+/// lists never do. The queue is saved to `queue.json` and restored paused at launch.
 @MainActor
 @Observable
 final class Player {
@@ -72,8 +120,17 @@ final class Player {
             updateNowPlaying()
         }
     }
+    /// The play order.
     private(set) var queue: [QueueEntry] = []
-    private(set) var currentIndex: Int?
+    private(set) var currentIndex: Int? {
+        didSet { currentChanged() }
+    }
+    private(set) var context: QueueContext?
+    private(set) var shuffle = false
+    private(set) var repeatMode: RepeatMode = .off
+    /// Debug screen: "Queue: …" and "Autoplay: …".
+    private(set) var queueDebugLine = "Queue: empty"
+    private(set) var autoplayDebugLine = "Autoplay: 0 ready, 0 urls prepared"
     /// The current song's stream.
     private(set) var stream: ResolvedStream?
     /// The current song's real length in seconds, if known.
@@ -93,6 +150,11 @@ final class Player {
     var nowPlaying: Song? { currentEntry?.song }
     var lastVideoID: String? { currentEntry?.videoID }
     var hasNext: Bool { currentIndex.flatMap { nextPlayableIndex(after: $0) } != nil }
+    /// Entries after the current one in play order.
+    private var upcoming: ArraySlice<QueueEntry> {
+        guard let current = currentIndex, current + 1 < queue.count else { return [] }
+        return queue[(current + 1)...]
+    }
 
     private static let resolveTimeout: Double = 20
     private static let bufferTimeout: Double = 15
@@ -102,7 +164,6 @@ final class Player {
     /// Minimum time between an extraction failure and the next extraction.
     private static let failureSpacing: Duration = .seconds(3)
     private static let maxSkipsInARow = 3
-    private static let queueLimit = 20
     /// Stream URLs are reused until this long before they expire.
     private static let cacheMargin: TimeInterval = 10 * 60
 
@@ -161,6 +222,45 @@ final class Player {
     /// Keeps the app running while a resume from the lock screen gets a new link.
     @ObservationIgnored private var resumeTaskID: UIBackgroundTaskIdentifier = .invalid
 
+    // Queue order and history
+    /// Entry IDs in the order without shuffle.
+    @ObservationIgnored private var originalOrder: [UUID] = []
+    /// Entries that were current before, oldest first (Previous in shuffle mode).
+    @ObservationIgnored private var playedHistory: [UUID] = []
+    @ObservationIgnored private var lastCurrentID: UUID?
+    /// The next current change is a step back: don't add the old song to the history.
+    @ObservationIgnored private var goingBack = false
+    /// Loading from queue.json: no saving, no history.
+    @ObservationIgnored private var restoring = false
+    /// Position of the restored song until it is loaded again (shown while paused after launch).
+    @ObservationIgnored private var restoredPosition: Double?
+
+    // Autoplay (single queues)
+    @ObservationIgnored private let radio: any SongRadio
+    @ObservationIgnored private var radioSeed: String?
+    @ObservationIgnored private var radioStarted = false
+    @ObservationIgnored private var radioContinuation: String?
+    /// Radio songs fetched but not yet in the queue (a page can hold more than the target).
+    @ObservationIgnored private var radioBuffer: [Song] = []
+    @ObservationIgnored private var radioTask: Task<Void, Never>?
+    @ObservationIgnored private var radioGeneration = UUID()
+    /// The first radio request failed: try once more when the seed song is half played.
+    @ObservationIgnored private var radioRetryPending = false
+    @ObservationIgnored private var radioRetryUsed = false
+    @ObservationIgnored private var radioFailure: String?
+
+    // Links ahead, one extraction at a time
+    @ObservationIgnored private var prefetchTask: Task<Void, Never>?
+    @ObservationIgnored private var prefetchAgain = false
+    @ObservationIgnored private var prefetchFailed: Set<String> = []
+    @ObservationIgnored private var extractionBusy = false
+    @ObservationIgnored private var extractionWaiters: [CheckedContinuation<Void, Never>] = []
+
+    // Saving
+    @ObservationIgnored private let store = QueueStore()
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var timeObserver: (player: AVQueuePlayer, token: Any)?
+
     // Debug
     @ObservationIgnored private var pendingTiming: (tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant, attempts: Int)?
     /// The user's tap that started the current song, kept across failed attempts and retries.
@@ -173,9 +273,10 @@ final class Player {
     /// Updated on every state change while playing in the background: roughly when the session was last alive.
     private static let lastSeenKey = "lastSeenPlayingInBackground"
 
-    init(resolver: any StreamResolver, metrics: Metrics) {
+    init(resolver: any StreamResolver, metrics: Metrics, radio: any SongRadio = YTMusicRadio()) {
         self.resolver = resolver
         self.metrics = metrics
+        self.radio = radio
 
         if let since = UserDefaults.standard.object(forKey: Self.backgroundMarkerKey) as? Date {
             metrics.previousSessionEndedWhilePlaying = since
@@ -209,6 +310,7 @@ final class Player {
 
         observePlayer()
         observeSession()
+        restore()
     }
 
     private func observePlayer() {
@@ -219,6 +321,13 @@ final class Player {
                 MainActor.assumeIsolated { self?.timeControlChanged(status) }
             }
             .store(in: &playerObservers)
+
+        if let old = timeObserver { old.player.removeTimeObserver(old.token) }
+        let interval = CMTime(seconds: QueueValues.Engine.positionSaveInterval, preferredTimescale: 1000)
+        let token = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.periodicTick() }
+        }
+        timeObserver = (player, token)
 
         player.publisher(for: \.currentItem)
             .receive(on: DispatchQueue.main)
@@ -259,15 +368,25 @@ final class Player {
 
     // MARK: Controls
 
-    /// Plays `songs[index]` and queues the songs after it.
+    /// Plays a list (Liked songs): the queue is the whole list, starting at `songs[index]`, no autoplay.
+    /// `shuffle`: nil keeps the current shuffle setting. With shuffle on, the start song plays first
+    /// and the rest follow in a random order.
+    func playList(_ songs: [Song], startAt index: Int, context name: String, shuffle: Bool? = nil) {
+        guard songs.indices.contains(index) else { return }
+        let entries = songs.enumerated().map { i, song in
+            QueueEntry(videoID: song.videoID, song: song, query: nil, position: i + 1, source: .list)
+        }
+        if let shuffle { self.shuffle = shuffle }
+        replaceQueue(with: entries, startAt: index, context: QueueContext(kind: .list, name: name))
+    }
+
+    /// Plays one song from Search or Home; autoplay adds the song's radio after it.
     /// `recordAtTap`: the song goes into the play history now (Search taps, Nikola 15 Dec), and the
     /// first-sound rule skips it so it isn't counted twice. Other callers keep the first-sound rule.
-    func play(_ songs: [Song], startAt index: Int, query: String? = nil, recordAtTap: Bool = false) {
-        guard songs.indices.contains(index) else { return }
-        let entries = songs.indices[index...].prefix(Self.queueLimit + 1).map { i in
-            QueueEntry(videoID: songs[i].videoID, song: songs[i], query: query, position: i + 1)
-        }
-        replaceQueue(with: entries)
+    func playSingle(_ song: Song, context name: String, query: String? = nil, recordAtTap: Bool = false) {
+        let entry = QueueEntry(videoID: song.videoID, song: song, query: query, position: nil, source: .list)
+        replaceQueue(with: [entry], startAt: 0, context: QueueContext(kind: .single, name: name))
+        startRadio(seed: song.videoID)
         if recordAtTap, let entry = queue.first, let song = entry.song {
             historyRecordedEntry = entry.id
             if let history {
@@ -283,7 +402,41 @@ final class Player {
     func play(videoID: String) {
         let id = videoID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty else { return }
-        replaceQueue(with: [QueueEntry(videoID: id, song: nil, query: nil, position: nil)])
+        replaceQueue(with: [QueueEntry(videoID: id, song: nil, query: nil, position: nil)], startAt: 0,
+                     context: QueueContext(kind: .single, name: QueueContext.debug))
+        startRadio(seed: id)
+    }
+
+    /// Shuffle on: everything except the current song gets a random order once (Fisher-Yates, Swift's
+    /// `shuffle()`), the current song first and user-added songs right after it in their order.
+    /// Shuffle off: back to the original order, continuing from the current song's place in it.
+    func toggleShuffle() {
+        shuffle.toggle()
+        if let current = currentEntry, queue.count > 1 {
+            if shuffle {
+                let others = queue.filter { $0.id != current.id }
+                var rest = others.filter { $0.source != .userAdded }
+                rest.shuffle()
+                queue = [current] + others.filter { $0.source == .userAdded } + rest
+            } else {
+                let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
+                queue = originalOrder.compactMap { byID[$0] }
+            }
+            currentIndex = index(of: current.id)
+            resyncNext()
+        }
+        metrics.recordQueueEvent("Shuffle \(shuffle ? "on" : "off")")
+        queueChanged()
+    }
+
+    /// Off -> all -> one -> off. Repeat one keeps the next song out of the player (links are still
+    /// prepared); repeat all wraps to the start and stops autoplay refills.
+    func cycleRepeat() {
+        repeatMode = repeatMode.next
+        metrics.recordQueueEvent("Repeat \(repeatMode.rawValue)")
+        resyncNext()
+        checkAutoplayRefill()
+        queueChanged()
     }
 
     /// Whether Retry should be offered at `date`.
@@ -318,9 +471,10 @@ final class Player {
         }
     }
 
+    /// The next song in play order (also with repeat one: only a natural end repeats).
     func next() {
         guard let index = currentIndex, let next = nextPlayableIndex(after: index) else { return }
-        if queue[next].status == .ready, player.items().count > 1 {
+        if next != index, queue[next].status == .ready, player.items().count > 1 {
             previousEnded = nil
             queue[index].status = .played
             player.advanceToNextItem()
@@ -331,19 +485,32 @@ final class Player {
 
     /// Current position in seconds. Not observed: the Now Playing screen polls it while visible.
     var elapsedSeconds: Double {
-        guard player.currentItem != nil else { return 0 }
+        guard player.currentItem != nil else { return restoredPosition ?? 0 }
         let seconds = player.currentTime().seconds
         return seconds.isFinite ? max(seconds, 0) : 0
     }
 
-    /// Restarts the song if it's past 3 s, otherwise goes back one.
+    /// Restarts the song if it's past 3 s, otherwise goes back one: in shuffle mode through the songs
+    /// that really played (history), otherwise the song before in the order.
     func previous() {
         guard let index = currentIndex else { return }
-        if player.currentTime().seconds > 3 || index == 0 {
+        if elapsedSeconds > QueueValues.Engine.previousRestartAfter {
+            _ = seek(to: 0)
+            return
+        }
+        if shuffle {
+            while let id = playedHistory.popLast() {
+                if let i = self.index(of: id), i != index, !queue[i].isSkipped {
+                    goingBack = true
+                    startEntry(i, userInitiated: true)
+                    return
+                }
+            }
             _ = seek(to: 0)
             return
         }
         if let previous = queue.indices[..<index].last(where: { !queue[$0].isSkipped }) {
+            goingBack = true
             startEntry(previous, userInitiated: true)
         } else {
             _ = seek(to: 0)
@@ -353,7 +520,14 @@ final class Player {
     /// Seeks within the real length (never into AVPlayer's doubled part).
     @discardableResult
     func seek(to seconds: Double) -> Bool {
-        guard player.currentItem != nil else { return false }
+        guard player.currentItem != nil else {
+            // Restored after launch and not loaded yet: remember where to start.
+            guard restoredPosition != nil, let entry = currentEntry else { return false }
+            restoredPosition = max(seconds, 0)
+            resumeAt[entry.id] = seconds > 1 ? CMTime(seconds: seconds, preferredTimescale: 1000) : nil
+            savePosition()
+            return true
+        }
         var target = max(seconds, 0)
         if let duration = currentDuration { target = min(target, max(duration - 0.5, 0)) }
         player.seek(to: CMTime(seconds: target, preferredTimescale: 1000)) { [weak self] _ in
@@ -407,6 +581,7 @@ final class Player {
                let reason = self.staleReason(for: self.queue[next], network: network) {
                 self.unregister(nextItem)
                 self.player.remove(nextItem)
+                self.updateActionAtEnd()
                 self.streamCache[self.queue[next].videoID] = nil
                 self.queue[next].status = .waiting
                 self.staleLinks[nextID] = nil
@@ -415,7 +590,7 @@ final class Player {
             }
 
             let reason = item == nil
-                ? "audio system was reset"
+                ? (self.restoredPosition != nil ? "restored after launch, not loaded yet" : "audio system was reset")
                 : self.staleReason(for: entry, network: network)
             let head = String(format: "Resume (%@) after %.0f min: %@", source, pausedMinutes, self.linkSummary(entry, network: network))
 
@@ -638,6 +813,7 @@ final class Player {
     func appMovedToBackground() {
         isInBackground = true
         updateBackgroundMarker()
+        saveNow()
     }
 
     func appBecameActive() {
@@ -662,10 +838,28 @@ final class Player {
 
     // MARK: Starting songs
 
-    private func replaceQueue(with entries: [QueueEntry]) {
+    /// Replaces the queue. `entries` are in the original order; with shuffle on the start song comes
+    /// first and the rest are shuffled.
+    private func replaceQueue(with entries: [QueueEntry], startAt start: Int, context: QueueContext) {
         recordCurrentLink(outcome: "stopped (new queue)")
         linksRecorded = []
-        queue = entries
+        stopRadio()
+        playedHistory = []
+        lastCurrentID = nil
+        restoredPosition = nil
+        prefetchFailed = []
+        self.context = context
+        originalOrder = entries.map(\.id)
+        var order = entries
+        var startIndex = start
+        if shuffle && entries.count > 1 {
+            var rest = entries
+            let first = rest.remove(at: start)
+            rest.shuffle()
+            order = [first] + rest
+            startIndex = 0
+        }
+        queue = order
         skipsInARow = 0
         stopAfterCurrent = nil
         prepareAttempts = [:]
@@ -675,7 +869,9 @@ final class Player {
         staleLinks = [:]
         entryStream = [:]
         entryDuration = [:]
-        startEntry(0, userInitiated: true)
+        metrics.recordQueueEvent("New queue: \(entries.count) songs, \(context.kind.rawValue) \"\(context.name)\", shuffle \(shuffle ? "on" : "off"), repeat \(repeatMode.rawValue)")
+        startEntry(startIndex, userInitiated: true)
+        queueChanged()
     }
 
     /// Starts `queue[index]` from scratch. With `keepNext`, a prepared next song stays queued.
@@ -726,7 +922,7 @@ final class Player {
         loadTask = Task {
             async let network = NetworkProbe.describe()
             do {
-                let resolved = try await self.resolve(entry)
+                let resolved = try await self.resolve(entry, urgent: true)
                 try Task.checkCancellation()
                 let item = self.makeItem(resolved, for: entry)
                 self.begin(item, entry: entry, tap: userInitiated ? tap : nil, network: await network, keptNext: keptNext)
@@ -768,6 +964,7 @@ final class Player {
                 queue[nextIndex].status = .waiting
             }
         }
+        updateActionAtEnd()
         activateSession()
         player.play()
         state = .buffering
@@ -791,7 +988,7 @@ final class Player {
             }
             if !scheduled { fail("Network keeps failing", error) }
         case .permanent, .other:
-            if userStarted {
+            if userStarted && nextPlayableIndex(after: index).map({ $0 == index }) ?? true {
                 queue[index].status = .skipped(Self.shortReason(error))
                 fail("Extraction failed", error)
             } else if !registerSkip(index, error: error) {
@@ -812,9 +1009,11 @@ final class Player {
 
     // MARK: Preparing the next song
 
+    /// Loads the next song into the player (not with repeat one), then resolves links further ahead.
     private func prepareNext() {
-        guard stopAfterCurrent == nil,
-              let current = currentIndex, let next = nextPlayableIndex(after: current) else { return }
+        defer { prefetchAhead() }
+        guard stopAfterCurrent == nil, repeatMode != .one,
+              let current = currentIndex, let next = nextPlayableIndex(after: current), next != current else { return }
         switch queue[next].status {
         case .waiting, .played:
             queue[next].status = .preparing
@@ -843,15 +1042,25 @@ final class Player {
         guard let index = index(of: entry.id) else { return }
         let item = makeItem(stream, for: entry)
         if startNextWhenReady {
-            // The current song already ended; nothing is playing.
+            // The current song already ended; nothing is playing. Its ended item may still be in the
+            // player (it pauses at the end when nothing is queued), so empty the player first.
             startNextWhenReady = false
+            for old in player.items() { unregister(old) }
+            player.removeAllItems()
             begin(item, entry: entry, tap: nil, network: nil)
             return
         }
-        guard let current = currentIndex, nextPlayableIndex(after: current) == index else { return }
+        guard let current = currentIndex, nextPlayableIndex(after: current) == index, index != current,
+              repeatMode != .one, stopAfterCurrent == nil else {
+            // The order changed meanwhile: the link stays cached for later.
+            queue[index].status = .waiting
+            return
+        }
         queue[index].status = .ready
         register(item, for: entry.id)
         player.insert(item, after: player.items().last)
+        updateActionAtEnd()
+        refreshDebugLines()
     }
 
     private func prepareFailed(_ entry: QueueEntry, error: any Error) {
@@ -944,6 +1153,7 @@ final class Player {
                 unregister(item)
                 player.remove(item)
             }
+            updateActionAtEnd()
         } else {
             failForBackoff(reason: reason)
         }
@@ -1033,6 +1243,8 @@ final class Player {
         stream = entryStream[entryID]
         currentDuration = entryDuration[entryID]?.seconds
         soundStartedAt = nil
+        restoredPosition = nil
+        updateActionAtEnd()
         if let position = resumeAt.removeValue(forKey: entryID) {
             player.seek(to: position)
             metrics.recordQueueEvent(String(format: "Resuming %@ at %.0f s", queue[index].videoID, position.seconds))
@@ -1070,9 +1282,32 @@ final class Player {
             return
         }
 
+        // Repeat one: the same song again (the next song is never loaded into the player then).
+        if repeatMode == .one {
+            replay(item, index: index, reason: "repeat one")
+            return
+        }
+
         guard let next = nextPlayableIndex(after: index) else {
+            // End of the queue: pause on the last song at 0, still loaded.
             previousEnded = nil
-            state = .idle
+            if player.currentItem === item {
+                queue[index].status = .playing
+                watchdog?.cancel()
+                player.pause()
+                player.seek(to: .zero)
+                pausedOnPurpose = true
+                state = .paused
+                metrics.recordQueueEvent("End of queue: paused on \(queue[index].videoID) at 0 s")
+            } else {
+                state = .idle
+            }
+            queueChanged()
+            return
+        }
+        if next == index {
+            // Repeat all with one playable song.
+            replay(item, index: index, reason: "repeat all, one song")
             return
         }
         let nextIsQueued = player.items().contains { $0 !== item }
@@ -1085,6 +1320,7 @@ final class Player {
                 if self.player.currentItem === item {
                     self.metrics.recordQueueEvent("Queue didn't advance at end time; advancing manually")
                     self.player.advanceToNextItem()
+                    if !self.pausedOnPurpose { self.player.play() }
                 }
             }
             return
@@ -1129,6 +1365,7 @@ final class Player {
             // The prepared next song failed while loading: drop it and treat it as a failed prepare.
             unregister(item)
             player.remove(item)
+            updateActionAtEnd()
             queue[index].status = .preparing
             if fellBackTo != nil {
                 runPrepare(entry)
@@ -1167,7 +1404,7 @@ final class Player {
                 playbackRetries[entryID] = 1
                 metrics.recordQueueEvent("\(entry.videoID) failed while playing; resolving again (once) and continuing at the same position")
                 startEntry(index, userInitiated: entryID == userStartedEntry, fresh: true, keepNext: true, retry: true)
-            } else if entryID == userStartedEntry {
+            } else if entryID == userStartedEntry && nextPlayableIndex(after: index).map({ $0 == index }) ?? true {
                 fail(title, failure)
             } else if !registerSkip(index, error: failure) {
                 moveOn(after: index)
@@ -1241,23 +1478,81 @@ final class Player {
 
     // MARK: Resolving
 
-    /// Returns a cached stream if it is far from expiring, otherwise resolves one.
-    private func resolve(_ entry: QueueEntry) async throws -> ResolvedStream {
-        let network = await Connectivity.signature()
-        if streamCache[entry.videoID] != nil, let origin = linkOrigin[entry.videoID], origin.network != network {
-            streamCache[entry.videoID] = nil
-            metrics.recordQueueEvent("Cached link for \(entry.videoID) not used: network changed (\(origin.network) -> \(network))")
+    /// A cached link for `videoID` that is far from expiring, younger than 30 minutes and from this
+    /// network, or nil (a stale one is dropped).
+    private func cachedLink(_ videoID: String, network: String?) -> ResolvedStream? {
+        guard let cached = streamCache[videoID] else { return nil }
+        if let network, let origin = linkOrigin[videoID], origin.network != network {
+            streamCache[videoID] = nil
+            metrics.recordQueueEvent("Cached link for \(videoID) not used: network changed (\(origin.network) -> \(network))")
+            return nil
         }
-        if let cached = streamCache[entry.videoID],
-           let expires = cached.expiresAt, expires.timeIntervalSinceNow > Self.cacheMargin {
-            // A fallback link may still be in its preroll ad period; never request it early.
-            let wait = cached.availableAt.timeIntervalSinceNow
-            if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
-            entryStream[entry.id] = cached
-            var note = "cached URL (\(cached.source ?? "?"))"
-            if wait > 0 { note += String(format: ", waited %.1f s for its ad period", wait) }
-            metrics.recordSolve(videoID: entry.videoID, ms: 0, background: isInBackground, timing: nil, note: note)
-            return cached
+        if let origin = linkOrigin[videoID], Date().timeIntervalSince(origin.at) > QueueValues.Engine.maxLinkAge {
+            streamCache[videoID] = nil
+            metrics.recordQueueEvent("Cached link for \(videoID) not used: older than \(Int(QueueValues.Engine.maxLinkAge / 60)) min")
+            return nil
+        }
+        guard let expires = cached.expiresAt, expires.timeIntervalSinceNow > Self.cacheMargin else { return nil }
+        return cached
+    }
+
+    /// Whether `videoID` has a usable link ready (debug count and links ahead). Doesn't drop anything.
+    private func hasFreshLink(_ videoID: String) -> Bool {
+        guard let cached = streamCache[videoID], let expires = cached.expiresAt,
+              expires.timeIntervalSinceNow > Self.cacheMargin else { return false }
+        guard let origin = linkOrigin[videoID] else { return true }
+        return Date().timeIntervalSince(origin.at) <= QueueValues.Engine.maxLinkAge
+    }
+
+    private func useCached(_ cached: ResolvedStream, for entry: QueueEntry) async throws -> ResolvedStream {
+        // A fallback link may still be in its preroll ad period; never request it early.
+        let wait = cached.availableAt.timeIntervalSinceNow
+        if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
+        entryStream[entry.id] = cached
+        var note = "cached URL (\(cached.source ?? "?"))"
+        if wait > 0 { note += String(format: ", waited %.1f s for its ad period", wait) }
+        metrics.recordSolve(videoID: entry.videoID, ms: 0, background: isInBackground, timing: nil, note: note)
+        return cached
+    }
+
+    /// One extraction at a time (memory). `urgent` (the song to play now) goes before waiting prepares.
+    private func acquireExtraction(urgent: Bool) async {
+        guard extractionBusy else {
+            extractionBusy = true
+            return
+        }
+        await withCheckedContinuation { continuation in
+            if urgent {
+                extractionWaiters.insert(continuation, at: 0)
+            } else {
+                extractionWaiters.append(continuation)
+            }
+        }
+    }
+
+    private func releaseExtraction() {
+        if extractionWaiters.isEmpty {
+            extractionBusy = false
+        } else {
+            extractionWaiters.removeFirst().resume()
+        }
+    }
+
+    /// Returns a cached stream if it is fresh, otherwise resolves one (one extraction at a time).
+    private func resolve(_ entry: QueueEntry, urgent: Bool = false) async throws -> ResolvedStream {
+        let network = await Connectivity.signature()
+        if let cached = cachedLink(entry.videoID, network: network) {
+            return try await useCached(cached, for: entry)
+        }
+        if backoff.isActive() && !bypassBackoffOnce {
+            throw ResolverError.backingOff(until: backoff.until ?? Date())
+        }
+        await acquireExtraction(urgent: urgent)
+        defer { releaseExtraction() }
+        try Task.checkCancellation()
+        // Another task may have resolved the same song while this one waited.
+        if let cached = cachedLink(entry.videoID, network: network) {
+            return try await useCached(cached, for: entry)
         }
         if backoff.isActive() && !bypassBackoffOnce {
             throw ResolverError.backingOff(until: backoff.until ?? Date())
@@ -1290,6 +1585,7 @@ final class Player {
             metrics.recordSolve(videoID: id, ms: (ContinuousClock.now - start).milliseconds,
                                 background: background || isInBackground, timing: resolved.timing,
                                 note: "\(expiry), network [\(network)]")
+            refreshDebugLines()
             return resolved
         } catch {
             if error is CancellationError { throw error }
@@ -1412,14 +1708,19 @@ final class Player {
         player.removeAllItems()
         itemObservers = [:]
         itemEntry = [:]
+        updateActionAtEnd()
     }
 
     private func index(of entryID: UUID) -> Int? {
         queue.firstIndex { $0.id == entryID }
     }
 
+    /// The next playable song in play order; with repeat all it wraps to the start (possibly to
+    /// `index` itself, when it is the only playable song).
     private func nextPlayableIndex(after index: Int) -> Int? {
-        queue.indices.first { $0 > index && !queue[$0].isSkipped }
+        if let next = queue.indices.first(where: { $0 > index && !queue[$0].isSkipped }) { return next }
+        guard repeatMode == .all else { return nil }
+        return queue.indices.first { !queue[$0].isSkipped }
     }
 
     /// Fails with a visible error if buffering doesn't turn into sound in time.
@@ -1553,5 +1854,373 @@ final class Player {
         }
         lines.append(String(reflecting: error))
         return lines.joined(separator: "\n")
+    }
+}
+
+// MARK: - Queue (0.13.0): order, repeat, links ahead, autoplay, saving
+
+extension Player {
+    /// Called whenever `currentIndex` is set: history, autoplay refill, saving.
+    fileprivate func currentChanged() {
+        let id = currentEntry?.id
+        guard id != lastCurrentID else { return }
+        if let old = lastCurrentID, !goingBack, !restoring, queue.contains(where: { $0.id == old }) {
+            playedHistory.append(old)
+            if playedHistory.count > QueueValues.Engine.historyLimit { playedHistory.removeFirst() }
+        }
+        goingBack = false
+        lastCurrentID = id
+        guard !restoring else { return }
+        checkAutoplayRefill()
+        queueChanged()
+    }
+
+    /// Something about the queue changed: lock screen info, debug lines, save soon.
+    fileprivate func queueChanged() {
+        guard !restoring else { return }
+        refreshDebugLines()
+        updateNowPlaying()
+        scheduleSave()
+    }
+
+    fileprivate func refreshDebugLines() {
+        let index = currentIndex.map { "\($0)" } ?? "-"
+        let contextText = context.map { "\($0.name) (\($0.kind.rawValue))" } ?? "none"
+        queueDebugLine = "Queue: \(queue.count) items, index \(index), shuffle \(shuffle ? "on" : "off"), repeat \(repeatMode.rawValue), context \(contextText), history \(playedHistory.count)"
+        let rest = upcoming
+        let ready = rest.filter { $0.source == .autoplay }.count
+        let prepared = rest.filter { hasFreshLink($0.videoID) }.count
+        var line = "Autoplay: \(ready) ready, \(prepared) urls prepared"
+        if context?.kind == .single {
+            var notes: [String] = []
+            if radioTask != nil { notes.append("fetching") }
+            if !radioBuffer.isEmpty { notes.append("\(radioBuffer.count) buffered") }
+            if radioStarted { notes.append(radioContinuation == nil ? "no more pages" : "more pages") }
+            if let radioFailure { notes.append("failed: \(radioFailure)" + (radioRetryPending ? ", retry at half" : "")) }
+            if repeatMode == .all { notes.append("refill off (repeat all)") }
+            if !notes.isEmpty { line += " (" + notes.joined(separator: ", ") + ")" }
+        } else if context != nil {
+            line += " (list: no autoplay)"
+        }
+        autoplayDebugLine = line
+    }
+
+    /// The player pauses at an item's end when nothing is queued after it (end of queue, repeat one),
+    /// so the song stays loaded; otherwise it advances to the queued next song.
+    fileprivate func updateActionAtEnd() {
+        let queuedNext = player.items().count > 1
+        player.actionAtItemEnd = (repeatMode == .one || !queuedNext) ? .pause : .advance
+    }
+
+    /// The play order or repeat changed: drop a queued next song that is no longer next, and prepare again.
+    fileprivate func resyncNext() {
+        guard !startNextWhenReady, let current = currentIndex else { return }
+        let next = nextPlayableIndex(after: current)
+        let expected = (repeatMode == .one || stopAfterCurrent != nil || next == current) ? nil : next.map { queue[$0].id }
+        for item in player.items() where item !== player.currentItem {
+            let id = itemEntry[ObjectIdentifier(item)]
+            guard id != expected else { continue }
+            if let id, let i = index(of: id), queue[i].status == .ready { queue[i].status = .waiting }
+            unregister(item)
+            player.remove(item)
+        }
+        // A prepare that was running for another song: its link stays cached.
+        if prepareTask != nil {
+            prepareTask?.cancel()
+            prepareTask = nil
+        }
+        for i in queue.indices where i != current && queue[i].status == .preparing { queue[i].status = .waiting }
+        updateActionAtEnd()
+        if soundStartedAt != nil { prepareNext() } else { needsPrepareNext = true }
+    }
+
+    /// Plays the ended `item` again from 0 (repeat one; repeat all with one song).
+    fileprivate func replay(_ item: AVPlayerItem, index: Int, reason: String) {
+        previousEnded = nil
+        queue[index].status = .playing
+        metrics.recordQueueEvent("Replaying \(queue[index].videoID) (\(reason))")
+        guard player.currentItem === item else {
+            startEntry(index, userInitiated: false)
+            return
+        }
+        state = .buffering
+        player.seek(to: .zero) { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.player.play() } }
+        }
+        startWatchdog()
+    }
+
+    // MARK: Links ahead
+
+    /// Resolves links for the songs after the next one (the next one is `prepareNext`'s), up to
+    /// `linksAhead` songs in all, one extraction at a time. Autoplay queues only; lists prepare the
+    /// next song at first sound as before.
+    fileprivate func prefetchAhead() {
+        guard context?.kind == .single else { return }
+        guard prefetchTask == nil else {
+            prefetchAgain = true
+            return
+        }
+        prefetchTask = Task { [weak self] in
+            guard let self else { return }
+            repeat {
+                self.prefetchAgain = false
+                while let entry = self.nextPrefetchTarget() {
+                    await self.loadTask?.value
+                    await self.prepareTask?.value
+                    if Task.isCancelled { break }
+                    // The queue may have moved on while waiting: pick the target again.
+                    if self.nextPrefetchTarget()?.id != entry.id { continue }
+                    do {
+                        _ = try await self.resolve(entry)
+                        self.metrics.recordQueueEvent("Link ahead ready: \(entry.videoID)")
+                    } catch is CancellationError {
+                        break
+                    } catch {
+                        self.prefetchFailed.insert(entry.videoID)
+                        self.metrics.recordQueueEvent("Link ahead for \(entry.videoID) failed: \(Self.shortReason(error))")
+                        if case .botCheck = Self.kind(of: error) {
+                            self.botCheckHit(error)
+                            self.prefetchTask = nil
+                            return
+                        }
+                        if case .backingOff = Self.kind(of: error) { break }
+                    }
+                    self.refreshDebugLines()
+                }
+            } while self.prefetchAgain && !Task.isCancelled
+            self.prefetchTask = nil
+            self.refreshDebugLines()
+        }
+    }
+
+    /// The first song in the links-ahead window that has no fresh link and isn't being prepared.
+    private func nextPrefetchTarget() -> QueueEntry? {
+        guard context?.kind == .single, stopAfterCurrent == nil, !backoff.isActive(),
+              let current = currentIndex else { return nil }
+        var index = current
+        var seen: Set<Int> = [current]
+        for step in 0..<QueueValues.Engine.linksAhead {
+            guard let next = nextPlayableIndex(after: index), seen.insert(next).inserted else { return nil }
+            index = next
+            let entry = queue[next]
+            // The next song itself is prepareNext's (unless repeat one keeps it out of the player).
+            if step == 0 && repeatMode != .one { continue }
+            switch entry.status {
+            case .waiting, .played: break
+            default: continue
+            }
+            if hasFreshLink(entry.videoID) || prefetchFailed.contains(entry.videoID) { continue }
+            return entry
+        }
+        return nil
+    }
+
+    // MARK: Autoplay
+
+    fileprivate func stopRadio() {
+        radioTask?.cancel()
+        radioTask = nil
+        radioGeneration = UUID()
+        radioSeed = nil
+        radioStarted = false
+        radioContinuation = nil
+        radioBuffer = []
+        radioRetryPending = false
+        radioRetryUsed = false
+        radioFailure = nil
+        prefetchTask?.cancel()
+        prefetchTask = nil
+    }
+
+    /// Fetches the seed song's radio (about 24 songs); replaces any earlier autoplay list.
+    fileprivate func startRadio(seed: String) {
+        radioSeed = seed
+        fetchRadio()
+    }
+
+    /// The first page, or the next one when the token is known.
+    private func fetchRadio() {
+        guard let seed = radioSeed, radioTask == nil else { return }
+        let token = radioContinuation
+        let first = !radioStarted
+        guard first || token != nil else { return }
+        let generation = radioGeneration
+        let radio = self.radio
+        radioTask = Task { [weak self] in
+            let result: Result<RadioPage, any Error>
+            do {
+                if first {
+                    result = .success(try await radio.radio(for: seed))
+                } else {
+                    result = .success(try await radio.more(for: seed, continuation: token ?? ""))
+                }
+            } catch {
+                result = .failure(error)
+            }
+            guard let self, generation == self.radioGeneration else { return }
+            self.radioTask = nil
+            switch result {
+            case let .success(page):
+                self.radioStarted = true
+                self.radioContinuation = page.continuation
+                self.radioFailure = nil
+                self.metrics.recordRadio("\(seed): " + page.detail)
+                self.addAutoplay(page.songs)
+            case let .failure(error):
+                if error is CancellationError { return }
+                let detail = (error as? SearchError)?.detail ?? String(describing: error)
+                self.radioFailure = Self.shortReason(error)
+                self.metrics.recordRadio("\(seed): \(first ? "first" : "next") page failed: \(detail)")
+                self.metrics.recordQueueEvent("Autoplay request failed for \(seed): \(Self.shortReason(error))")
+                if first && !self.radioRetryUsed {
+                    self.radioRetryPending = true
+                    self.metrics.recordQueueEvent("Autoplay: one retry when \(seed) is half played")
+                }
+                self.refreshDebugLines()
+            }
+        }
+        refreshDebugLines()
+    }
+
+    /// Adds radio songs (no duplicates of the queue or the playing song) up to the target; the rest
+    /// waits in the buffer. With shuffle on, the new songs are added in a random order.
+    private func addAutoplay(_ songs: [Song]) {
+        var known = Set(queue.map(\.videoID))
+        if let seed = radioSeed { known.insert(seed) }
+        var fresh: [Song] = []
+        for song in radioBuffer + songs where known.insert(song.videoID).inserted {
+            fresh.append(song)
+        }
+        let have = upcoming.filter { $0.source == .autoplay }.count
+        let take = max(QueueValues.Engine.autoplayTarget - have, 0)
+        let added = fresh.prefix(take).map {
+            QueueEntry(videoID: $0.videoID, song: $0, query: nil, position: nil, source: .autoplay)
+        }
+        radioBuffer = Array(fresh.dropFirst(take))
+        metrics.recordQueueEvent("Autoplay: +\(added.count) songs (\(songs.count) in the page, \(radioBuffer.count) buffered)")
+        guard !added.isEmpty else {
+            refreshDebugLines()
+            return
+        }
+        originalOrder += added.map(\.id)
+        queue += shuffle ? added.shuffled() : added
+        // The next song may not have existed until now.
+        if soundStartedAt != nil { prepareNext() } else { needsPrepareNext = true }
+        updateNowPlaying()
+        queueChanged()
+        checkAutoplayRefill()
+    }
+
+    /// Fewer than ~12 upcoming autoplay songs: top up from the buffer, else fetch the next page.
+    /// Not with repeat all (it loops the songs loaded so far).
+    fileprivate func checkAutoplayRefill() {
+        guard context?.kind == .single, repeatMode != .all, radioStarted, radioTask == nil else { return }
+        let have = upcoming.filter { $0.source == .autoplay }.count
+        guard have < QueueValues.Engine.autoplayRefillBelow else { return }
+        if !radioBuffer.isEmpty {
+            addAutoplay([])
+        } else if radioContinuation != nil {
+            fetchRadio()
+        }
+    }
+
+    // MARK: Periodic work (every 5 s while the player's time moves)
+
+    fileprivate func periodicTick() {
+        guard state == .playing else { return }
+        savePosition()
+        if radioRetryPending, let seed = radioSeed, currentEntry?.videoID == seed,
+           let duration = currentDuration, duration > 0, elapsedSeconds >= duration / 2 {
+            radioRetryPending = false
+            radioRetryUsed = true
+            metrics.recordQueueEvent("Autoplay: retrying the request for \(seed) (half played)")
+            fetchRadio()
+        }
+    }
+
+    // MARK: Saving
+
+    private func snapshot() -> QueueStore.Saved? {
+        guard let context, !queue.isEmpty else { return nil }
+        let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
+        let entries = originalOrder.compactMap { byID[$0] }.map {
+            QueueStore.Entry(id: $0.id, videoID: $0.videoID, song: $0.song, source: $0.source, query: $0.query, position: $0.position)
+        }
+        let radio = context.kind == .single ? radioSeed.map {
+            QueueStore.Radio(seed: $0, started: radioStarted, continuation: radioContinuation, buffer: radioBuffer)
+        } : nil
+        return QueueStore.Saved(context: context, entries: entries, playOrder: queue.map(\.id),
+                                currentID: currentEntry?.id, history: playedHistory, position: elapsedSeconds,
+                                shuffle: shuffle, repeatMode: repeatMode, radio: radio)
+    }
+
+    fileprivate func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            self?.saveNow()
+        }
+    }
+
+    fileprivate func saveNow() {
+        saveTask?.cancel()
+        saveTask = nil
+        guard !restoring else { return }
+        if let saved = snapshot() {
+            if let error = store.save(saved) { metrics.recordQueueEvent("Saving queue.json failed: \(error)") }
+        }
+        savePosition()
+    }
+
+    /// The position alone, in a small file, so the whole queue isn't rewritten every 5 s.
+    fileprivate func savePosition() {
+        guard !restoring, let id = currentEntry?.id else { return }
+        store.savePosition(.init(currentID: id, position: elapsedSeconds))
+    }
+
+    /// Loads queue.json: the last song is shown paused and is resolved only when play is pressed.
+    fileprivate func restore() {
+        let loaded = store.load()
+        guard let saved = loaded.saved else {
+            if let problem = loaded.problem { metrics.recordQueueEvent("Queue not restored: \(problem)") }
+            refreshDebugLines()
+            return
+        }
+        restoring = true
+        defer {
+            restoring = false
+            refreshDebugLines()
+        }
+        let entries = saved.entries.map {
+            QueueEntry(id: $0.id, videoID: $0.videoID, song: $0.song, query: $0.query, position: $0.position, source: $0.source)
+        }
+        let byID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var order = saved.playOrder.compactMap { byID[$0] }
+        if order.count != entries.count { order = entries } // inconsistent file: original order
+        context = saved.context
+        shuffle = saved.shuffle
+        repeatMode = saved.repeatMode
+        originalOrder = entries.map(\.id)
+        queue = order
+        playedHistory = saved.history.filter { byID[$0] != nil }
+        if let radio = saved.radio {
+            radioSeed = radio.seed
+            radioStarted = radio.started
+            radioContinuation = radio.continuation
+            radioBuffer = radio.buffer
+        }
+        guard let currentID = saved.currentID, let index = index(of: currentID) else { return }
+        currentIndex = index
+        lastCurrentID = currentID
+        var position = saved.position
+        if let sidecar = loaded.position, sidecar.currentID == currentID { position = sidecar.position }
+        restoredPosition = max(position, 0)
+        if position > 1 { resumeAt[currentID] = CMTime(seconds: position, preferredTimescale: 1000) }
+        currentDuration = queue[index].song?.durationSeconds
+        pausedOnPurpose = true
+        state = .paused
+        metrics.recordQueueEvent(String(format: "Queue restored: %d songs, %@ at %.0f s, paused", queue.count, queue[index].videoID, position))
     }
 }
