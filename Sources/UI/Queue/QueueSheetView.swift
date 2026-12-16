@@ -20,7 +20,6 @@ struct QueueSheetView: View {
     @State private var editing = false
     @State private var selected: Set<UUID> = []
     @State private var window = QueueValues.List.window
-    @State private var dragOffset: CGFloat = 0
     /// The topmost visible row (the pinned label follows its section).
     @State private var topRow: UUID?
     // Debug screen "Queue glass" (0.14.1, temporary): live glass controls.
@@ -47,7 +46,6 @@ struct QueueSheetView: View {
         ZStack(alignment: .topLeading) {
             Color.black.opacity(Double(dimPercent) / 100)
             Color.white.opacity(Double(fillPercent) / 100)
-            closeDragArea
             handle
             header
             nowRow
@@ -70,7 +68,6 @@ struct QueueSheetView: View {
                 .allowsHitTesting(false)
         }
         .foregroundStyle(HomeValues.Colours.textMain)
-        .offset(x: S.x, y: S.y + dragOffset)
         .onChange(of: upcoming.map(\.id)) { _, ids in
             // Songs that left the list (played, removed) can't stay selected.
             let present = Set(ids)
@@ -130,23 +127,6 @@ struct QueueSheetView: View {
     }
 
     // MARK: Top
-
-    /// Drag the top of the panel (handle, title, playing row) down to close it.
-    private var closeDragArea: some View {
-        Color.clear
-            .frame(width: S.width, height: QueueValues.List.topEdit)
-            .contentShape(.rect)
-            .gesture(
-                DragGesture(minimumDistance: 8)
-                    .onChanged { dragOffset = max($0.translation.height, 0) }
-                    .onEnded { value in
-                        if value.translation.height > S.closeDistance || value.predictedEndTranslation.height > S.closeFlick {
-                            close()
-                        } else {
-                            withAnimation(.spring) { dragOffset = 0 }
-                        }
-                    })
-    }
 
     private var handle: some View {
         typealias H = QueueValues.Handle

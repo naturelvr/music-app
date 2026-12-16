@@ -24,6 +24,9 @@ struct NowPlayingScreen: View {
     @State private var palette = CoverPalette.fallback
     @State private var showQueue = false
     @State private var showTimer = false
+    /// Bumped to close a panel with its animation (X, a sleep timer choice); 0.14.3.
+    @State private var queueCloseRequest = 0
+    @State private var timerCloseRequest = 0
     /// Black scrim over Now Playing while the Queue sheet is open (0.14.2; debug "Queue glass").
     @AppStorage(QueueValues.Sheet.scrimPercentKey) private var scrimPercent = QueueValues.Sheet.scrimPercentDefault
     /// Swipe-down-to-close offset.
@@ -62,26 +65,32 @@ struct NowPlayingScreen: View {
                 DriftDiagnosticsOverlay().offset(x: 14, y: 120)
             }
             if showQueue {
-                // 0.14.2: a plain black scrim over all of Now Playing, under the sheet; fades with it.
-                // Tapping it (above the sheet) closes the sheet. The system status bar is drawn by
-                // iOS above the app, so it stays as it is.
-                Color.black.opacity(Double(scrimPercent) / 100)
+                // 0.14.3: scrim, panel and pull-to-close all in UIKit (`DragSheet`); the scrim is
+                // under the panel, follows the pull, and a tap on it closes the sheet. The system
+                // status bar is drawn by iOS above the app.
+                DragSheet(
+                    name: "Queue",
+                    frame: CGRect(x: QueueValues.Sheet.x, y: QueueValues.Sheet.y,
+                                  width: QueueValues.Sheet.width, height: QueueValues.Sheet.height),
+                    scrim: Double(scrimPercent) / 100,
+                    closeRequest: queueCloseRequest,
+                    excluded: Self.queueHandleArea,
+                    onClosed: { showTimer = false; showQueue = false },
+                    content: AnyView(QueueSheetView(player: player, close: closeQueue, openTimer: { showTimer = true })))
                     .frame(width: V.canvasWidth, height: V.canvasHeight)
-                    .contentShape(.rect)
-                    .onTapGesture { closeQueue() }
-                    .transition(.opacity.animation(.easeInOut(duration: QueueValues.Sheet.scrimFade)))
-                QueueSheetView(player: player, close: closeQueue,
-                               openTimer: { withAnimation(.spring(duration: 0.35)) { showTimer = true } })
-                    .transition(.offset(y: V.canvasHeight - QueueValues.Sheet.y))
+                    .transition(.identity)
             }
             if showTimer {
-                QueueValues.SleepTimer.dim
+                DragSheet(
+                    name: "Sleep timer",
+                    frame: SleepTimerSheet.frame(active: player.sleepChoice != nil),
+                    scrim: QueueValues.SleepTimer.dimAlpha,
+                    closeRequest: timerCloseRequest,
+                    excluded: { _ in false },
+                    onClosed: { showTimer = false },
+                    content: AnyView(SleepTimerSheet(player: player, close: closeTimer)))
                     .frame(width: V.canvasWidth, height: V.canvasHeight)
-                    .contentShape(.rect)
-                    .onTapGesture { closeTimer() }
-                    .transition(.opacity)
-                SleepTimerSheet(player: player, close: closeTimer)
-                    .transition(.offset(y: V.canvasHeight - QueueValues.SleepTimer.yActive))
+                    .transition(.identity)
             }
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
@@ -175,6 +184,13 @@ struct NowPlayingScreen: View {
 
     // MARK: Top bar
 
+    /// 0.14.3: the queue's context name, the same string as the Queue sheet's "Playing <context>"
+    /// line (restored with the queue after relaunch). Empty queue: the old placeholder.
+    private var contextTitle: String {
+        guard player.currentEntry != nil, let context = player.context else { return V.ContextTitle.text }
+        return QueueStrings.contextName(context.name)
+    }
+
     private var topBar: some View {
         Group {
             GlassCircleButton(icon: V.Icon.chevronDown, iconSize: V.Close.iconSize, label: "Close player") {
@@ -182,7 +198,7 @@ struct NowPlayingScreen: View {
             }
             .offset(x: V.Close.x, y: V.Close.y)
 
-            Text(V.ContextTitle.text)
+            Text(contextTitle)
                 .font(.system(size: V.ContextTitle.fontSize, weight: V.ContextTitle.fontWeight))
                 .foregroundStyle(V.Colours.textMain)
                 .lineLimit(1)
@@ -299,15 +315,19 @@ struct NowPlayingScreen: View {
         }
     }
 
+    /// The panels animate themselves out, then clear `showQueue` / `showTimer` (`onClosed`).
     private func closeQueue() {
-        withAnimation(.spring(duration: 0.35)) {
-            showTimer = false
-            showQueue = false
-        }
+        queueCloseRequest += 1
     }
 
     private func closeTimer() {
-        withAnimation(.spring(duration: 0.35)) { showTimer = false }
+        timerCloseRequest += 1
+    }
+
+    /// The Queue's reorder handles (the 44 pt touch area right of the rows) never start a pull.
+    private static func queueHandleArea(_ p: CGPoint) -> Bool {
+        p.y >= QueueValues.List.topEdit
+            && p.x >= QueueValues.Rows.handleTouchMinX && p.x <= QueueValues.Rows.handleTouchMaxX
     }
 
     private func playPause() {
@@ -340,7 +360,7 @@ struct NowPlayingScreen: View {
 
             IconButton(icon: V.Icon.queue, width: b.queueIconSize, height: b.queueIconSize,
                        hitWidth: b.hitSize, hitHeight: b.hitSize, colour: V.Colours.bottomIcons,
-                       label: "Queue") { withAnimation(.spring(duration: 0.35)) { showQueue = true } }
+                       label: "Queue") { showQueue = true }
                 .offset(x: b.queueX, y: b.y)
         }
     }

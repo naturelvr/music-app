@@ -62,7 +62,6 @@ enum QueueValues {
         static let scrimPercentDefault = 65
         static let scrimPercentRange = 0...90
         static let scrimPercentStep = 5
-        static let scrimFade: Double = 0.25
         static let fillPercentRange = 0...25
         static let fillPercentStep = 2
         static let dimPercentRange = 0...40
@@ -77,8 +76,6 @@ enum QueueValues {
         static let borderWidth: CGFloat = 1
         static let border = Color.white.opacity(0.07)
         /// Drag down this far (or flick) to close.
-        static let closeDistance: CGFloat = 120
-        static let closeFlick: CGFloat = 400
     }
 
     enum Handle {
@@ -279,7 +276,7 @@ enum QueueValues {
         static let options: [SleepChoice] = [.minutes(5), .minutes(10), .minutes(15), .minutes(30), .minutes(45), .minutes(60), .endOfTrack]
         /// Board values (Nikola: kept, not glass).
         static let fill = Color(red: 0x1f / 255, green: 0x1f / 255, blue: 0x1f / 255)
-        static let dim = Color.black.opacity(0.72)
+        static let dimAlpha: Double = 0.72
         static let x: CGFloat = 8
         static let width: CGFloat = 386
         static let radius: CGFloat = 38

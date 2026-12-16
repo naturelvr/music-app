@@ -220,6 +220,17 @@ struct DebugView: View {
                 }
 
                 Section {
+                    if SheetDragLog.shared.lines.isEmpty {
+                        Text("No pulls yet").foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(SheetDragLog.shared.lines.enumerated()), id: \.offset) {
+                        Text($0.element).font(.caption.monospaced())
+                    }
+                } header: { Text("Sheet drag log (newest first)") } footer: {
+                    Text("Pulls on the Queue sheet and the sleep timer: clock time at began, then ms since began, state, finger translation y and velocity y (pt, pt/s, from where the pull was caught), and on release the decision. The last 60 events; all in Copy all.")
+                }
+
+                Section {
                     Button("Copy all") { UIPasteboard.general.string = report }
                 }
             }
@@ -308,6 +319,8 @@ struct DebugView: View {
         lines.append(player.autoplayDebugLine)
         lines.append(player.sleepDebugLine(at: Date()))
         lines.append(queueGlassLine)
+        lines.append("Sheet drag log (newest first):")
+        lines.append(contentsOf: SheetDragLog.shared.lines.map { "  " + $0 })
         if !metrics.radioLog.isEmpty {
             lines.append("Radio responses:")
             lines.append(contentsOf: metrics.radioLog.reversed().map { "  " + $0 })

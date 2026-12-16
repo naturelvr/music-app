@@ -45,8 +45,13 @@ struct SleepTimerSheet: View {
             .frame(width: T.width, height: T.bottom - (active ? T.yActive : T.y), alignment: .topLeading)
             .clipShape(.rect(cornerRadius: T.radius))
             .foregroundStyle(HomeValues.Colours.textMain)
-            .offset(x: T.x, y: active ? T.yActive : T.y)
         }
+    }
+
+    /// The panel's resting frame in Now Playing (taller while a timer runs: the extra row).
+    static func frame(active: Bool) -> CGRect {
+        let y = active ? T.yActive : T.y
+        return CGRect(x: T.x, y: y, width: T.width, height: T.bottom - y)
     }
 
     private func title(at now: Date) -> String {
