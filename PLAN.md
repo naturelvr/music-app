@@ -44,7 +44,7 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Lock-screen Next, Back and Pause work (Nikola, by hand). A phone call pauses playback. Siri opened with the button only lowers the volume and playback continues; taken as normal iOS ducking, not a bug (not compared with Spotify or Apple Music).
   - Screens look the same as on 0.8.3 (Nikola, by eye; no screenshots taken).
 
-**Current build:** 0.14.3, build pending: Queue sheet fix pass 3 (see "Queue sheet fixes, 0.14.3"). Not yet tested on the phone.
+**Current build:** 0.14.3, build 38 (`MusicApp-0.14.3-b38.ipa` in `build/ipa/`, CI run 49711364522, runner `macos-26-intel`, no Swift compiler warnings; queue logic tests 33 in 4 suites passed): Queue sheet fix pass 3 (see "Queue sheet fixes, 0.14.3"). Not yet tested on the phone.
 - Previous: 0.14.2, build 37 (`MusicApp-0.14.2-b37.ipa` in `build/ipa/`, CI run 49705579525, runner `macos-26-intel`, no Swift compiler warnings; queue logic tests passed): Queue sheet fix pass 2 (see "Queue sheet fixes, 0.14.2"). Not yet tested on the phone.
 - Previous: 0.14.1, build 36 (`MusicApp-0.14.1-b36.ipa` in `build/ipa/`, CI run 49701892333, runner `macos-26-intel`, Xcode 26.6, no Swift compiler warnings; queue logic tests 24/24 passed): Queue sheet fix pass (see "Queue sheet fixes, 0.14.1"). Not yet tested on the phone.
 - Previous: 0.14.0, build 35 (`MusicApp-0.14.0-b35.ipa` in `build/ipa/`, CI run 49697056296 (about 3.5 min, IPA 1.6 MB, no Swift compiler warnings), runner `macos-26-intel`, Xcode 26.6; queue logic tests on Ubuntu, Swift 6.2.1: 24 tests in 3 suites passed). Build B: Queue sheet, sleep timer, Liked songs "..." menu; see "Phase 2, queue Build B"). Not yet tested on the phone.
