@@ -141,6 +141,11 @@ enum QueueText {
                                 frame: QueueValues.List.labelLineHeight)
     static let rowTitle = capShift(old: R.titleSizeOld, new: R.titleSize, frame: R.titleLineHeight)
     static let rowSubtitle = capShift(old: R.subtitleSizeOld, new: R.subtitleSize, frame: R.subtitleLineHeight)
-    static let buttonLabel = capShift(old: QueueValues.Buttons.labelSizeOld, new: QueueValues.Buttons.labelSize,
-                                      frame: QueueValues.Buttons.labelLineHeight)
+    /// Bottom button labels: line-box top so the cap top lands at `labelCapTop`, with the label's
+    /// frame exactly one line high (font line height).
+    static let buttonLabelFrame: CGFloat = UIFont.systemFont(ofSize: QueueValues.Buttons.labelSize).lineHeight
+    static let buttonLabelTop: CGFloat = {
+        let font = UIFont.systemFont(ofSize: QueueValues.Buttons.labelSize)
+        return QueueValues.Buttons.labelCapTop - (font.ascender - font.capHeight)
+    }()
 }

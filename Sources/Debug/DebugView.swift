@@ -15,10 +15,11 @@ struct DebugView: View {
     @AppStorage(QueueValues.Sheet.glassClearKey) private var glassClear = QueueValues.Sheet.glassClearDefault
     @AppStorage(QueueValues.Sheet.fillPercentKey) private var glassFill = QueueValues.Sheet.fillPercentDefault
     @AppStorage(QueueValues.Sheet.dimPercentKey) private var glassDim = QueueValues.Sheet.dimPercentDefault
+    @AppStorage(QueueValues.Sheet.scrimPercentKey) private var glassScrim = QueueValues.Sheet.scrimPercentDefault
     @Environment(\.dismiss) private var dismiss
 
     private var queueGlassLine: String {
-        "Queue glass: style \(glassClear ? "clear" : "regular"), white fill \(glassFill)%, black dim \(glassDim)%"
+        "Queue glass: style \(glassClear ? "clear" : "regular"), white fill \(glassFill)%, black dim \(glassDim)%, scrim \(glassScrim)%"
     }
 
     var body: some View {
@@ -133,11 +134,14 @@ struct DebugView: View {
                             in: QueueValues.Sheet.fillPercentRange, step: QueueValues.Sheet.fillPercentStep)
                     Stepper("Black dim: \(glassDim)%", value: $glassDim,
                             in: QueueValues.Sheet.dimPercentRange, step: QueueValues.Sheet.dimPercentStep)
+                    Stepper("Scrim: \(glassScrim)%", value: $glassScrim,
+                            in: QueueValues.Sheet.scrimPercentRange, step: QueueValues.Sheet.scrimPercentStep)
                     Text(queueGlassLine).font(.caption.monospaced()).textSelection(.enabled)
                     Button("Reset to defaults") {
                         glassClear = QueueValues.Sheet.glassClearDefault
                         glassFill = QueueValues.Sheet.fillPercentDefault
                         glassDim = QueueValues.Sheet.dimPercentDefault
+                        glassScrim = QueueValues.Sheet.scrimPercentDefault
                     }
                 } header: { Text("Queue glass") } footer: {
                     Text("Changes the Queue sheet live (open a song in Now Playing, then the queue). Temporary, for tuning against Spotify.")

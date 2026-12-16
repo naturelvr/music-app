@@ -304,16 +304,22 @@ struct QueueSheetView: View {
                                        action: @escaping () -> Void, @ViewBuilder icon: () -> Icon) -> some View {
         typealias B = QueueValues.Buttons
         return Button(action: action) {
-            ZStack(alignment: .top) {
-                icon().offset(y: B.iconY)
+            // Fixed positions from the button's top (0.14.2). b36 bug: the ZStack had no full-size child
+            // (the fill moved to .background), so it was only as tall as its tallest icon and the
+            // 56.4 frame centred it: content ~15 pt too low, and each label followed its icon's height.
+            ZStack(alignment: .topLeading) {
+                Color.clear
+                icon()
+                    .frame(width: B.width, height: B.iconBoxHeight)
+                    .offset(y: B.iconBoxY)
                 Text(label)
                     .font(.system(size: B.labelSize))
                     .foregroundStyle(on ? QueueValues.accent : HomeValues.Colours.textMain)
                     .lineLimit(1)
-                    .frame(height: B.labelLineHeight)
-                    .offset(y: B.labelY + QueueText.buttonLabel)
+                    .frame(width: B.width, height: QueueText.buttonLabelFrame)
+                    .offset(y: QueueText.buttonLabelTop)
             }
-            .frame(width: B.width, height: B.height)
+            .frame(width: B.width, height: B.height, alignment: .topLeading)
             // 0.14.1: plain white 10%, no glass, no border, nothing behind it.
             .background(B.fill, in: .rect(cornerRadius: B.radius))
             .contentShape(.rect(cornerRadius: B.radius))

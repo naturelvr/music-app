@@ -44,7 +44,8 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Lock-screen Next, Back and Pause work (Nikola, by hand). A phone call pauses playback. Siri opened with the button only lowers the volume and playback continues; taken as normal iOS ducking, not a bug (not compared with Spotify or Apple Music).
   - Screens look the same as on 0.8.3 (Nikola, by eye; no screenshots taken).
 
-**Current build:** 0.14.1, build 36 (`MusicApp-0.14.1-b36.ipa` in `build/ipa/`, CI run 49701892333, runner `macos-26-intel`, Xcode 26.6, no Swift compiler warnings; queue logic tests 24/24 passed): Queue sheet fix pass (see "Queue sheet fixes, 0.14.1"). Not yet tested on the phone.
+**Current build:** 0.14.2, build pending: Queue sheet fix pass 2 (see "Queue sheet fixes, 0.14.2"). Not yet tested on the phone.
+- Previous: 0.14.1, build 36 (`MusicApp-0.14.1-b36.ipa` in `build/ipa/`, CI run 49701892333, runner `macos-26-intel`, Xcode 26.6, no Swift compiler warnings; queue logic tests 24/24 passed): Queue sheet fix pass (see "Queue sheet fixes, 0.14.1"). Not yet tested on the phone.
 - Previous: 0.14.0, build 35 (`MusicApp-0.14.0-b35.ipa` in `build/ipa/`, CI run 49697056296 (about 3.5 min, IPA 1.6 MB, no Swift compiler warnings), runner `macos-26-intel`, Xcode 26.6; queue logic tests on Ubuntu, Swift 6.2.1: 24 tests in 3 suites passed). Build B: Queue sheet, sleep timer, Liked songs "..." menu; see "Phase 2, queue Build B"). Not yet tested on the phone.
 - Previous: 0.13.0, build 34 (`MusicApp-0.13.0-b34.ipa` in `build/ipa/`, CI run 49690829674 (about 4 min, IPA 1.49 MB, no Swift compiler warnings), runner `macos-26-intel`, Xcode 26.6; run 33 failed to compile: a multi-line optional chain in `YTMusicRadio.swift`, fixed): the queue engine, Build A (see "Phase 2, queue Build A"). Not yet tested on the phone.
 - Previous: 0.12.0, build 32 (`MusicApp-0.12.0-b32.ipa` in `build/ipa/`, CI run 49679630268 (about 4.5 min, IPA 1.40 MB, no Swift compiler warnings; en and mk localisations compiled), runner `macos-26-intel`, Xcode 26.6). Liked songs page, Library navigation, Search X closes the keyboard (see "Phase 2, screen 5: Liked songs page"); not yet tested on the phone.
@@ -169,6 +170,14 @@ A new chat should be able to continue from this file alone. Read this section, t
 - **Inert:** Liked songs menu Share, Add to other playlist, Exclude playlist from your taste profile (visible, log only). Phase 4 playlist page (collage header) still in the backlog.
 - Edge cases not covered: a song added twice shows twice (separate entries); skipped songs still show in the sheet; the window grows by 30 rows but never shrinks while open; dragging past the visible rows depends on the collection view's own auto-scroll during interactive movement (not written by us, not checked).
 - Not checked (no Mac, no simulator): all layout and gestures; the phone decides.
+
+**Queue sheet fixes, 0.14.2 (Nikola's brief, 16 Dec, b36 vs Spotify screenshots; all in `QueueValues.swift`).**
+- Scrim: plain black over all of Now Playing while the Queue sheet is open, under the sheet, default 65%, fades 0.25 s; tapping it closes the sheet. Status bar is drawn by iOS above it. Debug "Queue glass" 4th control: scrim 0-90% step 5.
+- Glass defaults: regular (was clear), white fill 4% (was 8%), dim 0%, scrim 65%. Debug keys renamed `queueGlass.v2.*` so b36's stored values don't hide the new defaults.
+- Edge blur bands removed; alpha fade only, 11.5 -> 12 pt, both edges.
+- Text: title 19.92 -> 18.92 (x0.95; "(N)" 16.6 -> 15.77), "Playing" 12.75 -> 12.11 (x0.95), labels 12.45 -> 12.08 (x0.97), button labels 10.92 -> 10.16 (x0.93).
+- Bottom button content: b36 bug, the button's ZStack lost its full-size child (fill moved to `.background`), so it was only as tall as the tallest icon and the 56.4 frame centred it: content ~15 pt low, label following the icon height. Now fixed positions: icon centred in a 24 pt box at top 8, label cap top at 39.5 (one baseline for all three).
+- Header pill still shows the fixed placeholder "Library" (`NowPlayingValues.ContextTitle.text`); not changed (report only).
 
 **Queue sheet fixes, 0.14.1 (Nikola's brief, 16 Dec, numbers measured from his Spotify vs b35 screenshots; all in `QueueValues.swift`).** Sheet geometry, cover/pitch/positions, pause circle and handles unchanged.
 - Text (fixed `.system(size:)`, no text styles anywhere in the sheet, so Dynamic Type can't change it): title 24 -> 19.92 (x0.83, "(N)" 20 -> 16.6), "Playing" 15 -> 12.75 (x0.85), labels 15 -> 12.45 (x0.83), row title 16 -> 15.2 (x0.95), subtitle 14 -> 12.88 (x0.92), E badge 13 -> 11.2 (letter 9.5 -> 8.18, corner 3 -> 2.58), video icon 14 -> 12.06, button labels 14 -> 10.92 (x0.78). Frames and tops unchanged; `QueueText.capShift` moves each text so its cap top stays where it was. Edit pill, Move up / Remove and sleep timer text unchanged (not in the brief).

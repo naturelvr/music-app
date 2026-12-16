@@ -336,16 +336,12 @@ struct QueueRow: View {
     }
 }
 
-/// Holds the list and its edges (0.14.1): rows fade out over 11.5 pt at the top and bottom (alpha
-/// mask on the list's host view, which does not scroll) and are blurred progressively there (thin
-/// dark material masked by the same gradient, above the list). Edit mode: no fade (board).
+/// Holds the list and its edges: rows fade out (alpha only) over 12 pt at the top and bottom, via a
+/// gradient mask on the list's host view, which does not scroll. 0.14.2: no blur or material views
+/// (b36's bands drew visible lines). Edit mode: no fade (board).
 final class QueueListContainer: UIView {
     private let host = UIView()
     private let fadeMask = CAGradientLayer()
-    private let topBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
-    private let bottomBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
-    private let topBlurMask = GradientView()
-    private let bottomBlurMask = GradientView()
     private let collectionView: UICollectionView
 
     var edgesFade = true {
@@ -362,14 +358,6 @@ final class QueueListContainer: UIView {
         host.backgroundColor = .clear
         addSubview(host)
         host.addSubview(collectionView)
-        for (blur, mask, fromTop) in [(topBlur, topBlurMask, true), (bottomBlur, bottomBlurMask, false)] {
-            blur.isUserInteractionEnabled = false
-            mask.gradient.colors = [UIColor.black.cgColor, UIColor.clear.cgColor]
-            mask.gradient.startPoint = CGPoint(x: 0.5, y: fromTop ? 0 : 1)
-            mask.gradient.endPoint = CGPoint(x: 0.5, y: fromTop ? 1 : 0)
-            blur.mask = mask
-            addSubview(blur)
-        }
         fadeMask.colors = [UIColor.clear.cgColor, UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
     }
 
@@ -381,12 +369,6 @@ final class QueueListContainer: UIView {
         host.frame = bounds
         collectionView.frame = host.bounds
         let band = QueueValues.List.edgeFade
-        topBlur.frame = CGRect(x: 0, y: 0, width: bounds.width, height: band)
-        bottomBlur.frame = CGRect(x: 0, y: bounds.height - band, width: bounds.width, height: band)
-        topBlurMask.frame = topBlur.bounds
-        bottomBlurMask.frame = bottomBlur.bounds
-        topBlur.isHidden = !edgesFade
-        bottomBlur.isHidden = !edgesFade
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if edgesFade, bounds.height > 2 * band {
@@ -399,10 +381,4 @@ final class QueueListContainer: UIView {
         }
         CATransaction.commit()
     }
-}
-
-/// A view whose layer is a gradient (used as a blur view's mask).
-final class GradientView: UIView {
-    override class var layerClass: AnyClass { CAGradientLayer.self }
-    var gradient: CAGradientLayer { layer as! CAGradientLayer }
 }

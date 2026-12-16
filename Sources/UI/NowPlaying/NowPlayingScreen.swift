@@ -24,6 +24,8 @@ struct NowPlayingScreen: View {
     @State private var palette = CoverPalette.fallback
     @State private var showQueue = false
     @State private var showTimer = false
+    /// Black scrim over Now Playing while the Queue sheet is open (0.14.2; debug "Queue glass").
+    @AppStorage(QueueValues.Sheet.scrimPercentKey) private var scrimPercent = QueueValues.Sheet.scrimPercentDefault
     /// Swipe-down-to-close offset.
     @State private var dismissOffset: CGFloat = 0
     /// Debug: live readout of the drift conditions (toggle on the debug screen).
@@ -60,11 +62,14 @@ struct NowPlayingScreen: View {
                 DriftDiagnosticsOverlay().offset(x: 14, y: 120)
             }
             if showQueue {
-                // Tapping above the Queue sheet closes it.
-                Color.clear
-                    .frame(width: V.canvasWidth, height: QueueValues.Sheet.y)
+                // 0.14.2: a plain black scrim over all of Now Playing, under the sheet; fades with it.
+                // Tapping it (above the sheet) closes the sheet. The system status bar is drawn by
+                // iOS above the app, so it stays as it is.
+                Color.black.opacity(Double(scrimPercent) / 100)
+                    .frame(width: V.canvasWidth, height: V.canvasHeight)
                     .contentShape(.rect)
                     .onTapGesture { closeQueue() }
+                    .transition(.opacity.animation(.easeInOut(duration: QueueValues.Sheet.scrimFade)))
                 QueueSheetView(player: player, close: closeQueue,
                                openTimer: { withAnimation(.spring(duration: 0.35)) { showTimer = true } })
                     .transition(.offset(y: V.canvasHeight - QueueValues.Sheet.y))

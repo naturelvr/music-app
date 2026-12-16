@@ -53,17 +53,26 @@ enum QueueValues {
         /// 0.14.1 (Nikola, from his Spotify screenshots): clear Liquid Glass, plain white fill 8%,
         /// black dim 0% (was regular glass + white 10%: twice as milky as Spotify). Live-tunable on
         /// the debug screen ("Queue glass"); these are the defaults.
-        static let glassClearDefault = true
-        static let fillPercentDefault = 8
+        /// 0.14.2: back to regular (frosted) glass, white fill 4% (b36: clear, 8%; clear glass showed
+        /// Now Playing sharp through the sheet).
+        static let glassClearDefault = false
+        static let fillPercentDefault = 4
         static let dimPercentDefault = 0
+        /// Black scrim over Now Playing while the sheet is open (Spotify: about 67%). 0.14.2.
+        static let scrimPercentDefault = 65
+        static let scrimPercentRange = 0...90
+        static let scrimPercentStep = 5
+        static let scrimFade: Double = 0.25
         static let fillPercentRange = 0...25
         static let fillPercentStep = 2
         static let dimPercentRange = 0...40
         static let dimPercentStep = 5
         /// UserDefaults keys of the debug controls.
-        static let glassClearKey = "queueGlass.clear"
-        static let fillPercentKey = "queueGlass.fillPercent"
-        static let dimPercentKey = "queueGlass.dimPercent"
+        /// New keys in 0.14.2 ("v2"), so values stored on the phone by b36's controls don't hide the new defaults.
+        static let glassClearKey = "queueGlass.v2.clear"
+        static let fillPercentKey = "queueGlass.v2.fillPercent"
+        static let dimPercentKey = "queueGlass.v2.dimPercent"
+        static let scrimPercentKey = "queueGlass.v2.scrimPercent"
         /// Edge highlight kept (Nikola): 1 pt border, white 7% (the panel's board border).
         static let borderWidth: CGFloat = 1
         static let border = Color.white.opacity(0.07)
@@ -87,14 +96,14 @@ enum QueueValues {
         /// sizes (`.system(size:)`), so Dynamic Type cannot change them. Line-height frames and tops
         /// are unchanged; `QueueText.capShift` keeps each text's cap top where it was.
         static let titleSizeOld: CGFloat = 24
-        static let titleSize: CGFloat = 24 * 0.83 // 19.92
+        static let titleSize: CGFloat = 24 * 0.83 * 0.95 // 18.924 (0.14.2: x0.95 of b36's 19.92)
         static let titleLineHeight: CGFloat = 30
         static let titleTracking: CGFloat = -0.2
         /// "(N)" after "Edit Queue": 20 semibold, accent.
-        static let countSize: CGFloat = 20 * 0.83 // 16.6, same factor as the title
+        static let countSize: CGFloat = 20 * 0.83 * 0.95 // 15.77, same factors as the title
         static let playingY: CGFloat = 47.5
         static let playingSizeOld: CGFloat = 15
-        static let playingSize: CGFloat = 15 * 0.85 // 12.75
+        static let playingSize: CGFloat = 15 * 0.85 * 0.95 // 12.1125 (0.14.2: x0.95 of b36's 12.75)
         static let playingLineHeight: CGFloat = 19
         /// "Playing" at 60%, the context name at 100%.
         static let playingDim: Double = 0.6
@@ -197,9 +206,9 @@ enum QueueValues {
         /// cover, so the content inset to the first cell is 12 - 7.75.
         static let toFirstCover: CGFloat = 12
         static let insetBottom: CGFloat = 12
-        /// Both edges: rows fade out over 11.5 pt and are blurred progressively (thin dark material
-        /// masked by the same gradient).
-        static let edgeFade: CGFloat = 11.5
+        /// Both edges: rows fade out (alpha only) over 12 pt. 0.14.2: no blur/material bands (they drew
+        /// visible lines at 175 and 428).
+        static let edgeFade: CGFloat = 12
         /// Pinned label: divider at 142.4, label top at 154.
         static let dividerY: CGFloat = 142.4
         static let labelY: CGFloat = 154
@@ -208,7 +217,7 @@ enum QueueValues {
         static let topEdit: CGFloat = 122.75
         static let bottomEdit: CGFloat = 458
         static let labelSizeOld: CGFloat = 15
-        static let labelSize: CGFloat = 15 * 0.83 // 12.45
+        static let labelSize: CGFloat = 15 * 0.83 * 0.97 // 12.0765 (0.14.2: x0.97 of b36's 12.45)
         static let labelLineHeight: CGFloat = 19
         static let labelOpacity: Double = 0.6
         static let divider = Color.white.opacity(0.10)
@@ -226,10 +235,13 @@ enum QueueValues {
         static let radius: CGFloat = 7 // was 14
         /// 0.14.1: plain white 10%, no glass, no border (glass on glass made square patches).
         static let fill = Color.white.opacity(0.10)
-        static let iconY: CGFloat = 6.6
-        static let labelY: CGFloat = 34
-        static let labelSizeOld: CGFloat = 14
-        static let labelSize: CGFloat = 14 * 0.78 // 10.92
+        /// 0.14.2 (Spotify reference): each icon centred in a fixed 24 pt box whose top is 8 below the
+        /// button top (shuffle 20.66 -> top 9.67, timer 24 -> 8, repeat 25.43 -> 7.29); the label's cap
+        /// top at a fixed 39.5, independent of the icon. (b36 had the content ~15 pt too low.)
+        static let iconBoxY: CGFloat = 8
+        static let iconBoxHeight: CGFloat = 24
+        static let labelCapTop: CGFloat = 39.5
+        static let labelSize: CGFloat = 14 * 0.78 * 0.93 // 10.1556 (0.14.2: x0.93 of b36's 10.92)
         static let labelLineHeight: CGFloat = 16
         static let shuffleIconWidth: CGFloat = 23.29
         static let shuffleIconHeight: CGFloat = 20.66
