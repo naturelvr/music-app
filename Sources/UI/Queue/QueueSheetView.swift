@@ -21,6 +21,12 @@ struct QueueSheetView: View {
     @State private var selected: Set<UUID> = []
     @State private var window = QueueValues.List.window
     @State private var dragOffset: CGFloat = 0
+    /// The topmost visible row (the pinned label follows its section).
+    @State private var topRow: UUID?
+    // Debug screen "Queue glass" (0.14.1, temporary): live glass controls.
+    @AppStorage(QueueValues.Sheet.glassClearKey) private var glassClear = QueueValues.Sheet.glassClearDefault
+    @AppStorage(QueueValues.Sheet.fillPercentKey) private var fillPercent = QueueValues.Sheet.fillPercentDefault
+    @AppStorage(QueueValues.Sheet.dimPercentKey) private var dimPercent = QueueValues.Sheet.dimPercentDefault
 
     private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.state) }
 
@@ -29,34 +35,35 @@ struct QueueSheetView: View {
         let shown = Array(upcoming.prefix(window))
         let entries = Dictionary(uniqueKeysWithValues: shown.map { ($0.id, $0) })
         let sections = makeSections(shown.map(\.id), entries: entries)
+        // Pinned label (0.14.1): shown when any section has one (not in edit mode); its text follows
+        // the section of the topmost visible row. A section without a label (the list after added
+        // songs) fades the text out; the divider stays.
+        let hasLabel = !editing && sections.contains { $0.label != nil }
+        let label = (sections.first { section in topRow.map { section.ids.contains($0) } ?? false } ?? sections.first)?.label
+        let listTop = editing ? QueueValues.List.topEdit
+            : (hasLabel ? QueueValues.List.scrollTopLabel : QueueValues.List.scrollTopNoLabel)
+        let listBottom = editing ? QueueValues.List.bottomEdit : QueueValues.List.scrollBottom
 
         ZStack(alignment: .topLeading) {
-            S.fill
+            Color.black.opacity(Double(dimPercent) / 100)
+            Color.white.opacity(Double(fillPercent) / 100)
             closeDragArea
             handle
             header
             nowRow
+            if hasLabel { pinnedLabel(label) }
             QueueListView(
                 sections: sections, entries: entries, editing: editing, selected: selected,
                 onTap: tapped, onMove: { id, to in player.moveUpcoming(id, to: to) },
-                onNearEnd: { if window < upcoming.count { window += QueueValues.List.window } })
+                onNearEnd: { if window < upcoming.count { window += QueueValues.List.window } },
+                onTopRow: { id in if topRow != id { topRow = id } })
                 .frame(width: S.width, height: listBottom - listTop)
-                .mask {
-                    if editing {
-                        Rectangle()
-                    } else {
-                        LinearGradient(stops: [.init(color: .black, location: 0),
-                                               .init(color: .black, location: QueueValues.List.fadeFrom),
-                                               .init(color: .clear, location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
-                    }
-                }
                 .offset(y: listTop)
             if editing { editBar } else { buttons }
         }
         .frame(width: S.width, height: S.height, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: S.radius))
-        .glassEffect(.regular, in: .rect(cornerRadius: S.radius))
+        .glassEffect(glassClear ? .clear : .regular, in: .rect(cornerRadius: S.radius))
         .overlay {
             RoundedRectangle(cornerRadius: S.radius)
                 .strokeBorder(S.border, lineWidth: S.borderWidth)
@@ -74,8 +81,30 @@ struct QueueSheetView: View {
         }
     }
 
-    private var listTop: CGFloat { editing ? QueueValues.List.topEdit : QueueValues.List.top }
-    private var listBottom: CGFloat { editing ? QueueValues.List.bottomEdit : QueueValues.List.bottom }
+    /// Divider at 142.4 and the label at 154: pinned, never scroll. Cross-fades when it changes.
+    private func pinnedLabel(_ text: String?) -> some View {
+        typealias L = QueueValues.List
+        return Group {
+            L.divider
+                .frame(width: S.width, height: 1)
+                .offset(y: L.dividerY)
+            ZStack(alignment: .leading) {
+                if let text {
+                    Text(text)
+                        .font(.system(size: L.labelSize))
+                        .foregroundStyle(HomeValues.Colours.textMain.opacity(L.labelOpacity))
+                        .lineLimit(1)
+                        .id(text)
+                        .transition(.opacity)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+            .frame(width: S.width - 2 * Hd.titleX, height: L.labelLineHeight, alignment: .leading)
+            .animation(.easeInOut(duration: L.labelFade), value: text)
+            .offset(x: Hd.titleX, y: L.labelY + QueueText.label)
+        }
+        .allowsHitTesting(false)
+    }
 
     private func makeSections(_ ids: [UUID], entries: [UUID: QueueEntry]) -> [QueueListView.Section] {
         if editing { return ids.isEmpty ? [] : [.init(id: 2, label: nil, ids: ids)] }
@@ -142,7 +171,7 @@ struct QueueSheetView: View {
             }
             .lineLimit(1)
             .frame(height: Hd.titleLineHeight)
-            .offset(x: Hd.titleX, y: Hd.titleY)
+            .offset(x: Hd.titleX, y: Hd.titleY + QueueText.title)
             .allowsHitTesting(false)
             .accessibilityAddTraits(.isHeader)
 
@@ -154,7 +183,7 @@ struct QueueSheetView: View {
                     .font(.system(size: Hd.playingSize))
                     .lineLimit(1)
                     .frame(width: S.width - 2 * Hd.titleX, height: Hd.playingLineHeight, alignment: .leading)
-                    .offset(x: Hd.titleX, y: Hd.playingY)
+                    .offset(x: Hd.titleX, y: Hd.playingY + QueueText.playing)
                     .allowsHitTesting(false)
             }
 
@@ -205,12 +234,12 @@ struct QueueSheetView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(width: textWidth, height: QueueValues.Rows.titleLineHeight, alignment: .leading)
-                .offset(x: N.textX, y: coverY + N.titleDY)
+                .offset(x: N.textX, y: coverY + N.titleDY + QueueText.rowTitle)
                 .allowsHitTesting(false)
             QueueSubtitle(song: entry?.song, fallback: "")
                 .frame(width: textWidth, height: QueueValues.Rows.subtitleLineHeight, alignment: .leading)
                 .clipped()
-                .offset(x: N.textX, y: coverY + N.subtitleDY)
+                .offset(x: N.textX, y: coverY + N.subtitleDY + QueueText.rowSubtitle)
                 .allowsHitTesting(false)
             Button(action: playPause) {
                 IconImage(name: showsPause ? NowPlayingValues.Icon.pause : NowPlayingValues.Icon.play,
@@ -276,21 +305,20 @@ struct QueueSheetView: View {
         typealias B = QueueValues.Buttons
         return Button(action: action) {
             ZStack(alignment: .top) {
-                B.fill
                 icon().offset(y: B.iconY)
                 Text(label)
                     .font(.system(size: B.labelSize))
                     .foregroundStyle(on ? QueueValues.accent : HomeValues.Colours.textMain)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
                     .frame(height: B.labelLineHeight)
-                    .offset(y: B.labelY)
+                    .offset(y: B.labelY + QueueText.buttonLabel)
             }
             .frame(width: B.width, height: B.height)
+            // 0.14.1: plain white 10%, no glass, no border, nothing behind it.
+            .background(B.fill, in: .rect(cornerRadius: B.radius))
             .contentShape(.rect(cornerRadius: B.radius))
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: B.radius))
         .accessibilityLabel(accessibility)
         .offset(x: x, y: B.y)
     }

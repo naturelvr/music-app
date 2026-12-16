@@ -11,7 +11,15 @@ struct DebugView: View {
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
     @AppStorage(DockStyle.nativeKey) private var nativeDock = false
+    // Queue glass (0.14.1, temporary): live controls for the Queue sheet's glass.
+    @AppStorage(QueueValues.Sheet.glassClearKey) private var glassClear = QueueValues.Sheet.glassClearDefault
+    @AppStorage(QueueValues.Sheet.fillPercentKey) private var glassFill = QueueValues.Sheet.fillPercentDefault
+    @AppStorage(QueueValues.Sheet.dimPercentKey) private var glassDim = QueueValues.Sheet.dimPercentDefault
     @Environment(\.dismiss) private var dismiss
+
+    private var queueGlassLine: String {
+        "Queue glass: style \(glassClear ? "clear" : "regular"), white fill \(glassFill)%, black dim \(glassDim)%"
+    }
 
     var body: some View {
         NavigationStack {
@@ -113,6 +121,26 @@ struct DebugView: View {
                     }
                 } header: { Text("Queue and autoplay") } footer: {
                     Text("Radio lines: page, HTTP status, size, time, the response's top-level keys and the radio containers found, rows, songs, videos, continuation. Copy all has up to 10.")
+                }
+
+                Section {
+                    Picker("Style", selection: $glassClear) {
+                        Text("clear").tag(true)
+                        Text("regular").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    Stepper("White fill: \(glassFill)%", value: $glassFill,
+                            in: QueueValues.Sheet.fillPercentRange, step: QueueValues.Sheet.fillPercentStep)
+                    Stepper("Black dim: \(glassDim)%", value: $glassDim,
+                            in: QueueValues.Sheet.dimPercentRange, step: QueueValues.Sheet.dimPercentStep)
+                    Text(queueGlassLine).font(.caption.monospaced()).textSelection(.enabled)
+                    Button("Reset to defaults") {
+                        glassClear = QueueValues.Sheet.glassClearDefault
+                        glassFill = QueueValues.Sheet.fillPercentDefault
+                        glassDim = QueueValues.Sheet.dimPercentDefault
+                    }
+                } header: { Text("Queue glass") } footer: {
+                    Text("Changes the Queue sheet live (open a song in Now Playing, then the queue). Temporary, for tuning against Spotify.")
                 }
 
                 Section {
@@ -275,6 +303,7 @@ struct DebugView: View {
         lines.append(player.queueDebugLine)
         lines.append(player.autoplayDebugLine)
         lines.append(player.sleepDebugLine(at: Date()))
+        lines.append(queueGlassLine)
         if !metrics.radioLog.isEmpty {
             lines.append("Radio responses:")
             lines.append(contentsOf: metrics.radioLog.reversed().map { "  " + $0 })

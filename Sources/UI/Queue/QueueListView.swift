@@ -26,14 +26,16 @@ struct QueueListView: UIViewRepresentable {
     let onMove: (UUID, Int) -> Void
     /// Scrolled near the end of the rows shown so far.
     let onNearEnd: () -> Void
+    /// The topmost visible row changed (the pinned label follows its section).
+    let onTopRow: (UUID?) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> UICollectionView {
+    func makeUIView(context: Context) -> QueueListContainer {
         context.coordinator.make(self)
     }
 
-    func updateUIView(_ view: UICollectionView, context: Context) {
+    func updateUIView(_ view: QueueListContainer, context: Context) {
         context.coordinator.update(self)
     }
 
@@ -43,6 +45,7 @@ struct QueueListView: UIViewRepresentable {
         private typealias L = QueueValues.List
 
         private var rep: QueueListView?
+        private weak var container: QueueListContainer?
         private weak var collectionView: UICollectionView?
         private var dataSource: UICollectionViewDiffableDataSource<Int, UUID>?
         private var applied = false
@@ -56,9 +59,9 @@ struct QueueListView: UIViewRepresentable {
         /// Where the last touch went down (to tell handle touches from row taps).
         private var touchDown: CGPoint?
         private var nearEndRequestedAt = -1
-        private var lastHeaderKey = ""
+        private var lastTopRow: UUID??
 
-        func make(_ rep: QueueListView) -> UICollectionView {
+        func make(_ rep: QueueListView) -> QueueListContainer {
             self.rep = rep
             let layout = UICollectionViewFlowLayout()
             layout.itemSize = CGSize(width: QueueValues.Sheet.width, height: R.pitch)
@@ -70,23 +73,17 @@ struct QueueListView: UIViewRepresentable {
             view.showsVerticalScrollIndicator = false
             view.alwaysBounceVertical = true
             view.contentInsetAdjustmentBehavior = .never
-            view.contentInset.bottom = L.bottomInset
+            view.contentInset.bottom = L.insetBottom
             view.delegate = self
             collectionView = view
+            let container = QueueListContainer(collectionView: view)
+            self.container = container
 
             let cells = UICollectionView.CellRegistration<UICollectionViewCell, UUID> { [weak self] cell, _, id in
                 self?.configure(cell, id: id)
             }
-            let headers = UICollectionView.SupplementaryRegistration<UICollectionViewCell>(
-                elementKind: UICollectionView.elementKindSectionHeader
-            ) { [weak self] header, _, indexPath in
-                self?.configureHeader(header, section: indexPath.section)
-            }
             let source = UICollectionViewDiffableDataSource<Int, UUID>(collectionView: view) { view, indexPath, id in
                 view.dequeueConfiguredReusableCell(using: cells, for: indexPath, item: id)
-            }
-            source.supplementaryViewProvider = { view, _, indexPath in
-                view.dequeueConfiguredReusableSupplementary(using: headers, for: indexPath)
             }
             source.reorderingHandlers.canReorderItem = { _ in true }
             source.reorderingHandlers.didReorder = { [weak self] transaction in
@@ -101,7 +98,7 @@ struct QueueListView: UIViewRepresentable {
             view.panGestureRecognizer.require(toFail: pan)
 
             apply(animated: false)
-            return view
+            return container
         }
 
         func update(_ rep: QueueListView) {
@@ -115,36 +112,38 @@ struct QueueListView: UIViewRepresentable {
 
         private func apply(animated: Bool) {
             guard let rep, let dataSource, let collectionView else { return }
+            // One section: the labels are a pinned header outside the list (0.14.1).
             var snapshot = NSDiffableDataSourceSnapshot<Int, UUID>()
-            for section in rep.sections {
-                snapshot.appendSections([section.id])
-                snapshot.appendItems(section.ids, toSection: section.id)
-            }
+            snapshot.appendSections([0])
+            snapshot.appendItems(rep.sections.flatMap(\.ids), toSection: 0)
             // Row contents (playing state, edit mode, selection) may have changed: redraw visible rows.
             snapshot.reconfigureItems(snapshot.itemIdentifiers)
-            // First rows: with a label the label block starts at the list top; without one the first
-            // cover sits at 142.0 (6.25 below the list top). Edit mode starts at the first cell.
-            let top: CGFloat = rep.editing || rep.sections.first?.label != nil ? 0 : L.insetNoLabel
+            // First cover 12 below the scroll top (the cell has 7.75 above its cover); edit mode keeps
+            // its board geometry (first cell at the list top).
+            let top: CGFloat = rep.editing ? 0 : L.toFirstCover - R.coverInCell
             if collectionView.contentInset.top != top {
                 collectionView.contentInset.top = top
+                collectionView.contentOffset.y = -top
             }
+            container?.edgesFade = !rep.editing
             dataSource.apply(snapshot, animatingDifferences: animated)
-            // Section labels can change (shuffle on/off hides "Next up: Recommended tracks").
-            let headerKey = "\(rep.editing)|" + rep.sections.map { "\($0.id):\($0.label ?? "-")" }.joined(separator: ",")
-            guard headerKey != lastHeaderKey else {
-                applied = true
-                return
-            }
-            lastHeaderKey = headerKey
-            collectionView.collectionViewLayout.invalidateLayout()
-            for kind in [UICollectionView.elementKindSectionHeader] {
-                for indexPath in collectionView.indexPathsForVisibleSupplementaryElements(ofKind: kind) {
-                    if let header = collectionView.supplementaryView(forElementKind: kind, at: indexPath) as? UICollectionViewCell {
-                        configureHeader(header, section: indexPath.section)
-                    }
-                }
-            }
             applied = true
+            reportTopRow()
+        }
+
+        /// The topmost row that is visible below the top fade.
+        private func reportTopRow() {
+            guard let collectionView, let dataSource else { return }
+            let lineY = collectionView.contentOffset.y + L.edgeFade
+            let top = collectionView.indexPathsForVisibleItems
+                .compactMap { ip in collectionView.layoutAttributesForItem(at: ip).map { (ip, $0.frame) } }
+                .filter { $0.1.maxY > lineY }
+                .min { $0.1.minY < $1.1.minY }
+                .flatMap { dataSource.itemIdentifier(for: $0.0) }
+            let id = top ?? dataSource.snapshot().itemIdentifiers.first
+            guard lastTopRow != .some(id) else { return }
+            lastTopRow = .some(id)
+            rep?.onTopRow(id)
         }
 
         // MARK: Cells
@@ -168,30 +167,6 @@ struct QueueListView: UIViewRepresentable {
             .background { Color.clear }
         }
 
-        private func configureHeader(_ header: UICollectionViewCell, section: Int) {
-            header.backgroundConfiguration = .clear()
-            guard let rep, rep.sections.indices.contains(section), let label = rep.sections[section].label else {
-                header.contentConfiguration = nil
-                return
-            }
-            let first = section == 0
-            header.contentConfiguration = UIHostingConfiguration {
-                QueueSectionLabel(text: label, first: first)
-            }
-            .margins(.all, 0)
-            .minSize(width: 0, height: 0)
-            .background { Color.clear }
-        }
-
-        func collectionView(_ collectionView: UICollectionView, layout: UICollectionViewLayout,
-                            referenceSizeForHeaderInSection section: Int) -> CGSize {
-            guard let rep, !rep.editing, rep.sections.indices.contains(section), rep.sections[section].label != nil else {
-                return .zero
-            }
-            let height = section == 0 ? L.firstDividerY + L.blockBelowDivider : L.blockBelowDivider
-            return CGSize(width: QueueValues.Sheet.width, height: height)
-        }
-
         // MARK: Taps
 
         func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
@@ -212,6 +187,7 @@ struct QueueListView: UIViewRepresentable {
                 nearEndRequestedAt = count
                 rep.onNearEnd()
             }
+            reportTopRow()
         }
 
         // MARK: Drag by the handle
@@ -342,11 +318,11 @@ struct QueueRow: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(width: textWidth, height: R.titleLineHeight, alignment: .leading)
-                .offset(x: textX, y: coverTop + R.titleDY)
+                .offset(x: textX, y: coverTop + R.titleDY + QueueText.rowTitle)
             QueueSubtitle(song: entry.song, fallback: "")
                 .frame(width: textWidth, height: R.subtitleLineHeight, alignment: .leading)
                 .clipped()
-                .offset(x: textX, y: coverTop + R.subtitleDY)
+                .offset(x: textX, y: coverTop + R.subtitleDY + QueueText.rowSubtitle)
             DragHandleShape()
                 .stroke(HomeValues.Colours.textMain, style: StrokeStyle(lineWidth: R.handleStroke, lineCap: .round))
                 .frame(width: R.handleSize, height: R.handleSize)
@@ -360,29 +336,73 @@ struct QueueRow: View {
     }
 }
 
-/// "Next in queue" / "Next up: Recommended tracks" with the divider above it.
-struct QueueSectionLabel: View {
-    let text: String
-    /// The first block starts 14.4 above its divider (list top 128, divider 142.4).
-    let first: Bool
+/// Holds the list and its edges (0.14.1): rows fade out over 11.5 pt at the top and bottom (alpha
+/// mask on the list's host view, which does not scroll) and are blurred progressively there (thin
+/// dark material masked by the same gradient, above the list). Edit mode: no fade (board).
+final class QueueListContainer: UIView {
+    private let host = UIView()
+    private let fadeMask = CAGradientLayer()
+    private let topBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
+    private let bottomBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
+    private let topBlurMask = GradientView()
+    private let bottomBlurMask = GradientView()
+    private let collectionView: UICollectionView
 
-    private typealias L = QueueValues.List
-
-    var body: some View {
-        let dividerY = first ? L.firstDividerY : 0
-        ZStack(alignment: .topLeading) {
-            Color.clear
-            L.divider
-                .frame(width: QueueValues.Sheet.width, height: 1)
-                .offset(y: dividerY)
-            Text(text)
-                .font(.system(size: L.labelSize))
-                .foregroundStyle(HomeValues.Colours.textMain.opacity(L.labelOpacity))
-                .lineLimit(1)
-                .frame(height: L.labelLineHeight, alignment: .leading)
-                .offset(x: QueueValues.Header.titleX, y: dividerY + L.labelBelowDivider)
-                .accessibilityAddTraits(.isHeader)
+    var edgesFade = true {
+        didSet {
+            guard edgesFade != oldValue else { return }
+            setNeedsLayout()
         }
-        .frame(width: QueueValues.Sheet.width, height: dividerY + L.blockBelowDivider, alignment: .topLeading)
     }
+
+    init(collectionView: UICollectionView) {
+        self.collectionView = collectionView
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        host.backgroundColor = .clear
+        addSubview(host)
+        host.addSubview(collectionView)
+        for (blur, mask, fromTop) in [(topBlur, topBlurMask, true), (bottomBlur, bottomBlurMask, false)] {
+            blur.isUserInteractionEnabled = false
+            mask.gradient.colors = [UIColor.black.cgColor, UIColor.clear.cgColor]
+            mask.gradient.startPoint = CGPoint(x: 0.5, y: fromTop ? 0 : 1)
+            mask.gradient.endPoint = CGPoint(x: 0.5, y: fromTop ? 1 : 0)
+            blur.mask = mask
+            addSubview(blur)
+        }
+        fadeMask.colors = [UIColor.clear.cgColor, UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        host.frame = bounds
+        collectionView.frame = host.bounds
+        let band = QueueValues.List.edgeFade
+        topBlur.frame = CGRect(x: 0, y: 0, width: bounds.width, height: band)
+        bottomBlur.frame = CGRect(x: 0, y: bounds.height - band, width: bounds.width, height: band)
+        topBlurMask.frame = topBlur.bounds
+        bottomBlurMask.frame = bottomBlur.bounds
+        topBlur.isHidden = !edgesFade
+        bottomBlur.isHidden = !edgesFade
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if edgesFade, bounds.height > 2 * band {
+            let f = band / bounds.height
+            fadeMask.frame = host.bounds
+            fadeMask.locations = [0, NSNumber(value: Double(f)), NSNumber(value: Double(1 - f)), 1]
+            host.layer.mask = fadeMask
+        } else {
+            host.layer.mask = nil
+        }
+        CATransaction.commit()
+    }
+}
+
+/// A view whose layer is a gradient (used as a blur view's mask).
+final class GradientView: UIView {
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+    var gradient: CAGradientLayer { layer as! CAGradientLayer }
 }

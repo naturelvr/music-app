@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Small drawings from the queue boards that have no icon in design/icons (drawn as shapes, the
 // same way as the repeat "1"). Each is drawn in its board's grid and scaled to the frame.
@@ -85,15 +86,15 @@ struct QueueSubtitle: View {
 
     var body: some View {
         typealias B = SearchValues.ExplicitBadge
-        typealias R = QueueValues.Rows
+        typealias R = QueueValues.Rows // 0.14.1: badge 11.2, letter and corner scaled
         let ink = HomeValues.Colours.textMain.opacity(R.subtitleOpacity)
         return HStack(spacing: 0) {
             if song?.isExplicit == true {
                 Text(SearchStrings.explicitLetter)
-                    .font(.system(size: B.letterSize, weight: B.letterWeight))
+                    .font(.system(size: R.badgeLetterSize, weight: B.letterWeight))
                     .foregroundStyle(HomeValues.Colours.screenBase)
-                    .frame(width: B.size, height: B.size)
-                    .background(ink, in: .rect(cornerRadius: B.radius))
+                    .frame(width: R.badgeSize, height: R.badgeSize)
+                    .background(ink, in: .rect(cornerRadius: R.badgeRadius))
                     .offset(y: -B.raise)
                     .padding(.trailing, B.marginRight)
                     .accessibilityLabel(SearchStrings.explicitLabel)
@@ -117,4 +118,29 @@ struct QueueSubtitle: View {
         .foregroundStyle(ink)
         .lineLimit(1)
     }
+}
+
+/// Text placement after the 0.14.1 size change.
+enum QueueText {
+    /// SwiftUI centres a line in its frame; a smaller font in the same frame would move its cap top
+    /// down. This shift (add to the y offset) puts the cap top back where it was at `old` size, so the
+    /// board positions (title, subtitle and label tops) do not move.
+    static func capShift(old: CGFloat, new: CGFloat, frame: CGFloat, weight: UIFont.Weight = .regular) -> CGFloat {
+        func capTop(_ size: CGFloat) -> CGFloat {
+            let font = UIFont.systemFont(ofSize: size, weight: weight)
+            return (frame - font.lineHeight) / 2 + font.ascender - font.capHeight
+        }
+        return capTop(old) - capTop(new)
+    }
+
+    typealias R = QueueValues.Rows
+    typealias Hd = QueueValues.Header
+    static let title = capShift(old: Hd.titleSizeOld, new: Hd.titleSize, frame: Hd.titleLineHeight, weight: .bold)
+    static let playing = capShift(old: Hd.playingSizeOld, new: Hd.playingSize, frame: Hd.playingLineHeight)
+    static let label = capShift(old: QueueValues.List.labelSizeOld, new: QueueValues.List.labelSize,
+                                frame: QueueValues.List.labelLineHeight)
+    static let rowTitle = capShift(old: R.titleSizeOld, new: R.titleSize, frame: R.titleLineHeight)
+    static let rowSubtitle = capShift(old: R.subtitleSizeOld, new: R.subtitleSize, frame: R.subtitleLineHeight)
+    static let buttonLabel = capShift(old: QueueValues.Buttons.labelSizeOld, new: QueueValues.Buttons.labelSize,
+                                      frame: QueueValues.Buttons.labelLineHeight)
 }

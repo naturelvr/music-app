@@ -50,8 +50,21 @@ enum QueueValues {
         static let width: CGFloat = 386
         static let height: CGFloat = 525.4
         static let radius: CGFloat = 40
-        /// Glass values: white 10% fill, 1 pt border (the panel's board border: white 7%).
-        static let fill = Color.white.opacity(0.10)
+        /// 0.14.1 (Nikola, from his Spotify screenshots): clear Liquid Glass, plain white fill 8%,
+        /// black dim 0% (was regular glass + white 10%: twice as milky as Spotify). Live-tunable on
+        /// the debug screen ("Queue glass"); these are the defaults.
+        static let glassClearDefault = true
+        static let fillPercentDefault = 8
+        static let dimPercentDefault = 0
+        static let fillPercentRange = 0...25
+        static let fillPercentStep = 2
+        static let dimPercentRange = 0...40
+        static let dimPercentStep = 5
+        /// UserDefaults keys of the debug controls.
+        static let glassClearKey = "queueGlass.clear"
+        static let fillPercentKey = "queueGlass.fillPercent"
+        static let dimPercentKey = "queueGlass.dimPercent"
+        /// Edge highlight kept (Nikola): 1 pt border, white 7% (the panel's board border).
         static let borderWidth: CGFloat = 1
         static let border = Color.white.opacity(0.07)
         /// Drag down this far (or flick) to close.
@@ -70,13 +83,18 @@ enum QueueValues {
     enum Header {
         static let titleX: CGFloat = 15.4
         static let titleY: CGFloat = 20
-        static let titleSize: CGFloat = 24
+        /// 0.14.1 text sizes (Nikola, measured against Spotify): current sizes x factor. Fixed
+        /// sizes (`.system(size:)`), so Dynamic Type cannot change them. Line-height frames and tops
+        /// are unchanged; `QueueText.capShift` keeps each text's cap top where it was.
+        static let titleSizeOld: CGFloat = 24
+        static let titleSize: CGFloat = 24 * 0.83 // 19.92
         static let titleLineHeight: CGFloat = 30
         static let titleTracking: CGFloat = -0.2
         /// "(N)" after "Edit Queue": 20 semibold, accent.
-        static let countSize: CGFloat = 20
+        static let countSize: CGFloat = 20 * 0.83 // 16.6, same factor as the title
         static let playingY: CGFloat = 47.5
-        static let playingSize: CGFloat = 15
+        static let playingSizeOld: CGFloat = 15
+        static let playingSize: CGFloat = 15 * 0.85 // 12.75
         static let playingLineHeight: CGFloat = 19
         /// "Playing" at 60%, the context name at 100%.
         static let playingDim: Double = 0.6
@@ -126,10 +144,17 @@ enum QueueValues {
         static let textXEdit: CGFloat = 107.8
         static let textRight: CGFloat = 62
         static let textRightEdit: CGFloat = 40
-        static let titleSize: CGFloat = 16
+        static let titleSizeOld: CGFloat = 16
+        static let titleSize: CGFloat = 16 * 0.95 // 15.2
         static let titleLineHeight: CGFloat = 20
-        static let subtitleSize: CGFloat = 14
+        static let subtitleSizeOld: CGFloat = 14
+        static let subtitleSize: CGFloat = 14 * 0.92 // 12.88
         static let subtitleLineHeight: CGFloat = 18
+        /// E badge 11.2 x 11.2 (was 13, SearchValues.ExplicitBadge); letter and corner scale with it.
+        static let badgeScale: CGFloat = 11.2 / 13
+        static let badgeSize: CGFloat = 11.2
+        static let badgeLetterSize: CGFloat = 9.5 * 11.2 / 13 // 8.18
+        static let badgeRadius: CGFloat = 3 * 11.2 / 13 // 2.58
         /// Title and subtitle tops relative to the cover top (2.5, 27.0).
         static let titleDY: CGFloat = 2.5
         static let subtitleDY: CGFloat = 27
@@ -143,7 +168,7 @@ enum QueueValues {
         static let handleTouchMinX: CGFloat = 341
         static let handleTouchMaxX: CGFloat = 385
         /// Video badge: 14 pt icon, 5 gap, then "Video", "•" with 6 on each side.
-        static let videoIconSize: CGFloat = 14
+        static let videoIconSize: CGFloat = 14 * 11.2 / 13 // 12.06, scaled like the E badge
         static let videoIconGap: CGFloat = 5
         static let dotSpacing: CGFloat = 6
         /// Edit mode selection: ring 15.4 at x 19 (stroke 1.6, white 45%), selected 21 at x 16 with a 13 pt check.
@@ -162,29 +187,31 @@ enum QueueValues {
     }
 
     /// The scrolling list (between the playing row and the bottom buttons).
+    /// 0.14.1: the playing row, divider and label are a pinned header; only rows scroll, under it.
     enum List {
-        /// Normal: 128 to 428, fading out over its last 12% (both boards).
-        static let top: CGFloat = 128
-        static let bottom: CGFloat = 428
-        static let fadeFrom: Double = 0.88
-        /// Edit mode: rows from 130.5 (first cell top 122.75) to 458, no fade.
+        /// Scroll area top: 175 with a label, 130 without; bottom 8 above the buttons (436.4).
+        static let scrollTopLabel: CGFloat = 175
+        static let scrollTopNoLabel: CGFloat = 130
+        static let scrollBottom: CGFloat = 436.4 - 8 // 428.4
+        /// 12 from the scroll top to the first cover (187.0 / 142.0): the cell has 7.75 above its
+        /// cover, so the content inset to the first cell is 12 - 7.75.
+        static let toFirstCover: CGFloat = 12
+        static let insetBottom: CGFloat = 12
+        /// Both edges: rows fade out over 11.5 pt and are blurred progressively (thin dark material
+        /// masked by the same gradient).
+        static let edgeFade: CGFloat = 11.5
+        /// Pinned label: divider at 142.4, label top at 154.
+        static let dividerY: CGFloat = 142.4
+        static let labelY: CGFloat = 154
+        static let labelFade: Double = 0.2
+        /// Edit mode keeps its board geometry and rule: rows from 130.5 (first cell top 122.75) to 458, no fade.
         static let topEdit: CGFloat = 122.75
         static let bottomEdit: CGFloat = 458
-        /// No label: first cover at 142.0, i.e. first cell top 134.25.
-        static let insetNoLabel: CGFloat = 6.25
-        /// Label block: divider at 142.4, label at 154, first cover at 187.2 (Queue board).
-        /// The first block starts at the list top (128): divider 14.4 down, label 26 down, height 51.45.
-        /// A later label (both labels in one autoplay queue; Nikola approved) takes the same 44.8 pt
-        /// from its divider to the next cover: 37.05 after the previous cell.
-        static let firstDividerY: CGFloat = 14.4
-        static let labelBelowDivider: CGFloat = 11.6
-        static let blockBelowDivider: CGFloat = 37.05
-        static let labelSize: CGFloat = 15
+        static let labelSizeOld: CGFloat = 15
+        static let labelSize: CGFloat = 15 * 0.83 // 12.45
         static let labelLineHeight: CGFloat = 19
         static let labelOpacity: Double = 0.6
         static let divider = Color.white.opacity(0.10)
-        /// Room under the last row so it can scroll clear of the fade.
-        static let bottomInset: CGFloat = 36
         /// Rows shown at first, and added when scrolling near the end (Nikola: at most ~30 at once).
         static let window = 30
         static let loadMoreWithin = 8
@@ -196,11 +223,13 @@ enum QueueValues {
         static let y: CGFloat = 436.4
         static let width: CGFloat = 107
         static let height: CGFloat = 56.4
-        static let radius: CGFloat = 14
-        static let fill = Color.white.opacity(0.08)
+        static let radius: CGFloat = 7 // was 14
+        /// 0.14.1: plain white 10%, no glass, no border (glass on glass made square patches).
+        static let fill = Color.white.opacity(0.10)
         static let iconY: CGFloat = 6.6
         static let labelY: CGFloat = 34
-        static let labelSize: CGFloat = 14
+        static let labelSizeOld: CGFloat = 14
+        static let labelSize: CGFloat = 14 * 0.78 // 10.92
         static let labelLineHeight: CGFloat = 16
         static let shuffleIconWidth: CGFloat = 23.29
         static let shuffleIconHeight: CGFloat = 20.66
