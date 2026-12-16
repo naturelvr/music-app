@@ -7,6 +7,8 @@ struct LibraryScreen: View {
     let likes: LikedSongs
     let onScroll: (CGFloat, CGFloat) -> Void
     let onShowDebug: () -> Void
+    /// Tapping "Liked songs" opens its page (0.12.0).
+    var onOpen: (LibraryItem) -> Void = { _ in }
 
     enum Layout: String { case list, grid }
     @AppStorage(LibraryValues.layoutKey) private var layout: Layout = .list
@@ -147,7 +149,7 @@ struct LibraryScreen: View {
         typealias L = V.List
         return LazyVStack(alignment: .leading, spacing: L.rowGap) {
             ForEach(items) { item in
-                // Tapping does nothing yet: no playlist screen exists (Nikola, 15 Dec).
+                // Tapping opens the item's page (Liked songs; playlists come in Phase 4).
                 HStack(spacing: L.coverGap) {
                     LibraryCover(item: item, size: L.coverSize, radius: L.coverRadius)
                     ZStack(alignment: .topLeading) {
@@ -173,7 +175,11 @@ struct LibraryScreen: View {
                         .offset(x: L.separatorX, y: L.separatorBelow)
                         .accessibilityHidden(true)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+                .onTapGesture { onOpen(item) }
                 .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
             }
         }
         .padding(.top, L.marginTop)
@@ -200,7 +206,10 @@ struct LibraryScreen: View {
                         .padding(.top, G.subtitleTop)
                 }
                 .frame(width: G.cellWidth, alignment: .leading)
+                .contentShape(.rect)
+                .onTapGesture { onOpen(item) }
                 .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
             }
         }
         .padding(.horizontal, G.sidePadding)

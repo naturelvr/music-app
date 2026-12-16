@@ -39,11 +39,11 @@ struct DockView: View {
             if hasSong {
                 circle(icon: V.Icon.home, width: V.TabIcon.homeBox, height: V.TabIcon.homeBox,
                        colour: tab == .home ? V.Colours.tabSelected : V.Colours.tabUnselected,
-                       label: HomeStrings.tabHome) { tab = .home }
+                       label: HomeStrings.tabHome) { select(.home) }
                     .offset(x: C.homeCircleX, y: C.y)
                 circle(icon: V.Icon.library, width: V.TabIcon.libraryWidth, height: V.TabIcon.libraryHeight,
                        colour: tab == .library ? V.Colours.tabSelected : V.Colours.tabUnselected,
-                       label: HomeStrings.tabLibrary) { tab = .library }
+                       label: HomeStrings.tabLibrary) { select(.library) }
                     .offset(x: C.libraryCircleX, y: C.y)
             }
         }
@@ -105,6 +105,11 @@ struct DockView: View {
 
     // MARK: Tab bar
 
+    /// A tap on the selected tab is a re-tap (Search: focus; Library: pop to root).
+    private func select(_ value: AppTab) {
+        if tab == value { onReselect(value) } else { tab = value }
+    }
+
     private var tabBar: some View {
         HStack(spacing: T.tabGap) {
             tabButton(.home, icon: V.Icon.home, width: V.TabIcon.homeBox, height: V.TabIcon.homeBox, label: HomeStrings.tabHome)
@@ -123,7 +128,7 @@ struct DockView: View {
 
     private func tabButton(_ value: AppTab, icon: String, width: CGFloat, height: CGFloat, label: String) -> some View {
         let selected = tab == value
-        return Button { if selected { onReselect(value) } else { tab = value } } label: {
+        return Button { select(value) } label: {
             VStack(spacing: T.iconLabelGap) {
                 IconImage(name: icon, width: width, height: height)
                 Text(label)

@@ -171,12 +171,13 @@ struct SearchScreen: View {
         .frame(width: H.canvasWidth, height: F.height)
     }
 
-    /// Clears the text; the keyboard stays open and the recent searches come back.
+    /// Clears the text and takes focus away, so the keyboard closes and the recent searches come
+    /// back (Nikola, 0.12.0; replaces "X keeps the keyboard open").
     private var clearButton: some View {
         typealias C = V.ClearButton
         return Button {
             search.query = ""
-            fieldFocused = true
+            fieldFocused = false
         } label: {
             ZStack {
                 Circle().fill(H.Colours.textMain.opacity(C.fillOpacity))

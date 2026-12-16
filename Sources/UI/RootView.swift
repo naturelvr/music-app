@@ -13,6 +13,8 @@ struct RootView: View {
     @State private var tab: AppTab = .home
     /// Bumped when the Search tab is tapped while already selected: the field takes focus.
     @State private var searchFocusRequest = 0
+    /// Library's navigation stack (Liked songs page; playlists in Phase 4).
+    @State private var libraryPath: [LibraryRoute] = []
     /// Collapse state from the scroll rules; ignored while no song is loaded.
     @State private var collapsedByScroll = false
     @State private var showPlayer = false
@@ -35,6 +37,7 @@ struct RootView: View {
         .ignoresSafeArea(.keyboard)
         .preferredColorScheme(.dark)
         .onChange(of: tab) { _, _ in collapsedByScroll = false }
+        .onChange(of: libraryPath) { _, _ in collapsedByScroll = false }
         .sheet(isPresented: $showDebug) { DebugView(metrics: metrics, player: player) }
         .sheet(isPresented: $showError) { PlaybackErrorSheet(player: player, isPresented: $showError) }
         .fullScreenCover(isPresented: $showPlayer) {
@@ -87,8 +90,23 @@ struct RootView: View {
     }
 
     /// The profile button (long press = debug screen) lives here now (Nikola, 15 Dec).
+    /// Native navigation stack with the system bar hidden: pages draw their own back button,
+    /// and the edge swipe goes back as in iOS.
     private var libraryScreen: some View {
-        LibraryScreen(likes: likes, onScroll: scrolled, onShowDebug: { showDebug = true })
+        NavigationStack(path: $libraryPath) {
+            LibraryScreen(likes: likes, onScroll: scrolled, onShowDebug: { showDebug = true },
+                          onOpen: { item in
+                              if item.kind == .liked { libraryPath.append(.liked) }
+                          })
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: LibraryRoute.self) { route in
+                    switch route {
+                    case .liked:
+                        LikedSongsScreen(player: player, likes: likes, metrics: metrics, onScroll: scrolled)
+                    }
+                }
+        }
+        .ignoresSafeArea()
     }
 
     // MARK: Native comparison
@@ -116,8 +134,14 @@ struct RootView: View {
 
     // MARK: Behaviour
 
+    /// A tap on the tab already selected: Search focuses its field; Library goes back to its
+    /// root page (pop to root, as in iOS).
     private func reselected(_ value: AppTab) {
-        if value == .search { searchFocusRequest += 1 }
+        switch value {
+        case .search: searchFocusRequest += 1
+        case .library: if !libraryPath.isEmpty { libraryPath.removeAll() }
+        default: break
+        }
     }
 
     /// Mockup rules: down by more than 3 pt since the last scroll event collapses, up by more
@@ -143,4 +167,9 @@ struct RootView: View {
     private func openPlayer() {
         if player.state == .failed { showError = true } else { showPlayer = true }
     }
+}
+
+/// Pages pushed inside the Library tab.
+enum LibraryRoute: Hashable {
+    case liked
 }
