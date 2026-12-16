@@ -67,6 +67,13 @@ struct QueueContext: Codable, Equatable {
     static let debug = "Debug"
 }
 
+/// Sleep timer options (0.14.0). In memory only, never saved.
+enum SleepChoice: Hashable {
+    case minutes(Int)
+    /// Pause when the current song ends instead of moving on.
+    case endOfTrack
+}
+
 enum RepeatMode: String, Codable {
     case off, all, one
 
@@ -261,6 +268,16 @@ final class Player {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var timeObserver: (player: AVQueuePlayer, token: Any)?
 
+    // Sleep timer (0.14.0), in memory only
+    /// The chosen option; nil = off.
+    private(set) var sleepChoice: SleepChoice?
+    /// When a timed sleep timer runs out (nil for off and End of track).
+    private(set) var sleepEndsAt: Date?
+    @ObservationIgnored private var sleepTask: Task<Void, Never>?
+    @ObservationIgnored private var fadeTask: Task<Void, Never>?
+    /// Why nothing is loaded while paused (the sleep timer stopped before the next song), for the resume log.
+    @ObservationIgnored private var unloadedReason: String?
+
     // Debug
     @ObservationIgnored private var pendingTiming: (tap: ContinuousClock.Instant, resolved: ContinuousClock.Instant, attempts: Int)?
     /// The user's tap that started the current song, kept across failed attempts and retries.
@@ -408,21 +425,25 @@ final class Player {
     }
 
     /// Shuffle on: everything except the current song gets a random order once (Fisher-Yates, Swift's
-    /// `shuffle()`), the current song first and user-added songs right after it in their order.
-    /// Shuffle off: back to the original order, continuing from the current song's place in it.
+    /// `shuffled()`), the current song first and the user-added songs still to play right after it in
+    /// their order. Shuffle off: back to the original order, continuing from the current song's place
+    /// in it, with the user-added songs still to play right after it (`QueueOrdering`, 0.14.0).
     func toggleShuffle() {
         shuffle.toggle()
-        if let current = currentEntry, queue.count > 1 {
+        if let current = currentIndex, queue.count > 1 {
+            let currentID = queue[current].id
+            let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
+            let isAdded = { (id: UUID) in byID[id]?.source == .userAdded }
+            let ids = queue.map(\.id)
             if shuffle {
-                let others = queue.filter { $0.id != current.id }
-                var rest = others.filter { $0.source != .userAdded }
-                rest.shuffle()
-                queue = [current] + others.filter { $0.source == .userAdded } + rest
+                queue = QueueOrdering.shuffleOn(order: ids, current: current, isUserAdded: isAdded) { $0.shuffled() }
+                    .compactMap { byID[$0] }
             } else {
-                let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
-                queue = originalOrder.compactMap { byID[$0] }
+                let order = QueueOrdering.shuffleOff(order: ids, current: current, original: originalOrder, isUserAdded: isAdded)
+                queue = order.compactMap { byID[$0] }
+                originalOrder = queue.map(\.id)
             }
-            currentIndex = index(of: current.id)
+            currentIndex = index(of: currentID)
             resyncNext()
         }
         metrics.recordQueueEvent("Shuffle \(shuffle ? "on" : "off")")
@@ -564,6 +585,11 @@ final class Player {
     /// keeping the position; otherwise playback continues at once.
     private func resume(source: String) {
         guard state == .paused, let index = currentIndex else { return }
+        cancelSleepFade()
+        // A timed sleep timer that ran out while the app was suspended: the user plays again, so it just ends.
+        if let end = sleepEndsAt, end <= Date() { clearSleepTimer(reason: "ran out while suspended; cleared at resume") }
+        let unloaded = unloadedReason
+        unloadedReason = nil
         let entry = queue[index]
         let item = player.currentItem
         let pausedMinutes = pausedSince.map { Date().timeIntervalSince($0) / 60 } ?? 0
@@ -590,7 +616,7 @@ final class Player {
             }
 
             let reason = item == nil
-                ? (self.restoredPosition != nil ? "restored after launch, not loaded yet" : "audio system was reset")
+                ? (unloaded ?? (self.restoredPosition != nil ? "restored after launch, not loaded yet" : "audio system was reset"))
                 : self.staleReason(for: entry, network: network)
             let head = String(format: "Resume (%@) after %.0f min: %@", source, pausedMinutes, self.linkSummary(entry, network: network))
 
@@ -819,6 +845,10 @@ final class Player {
     func appBecameActive() {
         isInBackground = false
         updateBackgroundMarker()
+        if let end = sleepEndsAt, end <= Date() {
+            // The timer's task didn't run (app suspended while paused): nothing to pause.
+            clearSleepTimer(reason: "ran out while the app was suspended")
+        }
     }
 
     /// Kept only while playing in the background, so it survives only if the
@@ -847,6 +877,7 @@ final class Player {
         playedHistory = []
         lastCurrentID = nil
         restoredPosition = nil
+        unloadedReason = nil
         prefetchFailed = []
         self.context = context
         originalOrder = entries.map(\.id)
@@ -909,6 +940,8 @@ final class Player {
         statusNote = nil
         stream = nil
         currentDuration = nil
+        unloadedReason = nil
+        cancelSleepFade()
         state = .resolving
 
         let entry = queue[index]
@@ -1279,6 +1312,12 @@ final class Player {
                 clearPlayer()
                 fail(message, nil)
             }
+            return
+        }
+
+        // Sleep timer "End of track": pause instead of moving on (also with repeat one/all).
+        if sleepChoice == .endOfTrack {
+            sleepEndOfTrack(item, index: index)
             return
         }
 
@@ -1909,7 +1948,7 @@ extension Player {
     /// so the song stays loaded; otherwise it advances to the queued next song.
     fileprivate func updateActionAtEnd() {
         let queuedNext = player.items().count > 1
-        player.actionAtItemEnd = (repeatMode == .one || !queuedNext) ? .pause : .advance
+        player.actionAtItemEnd = (repeatMode == .one || !queuedNext || sleepChoice == .endOfTrack) ? .pause : .advance
     }
 
     /// The play order or repeat changed: drop a queued next song that is no longer next, and prepare again.
@@ -2222,5 +2261,234 @@ extension Player {
         pausedOnPurpose = true
         state = .paused
         metrics.recordQueueEvent(String(format: "Queue restored: %d songs, %@ at %.0f s, paused", queue.count, queue[index].videoID, position))
+    }
+}
+
+// MARK: - Queue edits (0.14.0): Add to Queue, drag, Move up, Remove, tap a row
+
+extension Player {
+    /// Repeat all: the Queue sheet shows the start of the list after the last song (Nikola, 16 Dec).
+    private var shownWraps: Bool { repeatMode == .all }
+
+    /// The songs after the playing one, in the order they will play: what the Queue sheet lists.
+    /// Lists: the list from the next song on; added songs right after the playing one; shuffle: the
+    /// stored shuffled order. With repeat all, the songs before the playing one follow at the end.
+    var shownUpcoming: [QueueEntry] {
+        guard let current = currentIndex, queue.indices.contains(current) else { return [] }
+        let after = queue[(current + 1)...]
+        return shownWraps ? Array(after) + queue[..<current] : Array(after)
+    }
+
+    /// Add to Queue: `songs` play right after the playing song (after songs added before), in this
+    /// order, tagged userAdded; then the queue continues where it was. Nothing in the queue: they
+    /// start like Play (in order, shuffle off).
+    func addToQueue(_ songs: [Song], from name: String) {
+        guard !songs.isEmpty else { return }
+        guard let current = currentEntry else {
+            metrics.recordQueueEvent("Add to Queue (\(name)): queue empty, playing the \(songs.count) songs")
+            playList(songs, startAt: 0, context: name, shuffle: false)
+            return
+        }
+        let added = songs.map { QueueEntry(videoID: $0.videoID, song: $0, query: nil, position: nil, source: .userAdded) }
+        let byID = Dictionary(uniqueKeysWithValues: (queue + added).map { ($0.id, $0) })
+        let isAdded = { (id: UUID) in byID[id]?.source == .userAdded }
+        let ids = added.map(\.id)
+        let order = QueueOrdering.insertUserAdded(ids, into: queue.map(\.id), after: current.id, isUserAdded: isAdded)
+        if shuffle {
+            originalOrder = QueueOrdering.insertUserAdded(ids, into: originalOrder, after: current.id, isUserAdded: isAdded)
+        }
+        applyOrder(order, byID: byID, syncOriginal: !shuffle,
+                   log: "Add to Queue (\(name)): +\(songs.count) songs after \(current.videoID)")
+    }
+
+    /// Drag in the Queue sheet: `id` goes to position `to` of `shownUpcoming`. The source tag stays.
+    /// Shuffle off: the list order changes too; shuffle on: only the shuffled order (lost when
+    /// shuffle goes off, Nikola approved).
+    func moveUpcoming(_ id: UUID, to: Int) {
+        guard let current = currentIndex,
+              let order = QueueOrdering.move(id, to: to, order: queue.map(\.id), current: current, wrap: shownWraps) else { return }
+        let name = queue.first { $0.id == id }?.videoID ?? "?"
+        applyOrder(order, byID: Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) }), syncOriginal: !shuffle,
+                   log: "Queue: moved \(name) to place \(to + 1)")
+    }
+
+    /// Edit mode, Move up: the selected songs go right after the playing song, keeping their order.
+    func moveUp(_ ids: Set<UUID>) {
+        guard let current = currentIndex, !ids.isEmpty else { return }
+        let order = QueueOrdering.moveUp(ids, order: queue.map(\.id), current: current, wrap: shownWraps)
+        applyOrder(order, byID: Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) }), syncOriginal: !shuffle,
+                   log: "Queue: moved up \(ids.count) songs")
+    }
+
+    /// Edit mode, Remove: the selected songs leave the queue (never the playing song).
+    func remove(_ ids: Set<UUID>) {
+        guard let current = currentIndex, !ids.isEmpty else { return }
+        let result = QueueOrdering.remove(ids, order: queue.map(\.id), current: current)
+        let removed = queue.count - result.order.count
+        applyOrder(result.order, byID: Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) }), syncOriginal: false,
+                   log: "Queue: removed \(removed) songs")
+    }
+
+    /// Tapping a row in the Queue sheet: plays that song and keeps the queue; added songs that would
+    /// be skipped move to right after it.
+    func playFromQueue(_ id: UUID) {
+        guard let current = currentIndex else { return }
+        let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
+        let isAdded = { (id: UUID) in byID[id]?.source == .userAdded }
+        guard let order = QueueOrdering.jump(to: id, order: queue.map(\.id), current: current, wrap: shownWraps,
+                                             isUserAdded: isAdded) else { return }
+        queue = order.compactMap { byID[$0] }
+        // The playing song keeps its index (QueueOrdering.rebuild).
+        if !shuffle { originalOrder = queue.map(\.id) }
+        guard let target = index(of: id) else { return }
+        metrics.recordQueueEvent("Queue: tapped \(queue[target].videoID)")
+        startEntry(target, userInitiated: true)
+        queueChanged()
+    }
+
+    /// Puts the new play order in place and keeps everything that depends on it in step: the song
+    /// loaded after the current one, links ahead, autoplay refill (below ~12), lock screen, queue.json.
+    /// `syncOriginal`: shuffle is off, so the list order is the play order.
+    private func applyOrder(_ ids: [UUID], byID: [UUID: QueueEntry], syncOriginal: Bool, log: String) {
+        let currentID = currentEntry?.id
+        queue = ids.compactMap { byID[$0] }
+        if syncOriginal {
+            originalOrder = queue.map(\.id)
+        } else {
+            let present = Set(ids)
+            originalOrder = originalOrder.filter { present.contains($0) }
+        }
+        if let currentID { currentIndex = index(of: currentID) }
+        metrics.recordQueueEvent(log)
+        resyncNext()
+        checkAutoplayRefill()
+        queueChanged()
+    }
+}
+
+// MARK: - Sleep timer (0.14.0)
+
+extension Player {
+    /// Starts or replaces the sleep timer. Timed options keep an absolute end date (not a counter),
+    /// so they also run out correctly with the screen locked; playing audio keeps the app running.
+    func setSleepTimer(_ choice: SleepChoice) {
+        sleepTask?.cancel()
+        sleepTask = nil
+        sleepChoice = choice
+        switch choice {
+        case let .minutes(minutes):
+            let end = Date().addingTimeInterval(Double(minutes) * 60)
+            sleepEndsAt = end
+            sleepTask = Task { [weak self] in
+                while true {
+                    let left = end.timeIntervalSinceNow
+                    if left <= 0 { break }
+                    try? await Task.sleep(for: .seconds(min(left, 30)))
+                    if Task.isCancelled { return }
+                }
+                self?.sleepTimerRanOut()
+            }
+            metrics.recordQueueEvent("Sleep timer: \(minutes) min (until \(Self.clock(end)))")
+        case .endOfTrack:
+            sleepEndsAt = nil
+            metrics.recordQueueEvent("Sleep timer: end of track")
+        }
+        updateActionAtEnd()
+    }
+
+    func turnOffSleepTimer() {
+        guard sleepChoice != nil else { return }
+        clearSleepTimer(reason: "turned off")
+    }
+
+    /// Debug screen: "Sleep timer: off / N s left / end of track".
+    func sleepDebugLine(at now: Date) -> String {
+        switch sleepChoice {
+        case nil: return "Sleep timer: off"
+        case .endOfTrack: return "Sleep timer: end of track"
+        case .minutes:
+            let left = max(Int((sleepEndsAt?.timeIntervalSince(now) ?? 0).rounded(.up)), 0)
+            return "Sleep timer: \(left) s left"
+        }
+    }
+
+    fileprivate func clearSleepTimer(reason: String) {
+        sleepTask?.cancel()
+        sleepTask = nil
+        sleepChoice = nil
+        sleepEndsAt = nil
+        updateActionAtEnd()
+        metrics.recordQueueEvent("Sleep timer off (\(reason))")
+    }
+
+    /// A timed sleep timer ran out: fade out over ~3 s, then pause; the timer clears.
+    private func sleepTimerRanOut() {
+        clearSleepTimer(reason: "ran out")
+        switch state {
+        case .playing, .buffering:
+            cancelSleepFade()
+            let steps = QueueValues.SleepTimer.fadeSteps
+            let start = player.volume
+            fadeTask = Task { [weak self] in
+                for step in 1...steps {
+                    try? await Task.sleep(for: .seconds(QueueValues.SleepTimer.fadeSeconds / Double(steps)))
+                    guard let self, !Task.isCancelled else { return }
+                    self.player.volume = start * Float(steps - step) / Float(steps)
+                }
+                guard let self, !Task.isCancelled else { return }
+                if self.state == .playing || self.state == .buffering {
+                    self.togglePause()
+                    self.metrics.recordQueueEvent("Sleep timer: paused after the fade-out")
+                }
+                self.player.volume = 1
+                self.fadeTask = nil
+            }
+        case .resolving:
+            // Nothing makes sound yet: stop loading and stay paused on this song.
+            clearPlayer()
+            unloadedReason = "stopped by the sleep timer before it loaded"
+            pausedOnPurpose = true
+            state = .paused
+            metrics.recordQueueEvent("Sleep timer: stopped loading, paused")
+        default:
+            metrics.recordQueueEvent("Sleep timer ran out while not playing: nothing to pause")
+        }
+    }
+
+    /// The user plays or starts something during the fade-out: full volume again.
+    fileprivate func cancelSleepFade() {
+        guard fadeTask != nil else { return }
+        fadeTask?.cancel()
+        fadeTask = nil
+        player.volume = 1
+    }
+
+    /// "End of track": the current song ended; pause instead of moving on, also with repeat one or
+    /// all (no replay). The next song (in order) becomes current, paused at 0, so Play continues the
+    /// queue; with repeat one, or at the end of the queue, the ended song stays, paused at 0.
+    fileprivate func sleepEndOfTrack(_ item: AVPlayerItem, index: Int) {
+        clearSleepTimer(reason: "end of track reached")
+        previousEnded = nil
+        watchdog?.cancel()
+        pausedOnPurpose = true
+        if repeatMode != .one, let next = nextPlayableIndex(after: index), next != index {
+            clearPlayer()
+            queue[index].status = .played
+            currentIndex = next
+            queue[next].status = .waiting
+            restoredPosition = 0
+            stream = nil
+            currentDuration = queue[next].song?.durationSeconds
+            unloadedReason = "paused by the sleep timer (end of track) before this song"
+            state = .paused
+            metrics.recordQueueEvent("Sleep timer: \(queue[index].videoID) ended, paused before \(queue[next].videoID)")
+        } else {
+            queue[index].status = .playing
+            player.pause()
+            player.seek(to: .zero)
+            state = .paused
+            metrics.recordQueueEvent("Sleep timer: \(queue[index].videoID) ended, paused on it at 0 s")
+        }
+        queueChanged()
     }
 }

@@ -23,6 +23,7 @@ struct NowPlayingScreen: View {
     @State private var cover: UIImage?
     @State private var palette = CoverPalette.fallback
     @State private var showQueue = false
+    @State private var showTimer = false
     /// Swipe-down-to-close offset.
     @State private var dismissOffset: CGFloat = 0
     /// Debug: live readout of the drift conditions (toggle on the debug screen).
@@ -58,11 +59,32 @@ struct NowPlayingScreen: View {
             if showDriftDiagnostics {
                 DriftDiagnosticsOverlay().offset(x: 14, y: 120)
             }
+            if showQueue {
+                // Tapping above the Queue sheet closes it.
+                Color.clear
+                    .frame(width: V.canvasWidth, height: QueueValues.Sheet.y)
+                    .contentShape(.rect)
+                    .onTapGesture { closeQueue() }
+                QueueSheetView(player: player, close: closeQueue,
+                               openTimer: { withAnimation(.spring(duration: 0.35)) { showTimer = true } })
+                    .transition(.offset(y: V.canvasHeight - QueueValues.Sheet.y))
+            }
+            if showTimer {
+                QueueValues.SleepTimer.dim
+                    .frame(width: V.canvasWidth, height: V.canvasHeight)
+                    .contentShape(.rect)
+                    .onTapGesture { closeTimer() }
+                    .transition(.opacity)
+                SleepTimerSheet(player: player, close: closeTimer)
+                    .transition(.offset(y: V.canvasHeight - QueueValues.SleepTimer.yActive))
+            }
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
         .clipped()
         .offset(y: dismissOffset)
-        .gesture(dismissGesture)
+        // While the Queue sheet or the sleep timer is open, their own gestures (list scroll, drag
+        // handles) win; swipe-down-to-close of Now Playing is off.
+        .gesture(dismissGesture, including: showQueue || showTimer ? .subviews : .all)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .onAppear { visible = true }
@@ -71,7 +93,6 @@ struct NowPlayingScreen: View {
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         .task(id: player.nowPlaying?.artworkURL) { await loadCover() }
-        .sheet(isPresented: $showQueue) { QueueSheet(player: player) }
     }
 
     /// Debug readout: the exact values the drift gate uses.
@@ -273,6 +294,17 @@ struct NowPlayingScreen: View {
         }
     }
 
+    private func closeQueue() {
+        withAnimation(.spring(duration: 0.35)) {
+            showTimer = false
+            showQueue = false
+        }
+    }
+
+    private func closeTimer() {
+        withAnimation(.spring(duration: 0.35)) { showTimer = false }
+    }
+
     private func playPause() {
         switch player.state {
         case .playing, .buffering, .paused: player.togglePause()
@@ -303,7 +335,7 @@ struct NowPlayingScreen: View {
 
             IconButton(icon: V.Icon.queue, width: b.queueIconSize, height: b.queueIconSize,
                        hitWidth: b.hitSize, hitHeight: b.hitSize, colour: V.Colours.bottomIcons,
-                       label: "Queue") { showQueue = true }
+                       label: "Queue") { withAnimation(.spring(duration: 0.35)) { showQueue = true } }
                 .offset(x: b.queueX, y: b.y)
         }
     }

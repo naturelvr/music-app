@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// Values for the queue (Build A: engine numbers and the Now Playing shuffle/repeat states).
-/// Build B adds the Queue sheet and sleep timer values from the boards here.
+/// Values for the queue (Build A: engine numbers and the Now Playing shuffle/repeat states;
+/// Build B, 0.14.0: the Queue sheet, edit mode and sleep timer from the boards in `design/`
+/// (Queue, QueueShuffleRepeat, QueueEdit, QueueEditSelected, SleepTimer, SleepTimerActive).
+/// Positions are relative to the panel's top-left unless noted.
 enum QueueValues {
     /// Accent for "on" states (shuffle, repeat), Nikola's #7fa8e0.
     static let accent = Color(red: 0x7f / 255, green: 0xa8 / 255, blue: 0xe0 / 255)
@@ -36,5 +38,258 @@ enum QueueValues {
         static let positionSaveInterval: Double = 5
         /// Played-history entries kept (for Previous in shuffle mode).
         static let historyLimit = 500
+    }
+
+    // MARK: - Queue sheet (Build B)
+
+    /// The panel. Nikola (16 Dec): Liquid Glass over Now Playing's background, so its colour comes
+    /// from the song; the board's olive gradient is a stand-in and is not used.
+    enum Sheet {
+        static let x: CGFloat = 8
+        static let y: CGFloat = 340.6
+        static let width: CGFloat = 386
+        static let height: CGFloat = 525.4
+        static let radius: CGFloat = 40
+        /// Glass values: white 10% fill, 1 pt border (the panel's board border: white 7%).
+        static let fill = Color.white.opacity(0.10)
+        static let borderWidth: CGFloat = 1
+        static let border = Color.white.opacity(0.07)
+        /// Drag down this far (or flick) to close.
+        static let closeDistance: CGFloat = 120
+        static let closeFlick: CGFloat = 400
+    }
+
+    enum Handle {
+        static let x: CGFloat = 175
+        static let y: CGFloat = 11.4
+        static let width: CGFloat = 34
+        static let height: CGFloat = 4
+        static let colour = Color.white.opacity(0.35)
+    }
+
+    enum Header {
+        static let titleX: CGFloat = 15.4
+        static let titleY: CGFloat = 20
+        static let titleSize: CGFloat = 24
+        static let titleLineHeight: CGFloat = 30
+        static let titleTracking: CGFloat = -0.2
+        /// "(N)" after "Edit Queue": 20 semibold, accent.
+        static let countSize: CGFloat = 20
+        static let playingY: CGFloat = 47.5
+        static let playingSize: CGFloat = 15
+        static let playingLineHeight: CGFloat = 19
+        /// "Playing" at 60%, the context name at 100%.
+        static let playingDim: Double = 0.6
+        /// Edit pill (only while repeat is all or one).
+        static let editX: CGFloat = 308.8
+        static let editY: CGFloat = 23.4
+        static let editWidth: CGFloat = 61.5
+        static let editHeight: CGFloat = 30
+        static let editSize: CGFloat = 16
+        static let editFill = Color.white.opacity(0.14)
+        /// Edit mode X: 18 x 18 at (346, 29), stroke 2, 44 pt touch area.
+        static let closeX: CGFloat = 346
+        static let closeY: CGFloat = 29
+        static let closeSize: CGFloat = 18
+        static let closeStroke: CGFloat = 2
+    }
+
+    /// The playing song's row (not in the scrolling list).
+    enum NowRow {
+        static let coverX: CGFloat = 15.4
+        static let coverY: CGFloat = 80.4
+        static let coverYEdit: CGFloat = 69.4
+        /// Title and subtitle tops relative to the cover top (82.9 - 80.4, 107.4 - 80.4).
+        static let titleDY: CGFloat = 2.5
+        static let subtitleDY: CGFloat = 27
+        static let textX: CGFloat = 73
+        /// Text right edge: right 62.
+        static let textRight: CGFloat = 62
+        static let buttonX: CGFloat = 341.8
+        /// Button top relative to the cover top (88.15 - 80.4).
+        static let buttonDY: CGFloat = 7.75
+        static let buttonSize: CGFloat = 30.5
+        static let buttonFill = Color(red: 0xf4 / 255, green: 0xf6 / 255, blue: 0xf7 / 255)
+        static let buttonInk = Color(red: 0x12 / 255, green: 0x14 / 255, blue: 0x16 / 255)
+        static let buttonIconSize: CGFloat = 14
+    }
+
+    enum Rows {
+        static let coverSize: CGFloat = 46
+        static let coverRadius: CGFloat = 4
+        static let pitch: CGFloat = 61.5
+        /// A cell is one pitch tall with the cover centred: (61.5 - 46) / 2.
+        static let coverInCell: CGFloat = 7.75
+        static let coverX: CGFloat = 15.4
+        static let coverXEdit: CGFloat = 50
+        static let textX: CGFloat = 73
+        static let textXEdit: CGFloat = 107.8
+        static let textRight: CGFloat = 62
+        static let textRightEdit: CGFloat = 40
+        static let titleSize: CGFloat = 16
+        static let titleLineHeight: CGFloat = 20
+        static let subtitleSize: CGFloat = 14
+        static let subtitleLineHeight: CGFloat = 18
+        /// Title and subtitle tops relative to the cover top (2.5, 27.0).
+        static let titleDY: CGFloat = 2.5
+        static let subtitleDY: CGFloat = 27
+        static let subtitleOpacity: Double = 0.7
+        /// Drag handle: three lines 14 wide at y 2, 7, 12, stroke 1.5, at x 356, 16 below the cover top.
+        static let handleX: CGFloat = 356
+        static let handleDY: CGFloat = 16
+        static let handleSize: CGFloat = 14
+        static let handleStroke: CGFloat = 1.5
+        /// The pan that starts a drag: 44 pt around the handle (handle centre x 363).
+        static let handleTouchMinX: CGFloat = 341
+        static let handleTouchMaxX: CGFloat = 385
+        /// Video badge: 14 pt icon, 5 gap, then "Video", "•" with 6 on each side.
+        static let videoIconSize: CGFloat = 14
+        static let videoIconGap: CGFloat = 5
+        static let dotSpacing: CGFloat = 6
+        /// Edit mode selection: ring 15.4 at x 19 (stroke 1.6, white 45%), selected 21 at x 16 with a 13 pt check.
+        static let ringX: CGFloat = 19
+        static let ringSize: CGFloat = 15.4
+        static let ringStroke: CGFloat = 1.6
+        static let ringColour = Color.white.opacity(0.45)
+        static let selectedX: CGFloat = 16
+        static let selectedSize: CGFloat = 21
+        static let checkSize: CGFloat = 13
+        static let checkStroke: CGFloat = 3.2
+        /// The lifted row while dragging.
+        static let liftScale: CGFloat = 1.03
+        static let liftShadowOpacity: Float = 0.45
+        static let liftShadowRadius: CGFloat = 12
+    }
+
+    /// The scrolling list (between the playing row and the bottom buttons).
+    enum List {
+        /// Normal: 128 to 428, fading out over its last 12% (both boards).
+        static let top: CGFloat = 128
+        static let bottom: CGFloat = 428
+        static let fadeFrom: Double = 0.88
+        /// Edit mode: rows from 130.5 (first cell top 122.75) to 458, no fade.
+        static let topEdit: CGFloat = 122.75
+        static let bottomEdit: CGFloat = 458
+        /// No label: first cover at 142.0, i.e. first cell top 134.25.
+        static let insetNoLabel: CGFloat = 6.25
+        /// Label block: divider at 142.4, label at 154, first cover at 187.2 (Queue board).
+        /// The first block starts at the list top (128): divider 14.4 down, label 26 down, height 51.45.
+        /// A later label (both labels in one autoplay queue; Nikola approved) takes the same 44.8 pt
+        /// from its divider to the next cover: 37.05 after the previous cell.
+        static let firstDividerY: CGFloat = 14.4
+        static let labelBelowDivider: CGFloat = 11.6
+        static let blockBelowDivider: CGFloat = 37.05
+        static let labelSize: CGFloat = 15
+        static let labelLineHeight: CGFloat = 19
+        static let labelOpacity: Double = 0.6
+        static let divider = Color.white.opacity(0.10)
+        /// Room under the last row so it can scroll clear of the fade.
+        static let bottomInset: CGFloat = 36
+        /// Rows shown at first, and added when scrolling near the end (Nikola: at most ~30 at once).
+        static let window = 30
+        static let loadMoreWithin = 8
+    }
+
+    /// Shuffle / Repeat / Timer.
+    enum Buttons {
+        static let xs: [CGFloat] = [24.3, 139.4, 254.5]
+        static let y: CGFloat = 436.4
+        static let width: CGFloat = 107
+        static let height: CGFloat = 56.4
+        static let radius: CGFloat = 14
+        static let fill = Color.white.opacity(0.08)
+        static let iconY: CGFloat = 6.6
+        static let labelY: CGFloat = 34
+        static let labelSize: CGFloat = 14
+        static let labelLineHeight: CGFloat = 16
+        static let shuffleIconWidth: CGFloat = 23.29
+        static let shuffleIconHeight: CGFloat = 20.66
+        static let repeatIconSize: CGFloat = 25.43
+        static let timerIconSize: CGFloat = 24
+        /// Timer (stopwatch) drawn from the board's SVG in a 24 grid: circle (12, 13.5) r 8, hand
+        /// (12, 13.5)-(12, 9.5), crown (9.5, 2.5)-(14.5, 2.5) and (12, 2.5)-(12, 5.5), stroke 2.
+        static let timerStroke: CGFloat = 2
+    }
+
+    /// Edit mode pills.
+    enum EditBar {
+        static let y: CGFloat = 449.4
+        static let height: CGFloat = 30.5
+        static let moveUpWidth: CGFloat = 80
+        static let removeWidth: CGFloat = 78
+        static let textSize: CGFloat = 15
+        /// Nothing selected: Move up at 15.4, Remove at 105, fill 7%, text 35%.
+        static let moveUpX: CGFloat = 15.4
+        static let removeX: CGFloat = 105
+        static let dimFill = Color.white.opacity(0.07)
+        static let dimText = Color.white.opacity(0.35)
+        /// With a selection: round X 30.5 at 15.4 (14 pt cross, stroke 2.2), Move up at 55.8, Remove at 145.5, fill 14%.
+        static let clearX: CGFloat = 15.4
+        static let clearIcon: CGFloat = 14
+        static let clearStroke: CGFloat = 2.2
+        static let moveUpXSelected: CGFloat = 55.8
+        static let removeXSelected: CGFloat = 145.5
+        static let activeFill = Color.white.opacity(0.14)
+    }
+
+    // MARK: - Sleep timer (SleepTimer, SleepTimerActive)
+
+    enum SleepTimer {
+        static let options: [SleepChoice] = [.minutes(5), .minutes(10), .minutes(15), .minutes(30), .minutes(45), .minutes(60), .endOfTrack]
+        /// Board values (Nikola: kept, not glass).
+        static let fill = Color(red: 0x1f / 255, green: 0x1f / 255, blue: 0x1f / 255)
+        static let dim = Color.black.opacity(0.72)
+        static let x: CGFloat = 8
+        static let width: CGFloat = 386
+        static let radius: CGFloat = 38
+        /// Off: top 363, height 503; running: top 311.4, height 554.6 (bottom 866 in both).
+        static let y: CGFloat = 363
+        static let yActive: CGFloat = 311.4
+        static let bottom: CGFloat = 866
+        static let handleY: CGFloat = 11.5
+        static let titleY: CGFloat = 27
+        static let titleSize: CGFloat = 20
+        static let titleLineHeight: CGFloat = 30
+        static let dividerY: CGFloat = 68.6
+        static let divider = Color.white.opacity(0.12)
+        static let optionX: CGFloat = 15.7
+        static let firstOptionY: CGFloat = 96.7
+        static let pitch: CGFloat = 51.9
+        static let optionSize: CGFloat = 20
+        static let optionLineHeight: CGFloat = 28
+        /// Check: 20 x 20 at x 351, 4 below the option's top, stroke 2.4 (polyline 3 13 9 19 21 6 in 24).
+        static let checkX: CGFloat = 351
+        static let checkDY: CGFloat = 4
+        static let checkSize: CGFloat = 20
+        static let checkStroke: CGFloat = 2.4
+        /// Fade-out before the pause when a timed timer runs out ("short fade-out is fine").
+        static let fadeSeconds: Double = 3
+        static let fadeSteps = 30
+    }
+
+    // MARK: - Liked songs "..." menu (PlaylistMenu board)
+
+    enum Menu {
+        /// Glass circle 44 at the top right: right margin 16, top 62 (same as the back button).
+        static let buttonX: CGFloat = 342
+        static let buttonY: CGFloat = 62
+        static let buttonSize: CGFloat = 44
+        static let iconSize: CGFloat = 22
+        /// Popover at the board's place (beside the button; Nikola approved).
+        static let x: CGFloat = 76
+        static let y: CGFloat = 62
+        static let width: CGFloat = 250
+        static let radius: CGFloat = 32
+        static let padding: CGFloat = 12
+        static let rowHeight: CGFloat = 46
+        /// The two-line item ("Exclude playlist from your taste profile") is 64 high in the board.
+        static let tallRowHeight: CGFloat = 64
+        static let rowPaddingH: CGFloat = 28
+        static let textSize: CGFloat = 18
+        static let lineHeight: CGFloat = 22
+        static let border = Color.white.opacity(0.18)
+        static let shadowOpacity: Double = 0.45
+        static let shadowRadius: CGFloat = 25
+        static let shadowY: CGFloat = 20
     }
 }

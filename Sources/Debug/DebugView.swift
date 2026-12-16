@@ -102,6 +102,9 @@ struct DebugView: View {
                 Section {
                     Text(player.queueDebugLine).font(.caption.monospaced())
                     Text(player.autoplayDebugLine).font(.caption.monospaced())
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(player.sleepDebugLine(at: context.date)).font(.caption.monospaced())
+                    }
                     if metrics.radioLog.isEmpty {
                         Text("No radio requests yet").foregroundStyle(.secondary)
                     }
@@ -271,6 +274,7 @@ struct DebugView: View {
         lines.append(contentsOf: metrics.unavailable.reversed().map { "  " + $0 })
         lines.append(player.queueDebugLine)
         lines.append(player.autoplayDebugLine)
+        lines.append(player.sleepDebugLine(at: Date()))
         if !metrics.radioLog.isEmpty {
             lines.append("Radio responses:")
             lines.append(contentsOf: metrics.radioLog.reversed().map { "  " + $0 })

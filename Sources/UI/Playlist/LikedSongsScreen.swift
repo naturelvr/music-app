@@ -19,6 +19,7 @@ struct LikedSongsScreen: View {
     @State private var offset: CGFloat = 0
     @State private var scrollPosition = ScrollPosition(edge: .top)
     @State private var keyboardHeight: CGFloat = 0
+    @State private var menuShown = false
 
     private typealias V = PlaylistValues
     private typealias H = HomeValues
@@ -64,6 +65,17 @@ struct LikedSongsScreen: View {
             TopFade()
             scrolledHeader
             backButton
+            moreButton
+            if menuShown {
+                // Any tap outside the popover closes it.
+                Color.clear
+                    .frame(width: H.canvasWidth, height: H.canvasHeight)
+                    .contentShape(.rect)
+                    .onTapGesture { closeMenu() }
+                menu
+                    .offset(x: QueueValues.Menu.x, y: QueueValues.Menu.y)
+                    .transition(.scale(scale: 0.92, anchor: .topTrailing).combined(with: .opacity))
+            }
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -280,6 +292,79 @@ struct LikedSongsScreen: View {
                 LikedRow(song: song, isCurrent: song.videoID == currentID) { play(song) }
             }
         }
+    }
+
+    // MARK: "..." menu (0.14.0, PlaylistMenu board)
+
+    /// Glass circle 44 at (342, 62), pinned like the back button (stays put when scrolled).
+    private var moreButton: some View {
+        typealias M = QueueValues.Menu
+        return Button {
+            withAnimation(.easeOut(duration: 0.2)) { menuShown.toggle() }
+        } label: {
+            Image(NowPlayingValues.Icon.more)
+                .renderingMode(.template)
+                .resizable()
+                .frame(width: M.iconSize, height: M.iconSize)
+                .foregroundStyle(V.Colours.text)
+                .frame(width: M.buttonSize, height: M.buttonSize)
+                .glassEffect(.regular, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(PlaylistStrings.more)
+        .offset(x: M.buttonX, y: M.buttonY)
+    }
+
+    /// Text-only items. Only Add to Queue works; the other three are visible but not built yet.
+    private var menu: some View {
+        typealias M = QueueValues.Menu
+        let items: [(title: String, height: CGFloat, action: () -> Void)] = [
+            (QueueStrings.menuShare, M.rowHeight, { notBuilt("Share") }),
+            (QueueStrings.menuAddToQueue, M.rowHeight, { addAllToQueue() }),
+            (QueueStrings.menuAddToPlaylist, M.rowHeight, { notBuilt("Add to other playlist") }),
+            (QueueStrings.menuExclude, M.tallRowHeight, { notBuilt("Exclude playlist from your taste profile") }),
+        ]
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(items.indices, id: \.self) { i in
+                Button {
+                    items[i].action()
+                    closeMenu()
+                } label: {
+                    Text(items[i].title)
+                        .font(.system(size: M.textSize))
+                        .lineSpacing(M.lineHeight - UIFont.systemFont(ofSize: M.textSize).lineHeight)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: items[i].height, alignment: .leading)
+                        .padding(.horizontal, M.rowPaddingH)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, M.padding)
+        .frame(width: M.width)
+        .glassEffect(.regular, in: .rect(cornerRadius: M.radius))
+        .overlay {
+            RoundedRectangle(cornerRadius: M.radius)
+                .strokeBorder(M.border, lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .shadow(color: .black.opacity(M.shadowOpacity), radius: M.shadowRadius, y: M.shadowY)
+    }
+
+    private func closeMenu() {
+        withAnimation(.easeOut(duration: 0.2)) { menuShown = false }
+    }
+
+    /// All liked songs, in the list's order, play right after the current song (userAdded).
+    private func addAllToQueue() {
+        player.addToQueue(likes.songs, from: QueueContext.likedSongs)
+    }
+
+    private func notBuilt(_ item: String) {
+        metrics.recordQueueEvent("Liked songs menu: \(item): not built yet")
     }
 
     // MARK: Pinned header and back button

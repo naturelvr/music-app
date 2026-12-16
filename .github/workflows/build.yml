@@ -99,3 +99,28 @@ jobs:
           path: ${{ env.IPA_NAME }}.ipa
           if-no-files-found: error
           retention-days: 14
+
+  # Queue logic tests (0.14.0): Sources/QueueLogic with Swift Testing, on Linux (cheaper minutes).
+  # Runs in parallel with the build and never blocks the IPA (Nikola, 16 Dec).
+  queue-logic-tests:
+    name: Queue logic tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: swift-actions/setup-swift@v2.4.0
+        with:
+          swift-version: "6.2.1"
+
+      - name: Test
+        run: |
+          swift --version
+          swift test 2>&1 | tee test.log
+          status=${PIPESTATUS[0]}
+          {
+            echo "### Queue logic tests"
+            if [ "$status" -eq 0 ]; then echo "- passed"; else echo "- FAILED (exit $status)"; fi
+            grep -E "Test run with|passed after|failed after" test.log | tail -3 | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
