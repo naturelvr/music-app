@@ -227,9 +227,11 @@ struct MergeTests {
     func takeRefills() {
         var list = RecommendationList(pool: (0..<8).map { Item(id: "p\($0)") }, key: key)
         #expect(list.keys == ["p0", "p1", "p2", "p3", "p4", "p5"])
-        #expect(list.take("p2"))
+        let took = list.take("p2")
+        #expect(took)
         #expect(list.keys == ["p0", "p1", "p3", "p4", "p5", "p6"])
-        #expect(!list.take("zz"))
+        let tookMissing = list.take("zz")
+        #expect(!tookMissing)
     }
 
     @Test("Pool empty: the row just leaves")

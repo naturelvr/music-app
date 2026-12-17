@@ -220,12 +220,11 @@ struct MyPlaylistScreen: View {
         }
     }
 
-    @ViewBuilder
     private func collage(_ playlist: Playlist) -> some View {
         typealias F = V.Filled
         let w = H.canvasWidth
         let h = F.collageHeight
-        Group {
+        return Group {
             switch playlist.collage {
             case .placeholder:
                 H.Colours.coverPlaceholder
