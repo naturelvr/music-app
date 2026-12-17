@@ -141,7 +141,7 @@ struct FindBarCollapseTests {
 }
 
 @Suite("Collage on scroll")
-struct CollageTests {
+struct ScrollCollageTests {
     @Test("Offset 0: in place")
     func zero() {
         #expect(ScrollCollapse.collage(offset: 0) == ScrollCollapse.Collage(translateY: 0, scale: 1, opacity: 1))
@@ -253,9 +253,11 @@ struct AddSheetTests {
     func reserveRefill() {
         var rec = RecommendationList(pool: (0..<10).map { Entry(id: "r\($0)") }, key: entryKey)
         #expect(rec.shown.map(\.id) == ["r0", "r1", "r2", "r3", "r4", "r5"])
-        #expect(rec.take("r5"))
+        let tookR5 = rec.take("r5")
+        #expect(tookR5)
         #expect(rec.shown.map(\.id) == ["r0", "r1", "r2", "r3", "r4", "r6"])
-        #expect(rec.take("r0"))
+        let tookR0 = rec.take("r0")
+        #expect(tookR0)
         #expect(rec.shown.map(\.id) == ["r1", "r2", "r3", "r4", "r6", "r7"])
         #expect(rec.reserve.map(\.id) == ["r8", "r9"])
     }

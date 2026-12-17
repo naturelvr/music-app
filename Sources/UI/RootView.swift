@@ -168,13 +168,13 @@ struct RootView: View {
 
     @ViewBuilder
     private func playlistSheet(_ sheet: PlaylistSheets.Sheet) -> some View {
-        typealias A = MyPlaylistValues.AddSheet
         switch sheet {
         case let .add(id):
             DragSheet(
                 name: "Add to playlist",
-                frame: CGRect(x: 0, y: A.top, width: V.canvasWidth, height: A.height),
-                scrim: A.scrim,
+                frame: CGRect(x: 0, y: MyPlaylistValues.AddSheet.top, width: V.canvasWidth,
+                              height: MyPlaylistValues.AddSheet.height),
+                scrim: MyPlaylistValues.AddSheet.scrim,
                 closeRequest: sheets.closeRequest,
                 excluded: { _ in false },
                 onClosed: { sheets.closed() },
