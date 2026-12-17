@@ -484,48 +484,33 @@ struct MyPlaylistScreen: View {
         .offset(x: V.Glass.moreX, y: V.Glass.y)
     }
 
-    /// PlaylistMenu board: ten text items; only Add to Queue works (Nikola, Phase 4).
+    /// PlaylistMenuNew board (0.16.0): Add, Video, Edit, Sort, Name & details, a divider, then the
+    /// ten earlier items. Add opens the Add sheet; Add to Queue works as before; the rest are
+    /// visible but inert (logged), to be filled in deliberately later.
     private func menu(_ playlist: Playlist) -> some View {
-        typealias M = QueueValues.Menu
-        let items: [(title: String, height: CGFloat, action: () -> Void)] = [
-            (QueueStrings.menuShare, M.rowHeight, { notBuilt("Menu: Share") }),
-            (MyPlaylistStrings.menuCoverArt, M.rowHeight, { notBuilt("Menu: Create cover art") }),
-            (QueueStrings.menuExclude, M.tallRowHeight, { notBuilt("Menu: Exclude playlist") }),
-            (MyPlaylistStrings.menuPublic, M.rowHeight, { notBuilt("Menu: Make playlist public") }),
-            (MyPlaylistStrings.menuDelete, M.rowHeight, { notBuilt("Menu: Delete playlist") }),
-            (QueueStrings.menuAddToQueue, M.rowHeight, { addToQueue(playlist) }),
-            (QueueStrings.menuAddToPlaylist, M.rowHeight, { notBuilt("Menu: Add to other playlist") }),
-            (MyPlaylistStrings.menuFolder, M.rowHeight, { notBuilt("Menu: Move to folder") }),
-            (MyPlaylistStrings.menuInvite, M.rowHeight, { notBuilt("Menu: Invite collaborators") }),
-            (MyPlaylistStrings.menuEat, M.rowHeight, { notBuilt("Menu: Eat this playlist") }),
-        ]
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(items.indices, id: \.self) { i in
-                Button {
-                    items[i].action()
-                    closeMenu()
-                } label: {
-                    Text(items[i].title)
-                        .font(.system(size: M.textSize))
-                        .lineSpacing(M.lineHeight - UIFont.systemFont(ofSize: M.textSize).lineHeight)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, minHeight: items[i].height, alignment: .leading)
-                        .padding(.horizontal, M.rowPaddingH)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.vertical, M.padding)
-        .frame(width: M.width)
-        .glassEffect(.regular, in: .rect(cornerRadius: M.radius))
-        .overlay {
-            RoundedRectangle(cornerRadius: M.radius)
-                .strokeBorder(M.border, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
-        .shadow(color: .black.opacity(M.shadowOpacity), radius: M.shadowRadius, y: M.shadowY)
+        PopoverMenu(entries: [
+            .item(title: MyPlaylistStrings.chipAdd, action: { openAddSheet() }),
+            .item(title: MyPlaylistStrings.chipVideo, action: nil),
+            .item(title: MyPlaylistStrings.chipEdit, action: nil),
+            .item(title: MyPlaylistStrings.chipSort, action: nil),
+            .item(title: MyPlaylistStrings.chipDetails, action: nil),
+            .divider,
+            .item(title: QueueStrings.menuShare, action: nil),
+            .item(title: MyPlaylistStrings.menuCoverArt, action: nil),
+            .item(title: QueueStrings.menuExclude, tall: true, action: nil),
+            .item(title: MyPlaylistStrings.menuPublic, action: nil),
+            .item(title: MyPlaylistStrings.menuDelete, action: nil),
+            .item(title: QueueStrings.menuAddToQueue, action: { addToQueue(playlist) }),
+            .item(title: QueueStrings.menuAddToPlaylist, action: nil),
+            .item(title: MyPlaylistStrings.menuFolder, action: nil),
+            .item(title: MyPlaylistStrings.menuInvite, action: nil),
+            .item(title: MyPlaylistStrings.menuEat, action: nil),
+        ], onInert: { notBuilt("Menu: \($0)") }, onClose: { closeMenu() })
+    }
+
+    /// The Add sheet (part C).
+    private func openAddSheet() {
+        notBuilt("Add sheet")
     }
 
     private func closeMenu() {

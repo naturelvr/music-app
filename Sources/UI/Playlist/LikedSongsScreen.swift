@@ -222,42 +222,15 @@ struct LikedSongsScreen: View {
         .offset(x: M.buttonX, y: M.buttonY)
     }
 
-    /// Text-only items. Only Add to Queue works; the other three are visible but not built yet.
+    /// Text-only items (unchanged list). Add to Queue works; "Add to other playlist" opens the
+    /// playlist picker for the whole liked list (0.16.0); the others are visible but inert.
     private var menu: some View {
-        typealias M = QueueValues.Menu
-        let items: [(title: String, height: CGFloat, action: () -> Void)] = [
-            (QueueStrings.menuShare, M.rowHeight, { notBuilt("Share") }),
-            (QueueStrings.menuAddToQueue, M.rowHeight, { addAllToQueue() }),
-            (QueueStrings.menuAddToPlaylist, M.rowHeight, { notBuilt("Add to other playlist") }),
-            (QueueStrings.menuExclude, M.tallRowHeight, { notBuilt("Exclude playlist from your taste profile") }),
-        ]
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(items.indices, id: \.self) { i in
-                Button {
-                    items[i].action()
-                    closeMenu()
-                } label: {
-                    Text(items[i].title)
-                        .font(.system(size: M.textSize))
-                        .lineSpacing(M.lineHeight - UIFont.systemFont(ofSize: M.textSize).lineHeight)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, minHeight: items[i].height, alignment: .leading)
-                        .padding(.horizontal, M.rowPaddingH)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.vertical, M.padding)
-        .frame(width: M.width)
-        .glassEffect(.regular, in: .rect(cornerRadius: M.radius))
-        .overlay {
-            RoundedRectangle(cornerRadius: M.radius)
-                .strokeBorder(M.border, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
-        .shadow(color: .black.opacity(M.shadowOpacity), radius: M.shadowRadius, y: M.shadowY)
+        PopoverMenu(entries: [
+            .item(title: QueueStrings.menuShare, action: nil),
+            .item(title: QueueStrings.menuAddToQueue, action: { addAllToQueue() }),
+            .item(title: QueueStrings.menuAddToPlaylist, action: nil),
+            .item(title: QueueStrings.menuExclude, tall: true, action: nil),
+        ], onInert: { notBuilt($0) }, onClose: { closeMenu() })
     }
 
     private func closeMenu() {
