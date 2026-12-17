@@ -286,6 +286,17 @@ struct DebugView: View {
                 }
 
                 Section {
+                    if metrics.findBarLog.isEmpty {
+                        Text("No find bar events yet").foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(metrics.findBarLog.enumerated()), id: \.offset) {
+                        Text($0.element).font(.caption.monospaced())
+                    }
+                } header: { Text("Find bar (newest first)") } footer: {
+                    Text("On focus on/off and keyboard open/close: page y (expected 0.0), the bar's top on screen, scroll offset, keyboard height, pinned. The last 40; all in Copy all.")
+                }
+
+                Section {
                     Button("Copy all") { UIPasteboard.general.string = report }
                 }
             }
@@ -381,6 +392,8 @@ struct DebugView: View {
         lines.append(queueGlassLine)
         lines.append("Accent: #\(AppAccent.shared.hex)")
         lines.append("Playlists: \(playlists.all.count) (\(playlists.loadNote)); last seeds \(recommendations.lastSeeds.joined(separator: ", ")); last fetch \(recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–"), \(recommendations.lastCount) songs; fallback \(recommendations.lastFallback ?? "not used"); \(recommendations.lastNote)")
+        lines.append("Find bar (newest first):")
+        lines.append(contentsOf: metrics.findBarLog.map { "  " + $0 })
         lines.append("Sheet drag log (newest first):")
         lines.append(contentsOf: SheetDragLog.shared.lines.map { "  " + $0 })
         if !metrics.radioLog.isEmpty {

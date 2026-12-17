@@ -15,6 +15,7 @@ enum MyPlaylistStrings {
     static let recommended = String(localized: "myPlaylist.recommended", defaultValue: "Recommended songs")
     static let refresh = String(localized: "myPlaylist.refresh", defaultValue: "Refresh")
     static let addSong = String(localized: "myPlaylist.addSong", defaultValue: "Add to playlist")
+    static let findInPlaylist = String(localized: "myPlaylist.find", defaultValue: "Find in playlist")
 
     static func minutes(_ m: Int) -> String {
         String(localized: "myPlaylist.minutes", defaultValue: "\(m) min")
@@ -28,7 +29,7 @@ enum MyPlaylistStrings {
         return p.hours == 0 ? minutes(p.minutes) : hoursMinutes(p.hours, p.minutes)
     }
 
-    // Chips on a playlist with songs (only Add works; Add opens the Add sheet in 5B).
+    // Chip titles (0.16.0: the chips are gone; the titles are the first five "..." menu items).
     static let chipAdd = String(localized: "myPlaylist.chip.add", defaultValue: "Add")
     static let chipVideo = String(localized: "myPlaylist.chip.video", defaultValue: "Video")
     static let chipEdit = String(localized: "myPlaylist.chip.edit", defaultValue: "Edit")

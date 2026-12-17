@@ -679,6 +679,22 @@
         }
       }
     },
+    "myPlaylist.find" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find in playlist"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Најди во плејлистата"
+          }
+        }
+      }
+    },
     "myPlaylist.hoursMinutes" : {
       "localizations" : {
         "en" : {

@@ -4,7 +4,10 @@ import UIKit
 /// The Liked songs page (0.12.0), built 1:1 from `design/Playlist.dc.html` (top),
 /// `design/LikedFind.dc.html` (Find shown) and `design/LikedScrolled.dc.html` (scrolled).
 /// Pushed from Library. Rows come from the real `LikedSongs` store (newest liked first).
-/// Live: back, Shuffle, Play, rows, Find. Inert: download, mood chips, "Add songs", row dots.
+/// 0.16.0 (build 5B): the find bar always rests at 262 as an overlay above the list (`FindBar.swift`),
+/// rides up to the header line and collapses there; the mood chips and "Add songs" are gone; rows
+/// from 318; the header band fades in from offset 120 over 50 pt (`ScrollCollapse`).
+/// Live: back, Shuffle, Play, rows, Find, "...". Inert: download.
 struct LikedSongsScreen: View {
     let player: Player
     let likes: LikedSongs
@@ -13,24 +16,22 @@ struct LikedSongsScreen: View {
     let onScroll: (CGFloat, CGFloat) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var findShown = false
-    @State private var query = ""
+    @State private var find = FindState()
     @FocusState private var findFocused: Bool
     @State private var offset: CGFloat = 0
-    @State private var scrollPosition = ScrollPosition(edge: .top)
     @State private var keyboardHeight: CGFloat = 0
     @State private var menuShown = false
 
     private typealias V = PlaylistValues
     private typealias H = HomeValues
 
-    /// How far everything under the Find bar is moved down.
-    private var shift: CGFloat { findShown ? V.Find.shift : 0 }
-    private var headerShown: Bool { offset >= V.Header.showAfter + shift }
+    private var headerOpacity: Double {
+        ScrollCollapse.headerOpacity(page: .likedSongs, offset: Double(offset))
+    }
 
     private var shownSongs: [Song] {
         let all = likes.songs
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let needle = find.trimmedQuery
         guard !needle.isEmpty else { return all }
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         return all.filter {
@@ -49,20 +50,23 @@ struct LikedSongsScreen: View {
                     rows(songs)
                 }
                 .padding(.bottom, max(V.Content.paddingBottom, keyboardHeight))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: find.minimumContentHeight(screenHeight: H.canvasHeight),
+                       alignment: .topLeading)
             }
-            .scrollPosition($scrollPosition)
             .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.immediately)
+            .scrollDismissesKeyboard(.interactively)
             .ignoresSafeArea()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 offset = new
-                scrolled(to: new)
                 onScroll(old, new)
             }
 
             HomeBottomFade()
             TopFade()
+            FindField(placeholder: PlaylistStrings.findLiked, query: $find.query, focused: $findFocused,
+                      onMeasure: { find.measuredY = $0 })
+                .modifier(CollapsingFindBar(restingTop: CGFloat(ScrollCollapse.Page.likedSongs.restingBarTop ?? 0),
+                                            offset: offset, pinBlend: find.pinBlend))
             scrolledHeader
             backButton
             moreButton
@@ -82,13 +86,10 @@ struct LikedSongsScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .ignoresSafeArea(.keyboard)
+        .modifier(FindPinning(screen: "Liked", focused: findFocused, offset: offset, state: $find, metrics: metrics))
         .foregroundStyle(V.Colours.text)
         .toolbar(.hidden, for: .navigationBar)
-        .onAppear { logState() }
-        .onChange(of: findShown) { _, _ in logState() }
-        .onChange(of: findFocused) { _, focused in
-            if !focused && query.isEmpty { hideFind() }
-        }
+        .onAppear { metrics.recordQueueEvent("Liked: \(likes.entries.count) songs") }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
             keyboardHeight = max(0, H.canvasHeight - frame.minY)
@@ -99,25 +100,6 @@ struct LikedSongsScreen: View {
     }
 
     // MARK: Behaviour
-
-    private func scrolled(to y: CGFloat) {
-        if !findShown && y < -V.Find.pullToShow {
-            withAnimation(.easeOut(duration: 0.25)) { findShown = true }
-        } else if findShown && query.isEmpty && !findFocused && y >= V.Find.top + V.Find.height {
-            // The bar has scrolled out of view: remove it and keep the rows where they are.
-            findShown = false
-            scrollPosition.scrollTo(y: y - V.Find.shift)
-        }
-    }
-
-    private func hideFind() {
-        guard findShown else { return }
-        withAnimation(.easeOut(duration: 0.25)) { findShown = false }
-    }
-
-    private func logState() {
-        metrics.recordQueueEvent("Liked: \(likes.entries.count) songs, find shown: \(findShown ? "yes" : "no")")
-    }
 
     /// Row tap (0.13.0): the queue is the whole Liked songs list in its order (also while Find
     /// filters the rows), starting at the tapped song; no autoplay. Shuffle keeps its setting.
@@ -138,37 +120,26 @@ struct LikedSongsScreen: View {
         player.playList(songs, startAt: start, context: QueueContext.likedSongs, shuffle: shuffled)
     }
 
-    // MARK: Top block (title, actions, chips, Add songs)
+    // MARK: Top block (title, count, actions; the find bar's gap at 262)
 
     private var top: some View {
-        let s = shift
-        return ZStack(alignment: .topLeading) {
+        ZStack(alignment: .topLeading) {
             Color.clear
-            if findShown {
-                findBar
-                    .offset(x: V.Find.x, y: V.Find.top)
-                    .transition(.opacity)
-            }
             Text(PlaylistStrings.likedTitle)
                 .font(.system(size: V.Title.size, weight: V.Title.weight))
                 .tracking(V.Title.tracking)
                 .lineLimit(1)
                 .frame(width: H.canvasWidth, height: V.Title.lineHeight)
-                .offset(y: V.Title.top + s)
+                .offset(y: V.Title.top)
                 .accessibilityAddTraits(.isHeader)
             Text(PlaylistStrings.songCount(likes.entries.count))
                 .font(.system(size: V.Title.countSize))
                 .foregroundStyle(V.Colours.count)
                 .frame(width: H.canvasWidth, height: V.Title.countLineHeight)
-                .offset(y: V.Title.countTop + s)
+                .offset(y: V.Title.countTop)
             actions
-                .offset(y: s)
-            chips
-                .offset(y: V.Chips.top + s)
-            addSongs
-                .offset(y: V.AddSongs.top + s)
         }
-        .frame(width: H.canvasWidth, height: V.Rows.top + s, alignment: .topLeading)
+        .frame(width: H.canvasWidth, height: V.Rows.top, alignment: .topLeading)
     }
 
     private var actions: some View {
@@ -216,71 +187,6 @@ struct LikedSongsScreen: View {
                 .offset(x: A.downloadX, y: A.circleTop)
         }
         .frame(width: H.canvasWidth, height: A.circleTop + A.circleSize, alignment: .topLeading)
-    }
-
-    /// Mood chips: inert.
-    private var chips: some View {
-        typealias C = V.Chips
-        return ScrollView(.horizontal) {
-            HStack(spacing: C.gap) {
-                ForEach(PlaylistStrings.moods, id: \.self) { mood in
-                    Text(mood)
-                        .font(.system(size: C.textSize))
-                        .lineLimit(1)
-                        .padding(.horizontal, C.paddingH)
-                        .frame(height: C.height)
-                        .glassEffect(.regular, in: .capsule)
-                }
-            }
-            .padding(.horizontal, C.sidePadding)
-        }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
-        .frame(width: H.canvasWidth, height: C.height)
-    }
-
-    /// "Add songs": inert.
-    private var addSongs: some View {
-        typealias A = V.AddSongs
-        return HStack(spacing: A.textGap) {
-            ZStack {
-                V.Colours.addSquare
-                PlusShape()
-                    .stroke(V.Colours.addPlus, style: StrokeStyle(lineWidth: A.plusStroke, lineCap: .round, lineJoin: .round))
-                    .frame(width: A.plusSize, height: A.plusSize)
-            }
-            .frame(width: A.squareSize, height: A.squareSize)
-            Text(PlaylistStrings.addSongs)
-                .font(.system(size: A.textSize))
-        }
-        .padding(.leading, A.paddingLeft)
-        .frame(width: H.canvasWidth, height: A.squareSize, alignment: .leading)
-    }
-
-    // MARK: Find
-
-    private var findBar: some View {
-        typealias F = V.Find
-        return HStack(spacing: F.gap) {
-            Image(V.Icon.search)
-                .renderingMode(.template)
-                .resizable()
-                .frame(width: F.iconSize, height: F.iconSize)
-                .accessibilityHidden(true)
-            TextField(PlaylistStrings.findLiked, text: $query,
-                      prompt: Text(PlaylistStrings.findLiked).foregroundStyle(V.Colours.text))
-                .font(.system(size: F.textSize, weight: F.textWeight))
-                .foregroundStyle(V.Colours.text)
-                .frame(maxHeight: .infinity)
-                .focused($findFocused)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .submitLabel(.search)
-                .tint(AppAccent.color)
-        }
-        .padding(.horizontal, F.paddingH)
-        .frame(width: F.width, height: F.height)
-        .glassEffect(.regular, in: .rect(cornerRadius: F.radius))
     }
 
     // MARK: Rows
@@ -388,10 +294,9 @@ struct LikedSongsScreen: View {
                                    .init(color: .clear, location: 1)],
                            startPoint: .top, endPoint: .bottom)
         }
-        .opacity(headerShown ? 1 : 0)
-        .animation(.easeInOut(duration: Hd.fadeDuration), value: headerShown)
+        .opacity(headerOpacity)
         .allowsHitTesting(false)
-        .accessibilityHidden(!headerShown)
+        .accessibilityHidden(headerOpacity < 0.5)
     }
 
     private var backButton: some View {
@@ -498,18 +403,6 @@ private struct DownloadArrow: Shape {
         var p = Path()
         p.move(to: pt(12, 4)); p.addLine(to: pt(12, 19))
         p.move(to: pt(6, 13)); p.addLine(to: pt(12, 19)); p.addLine(to: pt(18, 13))
-        return p
-    }
-}
-
-/// Plus in a 24 box: (12,3)-(12,21) and (3,12)-(21,12).
-private struct PlusShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 24
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
-        var p = Path()
-        p.move(to: pt(12, 3)); p.addLine(to: pt(12, 21))
-        p.move(to: pt(3, 12)); p.addLine(to: pt(21, 12))
         return p
     }
 }

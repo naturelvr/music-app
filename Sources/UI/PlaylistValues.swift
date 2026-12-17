@@ -74,31 +74,10 @@ enum PlaylistValues {
         static let downloadStroke: CGFloat = 1.8
     }
 
-    /// Mood chips: inert, scroll sideways.
-    enum Chips {
-        static let top: CGFloat = 246.5
-        static let height: CGFloat = 32
-        static let textSize: CGFloat = 16
-        static let gap: CGFloat = 8
-        static let paddingH: CGFloat = 15
-        static let sidePadding: CGFloat = 16
-    }
-
-    /// "Add songs" row: inert.
-    enum AddSongs {
-        static let top: CGFloat = 294.4
-        static let paddingLeft: CGFloat = 16
-        static let squareSize: CGFloat = 48
-        /// Plus: 22 box, lines (12,3)-(12,21) and (3,12)-(21,12) in 24, stroke 1.8.
-        static let plusSize: CGFloat = 22
-        static let plusStroke: CGFloat = 1.8
-        static let textGap: CGFloat = 12
-        static let textSize: CGFloat = 16
-    }
-
-    /// Song rows (HTML): 48 pt row + 16 gap = 64 pitch.
+    /// Song rows (HTML): 48 pt row + 16 gap = 64 pitch. 0.16.0: from 318 (the mood chips and
+    /// "Add songs" are gone; the find bar rests at 262, `ScrollCollapse.Page.likedSongs`).
     enum Rows {
-        static let top: CGFloat = 358.4
+        static let top: CGFloat = 318
         static let height: CGFloat = 48
         static let gap: CGFloat = 16
         static let paddingLeft: CGFloat = 16
@@ -125,24 +104,6 @@ enum PlaylistValues {
         static let separatorY: CGFloat = 48 + 8 - 1
     }
 
-    /// Find bar (LikedFind): shown only after a pull past the top; content moves down 72.
-    enum Find {
-        static let x: CGFloat = 16
-        static let top: CGFloat = 122
-        static let width: CGFloat = 370
-        static let height: CGFloat = 35
-        static let radius: CGFloat = 18
-        static let paddingH: CGFloat = 12
-        static let gap: CGFloat = 8
-        /// The app's search icon (dock) at 22.
-        static let iconSize: CGFloat = 22
-        static let textSize: CGFloat = 16
-        static let textWeight: Font.Weight = .semibold // 600
-        static let shift: CGFloat = 72
-        /// Claude's default (approved): pull 35 pt past the top (the bar's height) to show it.
-        static let pullToShow: CGFloat = 35
-    }
-
     /// Scrolled header (LikedScrolled): pinned blur band and small title.
     enum Header {
         static let height: CGFloat = 120
@@ -153,10 +114,7 @@ enum PlaylistValues {
         static let titleSize: CGFloat = 17
         static let titleWeight: Font.Weight = .bold
         static let titleLineHeight: CGFloat = 21
-        /// Claude's default (approved): shown once the big title's bottom (143.5) passes the
-        /// band's bottom (120), i.e. 23.5 pt of scroll (+72 with Find shown).
-        static let showAfter: CGFloat = 143.5 - 120
-        static let fadeDuration: Double = 0.2
+        /// 0.16.0: band and title fade 0 -> 1 from offset 120 over 50 pt (`ScrollCollapse`).
     }
 
     enum Content {

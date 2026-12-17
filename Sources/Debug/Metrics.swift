@@ -206,6 +206,14 @@ final class Metrics {
         Self.push(line, to: &queueEvents, limit: 60)
     }
 
+    /// Find bar (0.16.0): on focus on/off and keyboard open/close, page y, bar y, offset and
+    /// keyboard height, newest first, at most 40.
+    private(set) var findBarLog: [String] = []
+
+    func recordFindBar(_ line: String) {
+        Self.push(line, to: &findBarLog, limit: 40)
+    }
+
     /// Radio (autoplay) responses, newest first, at most 10: HTTP status, size, response shape, rows.
     private(set) var radioLog: [String] = []
 

@@ -9,6 +9,10 @@ import UIKit
 /// Live: back, "..." (only Add to Queue), Play, Shuffle, song rows, recommendation rows (play),
 /// their circled "+" (add, Flow 3), Refresh. Inert in 5A: download, "+ Add to this playlist" and
 /// the Add chip (Add sheet comes in 5B), Video / Edit / Sort / Name & details, row dots.
+/// 0.16.0 (build 5B, PlaylistScrollDemo): the chips are gone; with songs, the collage is pinned
+/// behind the page and zooms/fades with the scroll, the find bar rests at 495.4 as an overlay
+/// (`FindBar.swift`) and collapses at the header line; header band from offset 250 (with songs) /
+/// 200 (empty) over 50 pt. All of it from `ScrollCollapse` (pure, tested).
 struct MyPlaylistScreen: View {
     let id: UUID
     let player: Player
@@ -22,6 +26,9 @@ struct MyPlaylistScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var offset: CGFloat = 0
     @State private var menuShown = false
+    @State private var find = FindState()
+    @FocusState private var findFocused: Bool
+    @State private var keyboardHeight: CGFloat = 0
 
     private typealias V = MyPlaylistValues
     private typealias H = HomeValues
@@ -41,18 +48,25 @@ struct MyPlaylistScreen: View {
 
     private func page(_ playlist: Playlist) -> some View {
         let empty = playlist.songs.isEmpty
-        let headerShown = offset >= (empty ? V.Empty.headerShowAfter : V.Filled.headerShowAfter)
+        let kind: ScrollCollapse.Page = empty ? .emptyPlaylist : .playlistWithSongs
+        let headerOpacity = ScrollCollapse.headerOpacity(page: kind, offset: Double(offset))
         return ZStack(alignment: .topLeading) {
             HomeBackground()
+            if !empty {
+                tint
+                pinnedCollage(playlist)
+            }
 
             ScrollView {
                 Group {
                     if empty { emptyContent(playlist) } else { filledContent(playlist) }
                 }
-                .padding(.bottom, PlaylistValues.Content.paddingBottom)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, max(PlaylistValues.Content.paddingBottom, keyboardHeight))
+                .frame(maxWidth: .infinity, minHeight: find.minimumContentHeight(screenHeight: H.canvasHeight),
+                       alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .ignoresSafeArea()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 offset = new
@@ -61,8 +75,12 @@ struct MyPlaylistScreen: View {
 
             bottomFade
             TopFade()
-            headerBand(playlist, shown: headerShown, empty: empty)
-            if !empty { pinnedChips(shown: offset >= V.Filled.chipsTop - V.Filled.chipsPinnedY) }
+            if let resting = kind.restingBarTop {
+                FindField(placeholder: MyPlaylistStrings.findInPlaylist, query: $find.query, focused: $findFocused,
+                          onMeasure: { find.measuredY = $0 })
+                    .modifier(CollapsingFindBar(restingTop: CGFloat(resting), offset: offset, pinBlend: find.pinBlend))
+            }
+            headerBand(playlist, opacity: headerOpacity, empty: empty)
             backButton
             moreButton
             if menuShown {
@@ -79,10 +97,48 @@ struct MyPlaylistScreen: View {
         .clipped()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
+        .ignoresSafeArea(.keyboard)
+        .modifier(FindPinning(screen: "Playlist", focused: findFocused, offset: offset, state: $find, metrics: metrics))
         .foregroundStyle(C.text)
         .onAppear {
             recommendations.ensureLoaded(id)
             metrics.recordQueueEvent("Playlist page: \(playlist.name), \(playlist.songs.count) songs")
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            keyboardHeight = max(0, H.canvasHeight - frame.minY)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardHeight = 0
+        }
+    }
+
+    /// Fixed tint at the page top (demo `.bgv`), not scrolling; the animated background shows
+    /// through everywhere else.
+    private var tint: some View {
+        LinearGradient(stops: V.Filled.tintStops, startPoint: .top, endPoint: .bottom)
+            .frame(width: H.canvasWidth, height: V.Filled.tintHeight)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// The collage, pinned to the top (anchor top-centre), moved/zoomed/faded by the offset.
+    private func pinnedCollage(_ playlist: Playlist) -> some View {
+        let c = ScrollCollapse.collage(offset: Double(offset))
+        return collage(playlist)
+            .scaleEffect(CGFloat(c.scale), anchor: .top)
+            .offset(y: CGFloat(c.translateY))
+            .opacity(c.opacity)
+    }
+
+    /// Rows shown: all songs, or those whose title or artist contains the query (case and accent
+    /// insensitive), as on Liked songs.
+    private func shownSongs(_ playlist: Playlist) -> [PlaylistSong] {
+        let needle = find.trimmedQuery
+        guard !needle.isEmpty else { return playlist.songs }
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        return playlist.songs.filter {
+            $0.title.range(of: needle, options: options) != nil || $0.artist.range(of: needle, options: options) != nil
         }
     }
 
@@ -174,17 +230,9 @@ struct MyPlaylistScreen: View {
         typealias F = V.Filled
         let currentID = player.nowPlaying?.videoID
         return VStack(alignment: .leading, spacing: 0) {
+            // The collage and tint are pinned behind the ScrollView; the find bar's gap is at 495.4.
             ZStack(alignment: .topLeading) {
                 Color.clear
-                LinearGradient(stops: F.tintStops, startPoint: .top, endPoint: .bottom)
-                    .frame(width: H.canvasWidth, height: F.tintHeight)
-                    .allowsHitTesting(false)
-                collage(playlist)
-                LinearGradient(stops: [.init(color: .black.opacity(0), location: F.shadeFrom),
-                                       .init(color: .black.opacity(F.shadeOpacity), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(width: H.canvasWidth, height: F.shadeHeight)
-                    .allowsHitTesting(false)
                 Text(playlist.name)
                     .font(.system(size: F.titleSize, weight: .bold))
                     .tracking(F.titleTracking)
@@ -200,14 +248,11 @@ struct MyPlaylistScreen: View {
                         lineHeight: F.durationLineHeight, top: F.durationTop)
                     .foregroundStyle(C.metaChill)
                 filledActions(playlist)
-                chips
-                    .offset(y: F.chipsTop)
-                    .opacity(offset >= F.chipsTop - F.chipsPinnedY ? 0 : 1)
             }
             .frame(width: H.canvasWidth, height: F.rowsTop, alignment: .topLeading)
 
             LazyVStack(alignment: .leading, spacing: PlaylistValues.Rows.gap) {
-                ForEach(playlist.songs) { entry in
+                ForEach(shownSongs(playlist)) { entry in
                     LikedRow(song: entry.song, isCurrent: entry.videoId == currentID) {
                         play(playlist, from: entry.videoId)
                     }
@@ -246,6 +291,12 @@ struct MyPlaylistScreen: View {
             }
         }
         .frame(width: w, height: h)
+        .overlay {
+            // Shade inside the mask: its bottom fades out with the collage (no edge at any offset).
+            LinearGradient(stops: [.init(color: .black.opacity(0), location: F.shadeFrom),
+                                   .init(color: .black.opacity(F.shadeOpacity), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
         .mask {
             LinearGradient(stops: [.init(color: .black, location: 0),
                                    .init(color: .black, location: F.collageMaskSolidTo),
@@ -303,57 +354,6 @@ struct MyPlaylistScreen: View {
             .offset(x: A.downloadX, y: F.circleTop)
         }
         .frame(width: H.canvasWidth, height: F.circleTop + V.Glass.size, alignment: .topLeading)
-    }
-
-    /// Add (Add sheet in 5B), Video, Edit, Sort, Name & details: visible, inert for now.
-    private var chips: some View {
-        typealias F = V.Filled
-        let items: [(String, AnyView)] = [
-            (MyPlaylistStrings.chipAdd, AnyView(MyPlaylistShapes.ChipAdd().stroke(C.text, style: chipStroke(1.9)))),
-            (MyPlaylistStrings.chipVideo, AnyView(ZStack {
-                MyPlaylistShapes.ChipVideo().stroke(C.text, style: chipStroke(1.8))
-                MyPlaylistShapes.ChipVideoPlay().fill(C.text)
-            })),
-            (MyPlaylistStrings.chipEdit, AnyView(MyPlaylistShapes.ChipEdit().stroke(C.text, style: chipStroke(1.9)))),
-            (MyPlaylistStrings.chipSort, AnyView(MyPlaylistShapes.ChipSort().stroke(C.text, style: chipStroke(1.8)))),
-            (MyPlaylistStrings.chipDetails, AnyView(MyPlaylistShapes.ChipDetails().stroke(C.text, style: chipStroke(1.8)))),
-        ]
-        return ScrollView(.horizontal) {
-            HStack(spacing: F.chipGap) {
-                ForEach(items.indices, id: \.self) { i in
-                    Button { notBuilt("Chip \(items[i].0)" + (i == 0 ? " (Add sheet, build 5B)" : "")) } label: {
-                        HStack(spacing: F.chipIconGap) {
-                            items[i].1.frame(width: F.chipIconSize, height: F.chipIconSize)
-                            Text(items[i].0)
-                                .font(.system(size: F.chipTextSize, weight: .semibold))
-                                .lineLimit(1)
-                        }
-                        .padding(.horizontal, F.chipPaddingH)
-                        .frame(height: F.chipHeight)
-                        .glassEffect(.regular, in: .capsule)
-                        .contentShape(.capsule)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, F.chipSidePadding)
-        }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
-        .frame(width: H.canvasWidth, height: F.chipHeight)
-    }
-
-    private func chipStroke(_ width: CGFloat) -> StrokeStyle {
-        StrokeStyle(lineWidth: width * V.Filled.chipIconSize / 24, lineCap: .round, lineJoin: .round)
-    }
-
-    /// PlaylistScrolled: the chips stay under the header band at y 122.
-    private func pinnedChips(shown: Bool) -> some View {
-        chips
-            .offset(y: V.Filled.chipsPinnedY)
-            .opacity(shown ? 1 : 0)
-            .allowsHitTesting(shown)
-            .accessibilityHidden(!shown)
     }
 
     // MARK: Recommended songs
@@ -424,7 +424,7 @@ struct MyPlaylistScreen: View {
     }
 
     /// The 120 pt blurred band; empty: the name in a glass pill; with songs: the small title.
-    private func headerBand(_ playlist: Playlist, shown: Bool, empty: Bool) -> some View {
+    private func headerBand(_ playlist: Playlist, opacity: Double, empty: Bool) -> some View {
         typealias Hd = V.Header
         return ZStack(alignment: .topLeading) {
             ZStack {
@@ -456,10 +456,9 @@ struct MyPlaylistScreen: View {
             }
         }
         .frame(width: H.canvasWidth, height: Hd.height, alignment: .topLeading)
-        .opacity(shown ? 1 : 0)
-        .animation(.easeInOut(duration: Hd.fadeDuration), value: shown)
+        .opacity(opacity)
         .allowsHitTesting(false)
-        .accessibilityHidden(!shown)
+        .accessibilityHidden(opacity < 0.5)
     }
 
     private var backButton: some View {

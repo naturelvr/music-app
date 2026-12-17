@@ -182,8 +182,7 @@ enum MyPlaylistValues {
         static let namePillWidth: CGFloat = 147.7
         static let namePillHeight: CGFloat = 44
         static let namePillTextSize: CGFloat = 16
-        /// Header shown once the title's bottom (174.5 + 28) passes the band's bottom (120).
-        static let headerShowAfter: CGFloat = 174.5 + 28 - 120
+        // Header fade: `ScrollCollapse.headerOpacity(page: .emptyPlaylist, ...)` (0.16.0).
         /// Gap between the "Recommended songs" heading and the first row: 450 - 402.
         static let headingToRows: CGFloat = 48
     }
@@ -191,19 +190,21 @@ enum MyPlaylistValues {
     // MARK: Playlist with songs (PlaylistChill / PlaylistScrolled)
 
     enum Filled {
-        /// Collage 402 x 387, masked #000 40% -> transparent; shade 402 x 400, 0 at 40% -> black 35%.
+        /// Collage 402 x 387, pinned behind the page (0.16.0), masked #000 40% -> transparent. The
+        /// shade (clear at 40% -> black 35%) is inside the mask, so its bottom edge never shows
+        /// (5A drew it 400 tall outside the mask: the hard line at y 400).
         static let collageHeight: CGFloat = 387
         static let collageMaskSolidTo: Double = 0.4
-        static let shadeHeight: CGFloat = 400
         static let shadeFrom: Double = 0.4
         static let shadeOpacity: Double = 0.35
-        /// Neutral tint behind (PlaylistScrolled board; Chill's olive is a stand-in for the cover's
-        /// colour): rgba(70,70,70,0.80) 0% -> rgba(40,40,40,0.55) 55% -> transparent at 900.
-        static let tintHeight: CGFloat = 900
+        /// Tint behind the page (0.16.0, PlaylistScrollDemo `.bgv`, Nikola's answer 3): fixed, not
+        /// scrolling, anchored to the page top; 180deg rgba(64,64,64,0.70) 0% -> rgba(40,40,40,0.40)
+        /// 35% -> rgba(18,20,22,0) 70% of the 874 pt screen. Replaces 5A's 900 pt grey tint.
+        static let tintHeight: CGFloat = 874
         static let tintStops: [Gradient.Stop] = [
-            .init(color: Color(.sRGB, red: 70 / 255, green: 70 / 255, blue: 70 / 255, opacity: 0.80), location: 0),
-            .init(color: Color(.sRGB, red: 40 / 255, green: 40 / 255, blue: 40 / 255, opacity: 0.55), location: 0.55),
-            .init(color: Color(.sRGB, red: 18 / 255, green: 20 / 255, blue: 22 / 255, opacity: 0), location: 1),
+            .init(color: Color(.sRGB, red: 64 / 255, green: 64 / 255, blue: 64 / 255, opacity: 0.70), location: 0),
+            .init(color: Color(.sRGB, red: 40 / 255, green: 40 / 255, blue: 40 / 255, opacity: 0.40), location: 0.35),
+            .init(color: Color(.sRGB, red: 18 / 255, green: 20 / 255, blue: 22 / 255, opacity: 0), location: 0.70),
         ]
 
         static let titleTop: CGFloat = 330
@@ -223,29 +224,41 @@ enum MyPlaylistValues {
         /// Download arrow stroke 2.2 on this board (Liked songs: 1.8).
         static let downloadStroke: CGFloat = 2.2
 
-        /// Chips (Add, Video, Edit, Sort, Name & details): top 495.4, 32 high, padding 15, gap 8.5,
-        /// 16 semibold, icon 22 with 8 gap; pinned at y 122 once scrolled up to it.
-        static let chipsTop: CGFloat = 495.4
-        static let chipsPinnedY: CGFloat = 122
-        static let chipHeight: CGFloat = 32
-        static let chipPaddingH: CGFloat = 15
-        static let chipGap: CGFloat = 8.5
-        static let chipTextSize: CGFloat = 16
-        static let chipIconSize: CGFloat = 22
-        static let chipIconGap: CGFloat = 8
-        static let chipSidePadding: CGFloat = 16
-
-        /// Rows from 547 (Liked songs rows: dots, hairline).
-        static let rowsTop: CGFloat = 547
+        /// Rows from 554 (0.16.0: the chips are gone, the find bar rests at 495.4), pitch 64.
+        static let rowsTop: CGFloat = 554
         /// Small title in the band: top 73, 17 bold, line 21.
         static let smallTitleTop: CGFloat = 73
         static let smallTitleSize: CGFloat = 17
         static let smallTitleLineHeight: CGFloat = 21
-        /// Band shown once the title's bottom (330 + 29) passes the band's bottom (120).
-        static let headerShowAfter: CGFloat = 330 + 29 - 120
         /// Claude's choice (no board): "Recommended songs" heading 24 below the last song row's
         /// 16 pt gap, i.e. 40 below its bottom; its rows 48 below the heading, as on the empty page.
         static let recommendedGap: CGFloat = 40
+    }
+
+    // MARK: Find bar (0.16.0, PlaylistScrollDemo + 5B brief B3), shared by Liked songs, playlist
+    // pages and the Add sheet. Position and collapse: `ScrollCollapse.bar`.
+
+    enum FindBar {
+        static let x: CGFloat = 16
+        static let width: CGFloat = 370
+        static let height: CGFloat = 35
+        static let radius: CGFloat = 18
+        static let fill = Color.white.opacity(0.10)
+        static let border = Color.white.opacity(0.14)
+        static let borderWidth: CGFloat = 1
+        static let paddingLeft: CGFloat = 12
+        static let gap: CGFloat = 8
+        /// Magnifier 16 x 16 (24 grid: circle (10.5, 10.5) r 6.5, line (15.5, 15.5)-(21, 21)),
+        /// stroke 2.6 in the grid, #F4F6F7 at 72%.
+        static let iconSize: CGFloat = 16
+        static let iconStroke: CGFloat = 2.6
+        static let icon = Color(hex: 0xF4F6F7, opacity: 0.72)
+        /// Placeholder 14 pt, #F4F6F7 at 70%. Typed text: same size, full #F4F6F7 (no board value).
+        static let textSize: CGFloat = 14
+        static let placeholder = Color(hex: 0xF4F6F7, opacity: 0.7)
+        static let typed = Color(hex: 0xF4F6F7)
+        /// Fade when the pin ends past the collapse point (Nikola's answer 8): 0.2 s ease-out.
+        static let unpinFade: Double = 0.2
     }
 
     // MARK: Create sheet (CreatePlaylist / CreatePlaylistTyping), inside the sheet
