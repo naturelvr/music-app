@@ -124,8 +124,9 @@ struct RecommendationList<T> {
 
     /// Drop songs that are now in the playlist (added elsewhere), refilling from the reserve.
     mutating func removeAll(in ids: Set<String>) {
-        for id in shown.map(key) where ids.contains(id) { take(id) }
+        // Reserve first, so a removed row is never refilled with a song that is also gone.
         reserve.removeAll { ids.contains(key($0)) }
+        for id in shown.map(key) where ids.contains(id) { take(id) }
     }
 }
 
