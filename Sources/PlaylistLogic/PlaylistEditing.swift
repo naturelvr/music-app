@@ -17,6 +17,12 @@ enum PlaylistEditing {
         return (kept, kept.count != list.count)
     }
 
+    /// Whether the list already holds `id` (the "+" shows the accent check then; Add sheet,
+    /// picker).
+    static func contains<T>(_ id: String, in list: [T], key: (T) -> String) -> Bool {
+        list.contains { key($0) == id }
+    }
+
     /// Drops later duplicates (keeps the first of each key), e.g. when loading an old file.
     static func deduplicated<T>(_ list: [T], key: (T) -> String) -> [T] {
         var seen = Set<String>()

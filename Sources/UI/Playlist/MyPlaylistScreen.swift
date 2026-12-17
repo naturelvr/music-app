@@ -19,6 +19,8 @@ struct MyPlaylistScreen: View {
     let playlists: Playlists
     let recommendations: PlaylistRecommendations
     let metrics: Metrics
+    /// Add sheet and picker (0.16.0).
+    let sheets: PlaylistSheets
     /// The bottom fade is 300 pt under the expanded dock, 90 pt under the collapsed one.
     let dockCollapsed: Bool
     let onScroll: (CGFloat, CGFloat) -> Void
@@ -168,7 +170,7 @@ struct MyPlaylistScreen: View {
                         Text(MyPlaylistStrings.addToThisPlaylist)
                     }
                 } action: {
-                    notBuilt("+ Add to this playlist (Add sheet, build 5B)")
+                    openAddSheet()
                 }
                 .offset(x: E.addX, y: E.addTop)
             }
@@ -508,9 +510,10 @@ struct MyPlaylistScreen: View {
         ], onInert: { notBuilt("Menu: \($0)") }, onClose: { closeMenu() })
     }
 
-    /// The Add sheet (part C).
+    /// The Add sheet (from "+ Add to this playlist" and the "..." menu's Add).
     private func openAddSheet() {
-        notBuilt("Add sheet")
+        findFocused = false
+        sheets.openAdd(id)
     }
 
     private func closeMenu() {

@@ -261,6 +261,83 @@ enum MyPlaylistValues {
         static let unpinFade: Double = 0.2
     }
 
+    // MARK: Add sheet (0.16.0; boards AddToPlaylist, AddFind, AddFindResults). Inside the sheet
+    // (sheet top 62 on the screen) unless noted.
+
+    enum AddSheet {
+        /// Sheet: full width from y 62, 812 high, top radius 40, #1C1C1E; black 55% above it.
+        static let top: CGFloat = 62
+        static let height: CGFloat = 812
+        static let radius: CGFloat = 40
+        static let fill = Color(hex: 0x1C1C1E)
+        static let scrim: Double = 0.55
+        /// Grabber 36.3 x 4.1 at (182.7, 10), radius 2, white 35%.
+        static let grabberX: CGFloat = 182.7
+        static let grabberTop: CGFloat = 10
+        static let grabberWidth: CGFloat = 36.3
+        static let grabberHeight: CGFloat = 4.1
+        static let grabberRadius: CGFloat = 2
+        static let grabber = Color.white.opacity(0.35)
+        /// Title "Add to Playlist" / "Find": top 36, 17 bold, line 20, centred.
+        static let titleTop: CGFloat = 36
+        static let titleSize: CGFloat = 17
+        static let titleLineHeight: CGFloat = 20
+        /// Find: glass back circle 44 at (15.6, 24), chevron 22 (stroke 2.6), pointing left.
+        static let backX: CGFloat = 15.6
+        static let backTop: CGFloat = 24
+        /// Tabs / Find chips: top 86, 32 high, radius 16, gap 8, from x 16, 13.5 pt.
+        /// Selected: AppAccent fill, #0B0C0D, semibold; others #39383C, #F4F6F7, medium.
+        static let chipsTop: CGFloat = 86
+        static let chipHeight: CGFloat = 32
+        static let chipRadius: CGFloat = 16
+        static let chipGap: CGFloat = 8
+        static let chipSide: CGFloat = 16
+        static let chipTextSize: CGFloat = 13.5
+        static let chipFill = Color(hex: 0x39383C)
+        static let chipInkSelected = Color(hex: 0x0B0C0D)
+        /// Tab widths: Songs 68.9, From your Liked Songs 166.7, Recently played 127.3, Albums 80.
+        static let tabWidths: [CGFloat] = [68.9, 166.7, 127.3, 80]
+        /// Find chip widths: Songs 68.9, Playlists 79.8, Albums 77.1, Artists 71, Podcasts 70.
+        static let filterWidths: [CGFloat] = [68.9, 79.8, 77.1, 71, 70]
+        /// Rows from 146, pitch 64 (row values = MyPlaylistValues.Row); the list scrolls from the
+        /// chips' bottom (118).
+        static let listTop: CGFloat = 118
+        static let rowsTop: CGFloat = 146
+        /// Play triangle on the cover: 14 at (17, 17), white, shadow 3 pt black 50%.
+        static let coverPlaySize: CGFloat = 14
+        static let coverPlayInset: CGFloat = 17
+        static let coverPlayShadow: CGFloat = 3
+        /// Fade over the list's bottom: top 668, 84 high, #1C1C1E 0% -> 100% at 80%.
+        static let fadeTop: CGFloat = 668
+        static let fadeHeight: CGFloat = 84
+        static let fadeSolidFrom: Double = 0.8
+        /// Field: x 16, 369.7 x 48, radius 24, #282828. Rest: top 729 (AddToPlaylist); Find with
+        /// the keyboard closed: 714 (AddFindResults; solid #1C1C1E below its bottom); keyboard
+        /// open: 15 above the keyboard's top (AddFind: 448 = 511 - 15 - 48).
+        static let fieldX: CGFloat = 16
+        static let fieldWidth: CGFloat = 369.7
+        static let fieldHeight: CGFloat = 48
+        static let fieldRadius: CGFloat = 24
+        static let fieldFill = Color(hex: 0x282828)
+        static let fieldRestTop: CGFloat = 729
+        static let fieldFindTop: CGFloat = 714
+        static let fieldAboveKeyboard: CGFloat = 15
+        /// Rest: padding 16, magnifier 16 (stroke 2.6), gap 12, 16 pt at 72%.
+        static let restPaddingLeft: CGFloat = 16
+        static let restGap: CGFloat = 12
+        static let restTextSize: CGFloat = 16
+        static let restInk = Color(hex: 0xF4F6F7, opacity: 0.72)
+        /// Find: padding 17, 17 pt #F4F6F7; clear X 12 x 12 at right 17, top 18, stroke 1.8, 80%.
+        static let findPaddingLeft: CGFloat = 17
+        static let findTextSize: CGFloat = 17
+        static let clearSize: CGFloat = 12
+        static let clearRight: CGFloat = 17
+        static let clearStroke: CGFloat = 1.8
+        static let clearInk = Color(hex: 0xF4F6F7, opacity: 0.8)
+        /// List bottom padding at rest: the fade's top (668) to the sheet's bottom (812).
+        static let listBottomPadding: CGFloat = 812 - 668
+    }
+
     // MARK: Create sheet (CreatePlaylist / CreatePlaylistTyping), inside the sheet
 
     enum Create {

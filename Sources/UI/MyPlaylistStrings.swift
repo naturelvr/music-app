@@ -43,4 +43,19 @@ enum MyPlaylistStrings {
     static let menuFolder = String(localized: "menu.folder", defaultValue: "Move to folder")
     static let menuInvite = String(localized: "menu.invite", defaultValue: "Invite collaborators")
     static let menuEat = String(localized: "menu.eat", defaultValue: "Eat this playlist")
+
+    // Add sheet (0.16.0; boards AddToPlaylist, AddFind, AddFindResults).
+    static let addSheetTitle = String(localized: "addSheet.title", defaultValue: "Add to Playlist")
+    static let addSheetFind = String(localized: "addSheet.find", defaultValue: "Find")
+    static let addSheetSongs = String(localized: "addSheet.tab.songs", defaultValue: "Songs")
+    static let addSheetLiked = String(localized: "addSheet.tab.liked", defaultValue: "From your Liked Songs")
+    static let addSheetRecent = String(localized: "addSheet.tab.recent", defaultValue: "Recently played")
+    static let addSheetAlbums = String(localized: "addSheet.tab.albums", defaultValue: "Albums")
+    static let addSheetPlaylists = String(localized: "addSheet.filter.playlists", defaultValue: "Playlists")
+    static let addSheetArtists = String(localized: "addSheet.filter.artists", defaultValue: "Artists")
+    static let addSheetPodcasts = String(localized: "addSheet.filter.podcasts", defaultValue: "Podcasts")
+    static let addSheetField = String(localized: "addSheet.field", defaultValue: "What would you like to add?")
+    static let addSheetBack = String(localized: "addSheet.back", defaultValue: "Back")
+    static let addSheetClear = String(localized: "addSheet.clear", defaultValue: "Clear")
+    static let addSheetAdded = String(localized: "addSheet.added", defaultValue: "Added")
 }

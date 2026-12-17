@@ -25,6 +25,8 @@ struct RootView: View {
     /// "Give your playlist a name" sheet (0.15.0).
     @State private var showCreate = false
     @State private var createCloseRequest = 0
+    /// Add sheet and playlist picker (0.16.0).
+    @State private var sheets = PlaylistSheets()
     @AppStorage(DockStyle.nativeKey) private var nativeDock = false
 
     private typealias V = HomeValues
@@ -39,6 +41,8 @@ struct RootView: View {
         // Over everything, the dock included (Create sheet board: black above the sheet).
         .overlay(alignment: .topLeading) {
             if showCreate { createSheet }
+            // Now Playing shows the picker itself while it is open (it covers this view).
+            if let sheet = sheets.sheet, !showPlayer { playlistSheet(sheet) }
         }
         // Anchored top-left, never centred: if any level still shrinks for the keyboard, only the
         // bottom is lost and nothing at the top moves (Search field rose 119.5 pt on b28/b29).
@@ -122,7 +126,7 @@ struct RootView: View {
                         LikedSongsScreen(player: player, likes: likes, metrics: metrics, onScroll: scrolled)
                     case let .playlist(id):
                         MyPlaylistScreen(id: id, player: player, playlists: playlists,
-                                         recommendations: recommendations, metrics: metrics,
+                                         recommendations: recommendations, metrics: metrics, sheets: sheets,
                                          dockCollapsed: collapsed, onScroll: scrolled)
                     }
                 }
@@ -158,6 +162,32 @@ struct RootView: View {
             .ignoresSafeArea()
             .ignoresSafeArea(.keyboard)
             .transition(.identity)
+    }
+
+    // MARK: Add sheet and picker (0.16.0)
+
+    @ViewBuilder
+    private func playlistSheet(_ sheet: PlaylistSheets.Sheet) -> some View {
+        typealias A = MyPlaylistValues.AddSheet
+        switch sheet {
+        case let .add(id):
+            DragSheet(
+                name: "Add to playlist",
+                frame: CGRect(x: 0, y: A.top, width: V.canvasWidth, height: A.height),
+                scrim: A.scrim,
+                closeRequest: sheets.closeRequest,
+                excluded: { _ in false },
+                onClosed: { sheets.closed() },
+                content: AnyView(AddToPlaylistSheet(playlistID: id, player: player, playlists: playlists, likes: likes,
+                                                    history: history, recommendations: recommendations,
+                                                    metrics: metrics)))
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .ignoresSafeArea()
+                .ignoresSafeArea(.keyboard)
+                .transition(.identity)
+        case .pick:
+            EmptyView()
+        }
     }
 
     // MARK: Native comparison
