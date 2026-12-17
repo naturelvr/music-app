@@ -269,7 +269,7 @@ struct NowPlayingScreen: View {
         return Group {
             IconButton(icon: V.Icon.shuffle, width: t.shuffleIconWidth, height: t.shuffleIconHeight,
                        hitWidth: t.buttonSize, hitHeight: t.buttonSize,
-                       colour: player.shuffle ? QueueValues.accent : V.Colours.transportIcons,
+                       colour: player.shuffle ? AppAccent.color : V.Colours.transportIcons,
                        label: QueueStrings.shuffle(on: player.shuffle)) { player.toggleShuffle() }
                 .offset(x: t.shuffleX, y: t.y)
 
@@ -298,13 +298,13 @@ struct NowPlayingScreen: View {
 
             IconButton(icon: V.Icon.repeat, width: t.repeatIconSize, height: t.repeatIconSize,
                        hitWidth: t.buttonSize, hitHeight: t.buttonSize,
-                       colour: player.repeatMode == .off ? V.Colours.transportIcons : QueueValues.accent,
+                       colour: player.repeatMode == .off ? V.Colours.transportIcons : AppAccent.color,
                        label: QueueStrings.repeatLabel(player.repeatMode)) { player.cycleRepeat() }
                 .overlay {
                     if player.repeatMode == .one {
                         let r = QueueValues.RepeatOne.self
                         RepeatOneMark()
-                            .stroke(QueueValues.accent,
+                            .stroke(AppAccent.color,
                                     style: StrokeStyle(lineWidth: r.line * t.repeatIconSize / r.grid,
                                                        lineCap: .round, lineJoin: .round))
                             .frame(width: t.repeatIconSize, height: t.repeatIconSize)

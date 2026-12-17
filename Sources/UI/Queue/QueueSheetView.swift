@@ -146,7 +146,7 @@ struct QueueSheetView: View {
                 if editing && !selected.isEmpty {
                     Text("(\(selected.count))")
                         .font(.system(size: Hd.countSize, weight: .semibold))
-                        .foregroundStyle(QueueValues.accent)
+                        .foregroundStyle(AppAccent.color)
                 }
             }
             .lineLimit(1)
@@ -210,7 +210,7 @@ struct QueueSheetView: View {
                 .allowsHitTesting(false)
             Text(entry?.title ?? "")
                 .font(.system(size: QueueValues.Rows.titleSize))
-                .foregroundStyle(QueueValues.accent)
+                .foregroundStyle(AppAccent.color)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(width: textWidth, height: QueueValues.Rows.titleLineHeight, alignment: .leading)
@@ -248,7 +248,7 @@ struct QueueSheetView: View {
 
     private var buttons: some View {
         typealias B = QueueValues.Buttons
-        let accent = QueueValues.accent
+        let accent = AppAccent.color
         let ink = HomeValues.Colours.textMain
         return Group {
             barButton(x: B.xs[0], label: QueueStrings.shuffleButton, on: player.shuffle,
@@ -294,7 +294,7 @@ struct QueueSheetView: View {
                     .offset(y: B.iconBoxY)
                 Text(label)
                     .font(.system(size: B.labelSize))
-                    .foregroundStyle(on ? QueueValues.accent : HomeValues.Colours.textMain)
+                    .foregroundStyle(on ? AppAccent.color : HomeValues.Colours.textMain)
                     .lineLimit(1)
                     .frame(width: B.width, height: QueueText.buttonLabelFrame)
                     .offset(y: QueueText.buttonLabelTop)

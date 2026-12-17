@@ -25,7 +25,7 @@ enum HomeValues {
         static let textSecondary = Color(hex: 0xF4F6F7, opacity: 0.70)
         /// Play/pause in the dock: #fff (HTML: button colour).
         static let playPause = Color(hex: 0xFFFFFF)
-        static let tabSelected = Color(hex: 0x7FA8E0)
+        // Selected tab colour: AppAccent.color (0.15.0, one source for the accent).
         static let tabUnselected = Color(hex: 0xF4F6F7)
         /// rgba(8,9,10,0.62)
         static let tabSelectedFill = Color(hex: 0x08090A, opacity: 0.62)

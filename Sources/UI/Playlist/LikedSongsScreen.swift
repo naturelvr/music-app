@@ -276,7 +276,7 @@ struct LikedSongsScreen: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
-                .tint(V.Colours.accent)
+                .tint(AppAccent.color)
         }
         .padding(.horizontal, F.paddingH)
         .frame(width: F.width, height: F.height)
@@ -411,7 +411,7 @@ struct LikedSongsScreen: View {
 }
 
 /// One song row (Playlist.dc.html): cover, title, artist with the E badge, inert dots, hairline.
-private struct LikedRow: View {
+struct LikedRow: View {
     let song: Song
     let isCurrent: Bool
     let onPlay: () -> Void
@@ -428,7 +428,7 @@ private struct LikedRow: View {
                     .offset(x: R.paddingLeft)
                 Text(song.title)
                     .font(.system(size: R.titleSize))
-                    .foregroundStyle(isCurrent ? C.accent : C.text)
+                    .foregroundStyle(isCurrent ? AppAccent.color : C.text)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(width: R.textWidth, height: R.titleLineHeight, alignment: .leading)

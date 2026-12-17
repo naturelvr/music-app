@@ -65,6 +65,8 @@ struct QueueContext: Codable, Equatable {
     static let recentlyPlayed = "Recently played"
     static let quickPicks = "Quick picks"
     static let debug = "Debug"
+    /// A playlist page's "Recommended songs" rows (0.15.0); playlists use their own name.
+    static let recommended = "Recommended songs"
 }
 
 /// Sleep timer options (0.14.0). In memory only, never saved.

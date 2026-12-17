@@ -9,6 +9,8 @@ struct RootView: View {
     let history: PlayHistory
     let likes: LikedSongs
     let recents: RecentSearches
+    let playlists: Playlists
+    let recommendations: PlaylistRecommendations
 
     @State private var tab: AppTab = .home
     /// Bumped when the Search tab is tapped while already selected: the field takes focus.
@@ -20,6 +22,9 @@ struct RootView: View {
     @State private var showPlayer = false
     @State private var showDebug = false
     @State private var showError = false
+    /// "Give your playlist a name" sheet (0.15.0).
+    @State private var showCreate = false
+    @State private var createCloseRequest = 0
     @AppStorage(DockStyle.nativeKey) private var nativeDock = false
 
     private typealias V = HomeValues
@@ -31,14 +36,22 @@ struct RootView: View {
         Group {
             if nativeDock { nativeTabs } else { customDock }
         }
+        // Over everything, the dock included (Create sheet board: black above the sheet).
+        .overlay(alignment: .topLeading) {
+            if showCreate { createSheet }
+        }
         // Anchored top-left, never centred: if any level still shrinks for the keyboard, only the
         // bottom is lost and nothing at the top moves (Search field rose 119.5 pt on b28/b29).
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea(.keyboard)
         .preferredColorScheme(.dark)
+        // System controls (sheets, the debug screen, text carets) use the app's accent too.
+        .tint(AppAccent.color)
         .onChange(of: tab) { _, _ in collapsedByScroll = false }
         .onChange(of: libraryPath) { _, _ in collapsedByScroll = false }
-        .sheet(isPresented: $showDebug) { DebugView(metrics: metrics, player: player) }
+        .sheet(isPresented: $showDebug) {
+            DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations)
+        }
         .sheet(isPresented: $showError) { PlaybackErrorSheet(player: player, isPresented: $showError) }
         .fullScreenCover(isPresented: $showPlayer) {
             NowPlayingScreen(player: player, metrics: metrics, likes: likes)
@@ -94,19 +107,57 @@ struct RootView: View {
     /// and the edge swipe goes back as in iOS.
     private var libraryScreen: some View {
         NavigationStack(path: $libraryPath) {
-            LibraryScreen(likes: likes, onScroll: scrolled, onShowDebug: { showDebug = true },
+            LibraryScreen(likes: likes, playlists: playlists, onScroll: scrolled, onShowDebug: { showDebug = true },
                           onOpen: { item in
-                              if item.kind == .liked { libraryPath.append(.liked) }
-                          })
+                              switch item.kind {
+                              case .liked: libraryPath.append(.liked)
+                              case .playlist: if let id = item.playlistID { libraryPath.append(.playlist(id)) }
+                              }
+                          },
+                          onCreate: { showCreate = true })
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: LibraryRoute.self) { route in
                     switch route {
                     case .liked:
                         LikedSongsScreen(player: player, likes: likes, metrics: metrics, onScroll: scrolled)
+                    case let .playlist(id):
+                        MyPlaylistScreen(id: id, player: player, playlists: playlists,
+                                         recommendations: recommendations, metrics: metrics,
+                                         dockCollapsed: collapsed, onScroll: scrolled)
                     }
                 }
         }
         .ignoresSafeArea()
+    }
+
+    // MARK: Create sheet
+
+    /// Full screen; the panel sits at y 62. Pull down, the black area or X close it; Create
+    /// makes the playlist and opens its (empty) page in Library.
+    private var createSheet: some View {
+        typealias C = MyPlaylistValues.Create
+        let suggestion = playlists.suggestedName
+        return DragSheet(
+            name: "Create playlist",
+            frame: CGRect(x: 0, y: C.sheetTop, width: V.canvasWidth, height: C.sheetHeight),
+            scrim: 1,
+            closeRequest: createCloseRequest,
+            excluded: { _ in false },
+            onClosed: { showCreate = false },
+            content: AnyView(CreatePlaylistSheet(
+                suggestion: suggestion,
+                onCreate: { typed in
+                    let playlist = playlists.create(named: typed)
+                    metrics.recordQueueEvent("Playlist created: \(playlist.name)")
+                    createCloseRequest += 1
+                    if tab != .library { tab = .library }
+                    libraryPath.append(.playlist(playlist.id))
+                },
+                onClose: { createCloseRequest += 1 })))
+            .frame(width: V.canvasWidth, height: V.canvasHeight)
+            .ignoresSafeArea()
+            .ignoresSafeArea(.keyboard)
+            .transition(.identity)
     }
 
     // MARK: Native comparison
@@ -125,7 +176,7 @@ struct RootView: View {
             }
             Tab(HomeStrings.tabLibrary, image: V.Icon.library, value: AppTab.library) { libraryScreen }
         }
-        .tint(V.Colours.tabSelected)
+        .tint(AppAccent.color)
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
             NativeMiniPlayer(player: player, onOpenPlayer: openPlayer)
@@ -172,4 +223,6 @@ struct RootView: View {
 /// Pages pushed inside the Library tab.
 enum LibraryRoute: Hashable {
     case liked
+    /// One of my playlists (0.15.0).
+    case playlist(UUID)
 }

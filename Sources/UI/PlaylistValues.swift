@@ -14,8 +14,7 @@ enum PlaylistValues {
         static let count = Color(hex: 0xF4F6F7, opacity: 0.6)
         /// Row subtitle: rgba(244,246,247,0.7).
         static let subtitle = Color(hex: 0xF4F6F7, opacity: 0.7)
-        /// Current song's title (accent).
-        static let accent = Color(hex: 0x7FA8E0)
+        // Current song's title: AppAccent.color (0.15.0).
         /// Play pill fill #f4f6f7, its triangle and text #121416.
         static let playFill = Color(hex: 0xF4F6F7)
         static let playInk = Color(hex: 0x121416)

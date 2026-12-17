@@ -292,7 +292,7 @@ struct QueueRow: View {
                 Group {
                     if selected {
                         ZStack {
-                            Circle().fill(QueueValues.accent)
+                            Circle().fill(AppAccent.color)
                             CheckShape.selection
                                 .stroke(HomeValues.Colours.screenBase,
                                         style: StrokeStyle(lineWidth: R.checkStroke * R.checkSize / 24, lineCap: .round, lineJoin: .round))

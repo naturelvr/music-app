@@ -1,0 +1,45 @@
+import Foundation
+
+/// UI strings of my playlists' pages and the Create sheet (0.15.0), English as on the boards;
+/// Macedonian in `Resources/Localizable.xcstrings`.
+enum MyPlaylistStrings {
+    /// The owner label under the title and in Library ("nikola" on the boards). The app has no
+    /// user name yet; one constant so a name from Settings can replace it later. Not translated.
+    static let ownerName = "nikola"
+
+    static let createTitle = String(localized: "create.title", defaultValue: "Give your playlist a name")
+    static let create = String(localized: "create.button", defaultValue: "Create")
+    static let close = String(localized: "create.close", defaultValue: "Close")
+
+    static let addToThisPlaylist = String(localized: "myPlaylist.addToThis", defaultValue: "Add to this playlist")
+    static let recommended = String(localized: "myPlaylist.recommended", defaultValue: "Recommended songs")
+    static let refresh = String(localized: "myPlaylist.refresh", defaultValue: "Refresh")
+    static let addSong = String(localized: "myPlaylist.addSong", defaultValue: "Add to playlist")
+
+    static func minutes(_ m: Int) -> String {
+        String(localized: "myPlaylist.minutes", defaultValue: "\(m) min")
+    }
+    static func hoursMinutes(_ h: Int, _ m: Int) -> String {
+        String(localized: "myPlaylist.hoursMinutes", defaultValue: "\(h)h \(m)m")
+    }
+    /// "0 min", "45 min", "2h 32m".
+    static func duration(seconds: Int) -> String {
+        let p = DurationText.parts(seconds: seconds)
+        return p.hours == 0 ? minutes(p.minutes) : hoursMinutes(p.hours, p.minutes)
+    }
+
+    // Chips on a playlist with songs (only Add works; Add opens the Add sheet in 5B).
+    static let chipAdd = String(localized: "myPlaylist.chip.add", defaultValue: "Add")
+    static let chipVideo = String(localized: "myPlaylist.chip.video", defaultValue: "Video")
+    static let chipEdit = String(localized: "myPlaylist.chip.edit", defaultValue: "Edit")
+    static let chipSort = String(localized: "myPlaylist.chip.sort", defaultValue: "Sort")
+    static let chipDetails = String(localized: "myPlaylist.chip.details", defaultValue: "Name & details")
+
+    // "..." menu (PlaylistMenu board, text only; only Add to Queue works).
+    static let menuCoverArt = String(localized: "menu.coverArt", defaultValue: "Create cover art")
+    static let menuPublic = String(localized: "menu.public", defaultValue: "Make playlist public")
+    static let menuDelete = String(localized: "menu.delete", defaultValue: "Delete playlist")
+    static let menuFolder = String(localized: "menu.folder", defaultValue: "Move to folder")
+    static let menuInvite = String(localized: "menu.invite", defaultValue: "Invite collaborators")
+    static let menuEat = String(localized: "menu.eat", defaultValue: "Eat this playlist")
+}

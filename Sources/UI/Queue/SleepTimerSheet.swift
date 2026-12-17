@@ -78,7 +78,7 @@ struct SleepTimerSheet: View {
                     .offset(x: T.optionX, y: pad)
                 if checked {
                     CheckShape.sleepTimer
-                        .stroke(QueueValues.accent, style: StrokeStyle(lineWidth: T.checkStroke * T.checkSize / 24,
+                        .stroke(AppAccent.color, style: StrokeStyle(lineWidth: T.checkStroke * T.checkSize / 24,
                                                                       lineCap: .round, lineJoin: .round))
                         .frame(width: T.checkSize, height: T.checkSize)
                         .offset(x: T.checkX, y: pad + T.checkDY)

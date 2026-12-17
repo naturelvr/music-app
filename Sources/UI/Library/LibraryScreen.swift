@@ -5,10 +5,14 @@ import SwiftUI
 /// "Liked songs" entry once a song is liked; playlists, albums and artists don't exist yet.
 struct LibraryScreen: View {
     let likes: LikedSongs
+    /// My playlists (0.15.0): right after Liked songs, newest first.
+    let playlists: Playlists
     let onScroll: (CGFloat, CGFloat) -> Void
     let onShowDebug: () -> Void
     /// Tapping "Liked songs" opens its page (0.12.0).
     var onOpen: (LibraryItem) -> Void = { _ in }
+    /// "+": the Create sheet (0.15.0).
+    var onCreate: () -> Void = {}
 
     enum Layout: String { case list, grid }
     @AppStorage(LibraryValues.layoutKey) private var layout: Layout = .list
@@ -16,16 +20,25 @@ struct LibraryScreen: View {
     private typealias V = LibraryValues
     private typealias H = HomeValues
 
-    /// "Recents": pinned first, then most recently played/added.
+    /// Pinned Liked songs first, then my playlists, newest created first (Nikola, Phase 4).
     private var items: [LibraryItem] {
         var all: [LibraryItem] = []
         if !likes.isEmpty {
             all.append(LibraryItem(id: "liked", title: LibraryStrings.likedSongs, kind: .liked,
                                    pinned: true, covers: [], lastChange: likes.lastChange ?? .distantPast))
         }
-        return all.sorted { a, b in
-            a.pinned != b.pinned ? a.pinned : a.lastChange > b.lastChange
+        for playlist in playlists.all {
+            let covers: [URL?]
+            switch playlist.collage {
+            case .placeholder: covers = []
+            case let .single(url): covers = [URL(string: url)]
+            case let .grid(urls): covers = urls.map { URL(string: $0) }
+            }
+            all.append(LibraryItem(id: playlist.id.uuidString, title: playlist.name, kind: .playlist,
+                                   pinned: false, covers: covers, lastChange: playlist.createdAt,
+                                   playlistID: playlist.id))
         }
+        return all
     }
 
     var body: some View {
@@ -83,10 +96,14 @@ struct LibraryScreen: View {
                 .padding(.leading, Hd.titleMarginLeft)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-            // Inert for now: no library search and no playlist creation yet.
+            // Search: inert for now. Plus: the Create sheet (0.15.0).
             headerIcon(V.Icon.search, label: LibraryStrings.searchLibrary)
-            headerIcon(V.Icon.plus, label: LibraryStrings.newPlaylist)
-                .padding(.leading, Hd.plusMarginLeft)
+            Button(action: onCreate) {
+                headerIcon(V.Icon.plus, label: LibraryStrings.newPlaylist)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, Hd.plusMarginLeft)
         }
         .frame(height: Hd.height)
         .padding(.leading, Hd.paddingLeft)
@@ -217,19 +234,20 @@ struct LibraryScreen: View {
     }
 }
 
-/// One Library entry. Only "Liked songs" exists today; `.playlist` is ready for real playlists.
+/// One Library entry: the pinned "Liked songs" or one of my playlists.
 struct LibraryItem: Identifiable {
     enum Kind { case liked, playlist }
     let id: String
     let title: String
     let kind: Kind
     let pinned: Bool
-    /// First song covers, for the 2 x 2 collage (playlists only).
+    /// Playlists: 4 covers = 2 x 2 collage, 1 = that cover alone, none = placeholder.
     let covers: [URL?]
     let lastChange: Date
+    var playlistID: UUID? = nil
 }
 
-/// Pin (if pinned) + "Playlist". No owner name: the app has no user name yet.
+/// Pin (if pinned) + "Playlist"; my playlists add " • nikola" (Library board).
 private struct LibrarySubtitle: View {
     let item: LibraryItem
     private typealias P = LibraryValues.Pin
@@ -242,10 +260,24 @@ private struct LibrarySubtitle: View {
                     .resizable()
                     .frame(width: P.size, height: P.size)
                     .rotationEffect(.degrees(P.rotation))
-                    .foregroundStyle(HomeValues.Colours.tabSelected)
+                    .foregroundStyle(AppAccent.color)
                     .accessibilityLabel(LibraryStrings.pinned)
             }
-            Text(LibraryStrings.typePlaylist)
+            Group {
+                if item.kind == .playlist {
+                    // Library board: "Playlist", the dot (11 pt, 5 pt each side), the owner.
+                    HStack(spacing: 0) {
+                        Text(LibraryStrings.typePlaylist)
+                        Text(verbatim: "•")
+                            .font(.system(size: 11))
+                            .baselineOffset(1)
+                            .padding(.horizontal, 5)
+                        Text(verbatim: MyPlaylistStrings.ownerName)
+                    }
+                } else {
+                    Text(LibraryStrings.typePlaylist)
+                }
+            }
                 .font(.system(size: LibraryValues.List.subtitleSize))
                 .foregroundStyle(HomeValues.Colours.textSecondary)
                 .lineLimit(1)
@@ -288,6 +320,9 @@ private struct LibraryCover: View {
         let covers = Array(item.covers.prefix(C.collageCount))
         if covers.isEmpty {
             Color.clear.glassEffect(.regular, in: .rect(cornerRadius: radius))
+        } else if covers.count == 1 {
+            // Fewer than four distinct covers: the first song's cover alone.
+            CoverArt(url: covers[0], size: size)
         } else {
             let half = size / 2
             Grid(horizontalSpacing: 0, verticalSpacing: 0) {

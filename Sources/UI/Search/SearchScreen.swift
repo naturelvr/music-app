@@ -158,7 +158,7 @@ struct SearchScreen: View {
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .submitLabel(.search)
-            .tint(H.Colours.tabSelected)
+            .tint(AppAccent.color)
 
             if !search.query.isEmpty {
                 clearButton
@@ -252,7 +252,7 @@ struct SearchScreen: View {
             if retry {
                 Button(SearchStrings.retry) { search.retry() }
                     .buttonStyle(.plain)
-                    .foregroundStyle(H.Colours.tabSelected)
+                    .foregroundStyle(AppAccent.color)
             }
         }
         .font(.system(size: M.fontSize))
@@ -305,7 +305,7 @@ private struct SearchRow: View {
     private var isRecent: Bool { style != .result }
     private var textWidth: CGFloat { isRecent ? V.Recent.textWidth : R.textWidth }
     private var titleColour: Color {
-        style == .recent(isCurrent: true) ? V.Recent.playingTitle : H.Colours.textMain
+        style == .recent(isCurrent: true) ? AppAccent.color : H.Colours.textMain
     }
 
     var body: some View {
@@ -384,8 +384,7 @@ private struct SearchRow: View {
         return Button(action: onLike) {
             Group {
                 if liked {
-                    Image(V.Icon.added)
-                        .resizable()
+                    AccentCheckCircle(size: L.size)
                 } else {
                     Image(V.Icon.add)
                         .renderingMode(.template)

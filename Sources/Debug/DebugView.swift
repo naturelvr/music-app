@@ -5,6 +5,8 @@ import UIKit
 struct DebugView: View {
     let metrics: Metrics
     let player: Player
+    let playlists: Playlists
+    let recommendations: PlaylistRecommendations
     @State private var memory = MemoryProbe.read()
     /// The phase 1 test song ("Les"), also the Now Playing test song.
     @State private var videoID = NowPlayingValues.TestSong.videoID
@@ -17,6 +19,10 @@ struct DebugView: View {
     @AppStorage(QueueValues.Sheet.dimPercentKey) private var glassDim = QueueValues.Sheet.dimPercentDefault
     @AppStorage(QueueValues.Sheet.scrimPercentKey) private var glassScrim = QueueValues.Sheet.scrimPercentDefault
     @Environment(\.dismiss) private var dismiss
+    /// Accent hex field (0.15.0): applied on Return / "Apply"; an invalid hex is ignored.
+    @State private var accentField = AppAccent.shared.hex
+    @State private var accentRejected = false
+    @State private var confirmClear = false
 
     private var queueGlassLine: String {
         "Queue glass: style \(glassClear ? "clear" : "regular"), white fill \(glassFill)%, black dim \(glassDim)%, scrim \(glassScrim)%"
@@ -36,6 +42,55 @@ struct DebugView: View {
                     }
                     .disabled(videoID.trimmingCharacters(in: .whitespaces).isEmpty)
                 } header: { Text("Play by ID") }
+
+                Section {
+                    HStack {
+                        Text("#")
+                        TextField("7FA8E0", text: $accentField)
+                            .font(.body.monospaced())
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .submitLabel(.done)
+                            .onSubmit(applyAccent)
+                        AppAccent.color
+                            .frame(width: 28, height: 28)
+                            .clipShape(.circle)
+                    }
+                    Button("Apply", action: applyAccent)
+                    Button("Reset to #\(AccentHex.defaultHex)") {
+                        AppAccent.shared.reset()
+                        accentField = AppAccent.shared.hex
+                        accentRejected = false
+                    }
+                    row("Current", "#" + AppAccent.shared.hex)
+                    if accentRejected {
+                        Text("Not a 6-digit hex colour; ignored.").foregroundStyle(.secondary)
+                    }
+                } header: { Text("Accent colour") } footer: {
+                    Text("Every accent blue in the app (UserDefaults accentColorHex). The system keyboard's return key is drawn by iOS and keeps its own colour.")
+                }
+
+                Section {
+                    row("Playlists", "\(playlists.all.count)")
+                    row("File at launch", playlists.loadNote)
+                    row("Last seeds", recommendations.lastSeeds.isEmpty ? "–" : recommendations.lastSeeds.joined(separator: ", "))
+                    row("Last fetch", recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–")
+                    row("Last result", "\(recommendations.lastCount) songs")
+                    row("Fallback seed", recommendations.lastFallback ?? "not used")
+                    Text(recommendations.lastNote).font(.caption.monospaced())
+                    Button("Clear all playlists", role: .destructive) { confirmClear = true }
+                        .disabled(playlists.all.isEmpty)
+                        .confirmationDialog("Delete all \(playlists.all.count) playlists? This cannot be undone.",
+                                            isPresented: $confirmClear, titleVisibility: .visible) {
+                            Button("Delete all playlists", role: .destructive) {
+                                playlists.clearAll()
+                                recommendations.clear()
+                                metrics.recordQueueEvent("Debug: all playlists cleared")
+                            }
+                        }
+                } header: { Text("Playlists") } footer: {
+                    Text("Recommendations: seeds are video ids; with no plays and no likes the fallback seeds are tried in order (\(FallbackSeeds.all.joined(separator: ", "))). Liked songs are not affected by Clear.")
+                }
 
                 Section {
                     Toggle("Native TabView dock (comparison)", isOn: $nativeDock)
@@ -242,6 +297,11 @@ struct DebugView: View {
         }
     }
 
+    private func applyAccent() {
+        accentRejected = !AppAccent.shared.set(hex: accentField)
+        accentField = AppAccent.shared.hex
+    }
+
     private func row(_ label: String, _ value: String) -> some View {
         LabeledContent(label) { Text(value).monospacedDigit() }
     }
@@ -319,6 +379,8 @@ struct DebugView: View {
         lines.append(player.autoplayDebugLine)
         lines.append(player.sleepDebugLine(at: Date()))
         lines.append(queueGlassLine)
+        lines.append("Accent: #\(AppAccent.shared.hex)")
+        lines.append("Playlists: \(playlists.all.count) (\(playlists.loadNote)); last seeds \(recommendations.lastSeeds.joined(separator: ", ")); last fetch \(recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–"), \(recommendations.lastCount) songs; fallback \(recommendations.lastFallback ?? "not used"); \(recommendations.lastNote)")
         lines.append("Sheet drag log (newest first):")
         lines.append(contentsOf: SheetDragLog.shared.lines.map { "  " + $0 })
         if !metrics.radioLog.isEmpty {

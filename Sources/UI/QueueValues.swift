@@ -5,8 +5,7 @@ import SwiftUI
 /// (Queue, QueueShuffleRepeat, QueueEdit, QueueEditSelected, SleepTimer, SleepTimerActive).
 /// Positions are relative to the panel's top-left unless noted.
 enum QueueValues {
-    /// Accent for "on" states (shuffle, repeat), Nikola's #7fa8e0.
-    static let accent = Color(red: 0x7f / 255, green: 0xa8 / 255, blue: 0xe0 / 255)
+    // Accent for "on" states (shuffle, repeat): AppAccent.color (0.15.0, one source).
 
     /// The small "1" inside the repeat icon for Repeat One, in the icon's 24 x 24 grid
     /// (the icon is drawn at `NowPlayingValues.Transport.repeatIconSize`).

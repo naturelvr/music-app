@@ -98,7 +98,7 @@ enum LibraryValues {
         static let subtitleLineHeight: CGFloat = 16
     }
 
-    /// Blue (HomeValues.Colours.tabSelected) pin, 14 pt, rotated 45 degrees, 4 pt before the subtitle.
+    /// Accent (AppAccent.color) pin, 14 pt, rotated 45 degrees, 4 pt before the subtitle.
     enum Pin {
         static let size: CGFloat = 14
         static let rotation: Double = 45

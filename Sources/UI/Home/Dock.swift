@@ -38,11 +38,11 @@ struct DockView: View {
             tabBar
             if hasSong {
                 circle(icon: V.Icon.home, width: V.TabIcon.homeBox, height: V.TabIcon.homeBox,
-                       colour: tab == .home ? V.Colours.tabSelected : V.Colours.tabUnselected,
+                       colour: tab == .home ? AppAccent.color : V.Colours.tabUnselected,
                        label: HomeStrings.tabHome) { select(.home) }
                     .offset(x: C.homeCircleX, y: C.y)
                 circle(icon: V.Icon.library, width: V.TabIcon.libraryWidth, height: V.TabIcon.libraryHeight,
-                       colour: tab == .library ? V.Colours.tabSelected : V.Colours.tabUnselected,
+                       colour: tab == .library ? AppAccent.color : V.Colours.tabUnselected,
                        label: HomeStrings.tabLibrary) { select(.library) }
                     .offset(x: C.libraryCircleX, y: C.y)
             }
@@ -135,7 +135,7 @@ struct DockView: View {
                     .font(.system(size: T.labelSize, weight: T.labelWeight))
                     .lineLimit(1)
             }
-            .foregroundStyle(selected ? V.Colours.tabSelected : V.Colours.tabUnselected)
+            .foregroundStyle(selected ? AppAccent.color : V.Colours.tabUnselected)
             .frame(width: T.tabWidth, height: T.tabHeight)
             .background {
                 if selected { Capsule().fill(V.Colours.tabSelectedFill) }

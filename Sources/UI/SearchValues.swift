@@ -131,8 +131,7 @@ enum SearchValues {
         static let clearTop: CGFloat = 18
         /// 44 pt touch areas for the like circle and the X.
         static let hitSize: CGFloat = 44
-        /// Title of the row whose song is the player's current song.
-        static let playingTitle = Color(red: 0x7f / 255, green: 0xa8 / 255, blue: 0xe0 / 255) // #7fa8e0
+        // Title of the row whose song is the player's current song: AppAccent.color (0.15.0).
     }
 
     /// Error line under the field when a search fails (Claude's proposal; quiet, no design).
@@ -146,7 +145,6 @@ enum SearchValues {
         static let more = "row-more"
         /// Same drawing as Now Playing's `add` (circle r10, stroke 2.4).
         static let add = "add"
-        static let added = "row-added"
         static let clear = "clear-x"
     }
 }
