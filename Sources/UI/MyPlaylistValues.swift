@@ -338,6 +338,129 @@ enum MyPlaylistValues {
         static let listBottomPadding: CGFloat = 812 - 668
     }
 
+    // MARK: Song menu card (0.16.0, SongMenu board). Inside the card unless noted.
+
+    enum SongMenu {
+        /// Card on the screen: x 8.5, 385 wide, radius 40; top 386 and 481.6 high with seven items
+        /// (`SongMenuLogic`: the bottom stays at 867.6 with six). Fill rgba(32,32,30,0.78) over the
+        /// blur, 1 pt border white 14%; black 72% above.
+        static let x: CGFloat = 8.5
+        static let width: CGFloat = 385
+        static let radius: CGFloat = 40
+        static let fill = Color(.sRGB, red: 32 / 255, green: 32 / 255, blue: 30 / 255, opacity: 0.78)
+        static let border = Color.white.opacity(0.14)
+        static let scrim: Double = 0.72
+        /// Grabber 36 x 4 at (157.5, 9), radius 2, white 35%.
+        static let grabberX: CGFloat = 157.5
+        static let grabberTop: CGFloat = 9
+        static let grabberWidth: CGFloat = 36
+        static let grabberHeight: CGFloat = 4
+        /// Song: cover 46 (radius 4) at (15, 23); title 18 / line 22 at (75, 25); artist 16 at 65%
+        /// at (75, 46); text to 15 from the right.
+        static let coverX: CGFloat = 15
+        static let coverTop: CGFloat = 23
+        static let coverSize: CGFloat = 46
+        static let textX: CGFloat = 75
+        static let textWidth: CGFloat = 385 - 75 - 15
+        static let titleTop: CGFloat = 25
+        static let titleSize: CGFloat = 18
+        static let titleLineHeight: CGFloat = 22
+        static let artistTop: CGFloat = 46
+        static let artistSize: CGFloat = 16
+        static let artistLineHeight: CGFloat = 19
+        static let artist = Color(hex: 0xF4F6F7, opacity: 0.65)
+        /// Line under the song: top 76, 1 pt, white 8%, full width.
+        static let dividerTop: CGFloat = 76
+        static let divider = Color.white.opacity(0.08)
+        /// Items: icon 24 (stroke 1.8) at x 21, first top 99, pitch 53.7; text at x 58.4, 2 below
+        /// the icon's top, 17.5 / line 22, to 10 from the right.
+        static let iconX: CGFloat = 21
+        static let firstIconTop: CGFloat = 99
+        static let pitch: CGFloat = 53.7
+        static let iconSize: CGFloat = 24
+        static let iconStroke: CGFloat = 1.8
+        static let itemTextX: CGFloat = 58.4
+        static let itemTextBelowIcon: CGFloat = 2
+        static let itemTextSize: CGFloat = 17.5
+        static let itemLineHeight: CGFloat = 22
+        static let itemTextRight: CGFloat = 10
+    }
+
+    // MARK: Playlist picker (0.16.0, PickPlaylist board). Inside the sheet (top 62) unless noted.
+
+    enum Picker {
+        /// Sheet as the Add sheet (y 62, 812 high, radius 40, #1C1C1E); black 50% above.
+        static let scrim: Double = 0.5
+        /// Grabber 36 x 4 at (183, 10).
+        static let grabberX: CGFloat = 183
+        static let grabberWidth: CGFloat = 36
+        static let grabberHeight: CGFloat = 4
+        /// Cancel (16, 32) and Done (right 17, 32): 16 bold.
+        static let topButtonsTop: CGFloat = 32
+        static let topButtonSize: CGFloat = 16
+        static let sideMargin: CGFloat = 16
+        static let rightMargin: CGFloat = 17
+        /// "Saved in" (16, 76) 22 bold / line 28; "New playlist" (right 17, 80) 16 bold AppAccent.
+        static let savedInTop: CGFloat = 76
+        static let savedInSize: CGFloat = 22
+        static let savedInLineHeight: CGFloat = 28
+        static let newPlaylistTop: CGFloat = 80
+        /// Rows: the board's first row at 132 (the playlist the song is saved in), the next from
+        /// 196 (Nikola's "rows from 196"), pitch 64. Cover 48 (radius 4) at x 16; name 18 / 22 at
+        /// +7 (Liked Songs: +13, no count); count 15 at 62% at +32; check / "+" 22 at right 17, +13.
+        static let rowsTop: CGFloat = 132
+        static let pitch: CGFloat = 64
+        static let listTop: CGFloat = 118
+        static let coverX: CGFloat = 16
+        static let coverSize: CGFloat = 48
+        static let coverRadius: CGFloat = 4
+        static let textX: CGFloat = 76
+        static let textWidth: CGFloat = 402 - 76 - 56
+        static let nameTop: CGFloat = 7
+        static let likedNameTop: CGFloat = 13
+        static let nameSize: CGFloat = 18
+        static let nameLineHeight: CGFloat = 22
+        static let countTop: CGFloat = 32
+        static let countSize: CGFloat = 15
+        static let countLineHeight: CGFloat = 18
+        static let count = Color(hex: 0xF4F6F7, opacity: 0.62)
+        static let markSize: CGFloat = 22
+        static let markTop: CGFloat = 13
+        /// Check: 12 box, path (2, 6.5) (5, 9.5) (10, 3), stroke 2, #0B0C0D on the accent.
+        static let checkBox: CGFloat = 12
+        static let checkStroke: CGFloat = 2
+        static let checkInk = Color(hex: 0x0B0C0D)
+        /// Done: (149, 714.6), 103.6 x 47.5, radius 24, AppAccent, 18 bold #0B0C0D.
+        static let doneX: CGFloat = 149
+        static let doneTop: CGFloat = 714.6
+        static let doneWidth: CGFloat = 103.6
+        static let doneHeight: CGFloat = 47.5
+        static let doneRadius: CGFloat = 24
+        static let doneSize: CGFloat = 18
+    }
+
+    // MARK: Now Playing "..." popover (0.16.0, NowPlayingMenu board), on the Now Playing screen.
+
+    enum NowPlayingMenu {
+        /// (187, 64.5), 200 x 86, radius 30; fill rgba(32,32,30,0.78) over the blur, 1 pt border
+        /// white 14%; black 45% behind.
+        static let x: CGFloat = 187
+        static let y: CGFloat = 64.5
+        static let width: CGFloat = 200
+        static let height: CGFloat = 86
+        static let radius: CGFloat = 30
+        static let scrim: Double = 0.45
+        /// Items: columns at x 24 and 124 (70 wide), top 20; icon 24 in a 28 high box; text 14 /
+        /// line 17, 6 below, centred, two lines.
+        static let columnX: [CGFloat] = [24, 124]
+        static let columnWidth: CGFloat = 70
+        static let itemTop: CGFloat = 20
+        static let iconBox: CGFloat = 28
+        static let textGap: CGFloat = 6
+        static let textSize: CGFloat = 14
+        static let lineHeight: CGFloat = 17
+    }
+
     // MARK: Create sheet (CreatePlaylist / CreatePlaylistTyping), inside the sheet
 
     enum Create {

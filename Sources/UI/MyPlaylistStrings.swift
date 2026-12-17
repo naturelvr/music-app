@@ -58,4 +58,21 @@ enum MyPlaylistStrings {
     static let addSheetBack = String(localized: "addSheet.back", defaultValue: "Back")
     static let addSheetClear = String(localized: "addSheet.clear", defaultValue: "Clear")
     static let addSheetAdded = String(localized: "addSheet.added", defaultValue: "Added")
+
+    // Song menu (0.16.0, SongMenu board). Share, Add to playlist and Add to Queue reuse
+    // menu.share, myPlaylist.addSong and menu.addToQueue.
+    static let songMenuExclude = String(localized: "songMenu.exclude", defaultValue: "Exclude track from your taste profile")
+    static let songMenuRemove = String(localized: "songMenu.remove", defaultValue: "Remove from this playlist")
+    static let songMenuGoToQueue = String(localized: "songMenu.goToQueue", defaultValue: "Go to Queue")
+    static let songMenuGoToRadio = String(localized: "songMenu.goToRadio", defaultValue: "Go to radio")
+
+    // Playlist picker (PickPlaylist board).
+    static let pickerCancel = String(localized: "picker.cancel", defaultValue: "Cancel")
+    static let pickerDone = String(localized: "picker.done", defaultValue: "Done")
+    static let pickerSavedIn = String(localized: "picker.savedIn", defaultValue: "Saved in")
+    static let pickerNewPlaylist = String(localized: "picker.newPlaylist", defaultValue: "New playlist")
+
+    // Now Playing "..." (NowPlayingMenu board): two lines each.
+    static let nowPlayingAddToPlaylist = String(localized: "nowPlaying.menu.addToPlaylist", defaultValue: "Add to\nplaylist")
+    static let nowPlayingAddToQueue = String(localized: "nowPlaying.menu.addToQueue", defaultValue: "Add to\nQueue")
 }

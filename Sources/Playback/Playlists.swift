@@ -88,6 +88,19 @@ final class Playlists {
         return true
     }
 
+    /// Several songs at the top in their order (picker); songs already there are skipped.
+    /// Returns how many were added; written once.
+    @discardableResult
+    func addAll(_ songs: [Song], to id: UUID, at date: Date = Date()) -> Int {
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return 0 }
+        let result = PlaylistEditing.addingAll(songs.map { PlaylistSong(song: $0, addedAt: date) },
+                                               to: all[index].songs, key: \.videoId)
+        guard result.added > 0 else { return 0 }
+        all[index].songs = result.list
+        save()
+        return result.added
+    }
+
     @discardableResult
     func remove(_ videoID: String, from id: UUID) -> Bool {
         guard let index = all.firstIndex(where: { $0.id == id }) else { return false }

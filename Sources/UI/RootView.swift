@@ -58,7 +58,7 @@ struct RootView: View {
         }
         .sheet(isPresented: $showError) { PlaybackErrorSheet(player: player, isPresented: $showError) }
         .fullScreenCover(isPresented: $showPlayer) {
-            NowPlayingScreen(player: player, metrics: metrics, likes: likes)
+            NowPlayingScreen(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets)
                 .presentationBackground(.clear) // the screen below shows while swiping down
         }
         .onAppear {
@@ -103,7 +103,7 @@ struct RootView: View {
 
     private var searchScreen: some View {
         SearchScreen(player: player, search: search, likes: likes, recents: recents, metrics: metrics,
-                     isActive: tab == .search, focusRequest: searchFocusRequest, onScroll: scrolled)
+                     isActive: tab == .search, focusRequest: searchFocusRequest, sheets: sheets, onScroll: scrolled)
     }
 
     /// The profile button (long press = debug screen) lives here now (Nikola, 15 Dec).
@@ -123,7 +123,7 @@ struct RootView: View {
                 .navigationDestination(for: LibraryRoute.self) { route in
                     switch route {
                     case .liked:
-                        LikedSongsScreen(player: player, likes: likes, metrics: metrics, onScroll: scrolled)
+                        LikedSongsScreen(player: player, likes: likes, metrics: metrics, sheets: sheets, onScroll: scrolled)
                     case let .playlist(id):
                         MyPlaylistScreen(id: id, player: player, playlists: playlists,
                                          recommendations: recommendations, metrics: metrics, sheets: sheets,
@@ -185,8 +185,68 @@ struct RootView: View {
                 .ignoresSafeArea()
                 .ignoresSafeArea(.keyboard)
                 .transition(.identity)
-        case .pick:
-            EmptyView()
+        case let .pick(songs, source):
+            pickerSheet(songs: songs, source: source)
+        case let .songMenu(song, playlistID, context):
+            let items = SongMenuLogic.items(onMyPlaylist: playlistID != nil)
+            DragSheet(
+                name: "Song menu",
+                frame: SongMenuCard.frame(itemCount: items.count),
+                scrim: MyPlaylistValues.SongMenu.scrim,
+                closeRequest: sheets.closeRequest,
+                excluded: { _ in false },
+                onClosed: { sheets.closed() },
+                content: AnyView(SongMenuCard(song: song, items: items, onSelect: { item in
+                    songMenuSelected(item, song: song, playlistID: playlistID, context: context)
+                })))
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .ignoresSafeArea()
+                .transition(.identity)
+        }
+    }
+
+    private func pickerSheet(songs: [Song], source: String) -> some View {
+        typealias A = MyPlaylistValues.AddSheet
+        return DragSheet(
+            name: "Playlist picker",
+            frame: CGRect(x: 0, y: A.top, width: V.canvasWidth, height: A.height),
+            scrim: MyPlaylistValues.Picker.scrim,
+            closeRequest: sheets.closeRequest,
+            excluded: { _ in false },
+            onClosed: { sheets.closed() },
+            content: AnyView(PlaylistPickerSheet(songs: songs, source: source, playlists: playlists, likes: likes,
+                                                 metrics: metrics, onClose: { sheets.requestClose() })))
+            .frame(width: V.canvasWidth, height: V.canvasHeight)
+            .ignoresSafeArea()
+            .transition(.identity)
+    }
+
+    /// Song menu choices (SongMenu board). Inert items close the card and are logged.
+    private func songMenuSelected(_ item: SongMenuItem, song: Song, playlistID: UUID?, context: String) {
+        switch item {
+        case .addToPlaylist:
+            sheets.replace(with: .pick(songs: [song], source: "Song menu"))
+        case .removeFromPlaylist:
+            if let playlistID {
+                let removed = playlists.remove(song.videoID, from: playlistID)
+                metrics.recordQueueEvent("Playlist: \(removed ? "removed" : "did not have") \(song.videoID) (song menu)")
+            }
+            sheets.requestClose()
+        case .addToQueue:
+            player.addToQueue([song], from: context)
+            sheets.requestClose()
+        case .goToQueue:
+            guard player.currentEntry != nil else {
+                metrics.recordQueueEvent("Song menu: Go to Queue: nothing playing")
+                sheets.requestClose()
+                return
+            }
+            sheets.dismissNow()
+            sheets.requestQueue()
+            openPlayer()
+        case .share, .exclude, .goToRadio:
+            metrics.recordQueueEvent("Song menu: \(SongMenuCard.title(item)): not built yet")
+            sheets.requestClose()
         }
     }
 

@@ -288,7 +288,7 @@ private struct LibrarySubtitle: View {
 
 /// Liked songs: gradient + white heart. Playlists: 2 x 2 collage of the first four song covers
 /// (fewer songs: what exists; none: a plain dark glass square).
-private struct LibraryCover: View {
+struct LibraryCover: View {
     let item: LibraryItem
     let size: CGFloat
     let radius: CGFloat

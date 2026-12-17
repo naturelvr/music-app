@@ -11,6 +11,9 @@ struct NowPlayingScreen: View {
     let metrics: Metrics
     /// Shared with Search: liked here shows liked there and back.
     let likes: LikedSongs
+    /// "..." popover: Add to playlist (picker) and Add to Queue (0.16.0).
+    let playlists: Playlists
+    let sheets: PlaylistSheets
 
     private typealias V = NowPlayingValues
 
@@ -24,6 +27,8 @@ struct NowPlayingScreen: View {
     @State private var palette = CoverPalette.fallback
     @State private var showQueue = false
     @State private var showTimer = false
+    /// The "..." popover (NowPlayingMenu board).
+    @State private var menuShown = false
     /// Bumped to close a panel with its animation (X, a sleep timer choice); 0.14.3.
     @State private var queueCloseRequest = 0
     @State private var timerCloseRequest = 0
@@ -92,17 +97,53 @@ struct NowPlayingScreen: View {
                     .frame(width: V.canvasWidth, height: V.canvasHeight)
                     .transition(.identity)
             }
+            if menuShown {
+                Color.black.opacity(MyPlaylistValues.NowPlayingMenu.scrim)
+                    .frame(width: V.canvasWidth, height: V.canvasHeight)
+                    .contentShape(.rect)
+                    .onTapGesture { closeMenu() }
+                    .transition(.opacity)
+                moreMenu
+                    .offset(x: MyPlaylistValues.NowPlayingMenu.x, y: MyPlaylistValues.NowPlayingMenu.y)
+                    .transition(.scale(scale: 0.92, anchor: .topTrailing).combined(with: .opacity))
+            }
+            if case let .pick(songs, source) = sheets.sheet {
+                DragSheet(
+                    name: "Playlist picker",
+                    frame: CGRect(x: 0, y: MyPlaylistValues.AddSheet.top, width: V.canvasWidth,
+                                  height: MyPlaylistValues.AddSheet.height),
+                    scrim: MyPlaylistValues.Picker.scrim,
+                    closeRequest: sheets.closeRequest,
+                    excluded: { _ in false },
+                    onClosed: { sheets.closed() },
+                    content: AnyView(PlaylistPickerSheet(songs: songs, source: source, playlists: playlists,
+                                                         likes: likes, metrics: metrics,
+                                                         onClose: { sheets.requestClose() })))
+                    .frame(width: V.canvasWidth, height: V.canvasHeight)
+                    .transition(.identity)
+            }
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
         .clipped()
         .offset(y: dismissOffset)
         // While the Queue sheet or the sleep timer is open, their own gestures (list scroll, drag
         // handles) win; swipe-down-to-close of Now Playing is off.
-        .gesture(dismissGesture, including: showQueue || showTimer ? .subviews : .all)
+        .gesture(dismissGesture, including: showQueue || showTimer || menuShown || sheets.sheet != nil ? .subviews : .all)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
-        .onAppear { visible = true }
-        .onDisappear { visible = false }
+        .onAppear {
+            visible = true
+            // A song menu's "Go to Queue" opened Now Playing: show the Queue sheet.
+            if sheets.openQueueOnPlayer {
+                sheets.openQueueOnPlayer = false
+                showQueue = true
+            }
+        }
+        .onDisappear {
+            visible = false
+            // A picker opened here goes with Now Playing (it must not reappear on the page below).
+            if sheets.sheet != nil { sheets.dismissNow() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
@@ -206,7 +247,7 @@ struct NowPlayingScreen: View {
                 .offset(x: V.ContextTitle.x, y: V.ContextTitle.y)
 
             GlassCircleButton(icon: V.Icon.more, iconSize: V.More.iconSize, label: "More options") {
-                // Visual only for now (no menu yet).
+                withAnimation(.easeOut(duration: 0.2)) { menuShown.toggle() }
             }
             .offset(x: V.More.x, y: V.More.y)
         }
@@ -313,6 +354,74 @@ struct NowPlayingScreen: View {
                 }
                 .offset(x: t.repeatX, y: t.y)
         }
+    }
+
+    // MARK: "..." popover (0.16.0, NowPlayingMenu board)
+
+    /// Two items as a simple list (Nikola fills more in deliberately later).
+    private var moreMenu: some View {
+        typealias M = MyPlaylistValues.NowPlayingMenu
+        let items: [(title: String, icon: MenuIcon, action: () -> Void)] = [
+            (MyPlaylistStrings.nowPlayingAddToPlaylist, .addToPlaylist, { menuAddToPlaylist() }),
+            (MyPlaylistStrings.nowPlayingAddToQueue, .addToQueue, { menuAddToQueue() }),
+        ]
+        return ZStack(alignment: .topLeading) {
+            Rectangle().fill(.ultraThinMaterial)
+            MyPlaylistValues.SongMenu.fill
+            ForEach(items.indices, id: \.self) { i in
+                Button {
+                    items[i].action()
+                } label: {
+                    VStack(spacing: M.textGap) {
+                        items[i].icon.shape
+                            .stroke(V.Colours.textMain, style: StrokeStyle(lineWidth: MyPlaylistValues.SongMenu.iconStroke,
+                                                                         lineCap: .round, lineJoin: .round))
+                            .frame(width: MyPlaylistValues.SongMenu.iconSize, height: MyPlaylistValues.SongMenu.iconSize)
+                            .frame(height: M.iconBox)
+                        Text(items[i].title)
+                            .font(.system(size: M.textSize))
+                            .lineSpacing(M.lineHeight - UIFont.systemFont(ofSize: M.textSize).lineHeight)
+                            .multilineTextAlignment(.center)
+                            .fixedSize()
+                            .foregroundStyle(V.Colours.textMain)
+                    }
+                    .frame(width: M.columnWidth)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .offset(x: M.columnX[i], y: M.itemTop)
+            }
+        }
+        .frame(width: M.width, height: M.height, alignment: .topLeading)
+        .clipShape(.rect(cornerRadius: M.radius))
+        .overlay {
+            RoundedRectangle(cornerRadius: M.radius)
+                .strokeBorder(MyPlaylistValues.SongMenu.border, lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func closeMenu() {
+        withAnimation(.easeOut(duration: 0.2)) { menuShown = false }
+    }
+
+    private func menuAddToPlaylist() {
+        closeMenu()
+        guard let song = player.nowPlaying else {
+            metrics.recordQueueEvent("Now Playing menu: Add to playlist: no song")
+            return
+        }
+        sheets.openPicker([song], source: "Now Playing")
+    }
+
+    /// The current song plays again after the songs already added (existing queue rule).
+    private func menuAddToQueue() {
+        closeMenu()
+        guard let song = player.nowPlaying else {
+            metrics.recordQueueEvent("Now Playing menu: Add to Queue: no song")
+            return
+        }
+        player.addToQueue([song], from: "Now Playing")
     }
 
     /// The panels animate themselves out, then clear `showQueue` / `showTimer` (`onClosed`).

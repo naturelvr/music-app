@@ -11,6 +11,17 @@ enum PlaylistEditing {
         return ([item] + list, true)
     }
 
+    /// Adds several items at the top in their given order (picker with a whole list), skipping
+    /// any already there and repeats within `items`. Returns how many were added.
+    static func addingAll<T>(_ items: [T], to list: [T], key: (T) -> String) -> (list: [T], added: Int) {
+        var seen = Set(list.map(key))
+        var fresh: [T] = []
+        for item in items where seen.insert(key(item)).inserted {
+            fresh.append(item)
+        }
+        return (fresh + list, fresh.count)
+    }
+
     /// Removes every entry with `id` (there is at most one). `removed` is false if none was there.
     static func removing<T>(_ id: String, from list: [T], key: (T) -> String) -> (list: [T], removed: Bool) {
         let kept = list.filter { key($0) != id }

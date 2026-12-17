@@ -255,9 +255,12 @@ struct MyPlaylistScreen: View {
 
             LazyVStack(alignment: .leading, spacing: PlaylistValues.Rows.gap) {
                 ForEach(shownSongs(playlist)) { entry in
-                    LikedRow(song: entry.song, isCurrent: entry.videoId == currentID) {
-                        play(playlist, from: entry.videoId)
-                    }
+                    LikedRow(song: entry.song, isCurrent: entry.videoId == currentID,
+                             onPlay: { play(playlist, from: entry.videoId) },
+                             onMore: {
+                                 findFocused = false
+                                 sheets.openSongMenu(entry.song, playlistID: id, context: playlist.name)
+                             })
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }

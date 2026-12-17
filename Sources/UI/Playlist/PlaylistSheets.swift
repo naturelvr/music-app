@@ -12,13 +12,20 @@ final class PlaylistSheets {
         case add(playlistID: UUID)
         /// `source` names where it came from, for the debug log.
         case pick(songs: [Song], source: String)
+        /// The song row "..." card. `playlistID`: the row is on that playlist of mine (the card
+        /// then offers "Remove from this playlist"). `context`: the queue's name for Add to Queue.
+        case songMenu(song: Song, playlistID: UUID?, context: String)
     }
 
     private(set) var sheet: Sheet?
     /// Bumped to close the open sheet with its animation (X, Done, Cancel).
     private(set) var closeRequest = 0
-    /// Bumped by a song menu's "Go to Queue": Now Playing opens and shows its Queue sheet.
+    /// Bumped by a song menu's "Go to Queue": RootView opens Now Playing, which shows its Queue.
     private(set) var queueRequest = 0
+    /// Set with `queueRequest`; Now Playing clears it when it opens the Queue.
+    var openQueueOnPlayer = false
+    /// Opened once the current sheet has animated out (song menu -> picker).
+    private var next: Sheet?
 
     func openAdd(_ playlistID: UUID) {
         sheet = .add(playlistID: playlistID)
@@ -34,11 +41,30 @@ final class PlaylistSheets {
         closeRequest += 1
     }
 
+    func openSongMenu(_ song: Song, playlistID: UUID?, context: String) {
+        sheet = .songMenu(song: song, playlistID: playlistID, context: context)
+    }
+
+    /// Closes the open sheet with its animation, then opens `sheet`.
+    func replace(with sheet: Sheet) {
+        next = sheet
+        requestClose()
+    }
+
     func closed() {
+        sheet = next
+        next = nil
+    }
+
+    /// Drops the sheet without its animation (its view is going away, e.g. Now Playing opens or
+    /// closes over it), so it never comes back by itself.
+    func dismissNow() {
         sheet = nil
+        next = nil
     }
 
     func requestQueue() {
+        openQueueOnPlayer = true
         queueRequest += 1
     }
 }

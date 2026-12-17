@@ -12,6 +12,8 @@ struct LikedSongsScreen: View {
     let player: Player
     let likes: LikedSongs
     let metrics: Metrics
+    /// Song menu and playlist picker (0.16.0).
+    let sheets: PlaylistSheets
     /// Scroll offset changes (old, new), for the dock's collapse rule.
     let onScroll: (CGFloat, CGFloat) -> Void
 
@@ -195,7 +197,11 @@ struct LikedSongsScreen: View {
         let currentID = player.nowPlaying?.videoID
         return LazyVStack(alignment: .leading, spacing: V.Rows.gap) {
             ForEach(songs) { song in
-                LikedRow(song: song, isCurrent: song.videoID == currentID) { play(song) }
+                LikedRow(song: song, isCurrent: song.videoID == currentID, onPlay: { play(song) },
+                         onMore: {
+                             findFocused = false
+                             sheets.openSongMenu(song, playlistID: nil, context: QueueContext.likedSongs)
+                         })
             }
         }
     }
@@ -228,7 +234,10 @@ struct LikedSongsScreen: View {
         PopoverMenu(entries: [
             .item(title: QueueStrings.menuShare, action: nil),
             .item(title: QueueStrings.menuAddToQueue, action: { addAllToQueue() }),
-            .item(title: QueueStrings.menuAddToPlaylist, action: nil),
+            .item(title: QueueStrings.menuAddToPlaylist, action: {
+                findFocused = false
+                sheets.openPicker(likes.songs, source: "Liked songs menu")
+            }),
             .item(title: QueueStrings.menuExclude, tall: true, action: nil),
         ], onInert: { notBuilt($0) }, onClose: { closeMenu() })
     }
@@ -288,11 +297,13 @@ struct LikedSongsScreen: View {
     }
 }
 
-/// One song row (Playlist.dc.html): cover, title, artist with the E badge, inert dots, hairline.
+/// One song row (Playlist.dc.html): cover, title, artist with the E badge, dots, hairline.
+/// 0.16.0: the dots open the song menu (`onMore`; 44 pt touch area centred on them).
 struct LikedRow: View {
     let song: Song
     let isCurrent: Bool
     let onPlay: () -> Void
+    var onMore: (() -> Void)? = nil
 
     private typealias R = PlaylistValues.Rows
     private typealias C = PlaylistValues.Colours
@@ -332,6 +343,18 @@ struct LikedRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .overlay(alignment: .topLeading) {
+            if let onMore {
+                Button(action: onMore) {
+                    Color.clear
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(PlaylistStrings.more)
+                .offset(x: R.dotsX + R.dotsWidth / 2 - 22, y: R.height / 2 - 22)
+            }
+        }
     }
 
     private var subtitle: some View {

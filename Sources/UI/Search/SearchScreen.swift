@@ -17,6 +17,8 @@ struct SearchScreen: View {
     let isActive: Bool
     /// Changes when the Search tab is tapped again while selected: the field takes focus.
     let focusRequest: Int
+    /// Song menu (0.16.0).
+    let sheets: PlaylistSheets
     let onScroll: (CGFloat, CGFloat) -> Void
 
     @FocusState private var fieldFocused: Bool
@@ -216,7 +218,11 @@ struct SearchScreen: View {
         LazyVStack(alignment: .leading, spacing: V.Results.gap) {
             ForEach(search.results) { song in
                 SearchRow(song: song, liked: likes.isLiked(song.videoID), style: .result,
-                          onPlay: { play(song) }, onLike: { likes.toggle(song) })
+                          onPlay: { play(song) }, onLike: { likes.toggle(song) },
+                          onMore: {
+                              fieldFocused = false
+                              sheets.openSongMenu(song, playlistID: nil, context: QueueContext.recentSearches)
+                          })
             }
         }
         .padding(.top, V.Results.marginTop)
@@ -297,6 +303,8 @@ private struct SearchRow: View {
     let onPlay: () -> Void
     let onLike: () -> Void
     var onRemove: () -> Void = {}
+    /// 0.16.0: result rows' dots open the song menu (40 x 44 touch area, clear of the like circle's).
+    var onMore: (() -> Void)? = nil
 
     private typealias V = SearchValues
     private typealias R = SearchValues.Row
@@ -343,6 +351,16 @@ private struct SearchRow: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
 
+            if let onMore, !isRecent {
+                Button(action: onMore) {
+                    Color.clear
+                        .frame(width: 40, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(PlaylistStrings.more)
+                .offset(x: V.Dots.x + V.Dots.width / 2 - 20, y: R.height / 2 - 22)
+            }
             likeButton
             if isRecent { removeButton }
         }
