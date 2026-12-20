@@ -160,7 +160,7 @@ struct LyricsItemTests {
 @Suite("Background vocals")
 struct BackgroundTests {
     static let lyrics: Lyrics = {
-        let lrc = "[00:01.00]Main one\n[00:03.00](Back one)\n[00:05.00]Main two\n[00:07.00]Not (back)"
+        let lrc = "[00:01.00]Main one\n[00:03.00](Back one)\n[00:05.00]Main two\n[00:07.00]Not (really) back"
         return Lyrics(sync: .line, source: .lrclibLine, lines: LyricsParsing.markBackground(LyricsParsing.lrc(lrc)))
     }()
 
