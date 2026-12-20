@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Artist and album pages: demo</title>
+<style>
+body{margin:0;background:#0b0c0d;color:#f4f6f7;font-family:-apple-system,'SF Pro Text',Inter,system-ui,sans-serif;display:flex;gap:28px;padding:24px;align-items:flex-start}
+.note{max-width:430px;font-size:12.5px;line-height:1.55;color:rgba(244,246,247,.72)}
+.note h1{font-size:17px;color:#f4f6f7;margin:0 0 8px}
+.note b{color:#f4f6f7}
+.note ul{padding-left:18px;margin:6px 0 10px}
+.phone{position:relative;width:402px;height:874px;overflow:hidden;border-radius:48px;background:#121416;user-select:none;-webkit-user-select:none;flex:none}
+.glass{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.18);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
+.page{position:absolute;inset:0;background:#121416;transition:transform .42s cubic-bezier(.2,.8,.2,1),filter .42s;will-change:transform}
+.page.under{transform:translateX(-30%);filter:brightness(.6)}
+.page.right{transform:translateX(100%)}
+.scroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.rbtn{position:absolute;top:62px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;padding:0}
+.topbar{position:absolute;left:0;right:0;top:0;height:118px;background:rgba(18,20,22,.96);z-index:5;opacity:0;transition:opacity .2s;pointer-events:none}
+.topbar div{position:absolute;left:70px;right:70px;top:73px;text-align:center;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:22px;font-weight:700;letter-spacing:-.2px;margin:0 16px 12px}
+.sec{margin-top:30px}
+.row{position:relative;height:64px;display:flex;align-items:center;cursor:pointer}
+.row:active{background:rgba(255,255,255,.04)}
+.num{width:26px;margin-left:12px;text-align:center;font-size:15px;color:rgba(244,246,247,.62);flex:none}
+.cov{flex:none;border-radius:4px}
+.rt{flex:1;min-width:0;margin-left:12px}
+.t1{font-size:16px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t2{font-size:14px;line-height:17px;color:rgba(244,246,247,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;display:flex;align-items:center;gap:5px}
+.t1.playing{color:var(--acc)}
+.ebadge{display:inline-flex;width:14px;height:14px;border-radius:2.5px;background:rgba(244,246,247,.62);color:#1c1c1e;font-size:10px;font-weight:700;align-items:center;justify-content:center;flex:none}
+.liked{flex:none;width:20px;height:20px;margin-right:4px}
+.dots{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-right:6px}
+.pillbtn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 16px;border-radius:16px;font-size:14px;font-weight:600;cursor:pointer}
+.carousel{display:flex;gap:14px;overflow-x:auto;padding:0 16px;scrollbar-width:none}
+.carousel::-webkit-scrollbar{display:none}
+.card{flex:none;width:150px;cursor:pointer}
+.card .t1{font-size:14px;line-height:17px;margin-top:8px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .t2{font-size:13px;line-height:16px;white-space:normal}
+.chip{flex:none;height:32px;padding:0 14px;border-radius:16px;display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;border:1px solid rgba(244,246,247,.28)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#0b0c0d;font-weight:600}
+.toast{position:absolute;left:14px;right:14px;top:660px;height:48px;border-radius:12px;background:#f4f6f7;color:#121416;font-size:14px;font-weight:500;display:flex;align-items:center;padding:0 16px;box-sizing:border-box;z-index:40;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.mini{position:absolute;left:8px;top:730px;width:386px;height:54px;border-radius:23px;display:flex;align-items:center;gap:9px;padding:0 6px 0 8px;box-sizing:border-box;z-index:30;overflow:hidden}
+.tabbar{position:absolute;left:10px;top:794px;width:382px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:space-around;box-sizing:border-box;padding:0 8px;gap:4px;z-index:30}
+.tb{flex:1;height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500}
+.tb.on{background:rgba(8,9,10,.62);color:var(--acc)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;border-radius:28px;background:#1d2023;z-index:51;transform:translateY(110%);transition:transform .35s cubic-bezier(.2,.8,.2,1);padding:10px 0 14px}
+.sheet.on{transform:none}
+.mi{height:50px;display:flex;align-items:center;gap:14px;padding:0 22px;font-size:16px;cursor:pointer}
+.mi.off{color:rgba(244,246,247,.4)}
+.mi.new::after{content:'new';margin-left:auto;font-size:11px;font-weight:600;color:var(--acc)}
+</style>
+</head>
+<body style="--acc:#7fa8e0">
+<div class="note">
+<h1>Artist and album pages (Phase 5, build 2)</h1>
+Layout from your Spotify video, in our app's look (glass buttons, white Play pill, our rows, mini player and tab bar). The artist is made up; every field shown is one YouTube Music really gives (checked on its live data).
+<ul>
+<li><b>Artist page:</b> tall photo (YouTube's is wide, so it's centre-cropped), name, monthly listeners. Shuffle / Play / Follow (Follow is kept in the app, no account; toast like the video). "You liked" row. Popular: 5 songs with plays, Show more → 10, Show less. Popular releases (newest marked "Latest release"), Show all and See discography. Featured on, Playlists, Fans also like (opens their page), About (opens the full bio).</li>
+<li><b>Left out (no data):</b> Artist pick, Appears on, world rank, social links, Compilations / Featuring chips.</li>
+<li><b>Discography:</b> chips Albums / Singles and EPs (tap to filter, tap again to clear).</li>
+<li><b>Album page:</b> colour from the cover, big cover, title, artist (tap → artist), "Album · 2023". Shuffle / Add to Library / Play (no Download: the app doesn't download). Tracks show title and artist (as in the video), then "10 songs · 37 min" at the end. No disc headers or copyright (not in the data).</li>
+<li><b>Top bar:</b> scrolling past the header shows a solid bar with the name / album title.</li>
+<li><b>Song "...":</b> our song card plus the new <b>Go to album</b> and <b>Go to artist</b> (other items as today).</li>
+<li><b>Back:</b> the back button or a swipe from the left edge (native iOS).</li>
+</ul>
+Opens from: the artist name in Now Playing, the Now Playing "..." menu, a song's "..." card, and Search results (not shown here).
+</div>
+
+<div class="phone" id="phone">
+  <div id="stack"></div>
+  <div class="toast" id="toast"></div>
+  <div class="mini glass" id="mini">
+    <div id="miniCov" style="flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#1fa59a,#0b2f3a)"></div>
+    <div style="flex:1;min-width:0"><div id="miniT" style="font-size:15px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night drive</div><div id="miniA" style="font-size:13px;color:rgba(244,246,247,.7)">Lena Marsh</div></div>
+    <div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.18)"><div style="width:22%;height:2px;background:#f4f6f7;border-radius:0 2px 2px 0"></div></div>
+  </div>
+  <div class="tabbar glass">
+    <div class="tb"><svg width="24" height="24" viewBox="0 0 24 24" fill="#f4f6f7"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</div>
+    <div class="tb on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>Search</div>
+    <div class="tb"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#f4f6f7" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="2" x2="3" y2="18"/><line x1="8" y1="2" x2="8" y2="18"/><rect x="12" y="2" width="5" height="16" rx="1.5"/></svg>Your Library</div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+// ---------- made-up data (shapes as YouTube Music gives them) ----------
+const G=(a,b,c)=>`linear-gradient(${c||135}deg,${a},${b})`;
+const ART={
+  lena:{name:'Lena Marsh',listeners:'3.4M monthly listeners',photo:['#2b6f8f','#0c1d2b','#e0a46c'],
+    bio:'Lena Marsh writes night-time pop from a small studio by the harbour. Her third album Glass Harbour came out in 2023; Night drive is her newest single. She has toured Europe twice and records most of her songs in one take.',
+    songs:[['Night drive','412M plays',1,0,G('#1fa59a','#0b2f3a'),'Night drive'],['Glass harbour','268M plays',1,0,G('#3a6bd4','#0e1a3a'),'Glass Harbour'],['Paper moons','190M plays',0,1,G('#d4a13a','#3a2a0e'),'Paper Moons'],['Low tide','121M plays',0,0,G('#6d3ad4','#1a0e3a'),'Low Tide'],['Static hearts','98M plays',1,0,G('#c44a6a','#2a0e18'),'Northern Static'],['Harbour lights','77M plays',0,0,G('#3a6bd4','#0e1a3a'),'Glass Harbour'],['Coastline','64M plays',0,0,G('#2fa36b','#0e2a1a'),'Coastline'],['Blue hour','51M plays',0,1,G('#d4a13a','#3a2a0e'),'Paper Moons'],['Undertow','40M plays',0,0,G('#6d3ad4','#1a0e3a'),'Low Tide'],['North wind','33M plays',0,0,G('#c44a6a','#2a0e18'),'Northern Static']],
+    releases:[['Night drive','Single',2024,G('#1fa59a','#0b2f3a')],['Glass Harbour','Album',2023,G('#3a6bd4','#0e1a3a')],['Paper Moons','Album',2021,G('#d4a13a','#3a2a0e')],['Northern Static','Album',2019,G('#c44a6a','#2a0e18')],['Coastline','Single',2022,G('#2fa36b','#0e2a1a')],['Low Tide','EP',2018,G('#6d3ad4','#1a0e3a')],['Winter tapes','Single',2020,G('#8a9bb0','#1a1f26')]],
+    featured:[['Late Night Pop','Playlist · Music Mix',G('#5b3cc4','#12082e')],['Indie Coast','Playlist · 2.1M saves',G('#1fa59a','#08201c')],['Driving at night','Playlist · Radio',G('#c44a6a','#2a0e18')],['Calm & Blue','Playlist · Mood',G('#3a6bd4','#0e1a3a')]],
+    playlists:[['Lena Marsh: the essentials','Playlist · Lena Marsh',G('#e0a46c','#3a1e0e')],['Live at the Harbour','Playlist · Lena Marsh',G('#2b6f8f','#0c1d2b')]],
+    fans:['noa','kite','ivo','sel']},
+  noa:{name:'Noa Vale',photo:['#8f2b5a','#1d0c14','#e06c9a']},kite:{name:'Kite Season',photo:['#2b8f5a','#0c1d14','#6ce0a4']},
+  ivo:{name:'Ivo Lund',photo:['#8f7a2b','#1d180c','#e0d06c']},sel:{name:'Selma Ray',photo:['#4a2b8f','#120c1d','#a46ce0']}
+};
+for(const k of ['noa','kite','ivo','sel']){const a=ART[k];Object.assign(a,{listeners:(1+k.length*0.7).toFixed(1)+'M monthly listeners',bio:a.name+' is one of the artists fans of Lena Marsh also play.',songs:ART.lena.songs.map(s=>[s[0]+' ','—',0,s[3],G(a.photo[0],a.photo[1]),s[5]]).slice(0,10).map((s,i)=>[['Morning','Signals','Glow','Fields','Echo','Rivers','Sparks','Haze','Drift','Ember'][i],(90-i*8)+'M plays',0,s[3],s[4],'First light']),releases:[['First light','Album',2022,G(a.photo[0],a.photo[1])],['Echo','Single',2024,G(a.photo[2],a.photo[1])]],featured:ART.lena.featured.slice(0,2),playlists:[],fans:['lena','noa','kite','ivo','sel'].filter(x=>x!==k)})}
+let liked=new Set(['Night drive','Glass harbour','Static hearts']);
+let followed=new Set();
+
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const photo=(a,w,h,r)=>`<div style="width:${w};height:${h};border-radius:${r||0};background:radial-gradient(60% 70% at 55% 38%,${a.photo[2]}88,transparent 60%),radial-gradient(40% 50% at 30% 80%,${a.photo[0]},transparent 70%),${G(a.photo[0],a.photo[1],160)};position:relative;overflow:hidden"><div style="position:absolute;left:50%;top:30%;width:38%;height:46%;transform:translateX(-50%);border-radius:50% 50% 45% 45%;background:rgba(0,0,0,.28);filter:blur(6px)"></div><div style="position:absolute;left:50%;top:66%;width:76%;height:60%;transform:translateX(-50%);border-radius:50% 50% 0 0;background:rgba(0,0,0,.3);filter:blur(8px)"></div></div>`;
+const check=`<svg class="liked" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="var(--acc)"/><polyline points="7.5 12.5 10.5 15.5 16.5 9" fill="none" stroke="#0b0c0d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const dotsSvg=`<svg width="16" height="4" viewBox="0 0 16.3 4" fill="rgba(244,246,247,.75)"><circle cx="2" cy="2" r="1.7"/><circle cx="8.15" cy="2" r="1.7"/><circle cx="14.3" cy="2" r="1.7"/></svg>`;
+const back=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(90deg)"><polyline points="5 9 12 16 19 9"/></svg>`;
+const more=`<svg width="16.3" height="4" viewBox="0 0 16.3 4" fill="#f4f6f7"><circle cx="2" cy="2" r="1.7"/><circle cx="8.15" cy="2" r="1.7"/><circle cx="14.3" cy="2" r="1.7"/></svg>`;
+const shuffle=`<svg width="22" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 8.6C14.3 7.6 15.5 7 17.5 7H21"/><path d="M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>`;
+const playTri=`<svg width="18" height="18" viewBox="0 0 24 24" fill="#0b0c0d"><polygon points="6 4 20 12 6 20"/></svg>`;
+const personPlus=on=>on?`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0b0c0d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17.5 19 7"/></svg>`:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2.1" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c.8-3.6 3.6-5.5 7-5.5 1.6 0 3 .4 4.2 1.1"/><line x1="18.5" y1="13" x2="18.5" y2="21"/><line x1="14.5" y1="17" x2="22.5" y2="17"/></svg>`;
+const plus=on=>on?`<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="var(--acc)"/><polyline points="7.5 12.5 10.5 15.5 16.5 9" fill="none" stroke="#0b0c0d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`:`<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#f4f6f7" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="9.9"/><line x1="6.5" y1="11" x2="15.5" y2="11"/><line x1="11" y1="6.5" x2="11" y2="15.5"/></svg>`;
+
+let toastTimer;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('on'),1800)}
+function play(title,artist,cover){$('#miniT').textContent=title;$('#miniA').textContent=artist;$('#miniCov').style.background=cover;document.querySelectorAll('.t1[data-song]').forEach(e=>e.classList.toggle('playing',e.dataset.song===title))}
+
+// ---------- navigation stack (native-style push / pop, edge swipe) ----------
+const stack=[];
+function push(html,opts={}){
+  const p=document.createElement('div');p.className='page right';p.innerHTML=html;$('#stack').appendChild(p);
+  const prev=stack[stack.length-1];stack.push(p);
+  if(opts.instant){p.classList.remove('right')}else{requestAnimationFrame(()=>requestAnimationFrame(()=>{p.classList.remove('right');prev&&prev.classList.add('under')}))}
+  wire(p);return p;
+}
+function pop(){if(stack.length<2)return;const p=stack.pop();p.classList.add('right');stack[stack.length-1].classList.remove('under');setTimeout(()=>p.remove(),450)}
+// edge swipe back
+(()=>{let sx=null,p=null,under=null;const ph=$('#phone');
+ ph.addEventListener('pointerdown',e=>{const r=ph.getBoundingClientRect();if(e.clientX-r.left<24&&stack.length>1){sx=e.clientX;p=stack[stack.length-1];under=stack[stack.length-2];p.style.transition=under.style.transition='none'}});
+ window.addEventListener('pointermove',e=>{if(sx==null)return;const dx=Math.max(0,e.clientX-sx);p.style.transform=`translateX(${dx}px)`;under.style.transform=`translateX(${-30+dx/402*30}%)`});
+ window.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;p.style.transition=under.style.transition='';p.style.transform=under.style.transform='';sx=null;if(dx>120)pop()});
+})();
+
+function wire(p){
+  const sc=p.querySelector('.scroll'),tb=p.querySelector('.topbar');
+  if(sc&&tb){const at=+tb.dataset.at;sc.addEventListener('scroll',()=>{tb.style.opacity=sc.scrollTop>at?1:0;const hp=p.querySelector('.heroImg');if(hp){const y=sc.scrollTop;hp.style.transform=y<0?`scale(${1-y/400})`:`translateY(${y*0.4}px)`;hp.style.opacity=Math.max(0,1-y/380)}})}
+  if(p.dataset.wired)return;p.dataset.wired='1';
+  p.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;e.stopPropagation();act(t.dataset.act,t.dataset,p)});
+}
+
+function nav(title,at){return `<div class="topbar" data-at="${at}"><div>${esc(title)}</div></div>
+<div class="rbtn glass" style="left:16px" data-act="back">${back}</div><div class="rbtn glass" style="left:341.6px" data-act="none">${more}</div>`}
+
+// ---------- rows ----------
+function songRow(s,i,artist,numbered){
+  const [title,plays,explicit,isLiked]=[s[0],s[1],s[3],liked.has(s[0])];
+  return `<div class="row" data-act="play" data-t="${esc(title)}" data-a="${esc(artist)}" data-c="${s[4]}">
+   ${numbered?`<div class="num">${i+1}</div>`:''}
+   <div class="cov" style="width:48px;height:48px;background:${s[4]};margin-left:${numbered?8:16}px"></div>
+   <div class="rt"><div class="t1" data-song="${esc(title)}">${esc(title)}</div><div class="t2">${explicit?'<span class="ebadge">E</span>':''}${esc(numbered?plays:artist)}</div></div>
+   ${isLiked?check:''}<div class="dots" data-act="menu" data-t="${esc(title)}" data-al="${esc(s[5])}" data-ar="${esc(artist)}">${dotsSvg}</div></div>`;
+}
+function releaseRow(r,label,artistKey){
+  return `<div class="row" style="height:80px" data-act="album" data-al="${esc(r[0])}" data-ar="${artistKey}">
+   <div class="cov" style="width:64px;height:64px;background:${r[3]};margin-left:16px"></div>
+   <div class="rt" style="margin-left:14px">${label?`<div style="font-size:12px;color:rgba(244,246,247,.62);margin-bottom:2px">${label}</div>`:''}<div class="t1">${esc(r[0])}</div><div class="t2">${r[1]} · ${r[2]}</div></div></div>`;
+}
+const sortRel=rs=>[...rs].sort((a,b)=>b[2]-a[2]);
+
+// ---------- artist page ----------
+function artistPage(key){
+  const a=ART[key],rel=sortRel(a.releases),likedHere=a.songs.filter(s=>liked.has(s[0]));
+  const f=followed.has(key);
+  return `<div class="scroll">
+   <div class="hero" style="position:relative;height:430px;overflow:hidden">
+     <div class="heroImg" style="position:absolute;inset:0;transform-origin:50% 0">${photo(a,'100%','100%')}</div>
+     <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,20,22,0) 45%,rgba(18,20,22,.55) 72%,#121416 100%)"></div>
+     <div style="position:absolute;left:16px;right:16px;bottom:44px;font-size:44px;font-weight:800;letter-spacing:-1px;line-height:48px">${esc(a.name)}</div>
+     <div style="position:absolute;left:16px;bottom:16px;font-size:14px;color:rgba(244,246,247,.7)">${a.listeners}</div>
+   </div>
+   <div style="position:relative;height:64px;margin-top:4px">
+     <div class="rbtn glass" style="position:absolute;left:65px;top:10px" data-act="shuffle" data-k="${key}">${shuffle}</div>
+     <div data-act="playAll" data-k="${key}" style="position:absolute;left:127px;top:6px;width:148px;height:52px;border-radius:26px;background:#f4f6f7;color:#0b0c0d;display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:600;cursor:pointer">${playTri}Play</div>
+     <div class="rbtn ${f?'':'glass'}" style="position:absolute;left:293px;top:10px;${f?'background:var(--acc)':''}" data-act="follow" data-k="${key}">${personPlus(f)}</div>
+   </div>
+   ${likedHere.length?`<div class="row" style="margin-top:14px" data-act="likedBy" data-k="${key}"><div style="margin-left:16px;position:relative;width:48px;height:48px">${photo(a,'48px','48px','24px')}<svg style="position:absolute;right:-3px;bottom:-3px" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="var(--acc)" stroke="#121416" stroke-width="2"/><path d="M12 17.5s-5-3-5-6.6A2.6 2.6 0 0 1 12 9.6a2.6 2.6 0 0 1 5 1.3c0 3.6-5 6.6-5 6.6z" fill="#0b0c0d"/></svg></div><div class="rt"><div class="t1" style="font-weight:600">You liked</div><div class="t2">${likedHere.length} song${likedHere.length>1?'s':''} · ${esc(a.name)}</div></div></div>`:''}
+   <div class="sec"><div class="h2">Popular</div><div class="popular" data-n="5">${a.songs.slice(0,5).map((s,i)=>songRow(s,i,a.name,true)).join('')}</div>
+     <div style="text-align:center;margin-top:8px"><span class="pillbtn glass" data-act="more" data-k="${key}">Show more</span></div></div>
+   <div class="sec"><div style="display:flex;align-items:baseline;justify-content:space-between;padding-right:16px"><div class="h2">Popular releases</div><span data-act="disco" data-k="${key}" style="font-size:13px;color:rgba(244,246,247,.62);cursor:pointer">Show all</span></div>
+     ${rel.slice(0,4).map((r,i)=>releaseRow(r,i===0?'Latest release':'',key)).join('')}
+     <div style="text-align:center;margin-top:10px"><span class="pillbtn glass" data-act="disco" data-k="${key}">See discography</span></div></div>
+   ${a.featured.length?`<div class="sec"><div class="h2">Featured on</div><div class="carousel">${a.featured.map(c=>`<div class="card" data-act="none"><div style="width:150px;height:150px;border-radius:6px;background:${c[2]}"></div><div class="t1">${esc(c[0])}</div><div class="t2">${esc(c[1])}</div></div>`).join('')}</div></div>`:''}
+   ${a.playlists.length?`<div class="sec"><div class="h2">Playlists by ${esc(a.name)}</div><div class="carousel">${a.playlists.map(c=>`<div class="card" data-act="none"><div style="width:150px;height:150px;border-radius:6px;background:${c[2]}"></div><div class="t1">${esc(c[0])}</div><div class="t2">${esc(c[1])}</div></div>`).join('')}</div></div>`:''}
+   <div class="sec"><div class="h2">Fans also like</div><div class="carousel">${a.fans.map(k=>`<div class="card" style="width:140px;text-align:center" data-act="artist" data-k="${k}">${photo(ART[k],'140px','140px','70px')}<div class="t1" style="font-weight:600">${esc(ART[k].name)}</div><div class="t2" style="justify-content:center">Artist</div></div>`).join('')}</div></div>
+   <div class="sec"><div class="h2">About</div>
+     <div data-act="about" data-k="${key}" style="margin:0 16px;border-radius:12px;overflow:hidden;background:#1d2023;cursor:pointer">
+       <div style="height:200px">${photo(a,'100%','200px')}</div>
+       <div style="padding:14px 16px 16px"><div style="font-size:14px;color:rgba(244,246,247,.7)">${a.listeners}</div><div style="font-size:15px;line-height:20px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(a.bio)}</div></div>
+     </div></div>
+   <div style="height:200px"></div>
+  </div>${nav(a.name,330)}`;
+}
+
+// ---------- discography ----------
+function discoPage(key,filter){
+  const a=ART[key],rel=sortRel(a.releases);
+  const albums=rel.filter(r=>r[1]==='Album'),singles=rel.filter(r=>r[1]!=='Album');
+  const chips=['Albums','Singles and EPs'].map(c=>`<div class="chip ${filter===c?'on':''}" data-act="chip" data-k="${key}" data-c="${c}">${filter===c?'<span style="font-size:15px">✕</span>':''}${c}</div>`).join('');
+  let body='';
+  if(!filter){body+=`<div class="h2" style="font-size:18px;margin-top:18px">Latest release</div>${releaseRow(rel[0],'',key)}`}
+  if(!filter||filter==='Albums')body+=`<div class="h2" style="font-size:18px;margin-top:18px">Albums</div>${albums.map(r=>releaseRow(r,'',key)).join('')}`;
+  if(!filter||filter==='Singles and EPs')body+=`<div class="h2" style="font-size:18px;margin-top:18px">Singles and EPs</div>${singles.map(r=>releaseRow(r,'',key)).join('')}`;
+  return `<div class="scroll"><div style="height:118px"></div><div class="carousel" style="gap:8px;padding-top:4px">${chips}</div>${body}<div style="height:200px"></div></div>
+   <div class="topbar" data-at="-1" style="opacity:1"><div>Releases</div></div><div class="rbtn glass" style="left:16px" data-act="back">${back}</div>`;
+}
+
+// ---------- album page ----------
+function albumPage(title,key){
+  const a=ART[key];const r=a.releases.find(x=>x[0]===title)||a.releases[0];
+  let tracks=a.songs.filter(s=>s[5]===r[0]);
+  const extra=['Opening','Interlude','Small hours','Shoreline','Closing'];
+  if(r[1]==='Single')tracks=tracks.length?tracks.slice(0,1):[[r[0],'',0,0,r[3],r[0]]];
+  else while(tracks.length<(r[1]==='EP'?5:10))tracks.push([extra[tracks.length%5]+(tracks.length>=5?' II':''),'',0,0,r[3],r[0]]);
+  const mins=tracks.length*3+Math.round(tracks.length*0.7);
+  const col=r[3].match(/#[0-9a-f]{6}/gi)[0];
+  return `<div class="scroll" style="background:linear-gradient(180deg,${col}99 0,${col}33 380px,#121416 560px)">
+   <div class="hero" style="height:118px"></div>
+   <div class="heroImg" style="margin:0 auto;width:250px;height:250px;border-radius:6px;background:${r[3]};box-shadow:0 18px 40px rgba(0,0,0,.45);transform-origin:50% 0"></div>
+   <div style="text-align:center;margin-top:22px;font-size:24px;font-weight:700;letter-spacing:-.2px;padding:0 24px">${esc(r[0])}</div>
+   <div style="text-align:center;margin-top:4px;font-size:15px;font-weight:600;cursor:pointer" data-act="artist" data-k="${key}">${esc(a.name)}</div>
+   <div style="text-align:center;margin-top:3px;font-size:13px;color:rgba(244,246,247,.62)">${r[1]} · ${r[2]}</div>
+   <div style="position:relative;height:64px;margin-top:14px">
+     <div class="rbtn glass" style="position:absolute;left:65px;top:10px" data-act="shuffleAlbum">${shuffle}</div>
+     <div data-act="playAlbum" data-t="${esc(tracks[0][0])}" data-a="${esc(a.name)}" data-c="${r[3]}" style="position:absolute;left:127px;top:6px;width:148px;height:52px;border-radius:26px;background:#f4f6f7;color:#0b0c0d;display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:600;cursor:pointer">${playTri}Play</div>
+     <div class="rbtn glass saveAlb" style="position:absolute;left:293px;top:10px" data-act="saveAlbum">${plus(false)}</div>
+   </div>
+   <div style="margin-top:10px">${tracks.map((s,i)=>songRow(s,i,a.name,false)).join('')}</div>
+   <div style="margin:18px 16px 0;font-size:13px;color:rgba(244,246,247,.62)">${tracks.length} song${tracks.length>1?'s':''} · ${mins} min</div>
+   <div style="height:200px"></div>
+  </div>${nav(r[0],380)}`;
+}
+
+function aboutPage(key){const a=ART[key];return `<div class="scroll"><div style="height:330px">${photo(a,'100%','330px')}</div>
+  <div style="padding:20px 16px"><div style="font-size:30px;font-weight:800">${esc(a.listeners.split(' ')[0])}</div><div style="font-size:14px;color:rgba(244,246,247,.62)">monthly listeners</div>
+  <div style="font-size:16px;line-height:23px;margin-top:18px">${esc(a.bio)}</div></div><div style="height:200px"></div></div>${nav(a.name,240)}`}
+
+function likedByPage(key){const a=ART[key];const s=a.songs.filter(x=>liked.has(x[0]));return `<div class="scroll"><div style="height:118px"></div><div style="font-size:24px;font-weight:700;text-align:center">Liked songs</div><div style="font-size:14px;color:rgba(244,246,247,.62);text-align:center;margin:4px 0 16px">${esc(a.name)}</div>${s.map((x,i)=>songRow(x,i,a.name,false)).join('')}<div style="height:200px"></div></div><div class="topbar" data-at="60"><div>Liked songs</div></div><div class="rbtn glass" style="left:16px" data-act="back">${back}</div>`}
+
+// ---------- actions ----------
+function act(name,d,p){
+  switch(name){
+  case 'back':pop();break;
+  case 'artist':push(artistPage(d.k));break;
+  case 'album':push(albumPage(d.al,d.ar));break;
+  case 'disco':push(discoPage(d.k,''));break;
+  case 'about':push(aboutPage(d.k));break;
+  case 'likedBy':push(likedByPage(d.k));break;
+  case 'chip':{const cur=p.querySelector('.chip.on');const next=cur&&cur.dataset.c===d.c?'':d.c;p.innerHTML=discoPage(d.k,next);wire(p);break}
+  case 'play':play(d.t,d.a,d.c);break;
+  case 'playAll':case 'shuffle':{const a=ART[d.k];const s=name==='shuffle'?a.songs[Math.floor(Math.random()*a.songs.length)]:a.songs[0];play(s[0],a.name,s[4]);if(name==='shuffle')toast('Shuffling '+a.name);break}
+  case 'playAlbum':play(d.t,d.a,d.c);break;
+  case 'shuffleAlbum':toast('Shuffling the album');break;
+  case 'saveAlbum':{const b=p.querySelector('.saveAlb');const on=!b.dataset.on;b.dataset.on=on?'1':'';b.innerHTML=plus(on);toast(on?'Added to your Library':'Removed from your Library');break}
+  case 'follow':{const k=d.k,on=!followed.has(k);on?followed.add(k):followed.delete(k);const b=p.querySelector('[data-act="follow"]');b.className='rbtn '+(on?'':'glass');b.style.background=on?'var(--acc)':'';b.innerHTML=personPlus(on);toast(on?'Following '+ART[k].name+': added to your Library':'Removed from your Library');break}
+  case 'more':{const box=p.querySelector('.popular'),a=ART[d.k],n=box.dataset.n==='5'?10:5;box.dataset.n=n;box.innerHTML=a.songs.slice(0,n).map((s,i)=>songRow(s,i,a.name,true)).join('');p.querySelector('[data-act="more"]').textContent=n===10?'Show less':'Show more';break}
+  case 'menu':openMenu(d);break;
+  }
+}
+function openMenu(d){
+  const key=Object.keys(ART).find(k=>ART[k].name===d.ar)||'lena';
+  $('#sheet').innerHTML=`<div style="width:36px;height:5px;border-radius:3px;background:rgba(244,246,247,.3);margin:0 auto 10px"></div>
+   <div style="padding:4px 22px 12px;font-size:16px;font-weight:600">${esc(d.t)}<div style="font-size:13px;font-weight:400;color:rgba(244,246,247,.62)">${esc(d.ar)}</div></div>
+   <div class="mi">Add to playlist</div><div class="mi">Add to Queue</div><div class="mi">Go to Queue</div>
+   <div class="mi new" data-go="album" data-al="${esc(d.al)}" data-k="${key}">Go to album</div>
+   <div class="mi new" data-go="artist" data-k="${key}">Go to artist</div>
+   <div class="mi off">Share</div><div class="mi off">Go to radio</div>`;
+  $('#scrim').classList.add('on');$('#sheet').classList.add('on');
+}
+function closeMenu(){$('#scrim').classList.remove('on');$('#sheet').classList.remove('on')}
+$('#scrim').onclick=closeMenu;
+$('#sheet').onclick=e=>{const m=e.target.closest('[data-go]');if(!m)return;closeMenu();setTimeout(()=>{if(m.dataset.go==='album')push(albumPage(m.dataset.al,m.dataset.k));else push(artistPage(m.dataset.k))},200)};
+
+push(artistPage('lena'),{instant:true});
+</script>
+</body>
+</html>
