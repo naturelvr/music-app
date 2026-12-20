@@ -266,8 +266,9 @@ struct YTMusicLyrics: Sendable {
     }
 }
 
-/// Lyrics on disk (Caches/Lyrics2/<videoID>.json; v2 adds background vocals, so 0.17.0 b48's
-/// "Lyrics" folder is not read). "No lyrics" is kept for 7 days, then asked again.
+/// Lyrics on disk, parsed: Caches/Lyrics-v<LyricsParsing.version>/<videoID>.json, so a change in
+/// parsing never shows lyrics parsed the old way; older folders are deleted on first use.
+/// "No lyrics" is kept for 7 days, then asked again.
 enum LyricsCache {
     private struct Entry: Codable {
         let lyrics: Lyrics?
@@ -276,9 +277,21 @@ enum LyricsCache {
 
     private static let noneLifetime: TimeInterval = 7 * 24 * 3600
 
+    private static let folderName = "Lyrics-v\(LyricsParsing.version)"
+
     private static var folder: URL {
-        URL.cachesDirectory.appending(path: "Lyrics2", directoryHint: .isDirectory)
+        _ = removedOld
+        return URL.cachesDirectory.appending(path: folderName, directoryHint: .isDirectory)
     }
+
+    /// Once per launch: the folders of older versions ("Lyrics", "Lyrics2", "Lyrics-v…").
+    private static let removedOld: Void = {
+        let manager = FileManager.default
+        let names = (try? manager.contentsOfDirectory(atPath: URL.cachesDirectory.path())) ?? []
+        for name in names where name.hasPrefix("Lyrics") && name != folderName {
+            try? manager.removeItem(at: URL.cachesDirectory.appending(path: name, directoryHint: .isDirectory))
+        }
+    }()
 
     private static func file(_ videoID: String) -> URL {
         folder.appending(path: videoID.replacingOccurrences(of: "/", with: "_") + ".json")

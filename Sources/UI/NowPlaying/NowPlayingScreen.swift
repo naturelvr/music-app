@@ -71,7 +71,7 @@ struct NowPlayingScreen: View {
             if lyricsOpen {
                 LyricsPanel(player: player, service: lyrics,
                             running: isPlaying && visible && scenePhase == .active && !showQueue,
-                            controlsShown: controlsShown, reduceMotion: reduceMotion, onTouch: touchedLyrics,
+                            controlsShown: controlsShown, reduceMotion: reduceMotion, onTouch: scrolledLyrics,
                             onToggleControls: toggleControls)
                     .transition(.opacity)
                 // 0.17.2: above y 236 a drag closes Now Playing; the lyrics' scroll view starts below it,
@@ -213,6 +213,12 @@ struct NowPlayingScreen: View {
     private func touchedLyrics() {
         controlsTouch += 1
         if !controlsShown { controlsShown = true }
+    }
+
+    /// Scrolling the lyrics by hand keeps full screen (controls hidden) as it is; with the controls
+    /// showing, their 4 s start again.
+    private func scrolledLyrics() {
+        if controlsShown { controlsTouch += 1 }
     }
 
     private func toggleLyrics() {

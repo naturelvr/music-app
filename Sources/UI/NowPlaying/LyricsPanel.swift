@@ -15,7 +15,7 @@ struct LyricsPanel: View {
     let running: Bool
     let controlsShown: Bool
     let reduceMotion: Bool
-    /// A scroll by hand (shows the controls again, restarts their 4 s).
+    /// A scroll by hand: restarts the controls' 4 s if they show (never shows them: 0.17.3).
     let onTouch: () -> Void
     /// A tap on the lyrics outside the words: controls on / off.
     let onToggleControls: () -> Void
@@ -234,10 +234,11 @@ private struct LyricsLines: View {
         }
     }
 
-    /// Reads the playback time 30 times a second while playing; the snapshot changes only at line
-    /// changes, so nothing else redraws on its ticks.
+    /// Reads the playback time 30 times a second while playing, twice a second while paused (a seek
+    /// on the progress bar moves the lyrics too); the snapshot changes only at line changes, so
+    /// nothing else redraws on its ticks.
     private var clock: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !running || !synced)) { _ in
+        TimelineView(.animation(minimumInterval: running ? 1.0 / 30 : 0.5, paused: !synced)) { _ in
             let now = LyricsSnapshot.make(lyrics, items, time: player.elapsedSeconds)
             Color.clear
                 .onChange(of: now, initial: true) { (_: LyricsSnapshot, value: LyricsSnapshot) in
@@ -330,7 +331,9 @@ private struct LyricsColumn: View, Equatable {
         .frame(width: L.Lines.width, alignment: .leading)
         .padding(.leading, L.Lines.x)
         .padding(.top, L.Lines.firstTop - L.Scroll.top)
-        .padding(.bottom, NowPlayingValues.canvasHeight)
+        // 0.17.3: just enough below the last row for it to reach y 330 (a whole screen let a fling
+        // run past the end into a blank screen).
+        .padding(.bottom, NowPlayingValues.canvasHeight - L.Lines.currentTop)
         .frame(maxWidth: .infinity, alignment: .leading)
         .coordinateSpace(.named(Self.contentSpace))
         // A tap outside the words: controls on / off (the words take their own taps).

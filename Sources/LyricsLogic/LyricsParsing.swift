@@ -2,6 +2,10 @@ import Foundation
 
 /// LRC (line-synced) and LRCLIB's Lyricsfile (word-synced YAML) readers, and plain text.
 enum LyricsParsing {
+    /// Bump whenever parsing or `Lyrics` changes: the cache keeps parsed lyrics in a folder named
+    /// with it, so old results are never shown (0.17.3; 0.17.1's cache hid 0.17.2's bracket split).
+    static let version = 3
+
     // MARK: LRC
 
     /// `[mm:ss.xx]text` lines; several stamps on one line repeat it; metadata tags (`[ar:...]`)
