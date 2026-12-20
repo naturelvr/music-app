@@ -21,6 +21,9 @@ struct LyricLine: Equatable, Sendable, Codable {
     let end: Double
     /// Word timings (word-synced lyrics only), in order.
     let words: [LyricWord]
+    /// Background vocals (0.17.0 v2): shown small under the main line before it, without
+    /// brackets. LRCLIB writes them as their own timed lines in brackets.
+    var isBackground: Bool = false
 }
 
 /// How the lyrics are timed, best first.

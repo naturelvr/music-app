@@ -180,6 +180,33 @@ enum LyricsParsing {
         return value
     }
 
+    // MARK: Background vocals
+
+    /// Lines written wholly in brackets, "(Do I wanna know?)", become background vocals of the
+    /// line before them, without the brackets (also taken off their first and last pieces).
+    /// The first line is never one (nothing to sit under).
+    static func markBackground(_ lines: [LyricLine]) -> [LyricLine] {
+        lines.enumerated().map { index, line in
+            let text = line.text.trimmingCharacters(in: .whitespaces)
+            guard index > 0, text.count > 2, text.hasPrefix("("), text.hasSuffix(")"),
+                  !text.dropFirst().dropLast().contains("("), !text.dropFirst().dropLast().contains(")") else {
+                return line
+            }
+            var words = line.words
+            if let first = words.first {
+                words[0] = LyricWord(text: String(first.text.drop { $0 == "(" }), start: first.start,
+                                     spaceAfter: first.spaceAfter)
+            }
+            if let last = words.last {
+                words[words.count - 1] = LyricWord(text: String(last.text.reversed().drop { $0 == ")" }.reversed()),
+                                                   start: last.start, spaceAfter: last.spaceAfter)
+            }
+            words = words.filter { !$0.text.isEmpty }
+            let inner = String(text.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
+            return LyricLine(text: inner, start: line.start, end: line.end, words: words, isBackground: true)
+        }
+    }
+
     // MARK: Plain text
 
     /// Plain lyrics: one line per non-empty line, no timing (start 0).

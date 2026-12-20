@@ -107,7 +107,11 @@ struct LyricsfileTests {
     }
 }
 
-@Suite("Lyrics items and current line")
+private func groupLine(_ index: Int) -> LyricsTiming.Item {
+    .group(LyricsTiming.Group(main: index, background: []))
+}
+
+@Suite("Lyrics items and the held line")
 struct LyricsItemTests {
     @Test("Dots before a gap of 5 s or more (and before a late first line)")
     func dots() {
@@ -120,62 +124,103 @@ struct LyricsItemTests {
         }
         #expect(close(s0, 0) && close(e0, 8.7, 1e-6))
         #expect(close(s4, 21.3, 1e-6) && close(e4, 29.7, 1e-6))
-        #expect(Array(items[1...3]) == [.line(0), .line(1), .line(2)])
-        #expect(items[5] == .line(3))
+        #expect(Array(items[1...3]) == [groupLine(0), groupLine(1), groupLine(2)])
+        #expect(items[5] == groupLine(3))
     }
 
-    @Test("Plain text: no dots, never a current line")
+    @Test("Plain text: no dots, nothing held")
     func plain() {
         let lyrics = Lyrics(sync: .plain, source: .youtube, lines: LyricsParsing.plain("A\n\nB"))
         let items = LyricsTiming.items(lyrics)
-        #expect(items == [.line(0), .line(1)])
-        #expect(LyricsTiming.current(items, lyrics, time: 100) == nil)
+        #expect(items == [groupLine(0), groupLine(1)])
+        #expect(LyricsTiming.anchor(items, lyrics, time: 100) == nil)
     }
 
-    @Test("Current item is the last one started")
-    func current() {
+    @Test("Held row: the last one started when none is being sung")
+    func anchor() {
         let lyrics = lineLyrics([9, 13])
         let items = LyricsTiming.items(lyrics)
-        #expect(LyricsTiming.current(items, lyrics, time: -1) == nil)
-        #expect(LyricsTiming.current(items, lyrics, time: 0) == 0)
-        #expect(LyricsTiming.current(items, lyrics, time: 9) == 1)
-        #expect(LyricsTiming.current(items, lyrics, time: 12.99) == 1)
-        #expect(LyricsTiming.current(items, lyrics, time: 13) == 2)
+        #expect(LyricsTiming.anchor(items, lyrics, time: -1) == nil)
+        #expect(LyricsTiming.anchor(items, lyrics, time: 0) == 0)
+        #expect(LyricsTiming.anchor(items, lyrics, time: 9) == 1)
+        #expect(LyricsTiming.anchor(items, lyrics, time: 13) == 2)
+        #expect(LyricsTiming.anchor(items, lyrics, time: 30) == 2)
     }
 
     @Test("Line sync holds a line at most 3.8 s")
     func hold() {
         let lyrics = lineLyrics([0, 20])
         #expect(close(LyricsTiming.lineEnd(lyrics, 0), 3.8))
+        #expect(LyricsTiming.state(lyrics, line: 0, time: 3.5) == .active)
+        #expect(LyricsTiming.state(lyrics, line: 0, time: 4) == .done)
+        #expect(LyricsTiming.state(lyrics, line: 1, time: 4) == .upcoming)
+    }
+}
+
+@Suite("Background vocals")
+struct BackgroundTests {
+    static let lyrics: Lyrics = {
+        let lrc = "[00:01.00]Main one\n[00:03.00](Back one)\n[00:05.00]Main two\n[00:07.00]Not (back)"
+        return Lyrics(sync: .line, source: .lrclibLine, lines: LyricsParsing.markBackground(LyricsParsing.lrc(lrc)))
+    }()
+
+    @Test("Bracketed lines become background, without brackets, under the line before")
+    func marked() {
+        #expect(Self.lyrics.lines.map(\.isBackground) == [false, true, false, false])
+        #expect(Self.lyrics.lines[1].text == "Back one")
+        #expect(LyricsTiming.groups(Self.lyrics) == [
+            LyricsTiming.Group(main: 0, background: [1]), LyricsTiming.Group(main: 2, background: []),
+            LyricsTiming.Group(main: 3, background: [])])
+    }
+
+    @Test("Word pieces lose the brackets too; the first line never becomes background")
+    func pieces() {
+        let line = LyricLine(text: "(Do I wanna)", start: 5, end: 6, words: [
+            LyricWord(text: "(Do", start: 5), LyricWord(text: "I", start: 5.3), LyricWord(text: "wanna)", start: 5.6)])
+        let first = LyricLine(text: "(Intro)", start: 0, end: 1, words: [])
+        let out = LyricsParsing.markBackground([first, line])
+        #expect(!out[0].isBackground)
+        #expect(out[1].words.map(\.text) == ["Do", "I", "wanna"])
+    }
+
+    @Test("A row is held until its background vocals end, even after the next line starts")
+    func held() {
+        let main = LyricLine(text: "Main", start: 0, end: 2, words: [])
+        let back = LyricLine(text: "back", start: 1.5, end: 4, words: [], isBackground: true)
+        let next = LyricLine(text: "Next", start: 3, end: 5, words: [])
+        let lyrics = Lyrics(sync: .word, source: .lrclibWord, lines: [main, back, next])
         let items = LyricsTiming.items(lyrics)
-        #expect(LyricsTiming.isActive(items, lyrics, index: 0, current: 0, time: 3.5))
-        #expect(!LyricsTiming.isActive(items, lyrics, index: 0, current: 0, time: 4))
+        #expect(items.count == 2)
+        #expect(close(LyricsTiming.groupEnd(lyrics, LyricsTiming.Group(main: 0, background: [1])), 4))
+        #expect(LyricsTiming.anchor(items, lyrics, time: 3.5) == 0)
+        #expect(LyricsTiming.anchor(items, lyrics, time: 4.1) == 1)
+        #expect(LyricsTiming.state(lyrics, line: 2, time: 3.5) == .active)
     }
 }
 
 @Suite("Lyrics blur")
 struct LyricsBlurTests {
-    @Test("Past 2.5, next 0.6, then +1.1 each up to 4; active and manual sharp")
+    @Test("Past 1.2 + 1.1 per row up, next 0.6 + 1.1 per row down, max 4; sung rows and hand scroll sharp")
     func blur() {
         let lyrics = lineLyrics([0, 2, 4, 6, 8, 10, 12])
         let items = LyricsTiming.items(lyrics)
         func b(_ i: Int, manual: Bool = false) -> Double {
-            LyricsTiming.blur(items: items, lyrics: lyrics, index: i, current: 2, time: 4.5, manual: manual)
+            LyricsTiming.blur(items: items, lyrics: lyrics, index: i, anchor: 2, time: 4.5, manual: manual)
         }
-        #expect(b(0) == 2.5)
+        #expect(close(b(1), 1.2))
+        #expect(close(b(0), 2.3))
         #expect(b(2) == 0)
         #expect(close(b(3), 0.6))
         #expect(close(b(4), 1.7))
-        #expect(close(b(5), 2.8))
         #expect(close(b(6), 3.9))
         #expect(b(4, manual: true) == 0)
     }
 
-    @Test("The line after the dots is 0.6")
+    @Test("The row after the dots is 0.6")
     func afterDots() {
         let lyrics = lineLyrics([9, 11])
         let items = LyricsTiming.items(lyrics)
-        #expect(close(LyricsTiming.blur(items: items, lyrics: lyrics, index: 1, current: 0, time: 2, manual: false), 0.6))
+        #expect(close(LyricsTiming.blur(items: items, lyrics: lyrics, index: 1, anchor: 0, time: 2, manual: false), 0.6))
     }
 
     @Test("Dots fill one after another")
@@ -187,7 +232,7 @@ struct LyricsBlurTests {
     }
 }
 
-@Suite("Word fill and lift")
+@Suite("Word fill and letter wave")
 struct WordTests {
     static let lyrics: Lyrics = {
         let line = LyricLine(text: "a b c", start: 10, end: 13,
@@ -224,26 +269,33 @@ struct WordTests {
         #expect(close(span.start, 1.5) && close(span.end, 3))
     }
 
-    @Test("Fill runs -12 to 112 across the word; off the current line -12")
-    func fill() {
+    @Test("Fill front: -0.18 before the word, 1 when sung")
+    func front() {
         let span = (start: 10.0, end: 11.0)
-        #expect(LyricsTiming.fill(span: span, onCurrentLine: true, time: 9, manual: false) == -12)
-        #expect(LyricsTiming.fill(span: span, onCurrentLine: true, time: 10.5, manual: false) == 50)
-        #expect(LyricsTiming.fill(span: span, onCurrentLine: true, time: 12, manual: false) == 112)
-        #expect(LyricsTiming.fill(span: span, onCurrentLine: false, time: 10.5, manual: false) == -12)
-        #expect(LyricsTiming.fill(span: span, onCurrentLine: true, time: 10.5, manual: true) == -12)
+        #expect(close(LyricsTiming.fillFront(span: span, time: 9), -0.18))
+        #expect(close(LyricsTiming.fillFront(span: span, time: 10.5), 0.41))
+        #expect(close(LyricsTiming.fillFront(span: span, time: 12), 1))
     }
 
-    @Test("Lift rises over 0.25 s, settles over 0.4 s")
-    func lift() {
+    @Test("Letter gradient in the letter's own width")
+    func letterFill() {
+        // Front at 0.5 of a 4-letter word: letter 1 (0.25...0.5) is white up to its end.
+        let f = LyricsTiming.letterFill(front: 0.5, letter: 1, count: 4)
+        #expect(close(f.from, 1) && close(f.to, 1.72))
+        #expect(LyricsTiming.letterFill(front: -0.18, letter: 0, count: 4).to <= 0.0000001)
+    }
+
+    @Test("Letter wave: rises 0.12 s up to the letter's middle, settles over 0.45 s")
+    func wave() {
         let span = (start: 10.0, end: 11.0)
-        func l(_ t: Double) -> Double { LyricsTiming.lift(span: span, onCurrentLine: true, time: t, manual: false) }
-        #expect(l(9.9) == 0)
-        #expect(close(l(10.125), 0.5))
-        #expect(l(10.5) == 1)
-        #expect(close(l(11.2), 0.5))
-        #expect(l(11.4) == 0)
-        #expect(LyricsTiming.lift(span: span, onCurrentLine: false, time: 10.5, manual: false) == 0)
+        // 2 letters: middles at 10.25 and 10.75.
+        func l(_ t: Double, _ i: Int = 0) -> Double { LyricsTiming.letterLift(span: span, letter: i, count: 2, time: t) }
+        #expect(l(10.1) == 0)
+        #expect(close(l(10.19), 0.5))
+        #expect(l(10.25) == 1)
+        #expect(close(l(10.475), 0.5, 1e-9))
+        #expect(l(10.75) == 0)
+        #expect(l(10.75, 1) == 1)
     }
 }
 

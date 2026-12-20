@@ -1,96 +1,148 @@
 import Foundation
 
-/// What the lyrics view shows at a moment, from `design/phase5/LyricsDemo.html` (approved by
-/// Nikola, 20 Dec 2026). Pure functions of the lyrics and the playback time.
+/// What the lyrics view shows at a moment, from `design/phase5/LyricsDemo.html` (v2, approved by
+/// Nikola on 20 Dec 2026 from his Spotify / Spicy Lyrics recording). Pure functions of the lyrics
+/// and the playback time.
 enum LyricsTiming {
     /// A gap of this many seconds or more before a line shows the three dots.
     static let gapMinimum = 5.0
     /// The last line of LRC, with nothing after it, lasts this long.
     static let lastLineLength = 4.0
-    /// Line-synced lines with no end: at most this long after their start (demo: 3.8 s).
+    /// Line-synced lines with no end: at most this long after their start.
     static let lineHold = 3.8
     /// The dots stop this long before the next line starts.
     static let dotsLead = 0.3
-    /// Word fill: the soft edge runs from -12 % to 112 % (an 18 % edge on each side).
-    static let fillFrom = -12.0
-    static let fillTo = 112.0
-    /// Word lift: rises over 0.25 s from the word's start, settles over 0.4 s after it ends.
-    static let liftRise = 0.25
-    static let liftSettle = 0.4
-    /// Blur (pt) of lines that aren't current: past lines, and the line after dots.
-    static let pastBlur = 2.5
+    /// Fill: the white front has a soft edge 18 % of the word wide; before the word it sits a whole
+    /// edge to the left (nothing lit), when the word is sung it is at the word's right end.
+    static let fillEdge = 0.18
+    /// Letter wave: each letter rises as the fill reaches its middle (0.12 s in), then settles (0.45 s).
+    static let letterRise = 0.12
+    static let letterSettle = 0.45
+    /// Blur (pt) by distance from the held line. Upcoming d (1 = next): min(4, 0.6 + 1.1 (d - 1));
+    /// past d (1 = just above): min(4, 1.2 + 1.1 (d - 1)); the line right after the dots 0.6.
     static let afterDotsBlur = 0.6
-    /// Upcoming line d (1 = next): min(4, 0.6 + 1.1 (d - 1)).
     static let upcomingBlurBase = 0.6
-    static let upcomingBlurStep = 1.1
-    static let upcomingBlurMax = 4.0
+    static let pastBlurBase = 1.2
+    static let blurStep = 1.1
+    static let blurMax = 4.0
 
-    /// One row of the view: a line, or the three dots of a gap.
+    /// A main line and the background-vocal lines under it (indices into `Lyrics.lines`).
+    struct Group: Equatable, Sendable {
+        let main: Int
+        let background: [Int]
+        var lines: [Int] { [main] + background }
+    }
+
+    /// One row of the view: a group, or the three dots of a gap.
     enum Item: Equatable, Sendable {
-        /// `line` is the index into `Lyrics.lines`.
-        case line(Int)
+        case group(Group)
         case dots(start: Double, end: Double)
     }
 
-    /// Lines in order, with dots before every line that follows a gap of `gapMinimum` or more
-    /// (also before the first line when it starts that late). Plain lyrics get no dots.
+    enum LineState: Equatable, Sendable {
+        case upcoming
+        case active
+        /// Sung: white, fading to dim (the view's opacity).
+        case done
+    }
+
+    /// Main lines with their background lines (those that follow them). A background line with
+    /// no main line before it is shown as a main line.
+    static func groups(_ lyrics: Lyrics) -> [Group] {
+        var out: [(main: Int, background: [Int])] = []
+        for (index, line) in lyrics.lines.enumerated() {
+            if line.isBackground, lyrics.sync != .plain, !out.isEmpty {
+                out[out.count - 1].background.append(index)
+            } else {
+                out.append((index, []))
+            }
+        }
+        return out.map { Group(main: $0.main, background: $0.background) }
+    }
+
+    /// Groups in order, with dots before every group that follows a gap of `gapMinimum` or more
+    /// (also before the first one when it starts that late). Plain lyrics get no dots.
     static func items(_ lyrics: Lyrics) -> [Item] {
         var out: [Item] = []
         var previousEnd = 0.0
-        for (index, line) in lyrics.lines.enumerated() {
-            if lyrics.sync != .plain, line.start - previousEnd >= gapMinimum {
-                out.append(.dots(start: previousEnd, end: line.start - dotsLead))
+        for group in groups(lyrics) {
+            let start = lyrics.lines[group.main].start
+            if lyrics.sync != .plain, start - previousEnd >= gapMinimum {
+                out.append(.dots(start: previousEnd, end: start - dotsLead))
             }
-            out.append(.line(index))
-            previousEnd = lyrics.sync == .plain ? 0 : lineEnd(lyrics, index)
+            out.append(.group(group))
+            previousEnd = lyrics.sync == .plain ? 0 : groupEnd(lyrics, group)
         }
         return out
     }
 
-    /// When a line stops being sung: the word file's end; for line sync at most `lineHold`
-    /// after its start, and never after the next line starts.
+    /// When a line stops being sung. Main lines: never after the next main line starts. Line sync:
+    /// at most `lineHold` after the start. Background lines keep their own end (they may overlap
+    /// the next line).
     static func lineEnd(_ lyrics: Lyrics, _ index: Int) -> Double {
         let line = lyrics.lines[index]
-        let next = index + 1 < lyrics.lines.count ? lyrics.lines[index + 1].start : nil
         var end = line.end
+        if !line.isBackground || lyrics.sync == .plain,
+           let next = lyrics.lines[(index + 1)...].first(where: { !$0.isBackground }) {
+            end = min(end, next.start)
+        }
         if lyrics.sync == .line { end = min(end, line.start + lineHold) }
-        if let next { end = min(end, next) }
         return max(end, line.start)
+    }
+
+    static func groupEnd(_ lyrics: Lyrics, _ group: Group) -> Double {
+        group.lines.map { lineEnd(lyrics, $0) }.max() ?? 0
     }
 
     static func start(_ item: Item, _ lyrics: Lyrics) -> Double {
         switch item {
-        case let .line(index): lyrics.lines[index].start
+        case let .group(group): lyrics.lines[group.main].start
         case let .dots(start, _): start
         }
     }
 
-    /// The last item that has started at `time`; nil before the first one (and for plain text).
-    static func current(_ items: [Item], _ lyrics: Lyrics, time: Double) -> Int? {
-        guard lyrics.sync != .plain else { return nil }
-        var found: Int?
-        for (index, item) in items.enumerated() {
-            if time >= start(item, lyrics) { found = index } else { break }
+    static func end(_ item: Item, _ lyrics: Lyrics) -> Double {
+        switch item {
+        case let .group(group): groupEnd(lyrics, group)
+        case let .dots(_, end): end
         }
-        return found
     }
 
-    /// True while the current line is being sung (white for line sync).
-    static func isActive(_ items: [Item], _ lyrics: Lyrics, index: Int, current: Int?, time: Double) -> Bool {
-        guard index == current, case let .line(line) = items[index] else { return false }
-        return time < lineEnd(lyrics, line) + 0.01
+    /// The row the screen holds at y 330: the earliest one still being sung (so a line whose
+    /// background vocals run on stays until they end), else the last one started; nil before the
+    /// first (and for plain text).
+    static func anchor(_ items: [Item], _ lyrics: Lyrics, time: Double) -> Int? {
+        guard lyrics.sync != .plain else { return nil }
+        var last: Int?
+        for (index, item) in items.enumerated() {
+            guard time >= start(item, lyrics) else { break }
+            if time < end(item, lyrics) { return index }
+            last = index
+        }
+        return last
     }
 
-    /// Blur in pt for the item at `index`; 0 while scrolling by hand and for the active line.
-    static func blur(items: [Item], lyrics: Lyrics, index: Int, current: Int?, time: Double, manual: Bool) -> Double {
+    static func state(_ lyrics: Lyrics, line index: Int, time: Double) -> LineState {
+        let line = lyrics.lines[index]
+        if time < line.start { return .upcoming }
+        return time < lineEnd(lyrics, index) ? .active : .done
+    }
+
+    static func isActive(_ lyrics: Lyrics, _ item: Item, time: Double) -> Bool {
+        guard case let .group(group) = item else { return false }
+        return group.lines.contains { state(lyrics, line: $0, time: time) == .active }
+    }
+
+    /// Blur in pt for the row at `index`; 0 while scrolling by hand and for rows being sung.
+    static func blur(items: [Item], lyrics: Lyrics, index: Int, anchor: Int?, time: Double, manual: Bool) -> Double {
         guard !manual, lyrics.sync != .plain else { return 0 }
-        if isActive(items, lyrics, index: index, current: current, time: time) { return 0 }
-        let c = current ?? -1
-        let d = index - c
-        if d < 0 { return pastBlur }
+        if isActive(lyrics, items[index], time: time) { return 0 }
+        let a = anchor ?? -1
+        let d = index - a
+        if d < 0 { return min(blurMax, pastBlurBase + blurStep * Double(-d - 1)) }
         if d == 0 { return upcomingBlurBase }
-        if d == 1, c >= 0, case .dots = items[c] { return afterDotsBlur }
-        return min(upcomingBlurMax, upcomingBlurBase + upcomingBlurStep * Double(d - 1))
+        if d == 1, a >= 0, case .dots = items[a] { return afterDotsBlur }
+        return min(blurMax, upcomingBlurBase + blurStep * Double(d - 1))
     }
 
     /// Dots: how far each of the three has filled (0...1) and whether they show at all.
@@ -115,8 +167,8 @@ enum LyricsTiming {
         return (texts, texts.indices.map { [$0] })
     }
 
-    /// Start and end of word `k` of a line. Real word times when the line has them (a word ends
-    /// where the next begins; the last one at the line's end); otherwise the line split evenly.
+    /// Start and end of piece `k` of a line. Real times when the line has them (a piece ends
+    /// where the next begins; the last one at the line's end); otherwise split by length.
     static func wordSpan(_ lyrics: Lyrics, line index: Int, word k: Int, count: Int) -> (start: Double, end: Double) {
         let line = lyrics.lines[index]
         let end = lineEnd(lyrics, index)
@@ -130,21 +182,28 @@ enum LyricsTiming {
         return (line.start + length * Double(k) / n, line.start + length * Double(k + 1) / n)
     }
 
-    /// Word fill position (`fillFrom`...`fillTo`, percent of the word's width): before the word
-    /// -12, sung 112; only on the current line (other lines are dim, -12).
-    static func fill(span: (start: Double, end: Double), onCurrentLine: Bool, time: Double, manual: Bool) -> Double {
-        guard onCurrentLine, !manual else { return fillFrom }
+    /// Where the fill's white front is, in widths of the piece: -edge before it (nothing lit),
+    /// 1 when sung (all lit).
+    static func fillFront(span: (start: Double, end: Double), time: Double) -> Double {
         let length = span.end - span.start
         let p = length > 0 ? min(1, max(0, (time - span.start) / length)) : (time >= span.start ? 1 : 0)
-        return fillFrom + (fillTo - fillFrom) * p
+        return -fillEdge + (1 + fillEdge) * p
     }
 
-    /// Word lift 0...1 (smoothstep): rises over `liftRise` while sung, settles over `liftSettle`
-    /// after; 0 off the current line. The view moves the word up 2 pt × lift with a glow.
-    static func lift(span: (start: Double, end: Double), onCurrentLine: Bool, time: Double, manual: Bool) -> Double {
-        guard onCurrentLine, !manual, time >= span.start else { return 0 }
+    /// The gradient of letter `i` of `n` in that letter's own width: white up to `from`, dim from `to`.
+    static func letterFill(front: Double, letter i: Int, count n: Int) -> (from: Double, to: Double) {
+        let from = (front - Double(i) / Double(n)) * Double(n)
+        return (from, from + fillEdge * Double(n))
+    }
+
+    /// Letter wave 0...1 (smoothstep): rises over `letterRise` until the fill reaches the letter's
+    /// middle, then settles over `letterSettle`. The view lifts the letter 3 pt, grows it 8 % and
+    /// adds the glow, all times this.
+    static func letterLift(span: (start: Double, end: Double), letter i: Int, count n: Int, time: Double) -> Double {
+        let middle = span.start + (span.end - span.start) * (Double(i) + 0.5) / Double(max(n, 1))
         var x: Double
-        if time < span.end { x = min(1, (time - span.start) / liftRise) } else { x = max(0, 1 - (time - span.end) / liftSettle) }
+        if time < middle - letterRise { return 0 }
+        if time < middle { x = (time - (middle - letterRise)) / letterRise } else { x = 1 - (time - middle) / letterSettle }
         x = min(1, max(0, x))
         return x * x * (3 - 2 * x)
     }

@@ -71,7 +71,8 @@ struct NowPlayingScreen: View {
             if lyricsOpen {
                 LyricsPanel(player: player, service: lyrics,
                             running: isPlaying && visible && scenePhase == .active && !showQueue,
-                            controlsShown: controlsShown, reduceMotion: reduceMotion, onTouch: touchedLyrics)
+                            controlsShown: controlsShown, reduceMotion: reduceMotion, onTouch: touchedLyrics,
+                            onToggleControls: toggleControls)
                     .transition(.opacity)
             }
             topBar
@@ -150,13 +151,14 @@ struct NowPlayingScreen: View {
         .offset(y: dismissOffset)
         // While the Queue sheet or the sleep timer is open, their own gestures (list scroll, drag
         // handles) win; swipe-down-to-close of Now Playing is off.
-        // Lyrics open: the lines scroll vertically, so swipe-down-to-close is off (chevron closes).
-        .gesture(dismissGesture, including: showQueue || showTimer || menuShown || sheets.sheet != nil || lyricsOpen
+        // Lyrics open: the lines (below y 236) take their own drags; a drag from the top area closes.
+        .gesture(dismissGesture, including: showQueue || showTimer || menuShown || sheets.sheet != nil
                  ? .subviews : .all)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .onAppear {
             visible = true
+            reopenLyricsIfNeeded()
             // A song menu's "Go to Queue" opened Now Playing: show the Queue sheet.
             if sheets.openQueueOnPlayer {
                 sheets.openQueueOnPlayer = false
@@ -210,6 +212,29 @@ struct NowPlayingScreen: View {
         controlsShown = true
         controlsTouch += 1
         withAnimation(.timingCurve(0.25, 0.1, 0.25, 1, duration: L.openDuration)) { lyricsOpen.toggle() }
+        lyrics.viewOpen = lyricsOpen
+    }
+
+    /// A tap on the lyrics outside the words: controls off, or on (and their 4 s start again).
+    private func toggleControls() {
+        if controlsShown {
+            controlsShown = false
+        } else {
+            touchedLyrics()
+        }
+    }
+
+    /// Now Playing opened while the lyrics view was left open: it slides in with the big cover,
+    /// then moves into lyrics (as in Nikola's recording).
+    private func reopenLyricsIfNeeded() {
+        guard lyrics.viewOpen, !lyricsOpen else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(L.openDuration))
+            guard visible, lyrics.viewOpen, !lyricsOpen else { return }
+            controlsShown = true
+            controlsTouch += 1
+            withAnimation(.timingCurve(0.25, 0.1, 0.25, 1, duration: L.openDuration)) { lyricsOpen = true }
+        }
     }
 
     /// Thumbnail, title and artist at the top while lyrics are open.

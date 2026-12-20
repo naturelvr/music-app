@@ -54,16 +54,29 @@ enum LyricsValues {
         static let plain = Color(hex: 0xF4F6F7, opacity: 0.85)
         /// Blur changes ease over 0.35 s (CSS transition).
         static let blurFade: Double = 0.35
+        /// A sung line stays white and fades to 35 % over 0.3 s (v2, from the recording).
+        static let doneOpacity: Double = 0.35
+        static let doneFade: Double = 0.3
+        /// Scrolling by hand stops when the last row's bottom reaches y 300 (demo).
+        static let handScrollBottom: CGFloat = 300
     }
 
-    enum Word {
-        /// Lift 2 pt and glow (CSS `drop-shadow(0 0 6px rgba(255,255,255,.55))` × lift).
-        static let lift: CGFloat = 2
+    /// Background vocals (v2): small, 3 pt under their line (estimated from the recording).
+    enum Background {
+        static let fontSize: CGFloat = 16
+        static let fontWeight: Font.Weight = .semibold
+        static let lineHeight: CGFloat = 20
+        static let gapAbove: CGFloat = 3
+    }
+
+    /// Letter wave (v2): as the fill reaches a letter it rises 3 pt, grows 8 % and glows
+    /// (CSS `drop-shadow(0 0 6px rgba(255,255,255,.55))`), all times the lift (`LyricsTiming.letterLift`).
+    enum Letter {
+        static let lift: CGFloat = 3
+        static let grow: CGFloat = 0.08
         static let glowOpacity: Double = 0.55
         /// CSS blur 6 px ≈ SwiftUI shadow radius 3 (CSS blur radius = 2σ).
         static let glowRadius: CGFloat = 3
-        /// Soft edge of the fill, as a share of the word's width.
-        static let edge: Double = 0.18
     }
 
     enum Dots {
@@ -86,11 +99,17 @@ enum LyricsValues {
     }
 
     enum Timing {
-        /// Auto-scroll to the current line: 0.6 s, cubic-bezier(.2,.8,.2,1).
-        static let scrollDuration: Double = 0.6
+        /// Line change (v2): every row glides 0.5 s, cubic-bezier(.2,.8,.2,1); each row further
+        /// down starts 0.045 s later, at most 6 steps.
+        static let glideDuration: Double = 0.5
+        static let staggerDelay: Double = 0.045
+        static let staggerRows = 6
+        /// A fling while scrolling by hand eases out over 0.7 s.
+        static let flingDuration: Double = 0.7
         /// Auto-scroll comes back 3 s after scrolling by hand.
         static let manualResume: Double = 3
-        /// Controls hide after 4 s without a touch while playing (synced lyrics only).
+        /// Controls hide after 4 s without a touch while playing (synced lyrics only); a tap on the
+        /// lyrics outside the words shows / hides them.
         static let controlsHide: Double = 4
         static let controlsFade: Double = 0.3
     }

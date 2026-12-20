@@ -71,11 +71,11 @@ enum LyricsQuery {
         if !instrumental {
             if let lyricsfile, let lines = LyricsParsing.lyricsfile(lyricsfile),
                !lines.isEmpty, lines.allSatisfy({ !$0.words.isEmpty }) {
-                return Lyrics(sync: .word, source: .lrclibWord, lines: lines)
+                return Lyrics(sync: .word, source: .lrclibWord, lines: LyricsParsing.markBackground(lines))
             }
             if let synced {
                 let lines = LyricsParsing.lrc(synced)
-                if !lines.isEmpty { return Lyrics(sync: .line, source: .lrclibLine, lines: lines) }
+                if !lines.isEmpty { return Lyrics(sync: .line, source: .lrclibLine, lines: LyricsParsing.markBackground(lines)) }
             }
         }
         if let youtubePlain {

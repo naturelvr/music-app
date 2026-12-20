@@ -21,6 +21,8 @@ final class LyricsService {
     /// The song the status belongs to.
     private(set) var videoID: String?
     private(set) var status: Status = .none
+    /// The lyrics view was open when Now Playing closed: it opens on lyrics again (v2).
+    var viewOpen = false
 
     @ObservationIgnored private let metrics: Metrics
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -259,7 +261,8 @@ struct YTMusicLyrics: Sendable {
     }
 }
 
-/// Lyrics on disk (Caches/Lyrics/<videoID>.json). "No lyrics" is kept for 7 days, then asked again.
+/// Lyrics on disk (Caches/Lyrics2/<videoID>.json; v2 adds background vocals, so 0.17.0 b48's
+/// "Lyrics" folder is not read). "No lyrics" is kept for 7 days, then asked again.
 enum LyricsCache {
     private struct Entry: Codable {
         let lyrics: Lyrics?
@@ -269,7 +272,7 @@ enum LyricsCache {
     private static let noneLifetime: TimeInterval = 7 * 24 * 3600
 
     private static var folder: URL {
-        URL.cachesDirectory.appending(path: "Lyrics", directoryHint: .isDirectory)
+        URL.cachesDirectory.appending(path: "Lyrics2", directoryHint: .isDirectory)
     }
 
     private static func file(_ videoID: String) -> URL {
