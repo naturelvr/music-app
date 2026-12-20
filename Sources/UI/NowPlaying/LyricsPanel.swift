@@ -142,15 +142,19 @@ private struct LyricsScroll: View {
         .padding(.top, L.Lines.firstTop)
         .padding(.bottom, NowPlayingValues.canvasHeight)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Tops are measured in the whole scroll content (padding included), as the scroll offset is.
+        .coordinateSpace(.named(Self.contentSpace))
         .contentShape(.rect)
         .onTapGesture { onTouch() }
     }
+
+    private static let contentSpace = "lyricsContent"
 
     private func measuredRow(_ index: Int, items: [LyricsTiming.Item], current: Int?, time: Double,
                              clock: Double) -> some View {
         let content: AnyView = row(index, items: items, current: current, time: time, clock: clock)
         return content.onGeometryChange(for: CGFloat.self) { (proxy: GeometryProxy) -> CGFloat in
-            proxy.frame(in: .scrollContent).minY
+            proxy.frame(in: .named(Self.contentSpace)).minY
         } action: { (top: CGFloat) in
             tops[index] = top
         }
