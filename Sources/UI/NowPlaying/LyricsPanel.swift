@@ -101,23 +101,7 @@ private struct LyricsScroll: View {
             let current = LyricsTiming.current(items, lyrics, time: time)
             let breathe = context.date.timeIntervalSinceReferenceDate
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(items.indices, id: \.self) { index in
-                        row(index, items: items, current: current, time: time, clock: breathe)
-                            .onGeometryChange(for: CGFloat.self) { proxy in
-                                proxy.frame(in: .scrollContent).minY
-                            } action: { top in
-                                tops[index] = top
-                            }
-                    }
-                }
-                .frame(width: L.Lines.width, alignment: .leading)
-                .padding(.leading, L.Lines.x)
-                .padding(.top, L.Lines.firstTop)
-                .padding(.bottom, NowPlayingValues.canvasHeight)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-                .onTapGesture { onTouch() }
+                linesColumn(items: items, current: current, time: time, clock: breathe)
             }
             .scrollIndicators(.hidden)
             .scrollPosition($position)
@@ -146,6 +130,32 @@ private struct LyricsScroll: View {
         .onChange(of: tops[shownCurrent ?? -1]) { _, _ in scroll(to: shownCurrent, animated: false) }
     }
 
+    /// Every row, each reporting its top in the scroll content.
+    private func linesColumn(items: [LyricsTiming.Item], current: Int?, time: Double, clock: Double) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(items.indices, id: \.self) { (index: Int) in
+                measuredRow(index, items: items, current: current, time: time, clock: clock)
+            }
+        }
+        .frame(width: L.Lines.width, alignment: .leading)
+        .padding(.leading, L.Lines.x)
+        .padding(.top, L.Lines.firstTop)
+        .padding(.bottom, NowPlayingValues.canvasHeight)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+        .onTapGesture { onTouch() }
+    }
+
+    private func measuredRow(_ index: Int, items: [LyricsTiming.Item], current: Int?, time: Double,
+                             clock: Double) -> some View {
+        let content: AnyView = row(index, items: items, current: current, time: time, clock: clock)
+        return content.onGeometryChange(for: CGFloat.self) { (proxy: GeometryProxy) -> CGFloat in
+            proxy.frame(in: .scrollContent).minY
+        } action: { (top: CGFloat) in
+            tops[index] = top
+        }
+    }
+
     /// Current item's top to y 330 (before the first line: offset 0, first line at y 410).
     private func scroll(to current: Int?, animated: Bool) {
         guard !manual, synced else { return }
@@ -163,13 +173,12 @@ private struct LyricsScroll: View {
 
     // MARK: Rows
 
-    @ViewBuilder
-    private func row(_ index: Int, items: [LyricsTiming.Item], current: Int?, time: Double, clock: Double) -> some View {
+    private func row(_ index: Int, items: [LyricsTiming.Item], current: Int?, time: Double, clock: Double) -> AnyView {
         switch items[index] {
         case let .dots(start, end):
-            dots(start: start, end: end, active: index == current, time: time, clock: clock)
+            AnyView(dots(start: start, end: end, active: index == current, time: time, clock: clock))
         case let .line(lineIndex):
-            line(lineIndex, index: index, items: items, current: current, time: time)
+            AnyView(line(lineIndex, index: index, items: items, current: current, time: time))
         }
     }
 
@@ -180,22 +189,30 @@ private struct LyricsScroll: View {
         let state = LyricsTiming.dots(start: start, end: end, time: time)
         let shown = active && state.shown
         if shown || manual {
-            let phase = (clock.truncatingRemainder(dividingBy: L.Dots.breathePeriod)) / L.Dots.breathePeriod
-            let breathe = shown && running && !reduceMotion ? (1 - cos(2 * .pi * phase)) / 2 : 0
+            let phase: Double = clock.truncatingRemainder(dividingBy: L.Dots.breathePeriod) / L.Dots.breathePeriod
+            let breathing: Bool = shown && running && !reduceMotion
+            let breathe: CGFloat = breathing ? CGFloat((1 - cos(2 * Double.pi * phase)) / 2) : 0
+            let scale: CGFloat = 1 + (L.Dots.breatheScale - 1) * breathe
             HStack(spacing: L.Dots.spacing) {
-                ForEach(0..<3, id: \.self) { k in
-                    Circle()
-                        .fill(Color(.sRGB, red: 244 / 255, green: 246 / 255, blue: 247 / 255,
-                                    opacity: L.Dots.dim + (1 - L.Dots.dim) * state.fill[k]))
-                        .frame(width: L.Dots.size, height: L.Dots.size)
+                ForEach(0..<3, id: \.self) { (k: Int) in
+                    dot(fill: state.fill[k])
                 }
             }
-            .scaleEffect(1 + (L.Dots.breatheScale - 1) * breathe, anchor: .leading)
+            .scaleEffect(scale, anchor: .leading)
             .frame(height: L.Dots.size)
             .opacity(shown ? 1 : 0)
             .padding(.bottom, L.Lines.gap)
         }
     }
+
+    private func dot(fill: Double) -> some View {
+        let opacity: Double = L.Dots.dim + (1 - L.Dots.dim) * fill
+        return Circle()
+            .fill(Self.dotColour.opacity(opacity))
+            .frame(width: L.Dots.size, height: L.Dots.size)
+    }
+
+    private static let dotColour = Color(.sRGB, red: 244.0 / 255, green: 246.0 / 255, blue: 247.0 / 255, opacity: 1)
 
     @ViewBuilder
     private func line(_ lineIndex: Int, index: Int, items: [LyricsTiming.Item], current: Int?, time: Double) -> some View {
@@ -210,22 +227,18 @@ private struct LyricsScroll: View {
                 .padding(.bottom, L.Lines.gap)
         } else {
             let active = !manual && LyricsTiming.isActive(items, lyrics, index: index, current: current, time: time)
-            let blur = LyricsTiming.blur(items: items, lyrics: lyrics, index: index, current: current, time: time,
+            let blur: Double = LyricsTiming.blur(items: items, lyrics: lyrics, index: index, current: current, time: time,
                                          manual: manual)
             let onCurrent = index == current && !manual
             let pieces = LyricsTiming.pieces(line)
             WordFlow(spacing: Self.spaceWidth, rowHeight: L.Lines.lineHeight) {
-                ForEach(pieces.groups.indices, id: \.self) { g in
-                    HStack(spacing: 0) {
-                        ForEach(pieces.groups[g], id: \.self) { k in
-                            piece(pieces.texts[k], lineIndex: lineIndex, k: k, count: pieces.texts.count,
-                                  onCurrent: onCurrent, active: active, time: time)
-                        }
-                    }
+                ForEach(pieces.groups.indices, id: \.self) { (g: Int) in
+                    wordGroup(pieces.groups[g], texts: pieces.texts, lineIndex: lineIndex, onCurrent: onCurrent,
+                              active: active, time: time)
                 }
             }
             .frame(width: L.Lines.width, alignment: .leading)
-            .blur(radius: blur)
+            .blur(radius: CGFloat(blur))
             .animation(.easeOut(duration: L.Lines.blurFade), value: blur)
             .padding(.bottom, L.Lines.gap)
             .contentShape(.rect)
@@ -237,25 +250,37 @@ private struct LyricsScroll: View {
         }
     }
 
+    /// One word on screen: its pieces side by side, never wrapped inside.
+    private func wordGroup(_ group: [Int], texts: [String], lineIndex: Int, onCurrent: Bool, active: Bool,
+                           time: Double) -> some View {
+        HStack(spacing: 0) {
+            ForEach(group, id: \.self) { (k: Int) in
+                piece(texts[k], lineIndex: lineIndex, k: k, count: texts.count, onCurrent: onCurrent,
+                      active: active, time: time)
+            }
+        }
+    }
+
     /// One word (or syllable). Word sync: a white fill with an 18 % soft edge runs across it
     /// while it is sung, and it rises 2 pt with a glow. Line sync: the whole line turns white.
-    @ViewBuilder
     private func piece(_ text: String, lineIndex: Int, k: Int, count: Int, onCurrent: Bool, active: Bool,
-                       time: Double) -> some View {
-        let base = Text(text).font(.system(size: L.Lines.fontSize, weight: L.Lines.fontWeight))
-        if lyrics.sync == .word {
-            let span = LyricsTiming.wordSpan(lyrics, line: lineIndex, word: k, count: count)
-            let fill = LyricsTiming.fill(span: span, onCurrentLine: onCurrent, time: time, manual: manual) / 100
-            let lift = reduceMotion ? 0 : LyricsTiming.lift(span: span, onCurrentLine: onCurrent, time: time, manual: manual)
-            base
-                .foregroundStyle(LinearGradient(colors: [L.Lines.sung, L.Lines.dim],
-                                                startPoint: UnitPoint(x: fill, y: 0.5),
-                                                endPoint: UnitPoint(x: fill + L.Word.edge, y: 0.5)))
-                .shadow(color: .white.opacity(L.Word.glowOpacity * lift), radius: L.Word.glowRadius * lift)
-                .offset(y: -L.Word.lift * lift)
-        } else {
-            base.foregroundStyle(active ? L.Lines.sung : L.Lines.dim)
+                       time: Double) -> AnyView {
+        let base: Text = Text(text).font(.system(size: L.Lines.fontSize, weight: L.Lines.fontWeight))
+        guard lyrics.sync == .word else {
+            let colour: Color = active ? L.Lines.sung : L.Lines.dim
+            return AnyView(base.foregroundStyle(colour))
         }
+        let span = LyricsTiming.wordSpan(lyrics, line: lineIndex, word: k, count: count)
+        let fill: Double = LyricsTiming.fill(span: span, onCurrentLine: onCurrent, time: time, manual: manual) / 100
+        let lift: Double = reduceMotion
+            ? 0 : LyricsTiming.lift(span: span, onCurrentLine: onCurrent, time: time, manual: manual)
+        let gradient = LinearGradient(colors: [L.Lines.sung, L.Lines.dim],
+                                      startPoint: UnitPoint(x: fill, y: 0.5),
+                                      endPoint: UnitPoint(x: fill + L.Word.edge, y: 0.5))
+        let glow: Color = .white.opacity(L.Word.glowOpacity * lift)
+        let radius: CGFloat = L.Word.glowRadius * CGFloat(lift)
+        let rise: CGFloat = -L.Word.lift * CGFloat(lift)
+        return AnyView(base.foregroundStyle(gradient).shadow(color: glow, radius: radius).offset(y: rise))
     }
 
     private static let font = UIFont.systemFont(ofSize: LyricsValues.Lines.fontSize, weight: .bold)
