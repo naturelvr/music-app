@@ -11,6 +11,7 @@ struct RootView: View {
     let recents: RecentSearches
     let playlists: Playlists
     let recommendations: PlaylistRecommendations
+    let lyrics: LyricsService
 
     @State private var tab: AppTab = .home
     /// Bumped when the Search tab is tapped while already selected: the field takes focus.
@@ -53,12 +54,15 @@ struct RootView: View {
         .tint(AppAccent.color)
         .onChange(of: tab) { _, _ in collapsedByScroll = false }
         .onChange(of: libraryPath) { _, _ in collapsedByScroll = false }
+        // Lyrics are fetched when a song starts, so the lyrics view opens with them ready.
+        .onChange(of: player.nowPlaying?.videoID, initial: true) { _, _ in lyrics.load(for: player.nowPlaying) }
         .sheet(isPresented: $showDebug) {
             DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations)
         }
         .sheet(isPresented: $showError) { PlaybackErrorSheet(player: player, isPresented: $showError) }
         .fullScreenCover(isPresented: $showPlayer) {
-            NowPlayingScreen(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets)
+            NowPlayingScreen(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
+                             lyrics: lyrics)
                 .presentationBackground(.clear) // the screen below shows while swiping down
         }
         .onAppear {

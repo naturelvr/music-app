@@ -51,7 +51,7 @@ struct LibraryNavigation: UIViewControllerRepresentable {
         guard common != shown.count || common != path.count else { return }
         var controllers: [UIViewController] = [nav.viewControllers[0]]
         controllers += pages.prefix(common)
-        controllers += path.dropFirst(common).map { PageHostingController(rootView: Self.fill(page($0))) }
+        controllers += path.dropFirst(common).map { PageHostingController(rootView: Self.fill(page($0))) as UIViewController }
         coordinator.routes = path
         nav.setViewControllers(controllers, animated: animated)
     }

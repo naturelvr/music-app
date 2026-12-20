@@ -5,9 +5,12 @@ import Foundation
 /// Times are seconds from the start of the song.
 
 struct LyricWord: Equatable, Sendable, Codable {
-    /// As shown (no surrounding spaces).
+    /// As shown (no surrounding spaces). In LRCLIB's Lyricsfile a piece can be a syllable.
     let text: String
     let start: Double
+    /// The piece ends a word (Lyricsfile: its text ends with a space). Pieces without it join
+    /// the next piece into one word on screen.
+    var spaceAfter: Bool = true
 }
 
 struct LyricLine: Equatable, Sendable, Codable {

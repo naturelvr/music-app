@@ -59,9 +59,9 @@ struct LyricsfileTests {
       words:
       - text: 'Is '
         start_ms: 1240
-      - text: this
+      - text: 'this '
         start_ms: 1334
-      - text: "the"
+      - text: "the "
         start_ms: 1590
       - text: '''one'''
         start_ms: 2017
@@ -84,6 +84,7 @@ struct LyricsfileTests {
         #expect(close(lines[0].end, 5.767))
         #expect(lines[0].words.map(\.text) == ["Is", "this", "the", "'one'"])
         #expect(close(lines[0].words[3].start, 2.017))
+        #expect(lines[0].words.map(\.spaceAfter) == [true, true, true, false])
         #expect(lines[1].words.map(\.text) == ["Next", "line"])
         #expect(close(lines[1].words[1].start, 7.812))
     }
@@ -201,6 +202,19 @@ struct WordTests {
         #expect(s(0).start == 10 && s(0).end == 10.5)
         #expect(s(1).start == 10.5 && s(1).end == 12)
         #expect(s(2).start == 12 && s(2).end == 13)
+    }
+
+    @Test("Pieces: syllables without a trailing space join the next into one word")
+    func pieces() {
+        let line = LyricLine(text: "Wonderful day", start: 0, end: 3, words: [
+            LyricWord(text: "Won", start: 0, spaceAfter: false), LyricWord(text: "der", start: 0.3, spaceAfter: false),
+            LyricWord(text: "ful", start: 0.6, spaceAfter: true), LyricWord(text: "day", start: 1, spaceAfter: false)])
+        let p = LyricsTiming.pieces(line)
+        #expect(p.texts == ["Won", "der", "ful", "day"])
+        #expect(p.groups == [[0, 1, 2], [3]])
+        let plain = LyricsTiming.pieces(LyricLine(text: "a  b c", start: 0, end: 1, words: []))
+        #expect(plain.texts == ["a", "b", "c"])
+        #expect(plain.groups == [[0], [1], [2]])
     }
 
     @Test("No word times: the line is split evenly")

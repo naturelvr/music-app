@@ -14,8 +14,11 @@ struct NowPlayingScreen: View {
     /// "..." popover: Add to playlist (picker) and Add to Queue (0.16.0).
     let playlists: Playlists
     let sheets: PlaylistSheets
+    /// Lyrics of the song playing (0.17.0), fetched when the song starts.
+    let lyrics: LyricsService
 
     private typealias V = NowPlayingValues
+    private typealias L = LyricsValues
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -36,6 +39,11 @@ struct NowPlayingScreen: View {
     @AppStorage(QueueValues.Sheet.scrimPercentKey) private var scrimPercent = QueueValues.Sheet.scrimPercentDefault
     /// Swipe-down-to-close offset.
     @State private var dismissOffset: CGFloat = 0
+    /// Lyrics view open (0.17.0, LyricsDemo).
+    @State private var lyricsOpen = false
+    /// While lyrics are open the controls hide after 4 s without a touch (synced lyrics, playing).
+    @State private var controlsShown = true
+    @State private var controlsTouch = 0
     /// Debug: live readout of the drift conditions (toggle on the debug screen).
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
 
@@ -60,12 +68,26 @@ struct NowPlayingScreen: View {
                 palette: palette)
 
             coverView
+            if lyricsOpen {
+                LyricsPanel(player: player, service: lyrics,
+                            running: isPlaying && visible && scenePhase == .active && !showQueue,
+                            controlsShown: controlsShown, reduceMotion: reduceMotion, onTouch: touchedLyrics)
+                    .transition(.opacity)
+            }
             topBar
+            lyricsHeader
             titleBlock
+                .opacity(lyricsOpen ? 0 : 1)
             addButton
-            ProgressScrubber(player: player)
-            transportRow
-            bottomRow
+            Group {
+                ProgressScrubber(player: player)
+                transportRow
+                bottomRow
+            }
+            .opacity(controlsVisible ? 1 : 0)
+            .allowsHitTesting(controlsVisible)
+            .simultaneousGesture(TapGesture().onEnded { touchedLyrics() })
+            .animation(.easeInOut(duration: L.Timing.controlsFade), value: controlsVisible)
             if showDriftDiagnostics {
                 DriftDiagnosticsOverlay().offset(x: 14, y: 120)
             }
@@ -128,7 +150,9 @@ struct NowPlayingScreen: View {
         .offset(y: dismissOffset)
         // While the Queue sheet or the sleep timer is open, their own gestures (list scroll, drag
         // handles) win; swipe-down-to-close of Now Playing is off.
-        .gesture(dismissGesture, including: showQueue || showTimer || menuShown || sheets.sheet != nil ? .subviews : .all)
+        // Lyrics open: the lines scroll vertically, so swipe-down-to-close is off (chevron closes).
+        .gesture(dismissGesture, including: showQueue || showTimer || menuShown || sheets.sheet != nil || lyricsOpen
+                 ? .subviews : .all)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .onAppear {
@@ -148,6 +172,79 @@ struct NowPlayingScreen: View {
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         .task(id: player.nowPlaying?.artworkURL) { await loadCover() }
+        // Controls hide 4 s after the last touch while lyrics are open, synced and playing.
+        .task(id: ControlsTimer(touch: controlsTouch, open: lyricsOpen, playing: isPlaying, synced: lyricsSynced)) {
+            guard lyricsOpen, isPlaying, lyricsSynced else {
+                if !controlsShown { controlsShown = true }
+                return
+            }
+            try? await Task.sleep(for: .seconds(L.Timing.controlsHide))
+            guard !Task.isCancelled else { return }
+            controlsShown = false
+        }
+    }
+
+    // MARK: Lyrics (0.17.0)
+
+    private struct ControlsTimer: Hashable {
+        let touch: Int
+        let open: Bool
+        let playing: Bool
+        let synced: Bool
+    }
+
+    private var controlsVisible: Bool { !lyricsOpen || controlsShown }
+
+    /// The current song's lyrics are loaded and timed (plain text and "no lyrics" keep the controls).
+    private var lyricsSynced: Bool {
+        guard lyrics.videoID == player.nowPlaying?.videoID, case let .loaded(found) = lyrics.status else { return false }
+        return found.sync != .plain
+    }
+
+    private func touchedLyrics() {
+        controlsTouch += 1
+        if !controlsShown { controlsShown = true }
+    }
+
+    private func toggleLyrics() {
+        controlsShown = true
+        controlsTouch += 1
+        withAnimation(.timingCurve(0.25, 0.1, 0.25, 1, duration: L.openDuration)) { lyricsOpen.toggle() }
+    }
+
+    /// Thumbnail, title and artist at the top while lyrics are open.
+    private var lyricsHeader: some View {
+        Group {
+            ZStack {
+                V.Colours.screenBase
+                if let cover {
+                    Image(uiImage: cover).resizable().scaledToFill()
+                }
+            }
+            .frame(width: L.Thumbnail.size, height: L.Thumbnail.size)
+            .clipShape(.rect(cornerRadius: L.Thumbnail.cornerRadius))
+            .scaleEffect(lyricsOpen ? 1 : L.Thumbnail.closedScale, anchor: .topLeading)
+            .offset(x: L.Thumbnail.x, y: L.Thumbnail.y)
+            .accessibilityHidden(true)
+
+            Text(title)
+                .font(.system(size: V.SongTitle.fontSize, weight: V.SongTitle.fontWeight))
+                .foregroundStyle(V.Colours.textMain)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(width: L.Header.width, height: V.SongTitle.lineHeight, alignment: .leading)
+                .offset(x: L.Header.x, y: L.Header.titleY)
+
+            Text(artist)
+                .font(.system(size: V.ArtistRow.fontSize, weight: V.ArtistRow.fontWeight))
+                .foregroundStyle(V.Colours.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(width: L.Header.width, height: V.ArtistRow.lineHeight, alignment: .leading)
+                .offset(x: L.Header.x, y: L.Header.artistY)
+        }
+        .opacity(lyricsOpen ? 1 : 0)
+        .allowsHitTesting(false)
     }
 
     /// Debug readout: the exact values the drift gate uses.
@@ -178,6 +275,9 @@ struct NowPlayingScreen: View {
         }
         .frame(width: V.Cover.width, height: V.Cover.height)
         .clipped()
+        // Lyrics open: blurred and darkened into the background (CSS blur(18px) brightness(.55)).
+        .blur(radius: lyricsOpen ? L.Cover.blur : 0)
+        .colorMultiply(Color(white: lyricsOpen ? L.Cover.brightness : 1))
         .mask {
             LinearGradient(stops: [.init(color: .black, location: V.Cover.fadeStart),
                                    .init(color: .clear, location: V.Cover.fadeEnd)],
@@ -300,7 +400,7 @@ struct NowPlayingScreen: View {
         .disabled(song == nil) // the test-song placeholder can't be liked
         .accessibilityLabel(added ? String(localized: "nowPlaying.unlike", defaultValue: "Remove from Liked songs")
                                   : String(localized: "nowPlaying.like", defaultValue: "Add to Liked songs"))
-        .offset(x: V.AddButton.x, y: V.AddButton.y)
+        .offset(x: V.AddButton.x, y: lyricsOpen ? L.Like.openY : V.AddButton.y)
     }
 
     // MARK: Transport
@@ -453,10 +553,23 @@ struct NowPlayingScreen: View {
     private var bottomRow: some View {
         let b = V.BottomRow.self
         return Group {
-            IconButton(icon: V.Icon.lyrics, width: b.lyricsIconSize, height: b.lyricsIconSize,
-                       hitWidth: b.hitSize, hitHeight: b.hitSize, colour: V.Colours.lyricsIcon,
-                       label: "Lyrics") {}
-                .offset(x: b.lyricsX, y: b.y)
+            Button(action: toggleLyrics) {
+                Group {
+                    if lyricsOpen {
+                        // Filled, full white (LyricsDemo); the asset keeps its own colours.
+                        Image(V.Icon.lyricsOn).resizable().frame(width: b.lyricsIconSize, height: b.lyricsIconSize)
+                    } else {
+                        IconImage(name: V.Icon.lyrics, width: b.lyricsIconSize, height: b.lyricsIconSize)
+                            .foregroundStyle(V.Colours.lyricsIcon)
+                    }
+                }
+                .frame(width: b.hitSize, height: b.hitSize)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "nowPlaying.lyrics", defaultValue: "Lyrics"))
+            .accessibilityAddTraits(lyricsOpen ? .isSelected : [])
+            .offset(x: b.lyricsX, y: b.y)
 
             IconImage(name: V.Icon.outputDevice, width: b.outputIconWidth, height: b.outputIconHeight)
                 .foregroundStyle(V.Colours.bottomIcons)

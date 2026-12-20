@@ -70,7 +70,11 @@ enum LyricsParsing {
 
         func flushWord() {
             if let text = wordText, let start = wordStart, !drafts.isEmpty {
-                drafts[drafts.count - 1].words.append(LyricWord(text: text.trimmingCharacters(in: .whitespaces), start: start))
+                let shown = text.trimmingCharacters(in: .whitespaces)
+                if !shown.isEmpty {
+                    drafts[drafts.count - 1].words.append(
+                        LyricWord(text: shown, start: start, spaceAfter: text.hasSuffix(" ")))
+                }
             }
             wordText = nil
             wordStart = nil

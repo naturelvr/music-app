@@ -286,6 +286,17 @@ struct DebugView: View {
                 }
 
                 Section {
+                    if metrics.lyricsLog.isEmpty {
+                        Text("No lyrics fetched yet").foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(metrics.lyricsLog.enumerated()), id: \.offset) {
+                        Text($0.element).font(.caption.monospaced())
+                    }
+                } header: { Text("Lyrics (newest first)") } footer: {
+                    Text("Per song: the title and artist sent to LRCLIB, what LRCLIB and YouTube Music answered (time, kinds found) and the source used. The last 20; all in Copy all.")
+                }
+
+                Section {
                     if metrics.findBarLog.isEmpty {
                         Text("No find bar events yet").foregroundStyle(.secondary)
                     }
@@ -392,6 +403,8 @@ struct DebugView: View {
         lines.append(queueGlassLine)
         lines.append("Accent: #\(AppAccent.shared.hex)")
         lines.append("Playlists: \(playlists.all.count) (\(playlists.loadNote)); last seeds \(recommendations.lastSeeds.joined(separator: ", ")); last fetch \(recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–"), \(recommendations.lastCount) songs; fallback \(recommendations.lastFallback ?? "not used"); \(recommendations.lastNote)")
+        lines.append("Lyrics (newest first):")
+        lines.append(contentsOf: metrics.lyricsLog.map { "  " + $0 })
         lines.append("Find bar (newest first):")
         lines.append(contentsOf: metrics.findBarLog.map { "  " + $0 })
         lines.append("Sheet drag log (newest first):")

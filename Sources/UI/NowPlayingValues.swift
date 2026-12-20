@@ -310,6 +310,8 @@ enum NowPlayingValues {
         static let added = "added"
         static let chevronDown = "chevron-down"
         static let lyrics = "lyrics"
+        /// Filled lyrics icon while lyrics are open (0.17.0, LyricsDemo), original colours.
+        static let lyricsOn = "lyrics-on"
         static let more = "more"
         static let next = "next"
         static let outputDevice = "output-device"

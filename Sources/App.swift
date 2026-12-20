@@ -36,6 +36,8 @@ final class AppModel {
     let recents = RecentSearches()
     /// My playlists (0.15.0) and their "Recommended songs".
     let playlists = Playlists()
+    /// Lyrics of the song playing (0.17.0).
+    private(set) lazy var lyrics = LyricsService(metrics: metrics)
     private(set) lazy var recommendations = PlaylistRecommendations(
         radio: YTMusicRadio(), history: history, likes: likes, playlists: playlists, metrics: metrics)
     /// Scene phase from the scene delegate, handed to SwiftUI's `scenePhase` environment
@@ -100,7 +102,7 @@ struct AppRoot: View {
     var body: some View {
         RootView(player: model.player, metrics: model.metrics, search: model.search, history: model.history,
                  likes: model.likes, recents: model.recents, playlists: model.playlists,
-                 recommendations: model.recommendations)
+                 recommendations: model.recommendations, lyrics: model.lyrics)
             .environment(\.scenePhase, model.phase.value)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()

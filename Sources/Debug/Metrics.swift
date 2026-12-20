@@ -214,6 +214,14 @@ final class Metrics {
         Self.push(line, to: &findBarLog, limit: 40)
     }
 
+    /// Lyrics (0.17.0): per song, the query, LRCLIB and YouTube answers and the source used,
+    /// newest first, at most 20.
+    private(set) var lyricsLog: [String] = []
+
+    func recordLyrics(_ line: String) {
+        Self.push(line, to: &lyricsLog, limit: 20)
+    }
+
     /// Radio (autoplay) responses, newest first, at most 10: HTTP status, size, response shape, rows.
     private(set) var radioLog: [String] = []
 

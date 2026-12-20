@@ -100,6 +100,21 @@ enum LyricsTiming {
         return (shown, (0..<3).map { k in min(1, max(0, p * 3 - Double(k))) })
     }
 
+    /// The pieces a line is drawn with: the Lyricsfile's pieces (syllables or words), or its
+    /// text split at spaces. Each group is one word on screen (it never wraps inside).
+    static func pieces(_ line: LyricLine) -> (texts: [String], groups: [[Int]]) {
+        if !line.words.isEmpty {
+            var groups: [[Int]] = [[]]
+            for (index, word) in line.words.enumerated() {
+                groups[groups.count - 1].append(index)
+                if word.spaceAfter, index + 1 < line.words.count { groups.append([]) }
+            }
+            return (line.words.map(\.text), groups)
+        }
+        let texts = line.text.split(separator: " ").map(String.init)
+        return (texts, texts.indices.map { [$0] })
+    }
+
     /// Start and end of word `k` of a line. Real word times when the line has them (a word ends
     /// where the next begins; the last one at the line's end); otherwise the line split evenly.
     static func wordSpan(_ lyrics: Lyrics, line index: Int, word k: Int, count: Int) -> (start: Double, end: Double) {
