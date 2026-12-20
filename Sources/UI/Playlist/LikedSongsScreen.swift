@@ -19,8 +19,9 @@ struct LikedSongsScreen: View {
     let sheets: PlaylistSheets
     /// Scroll offset changes (old, new), for the dock's collapse rule.
     let onScroll: (CGFloat, CGFloat) -> Void
+    /// Back button (0.17.0: the page lives in `LibraryNavigation`, not a NavigationStack).
+    let onBack: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var find = FindState()
     @FocusState private var findFocused: Bool
     @State private var offset: CGFloat = 0
@@ -104,7 +105,6 @@ struct LikedSongsScreen: View {
         .ignoresSafeArea(.keyboard)
         .modifier(FindPinning(screen: "Liked", focused: findFocused, offset: offset, state: $find, metrics: metrics))
         .foregroundStyle(V.Colours.text)
-        .toolbar(.hidden, for: .navigationBar)
         .onAppear { metrics.recordQueueEvent("Liked: \(likes.entries.count) songs") }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -297,7 +297,7 @@ struct LikedSongsScreen: View {
 
     private var backButton: some View {
         typealias B = V.Back
-        return Button { dismiss() } label: {
+        return Button { onBack() } label: {
             BackChevron()
                 .stroke(V.Colours.text, style: StrokeStyle(lineWidth: B.chevronStroke, lineCap: .round, lineJoin: .round))
                 .frame(width: B.chevronWidth, height: B.chevronHeight)

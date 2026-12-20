@@ -27,8 +27,9 @@ struct MyPlaylistScreen: View {
     /// The bottom fade is 300 pt under the expanded dock, 90 pt under the collapsed one.
     let dockCollapsed: Bool
     let onScroll: (CGFloat, CGFloat) -> Void
+    /// Back button (0.17.0: the page lives in `LibraryNavigation`, not a NavigationStack).
+    let onBack: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var offset: CGFloat = 0
     @State private var menuShown = false
     @State private var find = FindState()
@@ -45,7 +46,8 @@ struct MyPlaylistScreen: View {
     private typealias C = MyPlaylistValues.Colours
 
     init(id: UUID, player: Player, playlists: Playlists, recommendations: PlaylistRecommendations,
-         metrics: Metrics, sheets: PlaylistSheets, dockCollapsed: Bool, onScroll: @escaping (CGFloat, CGFloat) -> Void) {
+         metrics: Metrics, sheets: PlaylistSheets, dockCollapsed: Bool, onScroll: @escaping (CGFloat, CGFloat) -> Void,
+         onBack: @escaping () -> Void) {
         self.id = id
         self.player = player
         self.playlists = playlists
@@ -54,6 +56,7 @@ struct MyPlaylistScreen: View {
         self.sheets = sheets
         self.dockCollapsed = dockCollapsed
         self.onScroll = onScroll
+        self.onBack = onBack
         let empty = playlists.playlist(id)?.songs.isEmpty ?? true
         let zone = (empty ? ScrollCollapse.Page.emptyPlaylist : .playlistWithSongs).revealDistance ?? 0
         _scrollPosition = State(initialValue: ScrollPosition(point: CGPoint(x: 0, y: zone)))
@@ -65,10 +68,9 @@ struct MyPlaylistScreen: View {
                 page(playlist)
             } else {
                 // Gone (debug "Clear all playlists"): back to Library.
-                HomeBackground().onAppear { dismiss() }
+                HomeBackground().onAppear { onBack() }
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
     }
 
     private func page(_ playlist: Playlist) -> some View {
@@ -512,7 +514,7 @@ struct MyPlaylistScreen: View {
                 .stroke(C.text, style: StrokeStyle(lineWidth: V.Glass.backStroke * V.Glass.backIconSize / 24,
                                                   lineCap: .round, lineJoin: .round))
                 .frame(width: V.Glass.backIconSize, height: V.Glass.backIconSize)
-        } action: { dismiss() }
+        } action: { onBack() }
         .accessibilityLabel(PlaylistStrings.back)
         .offset(x: V.Glass.backX, y: V.Glass.y)
     }

@@ -1,0 +1,107 @@
+import SwiftUI
+import UIKit
+
+/// Library's page stack (0.17.0), a UIKit navigation controller with the bar hidden, in place of
+/// SwiftUI's `NavigationStack`.
+///
+/// Why: every page a `NavigationStack` pushes gets its own hosting container whose safe area
+/// includes the keyboard, and it centres the 874 pt page in that area. b45's debug log: page y 14
+/// at rest (centred in the 778 pt safe area from y 62) and -119.5 with the keyboard open (centred
+/// in 778 - 267), so the find bar left the screen. The root's fix (`RootHostingController`,
+/// `safeAreaRegions = .container`) does not reach those containers and no SwiftUI modifier
+/// undoes it (b30). Here every page gets a `PageHostingController` with the same setting, so the
+/// keyboard changes no layout and pages start at y 0, as on the root.
+///
+/// `path` stays the one source of truth: pushes and pops follow it (animated), and a back swipe
+/// writes the shorter path back. The native edge swipe stays on although the bar is hidden.
+struct LibraryNavigation: UIViewControllerRepresentable {
+    @Binding var path: [LibraryRoute]
+    let root: AnyView
+    let page: (LibraryRoute) -> AnyView
+
+    func makeCoordinator() -> Coordinator { Coordinator(path: $path) }
+
+    func makeUIViewController(context: Context) -> UINavigationController {
+        let nav = UINavigationController(rootViewController: PageHostingController(rootView: Self.fill(root)))
+        nav.setNavigationBarHidden(true, animated: false)
+        nav.view.backgroundColor = UIColor(red: 0x12 / 255, green: 0x14 / 255, blue: 0x16 / 255, alpha: 1)
+        nav.delegate = context.coordinator
+        nav.interactivePopGestureRecognizer?.delegate = context.coordinator
+        context.coordinator.nav = nav
+        sync(nav, coordinator: context.coordinator, animated: false)
+        return nav
+    }
+
+    func updateUIViewController(_ nav: UINavigationController, context: Context) {
+        context.coordinator.path = $path
+        (nav.viewControllers.first as? PageHostingController)?.rootView = Self.fill(root)
+        sync(nav, coordinator: context.coordinator, animated: true)
+    }
+
+    /// Makes the controllers match `path`: keeps the common prefix (their views get the new
+    /// values), replaces the rest.
+    private func sync(_ nav: UINavigationController, coordinator: Coordinator, animated: Bool) {
+        let shown = coordinator.routes
+        var common = 0
+        while common < min(shown.count, path.count), shown[common] == path[common] { common += 1 }
+        let pages = nav.viewControllers.dropFirst()
+        for (index, controller) in pages.prefix(common).enumerated() {
+            (controller as? PageHostingController)?.rootView = Self.fill(page(path[index]))
+        }
+        guard common != shown.count || common != path.count else { return }
+        var controllers: [UIViewController] = [nav.viewControllers[0]]
+        controllers += pages.prefix(common)
+        controllers += path.dropFirst(common).map { PageHostingController(rootView: Self.fill(page($0))) }
+        coordinator.routes = path
+        nav.setViewControllers(controllers, animated: animated)
+    }
+
+    /// As `AppRoot`: fills the host and ignores its safe area; the accent is set again because
+    /// environment values do not cross into a new hosting controller.
+    private static func fill(_ view: AnyView) -> AnyView {
+        AnyView(view
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
+            .tint(AppAccent.color))
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, UINavigationControllerDelegate, UIGestureRecognizerDelegate {
+        var path: Binding<[LibraryRoute]>
+        /// The routes of the pushed controllers, in order (the root page has none).
+        var routes: [LibraryRoute] = []
+        weak var nav: UINavigationController?
+
+        init(path: Binding<[LibraryRoute]>) { self.path = path }
+
+        /// After a back swipe (or any pop the path didn't ask for): write the shorter path back.
+        func navigationController(_ navigationController: UINavigationController,
+                                  didShow viewController: UIViewController, animated: Bool) {
+            let depth = navigationController.viewControllers.count - 1
+            guard depth < routes.count else { return }
+            routes = Array(routes.prefix(depth))
+            let shorter = routes
+            Task { @MainActor in
+                if self.path.wrappedValue != shorter { self.path.wrappedValue = shorter }
+            }
+        }
+
+        /// The edge swipe works with the bar hidden, but never on the root page.
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            (nav?.viewControllers.count ?? 0) > 1
+        }
+    }
+}
+
+/// A page's host: like `RootHostingController` (never changed), its safe area never contains
+/// the keyboard, so opening the keyboard changes no layout.
+final class PageHostingController: UIHostingController<AnyView> {
+    override init(rootView: AnyView) {
+        super.init(rootView: rootView)
+        safeAreaRegions = .container
+        view.backgroundColor = UIColor(red: 0x12 / 255, green: 0x14 / 255, blue: 0x16 / 255, alpha: 1)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+}

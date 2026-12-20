@@ -110,28 +110,36 @@ struct RootView: View {
     /// Native navigation stack with the system bar hidden: pages draw their own back button,
     /// and the edge swipe goes back as in iOS.
     private var libraryScreen: some View {
-        NavigationStack(path: $libraryPath) {
-            LibraryScreen(likes: likes, playlists: playlists, onScroll: scrolled, onShowDebug: { showDebug = true },
-                          onOpen: { item in
-                              switch item.kind {
-                              case .liked: libraryPath.append(.liked)
-                              case .playlist: if let id = item.playlistID { libraryPath.append(.playlist(id)) }
-                              }
-                          },
-                          onCreate: { showCreate = true })
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: LibraryRoute.self) { route in
-                    switch route {
-                    case .liked:
-                        LikedSongsScreen(player: player, likes: likes, metrics: metrics, sheets: sheets, onScroll: scrolled)
-                    case let .playlist(id):
-                        MyPlaylistScreen(id: id, player: player, playlists: playlists,
-                                         recommendations: recommendations, metrics: metrics, sheets: sheets,
-                                         dockCollapsed: collapsed, onScroll: scrolled)
-                    }
+        // 0.17.0: UIKit page stack (`LibraryNavigation`), so pushed pages ignore the keyboard as
+        // the root does; the edge swipe still goes back as in iOS.
+        LibraryNavigation(
+            path: $libraryPath,
+            root: AnyView(LibraryScreen(likes: likes, playlists: playlists, onScroll: scrolled,
+                                        onShowDebug: { showDebug = true },
+                                        onOpen: { item in
+                                            switch item.kind {
+                                            case .liked: libraryPath.append(.liked)
+                                            case .playlist: if let id = item.playlistID { libraryPath.append(.playlist(id)) }
+                                            }
+                                        },
+                                        onCreate: { showCreate = true })),
+            page: { route in
+                switch route {
+                case .liked:
+                    AnyView(LikedSongsScreen(player: player, likes: likes, metrics: metrics, sheets: sheets,
+                                             onScroll: scrolled, onBack: goBack))
+                case let .playlist(id):
+                    AnyView(MyPlaylistScreen(id: id, player: player, playlists: playlists,
+                                             recommendations: recommendations, metrics: metrics, sheets: sheets,
+                                             dockCollapsed: collapsed, onScroll: scrolled, onBack: goBack))
                 }
-        }
+            })
         .ignoresSafeArea()
+    }
+
+    /// Back button of a Library page (and a playlist page whose playlist is gone).
+    private func goBack() {
+        if !libraryPath.isEmpty { libraryPath.removeLast() }
     }
 
     // MARK: Create sheet
