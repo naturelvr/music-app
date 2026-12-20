@@ -32,7 +32,7 @@ struct ArtistScreen: View {
             } else {
                 PageStatus(message: failure, retry: retry)
             }
-            HomeBottomFade()
+            DockFade(collapsed: services.dockCollapsed)
             PageHeaderBand(title: title, opacity: pageBandOpacity(offset: offset, start: A.Hero.bandStart))
             PageBackButton(action: services.back)
             PageMoreButton { services.metrics.recordQueueEvent("Artist menu: not built yet") }

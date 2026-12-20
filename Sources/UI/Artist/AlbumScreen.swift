@@ -31,7 +31,7 @@ struct AlbumScreen: View {
             } else {
                 PageStatus(message: failure, retry: retry)
             }
-            HomeBottomFade()
+            DockFade(collapsed: services.dockCollapsed)
             PageHeaderBand(title: album?.title ?? ref.title,
                            opacity: pageBandOpacity(offset: offset, start: Al.bandStart))
             PageBackButton(action: services.back)

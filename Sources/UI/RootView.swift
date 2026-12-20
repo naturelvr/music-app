@@ -169,7 +169,7 @@ struct RootView: View {
         switch route {
         case .liked:
             AnyView(LikedSongsScreen(player: player, likes: likes, metrics: metrics, sheets: sheets,
-                                     onScroll: scrolled, onBack: goBack))
+                                     onScroll: scrolled, onBack: goBack, dockCollapsed: collapsed))
         case let .playlist(id):
             AnyView(MyPlaylistScreen(id: id, player: player, playlists: playlists,
                                      recommendations: recommendations, metrics: metrics, sheets: sheets,
@@ -190,7 +190,7 @@ struct RootView: View {
     private var services: PageServices {
         PageServices(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
                      browse: browse, collections: collections, open: { open($0) }, back: { goBack() },
-                     onScroll: scrolled)
+                     dockCollapsed: collapsed, onScroll: scrolled)
     }
 
     /// Pushes a page on the tab in front.

@@ -21,6 +21,8 @@ struct LikedSongsScreen: View {
     let onScroll: (CGFloat, CGFloat) -> Void
     /// Back button (0.17.0: the page lives in `PageNavigation`, not a NavigationStack).
     let onBack: () -> Void
+    /// 0.18.1: the bottom fade follows the dock (short when compact), as on my playlists.
+    let dockCollapsed: Bool
 
     @State private var find = FindState()
     @FocusState private var findFocused: Bool
@@ -78,7 +80,7 @@ struct LikedSongsScreen: View {
                 if phase == .interacting { gesture.start = Double(offset) }
             }
 
-            HomeBottomFade()
+            DockFade(collapsed: dockCollapsed)
             TopFade()
             scrolledHeader
             // Above the header band: it sits at 115, just under the band's line (0.16.1).

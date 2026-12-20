@@ -12,6 +12,27 @@ func pageBandOpacity(offset: CGFloat, start: Double) -> Double {
     ScrollCollapse.smoothstep((Double(offset) - start) / A.bandFade)
 }
 
+/// The playlist pages' bottom fade (`MyPlaylistValues.BottomFade`): 300 pt with the dock
+/// expanded, 90 pt collapsed, so no black band sits above the compact bar (b55, Nikola).
+struct DockFade: View {
+    let collapsed: Bool
+
+    var body: some View {
+        typealias F = MyPlaylistValues.BottomFade
+        let colour = MyPlaylistValues.Colours.fade
+        let height = collapsed ? F.collapsed : F.expanded
+        return LinearGradient(stops: [.init(color: colour.opacity(0), location: 0),
+                                      .init(color: colour.opacity(F.opacity), location: F.solidFromTop),
+                                      .init(color: colour.opacity(F.opacity), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
+            .frame(width: H.canvasWidth, height: height)
+            .offset(y: H.canvasHeight - height)
+            .animation(.easeInOut(duration: 0.3), value: collapsed)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Back: glass circle 44 at (16, 62) with the 12 x 20 chevron.
 struct PageBackButton: View {
     let action: () -> Void
