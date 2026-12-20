@@ -496,9 +496,9 @@ private struct DetailsSheetHost: View {
     let metrics: Metrics
     let sheets: PlaylistSheets
     @State private var keyboardTop: CGFloat?
+    private typealias M = MyPlaylistValues.SongMenu
 
     var body: some View {
-        typealias M = MyPlaylistValues.SongMenu
         let top = keyboardTop.map { $0 - DetailsSheet.height } ?? DetailsSheet.restTop
         DragSheet(
             name: "Name & details",
@@ -535,9 +535,9 @@ private struct EditSheetHost: View {
     let onClose: () -> Void
     let onClosed: () -> Void
     @State private var shown = false
+    private typealias E = EditSheetValues
 
     var body: some View {
-        typealias E = EditSheetValues
         ZStack(alignment: .topLeading) {
             Color.black.opacity(shown ? E.scrim : 0)
                 .frame(width: HomeValues.canvasWidth, height: HomeValues.canvasHeight)

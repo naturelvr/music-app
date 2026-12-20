@@ -155,10 +155,12 @@ struct DetailsSheet: View {
                 .frame(width: M.width - 15, alignment: .trailing)
                 .offset(y: 30)
 
+            let coverView = cover
+            let side = Self.coverSize
             PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) {
                 ZStack(alignment: .bottomTrailing) {
-                    cover
-                        .frame(width: Self.coverSize, height: Self.coverSize)
+                    coverView
+                        .frame(width: side, height: side)
                         .clipShape(.rect(cornerRadius: 8))
                     ZStack {
                         Circle().fill(.black.opacity(0.45))

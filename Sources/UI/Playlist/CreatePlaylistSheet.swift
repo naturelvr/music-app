@@ -182,9 +182,9 @@ struct NewPlaylistForSongsSheet: View {
     let playlists: Playlists
     let metrics: Metrics
     let sheets: PlaylistSheets
+    private typealias C = MyPlaylistValues.Create
 
     var body: some View {
-        typealias C = MyPlaylistValues.Create
         DragSheet(
             name: "Create playlist (picker)",
             frame: CGRect(x: 0, y: C.sheetTop, width: HomeValues.canvasWidth, height: C.sheetHeight),
