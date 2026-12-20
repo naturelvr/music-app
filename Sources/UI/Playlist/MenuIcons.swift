@@ -4,6 +4,8 @@ import SwiftUI
 /// NowPlayingMenu), drawn in a 24 grid; stroke them with round caps and joins.
 enum MenuIcon {
     case share, addToPlaylist, exclude, remove, addToQueue, goToQueue, radio
+    /// 0.18.0: Go to album (a record) and Go to artist (a person).
+    case album, artist
 
     var shape: MenuIconShape { MenuIconShape(icon: self) }
 }
@@ -48,6 +50,13 @@ struct MenuIconShape: Shape {
             line(3, 6, 13, 6); line(3, 12, 21, 12); line(3, 18, 21, 18); line(17, 3, 17, 9); line(14, 6, 20, 6)
         case .goToQueue:
             line(4, 6, 20, 6); line(4, 12, 20, 12); line(4, 18, 20, 18)
+        case .album:
+            circle(9.5); circle(3)
+            p.addEllipse(in: CGRect(x: rect.minX + 11.4 * s, y: rect.minY + 11.4 * s, width: 1.2 * s, height: 1.2 * s))
+        case .artist:
+            p.addEllipse(in: CGRect(x: rect.minX + 8 * s, y: rect.minY + 3.5 * s, width: 8 * s, height: 8 * s))
+            p.move(to: pt(4.5, 20.5))
+            p.addCurve(to: pt(19.5, 20.5), control1: pt(5.5, 13.5), control2: pt(18.5, 13.5))
         case .radio:
             // Dot r 2 and two pairs of arcs (through (7.8, 7.8)-(7.8, 16.2) and (5, 5)-(5, 19)).
             circle(2)

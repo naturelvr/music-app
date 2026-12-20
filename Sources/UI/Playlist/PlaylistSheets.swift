@@ -67,4 +67,14 @@ final class PlaylistSheets {
         openQueueOnPlayer = true
         queueRequest += 1
     }
+
+    /// 0.18.0: a page to open on the current tab (Now Playing's artist name and menu, a song
+    /// menu's Go to artist / album). RootView closes Now Playing if it is open and pushes it.
+    private(set) var pageRequest: AppRoute?
+    private(set) var pageRequestCount = 0
+
+    func requestPage(_ route: AppRoute) {
+        pageRequest = route
+        pageRequestCount += 1
+    }
 }

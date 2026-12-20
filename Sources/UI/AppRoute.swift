@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// Pages pushed inside a tab (`PageNavigation`). Library's own pages and, from 0.18.0, artist and
+/// album pages in any tab.
+enum AppRoute: Hashable {
+    case liked
+    /// One of my playlists (0.15.0).
+    case playlist(UUID)
+    /// 0.18.0: an artist page.
+    case artist(ArtistRef)
+    /// 0.18.0: an album, single or EP.
+    case album(AlbumRef)
+    /// "See discography" / "Show all": the artist's releases with the chips.
+    case releases(artistID: String)
+    /// The About card's page.
+    case artistAbout(artistID: String)
+    /// "You liked": my liked songs by this artist.
+    case artistLiked(artistID: String, name: String)
+}
+
+/// An artist page to open. `id` nil: found from `song` first (a song without its artist's id).
+struct ArtistRef: Hashable {
+    var id: String?
+    var name: String
+    var song: Song? = nil
+}
+
+/// An album page to open. `id` nil: found from `song` first.
+struct AlbumRef: Hashable {
+    var id: String?
+    var title: String
+    var song: Song? = nil
+}
+
+/// What the artist and album pages work with (one value instead of eight parameters).
+struct PageServices {
+    let player: Player
+    let metrics: Metrics
+    let likes: LikedSongs
+    let playlists: Playlists
+    let sheets: PlaylistSheets
+    let browse: BrowseStore
+    let collections: SavedCollections
+    /// Pushes a page on the current tab.
+    let open: (AppRoute) -> Void
+    /// Back button.
+    let back: () -> Void
+    /// Scroll offset changes (old, new), for the dock's collapse rule.
+    let onScroll: (CGFloat, CGFloat) -> Void
+}

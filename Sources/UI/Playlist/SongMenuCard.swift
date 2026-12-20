@@ -92,6 +92,8 @@ struct SongMenuCard: View {
         case .removeFromPlaylist: MyPlaylistStrings.songMenuRemove
         case .addToQueue: QueueStrings.menuAddToQueue
         case .goToQueue: MyPlaylistStrings.songMenuGoToQueue
+        case .goToAlbum: ArtistStrings.goToAlbum
+        case .goToArtist: ArtistStrings.goToArtist
         case .goToRadio: MyPlaylistStrings.songMenuGoToRadio
         }
     }
@@ -104,6 +106,8 @@ struct SongMenuCard: View {
         case .removeFromPlaylist: .remove
         case .addToQueue: .addToQueue
         case .goToQueue: .goToQueue
+        case .goToAlbum: .album
+        case .goToArtist: .artist
         case .goToRadio: .radio
         }
     }

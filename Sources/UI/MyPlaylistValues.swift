@@ -460,6 +460,10 @@ enum MyPlaylistValues {
         static let textGap: CGFloat = 6
         static let textSize: CGFloat = 14
         static let lineHeight: CGFloat = 17
+        /// 0.18.0: Go to album / Go to artist as a second row, 72 below the first (same columns);
+        /// the popover grows by that much.
+        static let rowPitch: CGFloat = 72
+        static let twoRowHeight: CGFloat = 86 + 72
     }
 
     // MARK: Create sheet (CreatePlaylist / CreatePlaylistTyping), inside the sheet

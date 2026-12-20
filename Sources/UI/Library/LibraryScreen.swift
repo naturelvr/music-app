@@ -7,6 +7,8 @@ struct LibraryScreen: View {
     let likes: LikedSongs
     /// My playlists (0.15.0): right after Liked songs, newest first.
     let playlists: Playlists
+    /// Followed artists and saved albums (0.18.0).
+    let collections: SavedCollections
     let onScroll: (CGFloat, CGFloat) -> Void
     let onShowDebug: () -> Void
     /// Tapping "Liked songs" opens its page (0.12.0).
@@ -21,8 +23,10 @@ struct LibraryScreen: View {
     private typealias H = HomeValues
 
     /// Pinned Liked songs first, then my playlists, newest created first (Nikola, Phase 4).
+    /// 0.18.0: followed artists and saved albums mixed in by date (newest first).
     private var items: [LibraryItem] {
         var all: [LibraryItem] = []
+        var rest: [LibraryItem] = []
         if !likes.isEmpty {
             all.append(LibraryItem(id: "liked", title: LibraryStrings.likedSongs, kind: .liked,
                                    pinned: true, covers: [], lastChange: likes.lastChange ?? .distantPast))
@@ -34,11 +38,25 @@ struct LibraryScreen: View {
             case let .single(url): covers = [URL(string: url)]
             case let .grid(urls): covers = urls.map { URL(string: $0) }
             }
-            all.append(LibraryItem(id: playlist.id.uuidString, title: playlist.name, kind: .playlist,
-                                   pinned: false, covers: covers, lastChange: playlist.createdAt,
-                                   playlistID: playlist.id))
+            rest.append(LibraryItem(id: playlist.id.uuidString, title: playlist.name, kind: .playlist,
+                                    pinned: false, covers: covers, lastChange: playlist.createdAt,
+                                    playlistID: playlist.id))
         }
-        return all
+        for artist in collections.artists {
+            rest.append(LibraryItem(id: "artist:" + artist.id, title: artist.name, kind: .artist, pinned: false,
+                                    covers: [artist.photoURL.flatMap(URL.init(string:))], lastChange: artist.savedAt,
+                                    browseID: artist.id))
+        }
+        for album in collections.albums {
+            rest.append(LibraryItem(id: "album:" + album.id, title: album.title, kind: .album, pinned: false,
+                                    covers: [album.artworkURL.flatMap(URL.init(string:))], lastChange: album.savedAt,
+                                    browseID: album.id, owner: album.artist, releaseKind: album.kind))
+        }
+        // Stable: playlists keep their order among themselves.
+        let sorted = rest.enumerated().sorted { a, b in
+            a.element.lastChange != b.element.lastChange ? a.element.lastChange > b.element.lastChange : a.offset < b.offset
+        }
+        return all + sorted.map(\.element)
     }
 
     var body: some View {
@@ -230,7 +248,7 @@ struct LibraryScreen: View {
 
 /// One Library entry: the pinned "Liked songs" or one of my playlists.
 struct LibraryItem: Identifiable {
-    enum Kind { case liked, playlist }
+    enum Kind { case liked, playlist, artist, album }
     let id: String
     let title: String
     let kind: Kind
@@ -239,6 +257,11 @@ struct LibraryItem: Identifiable {
     let covers: [URL?]
     let lastChange: Date
     var playlistID: UUID? = nil
+    /// 0.18.0: artist or album page id.
+    var browseID: String? = nil
+    /// Albums: the artist, shown after the kind.
+    var owner: String? = nil
+    var releaseKind: ReleaseKind? = nil
 }
 
 /// Pin (if pinned) + "Playlist"; my playlists add " • nikola" (Library board).
@@ -258,16 +281,18 @@ private struct LibrarySubtitle: View {
                     .accessibilityLabel(LibraryStrings.pinned)
             }
             Group {
-                if item.kind == .playlist {
+                if item.kind == .playlist || item.kind == .album {
                     // Library board: "Playlist", the dot (11 pt, 5 pt each side), the owner.
                     HStack(spacing: 0) {
-                        Text(LibraryStrings.typePlaylist)
+                        Text(item.kind == .album ? ArtistStrings.kind(item.releaseKind ?? .album) : LibraryStrings.typePlaylist)
                         Text(verbatim: "•")
                             .font(.system(size: 11))
                             .baselineOffset(1)
                             .padding(.horizontal, 5)
-                        Text(verbatim: MyPlaylistStrings.ownerName)
+                        Text(verbatim: item.kind == .album ? (item.owner ?? "") : MyPlaylistStrings.ownerName)
                     }
+                } else if item.kind == .artist {
+                    Text(ArtistStrings.artist)
                 } else {
                     Text(LibraryStrings.typePlaylist)
                 }
@@ -302,10 +327,12 @@ struct LibraryCover: View {
                 }
             case .playlist:
                 collage
+            case .album, .artist:
+                CoverArt(url: item.covers.first ?? nil, size: size)
             }
         }
         .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: radius))
+        .clipShape(.rect(cornerRadius: item.kind == .artist ? size / 2 : radius))
         .accessibilityHidden(true)
     }
 

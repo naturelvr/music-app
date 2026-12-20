@@ -1,0 +1,117 @@
+import Foundation
+
+/// Artist pages, album pages, discography lists and song links through YouTube Music's internal
+/// web API (`browse`, `next`, `search`), like `YTMusicSearch`. No sign-in. Parsing is in
+/// `BrowseParser` (Sources/BrowseLogic, tested on Ubuntu). 0.18.0.
+enum YTMusicBrowse {
+    static func artist(_ id: String) async throws -> ArtistPage {
+        let data = try await post("browse", ["browseId": id])
+        return try BrowseParser.artist(data)
+    }
+
+    static func album(_ id: String) async throws -> AlbumPage {
+        let data = try await post("browse", ["browseId": id])
+        return try BrowseParser.album(data)
+    }
+
+    /// A discography grid ("Singles & EPs" / "Albums" more link).
+    static func releases(_ link: BrowseLink, defaultKind: ReleaseKind) async throws -> [BrowseRelease] {
+        var body: [String: String] = ["browseId": link.browseID]
+        if let params = link.params { body["params"] = params }
+        let data = try await post("browse", body)
+        return try BrowseParser.releases(data, defaultKind: defaultKind)
+    }
+
+    /// A song list (an artist's full top songs: a playlist id starting with VL).
+    static func tracks(_ link: BrowseLink) async throws -> [BrowseTrack] {
+        var body: [String: String] = ["browseId": link.browseID]
+        if let params = link.params { body["params"] = params }
+        let data = try await post("browse", body)
+        return try BrowseParser.listTracks(data)
+    }
+
+    /// The artist and album of any song (the player's `next` answer for its video id).
+    static func songLinks(videoID: String) async throws -> SongLinks {
+        let data = try await post("next", ["videoId": videoID, "isAudioOnly": "true"])
+        return try BrowseParser.songLinks(data, videoID: videoID)
+    }
+
+    /// The search's top result, when it is an artist (unfiltered search). Nil on any failure.
+    static func topArtist(query: String) async -> BrowseArtist? {
+        guard let data = try? await post("search", ["query": query]) else { return nil }
+        return BrowseParser.topArtist(data)
+    }
+
+    // MARK: Request
+
+    private static func post(_ endpoint: String, _ fields: [String: String]) async throws -> Data {
+        guard let url = URL(string: "https://music.youtube.com/youtubei/v1/\(endpoint)?prettyPrint=false") else {
+            throw SearchError.http(status: 0, detail: "bad endpoint \(endpoint)")
+        }
+        var body: [String: Any] = [
+            "context": [
+                "client": [
+                    "clientName": "WEB_REMIX",
+                    "clientVersion": YTMusicSearch.clientVersion,
+                    "hl": "en",
+                    "gl": Locale.current.region?.identifier ?? "US",
+                ],
+            ],
+        ]
+        for (key, value) in fields {
+            // `isAudioOnly` is a JSON true, not a string.
+            body[key] = key == "isAudioOnly" ? (true as Any) : (value as Any)
+        }
+        var request = URLRequest(url: url, timeoutInterval: 12)
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("https://music.youtube.com", forHTTPHeaderField: "Origin")
+        request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: request)
+        } catch let error as URLError {
+            throw await YTMusicSearch.networkFailure(error)
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let host = response.url?.host() ?? "?"
+        let detail = "\(endpoint): HTTP \(status), \(data.count / 1024) KB, from \(host)"
+        guard host == url.host() else { throw SearchError.refused(detail: detail + ", " + YTMusicSearch.preview(data)) }
+        switch status {
+        case 200: return data
+        case 401, 403, 429, 451, 503: throw SearchError.refused(detail: detail + ", " + YTMusicSearch.preview(data))
+        default: throw SearchError.http(status: status, detail: detail + ", " + YTMusicSearch.preview(data))
+        }
+    }
+}
+
+extension Song {
+    /// A row of an artist page, album or list. `artworkURL` falls back to `cover` (album rows).
+    init(_ track: BrowseTrack, cover: String? = nil) {
+        self.init(videoID: track.videoID, title: track.title, artist: track.artist, album: track.album,
+                  duration: track.duration, artworkURL: (track.artworkURL ?? cover).flatMap(URL.init(string:)),
+                  isExplicit: track.isExplicit)
+        artistID = track.artistID
+        albumID = track.albumID
+    }
+}
+
+/// Short user-facing text for a failed page load.
+enum BrowseFailure {
+    static func message(_ error: any Error) -> String {
+        if let search = error as? SearchError {
+            if case .offline = search { return ArtistStrings.offline }
+            return ArtistStrings.loadFailed
+        }
+        return ArtistStrings.loadFailed
+    }
+
+    static func detail(_ error: any Error) -> String {
+        if let search = error as? SearchError { return search.detail }
+        if let parse = error as? BrowseParseError { return "parse: \(parse)" }
+        return String(describing: error)
+    }
+}

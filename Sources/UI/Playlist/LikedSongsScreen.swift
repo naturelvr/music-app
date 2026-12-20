@@ -19,7 +19,7 @@ struct LikedSongsScreen: View {
     let sheets: PlaylistSheets
     /// Scroll offset changes (old, new), for the dock's collapse rule.
     let onScroll: (CGFloat, CGFloat) -> Void
-    /// Back button (0.17.0: the page lives in `LibraryNavigation`, not a NavigationStack).
+    /// Back button (0.17.0: the page lives in `PageNavigation`, not a NavigationStack).
     let onBack: () -> Void
 
     @State private var find = FindState()

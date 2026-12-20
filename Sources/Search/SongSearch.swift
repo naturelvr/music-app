@@ -16,6 +16,10 @@ struct Song: Sendable, Hashable, Identifiable, Codable {
     /// A music video (official or user upload) rather than an audio track. Set from the radio;
     /// search results are songs only.
     var isVideo: Bool = false
+    /// 0.18.0: the song's artist and album pages, when the source gave them (artist and album
+    /// pages do; search and older saved songs don't: "Go to artist / album" then asks YouTube).
+    var artistID: String? = nil
+    var albumID: String? = nil
 
     var id: String { videoID }
 

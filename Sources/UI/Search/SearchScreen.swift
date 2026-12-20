@@ -20,6 +20,8 @@ struct SearchScreen: View {
     /// Song menu (0.16.0).
     let sheets: PlaylistSheets
     let onScroll: (CGFloat, CGFloat) -> Void
+    /// 0.18.0: the artist row above the results opens the artist page.
+    var onOpenArtist: (BrowseArtist) -> Void = { _ in }
 
     @FocusState private var fieldFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
@@ -216,6 +218,9 @@ struct SearchScreen: View {
 
     private var results: some View {
         LazyVStack(alignment: .leading, spacing: V.Results.gap) {
+            if let artist = search.topArtist {
+                artistRow(artist)
+            }
             ForEach(search.results) { song in
                 SearchRow(song: song, liked: likes.isLiked(song.videoID), style: .result,
                           onPlay: { play(song) }, onLike: { likes.toggle(song) },
@@ -226,6 +231,32 @@ struct SearchScreen: View {
             }
         }
         .padding(.top, V.Results.marginTop)
+    }
+
+    /// 0.18.0: the artist the query names: round photo 48, name, "Artist"; opens the artist page.
+    private func artistRow(_ artist: BrowseArtist) -> some View {
+        Button {
+            fieldFocused = false
+            onOpenArtist(artist)
+        } label: {
+            HStack(spacing: 12) {
+                ArtistPhoto(url: artist.photoURL, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(artist.name)
+                        .font(.system(size: 16))
+                        .foregroundStyle(H.Colours.textMain)
+                        .lineLimit(1)
+                    Text(ArtistStrings.artist)
+                        .font(.system(size: 14))
+                        .foregroundStyle(H.Colours.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 16)
+            .frame(width: H.canvasWidth, height: 48, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private var recentSection: some View {

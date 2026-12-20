@@ -281,9 +281,10 @@ struct SongMenuPickerTests {
     @Test("Remove from this playlist only on my playlists, in the board's order")
     func items() {
         #expect(SongMenuLogic.items(onMyPlaylist: true)
-            == [.share, .addToPlaylist, .exclude, .removeFromPlaylist, .addToQueue, .goToQueue, .goToRadio])
+            == [.share, .addToPlaylist, .exclude, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist,
+                .goToRadio])
         #expect(SongMenuLogic.items(onMyPlaylist: false)
-            == [.share, .addToPlaylist, .exclude, .addToQueue, .goToQueue, .goToRadio])
+            == [.share, .addToPlaylist, .exclude, .addToQueue, .goToQueue, .goToAlbum, .goToArtist, .goToRadio])
     }
 
     @Test("Card: 481.6 high at 386 with seven items; the bottom stays at 867.6 with six")
@@ -292,11 +293,15 @@ struct SongMenuPickerTests {
         #expect(close(SongMenuLogic.top(itemCount: 7), 386))
         #expect(close(SongMenuLogic.height(itemCount: 6), 427.9))
         #expect(close(SongMenuLogic.top(itemCount: 6) + SongMenuLogic.height(itemCount: 6), 867.6))
+        // 0.18.0: nine items (Go to album / artist), bottom still at 867.6.
+        #expect(close(SongMenuLogic.height(itemCount: 9), 589, 1e-6))
+        #expect(close(SongMenuLogic.top(itemCount: 9) + SongMenuLogic.height(itemCount: 9), 867.6))
     }
 
     @Test("Inert items are marked")
     func built() {
-        #expect(SongMenuItem.allCases.filter(\.isBuilt) == [.addToPlaylist, .removeFromPlaylist, .addToQueue, .goToQueue])
+        #expect(SongMenuItem.allCases.filter(\.isBuilt)
+            == [.addToPlaylist, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist])
     }
 
     @Test("Remove from the playlist, then add again: back at the top")

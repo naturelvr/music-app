@@ -27,7 +27,7 @@ struct MyPlaylistScreen: View {
     /// The bottom fade is 300 pt under the expanded dock, 90 pt under the collapsed one.
     let dockCollapsed: Bool
     let onScroll: (CGFloat, CGFloat) -> Void
-    /// Back button (0.17.0: the page lives in `LibraryNavigation`, not a NavigationStack).
+    /// Back button (0.17.0: the page lives in `PageNavigation`, not a NavigationStack).
     let onBack: () -> Void
 
     @State private var offset: CGFloat = 0

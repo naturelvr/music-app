@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Library's page stack (0.17.0), a UIKit navigation controller with the bar hidden, in place of
+/// A tab's page stack (0.17.0 for Library; 0.18.0: every tab, so artist and album pages open in
+/// the tab they were opened from), a UIKit navigation controller with the bar hidden, in place of
 /// SwiftUI's `NavigationStack`.
 ///
 /// Why: every page a `NavigationStack` pushes gets its own hosting container whose safe area
@@ -14,10 +15,10 @@ import UIKit
 ///
 /// `path` stays the one source of truth: pushes and pops follow it (animated), and a back swipe
 /// writes the shorter path back. The native edge swipe stays on although the bar is hidden.
-struct LibraryNavigation: UIViewControllerRepresentable {
-    @Binding var path: [LibraryRoute]
+struct PageNavigation: UIViewControllerRepresentable {
+    @Binding var path: [AppRoute]
     let root: AnyView
-    let page: (LibraryRoute) -> AnyView
+    let page: (AppRoute) -> AnyView
 
     func makeCoordinator() -> Coordinator { Coordinator(path: $path) }
 
@@ -67,12 +68,12 @@ struct LibraryNavigation: UIViewControllerRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, UINavigationControllerDelegate, UIGestureRecognizerDelegate {
-        var path: Binding<[LibraryRoute]>
+        var path: Binding<[AppRoute]>
         /// The routes of the pushed controllers, in order (the root page has none).
-        var routes: [LibraryRoute] = []
+        var routes: [AppRoute] = []
         weak var nav: UINavigationController?
 
-        init(path: Binding<[LibraryRoute]>) { self.path = path }
+        init(path: Binding<[AppRoute]>) { self.path = path }
 
         /// After a back swipe (or any pop the path didn't ask for): write the shorter path back.
         func navigationController(_ navigationController: UINavigationController,

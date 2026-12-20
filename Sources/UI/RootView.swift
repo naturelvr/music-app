@@ -12,12 +12,17 @@ struct RootView: View {
     let playlists: Playlists
     let recommendations: PlaylistRecommendations
     let lyrics: LyricsService
+    /// Artist and album pages (0.18.0).
+    let browse: BrowseStore
+    let collections: SavedCollections
 
     @State private var tab: AppTab = .home
     /// Bumped when the Search tab is tapped while already selected: the field takes focus.
     @State private var searchFocusRequest = 0
-    /// Library's navigation stack (Liked songs page; playlists in Phase 4).
-    @State private var libraryPath: [LibraryRoute] = []
+    /// Each tab's page stack (0.18.0: artist and album pages open in the tab they came from).
+    @State private var homePath: [AppRoute] = []
+    @State private var searchPath: [AppRoute] = []
+    @State private var libraryPath: [AppRoute] = []
     /// Collapse state from the scroll rules; ignored while no song is loaded.
     @State private var collapsedByScroll = false
     @State private var showPlayer = false
@@ -54,6 +59,14 @@ struct RootView: View {
         .tint(AppAccent.color)
         .onChange(of: tab) { _, _ in collapsedByScroll = false }
         .onChange(of: libraryPath) { _, _ in collapsedByScroll = false }
+        .onChange(of: homePath) { _, _ in collapsedByScroll = false }
+        .onChange(of: searchPath) { _, _ in collapsedByScroll = false }
+        // Now Playing's artist name / menu and the song menus ask for a page (0.18.0).
+        .onChange(of: sheets.pageRequestCount) { _, _ in
+            guard let route = sheets.pageRequest else { return }
+            if showPlayer { showPlayer = false }
+            open(route)
+        }
         // Lyrics are fetched when a song starts, so the lyrics view opens with them ready.
         .onChange(of: player.nowPlaying?.videoID, initial: true) { _, _ in lyrics.load(for: player.nowPlaying) }
         .sheet(isPresented: $showDebug) {
@@ -102,48 +115,100 @@ struct RootView: View {
     }
 
     private var homeScreen: some View {
-        HomeScreen(player: player, history: history, onScroll: scrolled)
+        PageNavigation(
+            path: $homePath,
+            root: AnyView(HomeScreen(player: player, history: history, onScroll: scrolled)),
+            page: { page($0) })
+        .ignoresSafeArea()
     }
 
     private var searchScreen: some View {
-        SearchScreen(player: player, search: search, likes: likes, recents: recents, metrics: metrics,
-                     isActive: tab == .search, focusRequest: searchFocusRequest, sheets: sheets, onScroll: scrolled)
+        PageNavigation(
+            path: $searchPath,
+            root: AnyView(SearchScreen(player: player, search: search, likes: likes, recents: recents, metrics: metrics,
+                                       isActive: tab == .search, focusRequest: searchFocusRequest, sheets: sheets,
+                                       onScroll: scrolled,
+                                       onOpenArtist: { artist in
+                                           open(.artist(ArtistRef(id: artist.id, name: artist.name)))
+                                       })),
+            page: { page($0) })
+        .ignoresSafeArea()
     }
 
     /// The profile button (long press = debug screen) lives here now (Nikola, 15 Dec).
     /// Native navigation stack with the system bar hidden: pages draw their own back button,
     /// and the edge swipe goes back as in iOS.
     private var libraryScreen: some View {
-        // 0.17.0: UIKit page stack (`LibraryNavigation`), so pushed pages ignore the keyboard as
+        // 0.17.0: UIKit page stack (`PageNavigation`), so pushed pages ignore the keyboard as
         // the root does; the edge swipe still goes back as in iOS.
-        LibraryNavigation(
+        PageNavigation(
             path: $libraryPath,
-            root: AnyView(LibraryScreen(likes: likes, playlists: playlists, onScroll: scrolled,
+            root: AnyView(LibraryScreen(likes: likes, playlists: playlists, collections: collections, onScroll: scrolled,
                                         onShowDebug: { showDebug = true },
                                         onOpen: { item in
                                             switch item.kind {
                                             case .liked: libraryPath.append(.liked)
                                             case .playlist: if let id = item.playlistID { libraryPath.append(.playlist(id)) }
+                                            case .artist:
+                                                if let id = item.browseID {
+                                                    libraryPath.append(.artist(ArtistRef(id: id, name: item.title)))
+                                                }
+                                            case .album:
+                                                if let id = item.browseID {
+                                                    libraryPath.append(.album(AlbumRef(id: id, title: item.title)))
+                                                }
                                             }
                                         },
                                         onCreate: { showCreate = true })),
-            page: { route in
-                switch route {
-                case .liked:
-                    AnyView(LikedSongsScreen(player: player, likes: likes, metrics: metrics, sheets: sheets,
-                                             onScroll: scrolled, onBack: goBack))
-                case let .playlist(id):
-                    AnyView(MyPlaylistScreen(id: id, player: player, playlists: playlists,
-                                             recommendations: recommendations, metrics: metrics, sheets: sheets,
-                                             dockCollapsed: collapsed, onScroll: scrolled, onBack: goBack))
-                }
-            })
+            page: { page($0) })
         .ignoresSafeArea()
     }
 
-    /// Back button of a Library page (and a playlist page whose playlist is gone).
+    /// A pushed page, in any tab.
+    private func page(_ route: AppRoute) -> AnyView {
+        switch route {
+        case .liked:
+            AnyView(LikedSongsScreen(player: player, likes: likes, metrics: metrics, sheets: sheets,
+                                     onScroll: scrolled, onBack: goBack))
+        case let .playlist(id):
+            AnyView(MyPlaylistScreen(id: id, player: player, playlists: playlists,
+                                     recommendations: recommendations, metrics: metrics, sheets: sheets,
+                                     dockCollapsed: collapsed, onScroll: scrolled, onBack: goBack))
+        case let .artist(ref):
+            AnyView(ArtistScreen(ref: ref, services: services))
+        case let .album(ref):
+            AnyView(AlbumScreen(ref: ref, services: services))
+        case let .releases(artistID):
+            AnyView(ReleasesScreen(artistID: artistID, services: services))
+        case let .artistAbout(artistID):
+            AnyView(ArtistAboutScreen(artistID: artistID, services: services))
+        case let .artistLiked(artistID, name):
+            AnyView(ArtistLikedScreen(artistID: artistID, name: name, services: services))
+        }
+    }
+
+    private var services: PageServices {
+        PageServices(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
+                     browse: browse, collections: collections, open: { open($0) }, back: { goBack() },
+                     onScroll: scrolled)
+    }
+
+    /// Pushes a page on the tab in front.
+    private func open(_ route: AppRoute) {
+        switch tab {
+        case .home: homePath.append(route)
+        case .search: searchPath.append(route)
+        case .library: libraryPath.append(route)
+        }
+    }
+
+    /// Back button of a pushed page (and a playlist page whose playlist is gone).
     private func goBack() {
-        if !libraryPath.isEmpty { libraryPath.removeLast() }
+        switch tab {
+        case .home: if !homePath.isEmpty { homePath.removeLast() }
+        case .search: if !searchPath.isEmpty { searchPath.removeLast() }
+        case .library: if !libraryPath.isEmpty { libraryPath.removeLast() }
+        }
     }
 
     // MARK: Create sheet
@@ -256,6 +321,12 @@ struct RootView: View {
             sheets.dismissNow()
             sheets.requestQueue()
             openPlayer()
+        case .goToArtist:
+            sheets.requestClose()
+            sheets.requestPage(.artist(ArtistRef(id: song.artistID, name: song.artist, song: song)))
+        case .goToAlbum:
+            sheets.requestClose()
+            sheets.requestPage(.album(AlbumRef(id: song.albumID, title: song.album ?? "", song: song)))
         case .share, .exclude, .goToRadio:
             metrics.recordQueueEvent("Song menu: \(SongMenuCard.title(item)): not built yet")
             sheets.requestClose()
@@ -287,13 +358,13 @@ struct RootView: View {
 
     // MARK: Behaviour
 
-    /// A tap on the tab already selected: Search focuses its field; Library goes back to its
-    /// root page (pop to root, as in iOS).
+    /// A tap on the tab already selected: a pushed page goes back to the tab's root (pop to root,
+    /// as in iOS); on Search's root the field takes focus.
     private func reselected(_ value: AppTab) {
         switch value {
-        case .search: searchFocusRequest += 1
+        case .home: if !homePath.isEmpty { homePath.removeAll() }
+        case .search: if searchPath.isEmpty { searchFocusRequest += 1 } else { searchPath.removeAll() }
         case .library: if !libraryPath.isEmpty { libraryPath.removeAll() }
-        default: break
         }
     }
 
@@ -320,11 +391,4 @@ struct RootView: View {
     private func openPlayer() {
         if player.state == .failed { showError = true } else { showPlayer = true }
     }
-}
-
-/// Pages pushed inside the Library tab.
-enum LibraryRoute: Hashable {
-    case liked
-    /// One of my playlists (0.15.0).
-    case playlist(UUID)
 }

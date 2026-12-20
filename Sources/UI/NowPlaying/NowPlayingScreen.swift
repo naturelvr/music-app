@@ -405,11 +405,15 @@ struct NowPlayingScreen: View {
 
             HStack(spacing: V.ArtistRow.badgeGap) {
                 // The E badge needs an explicit flag; search results don't carry one yet.
+                // 0.18.0: tapping the name opens the artist page (Now Playing closes).
                 Text(artist)
                     .font(.system(size: V.ArtistRow.fontSize, weight: V.ArtistRow.fontWeight))
                     .foregroundStyle(V.Colours.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    .contentShape(.rect)
+                    .onTapGesture { goToArtist() }
+                    .accessibilityAddTraits(.isButton)
             }
             .frame(width: V.ArtistRow.width, height: V.ArtistRow.lineHeight, alignment: .leading)
             .offset(x: V.ArtistRow.x, y: V.ArtistRow.y)
@@ -496,12 +500,15 @@ struct NowPlayingScreen: View {
 
     // MARK: "..." popover (0.16.0, NowPlayingMenu board)
 
-    /// Two items as a simple list (Nikola fills more in deliberately later).
+    /// Two items as a simple list (Nikola fills more in deliberately later). 0.18.0: Go to album
+    /// and Go to artist as a second row.
     private var moreMenu: some View {
         typealias M = MyPlaylistValues.NowPlayingMenu
         let items: [(title: String, icon: MenuIcon, action: () -> Void)] = [
             (MyPlaylistStrings.nowPlayingAddToPlaylist, .addToPlaylist, { menuAddToPlaylist() }),
             (MyPlaylistStrings.nowPlayingAddToQueue, .addToQueue, { menuAddToQueue() }),
+            (ArtistStrings.goToAlbum, .album, { goToAlbum() }),
+            (ArtistStrings.goToArtist, .artist, { goToArtist() }),
         ]
         return ZStack(alignment: .topLeading) {
             Rectangle().fill(.ultraThinMaterial)
@@ -527,10 +534,10 @@ struct NowPlayingScreen: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .offset(x: M.columnX[i], y: M.itemTop)
+                .offset(x: M.columnX[i % 2], y: M.itemTop + CGFloat(i / 2) * M.rowPitch)
             }
         }
-        .frame(width: M.width, height: M.height, alignment: .topLeading)
+        .frame(width: M.width, height: M.twoRowHeight, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: M.radius))
         .overlay {
             RoundedRectangle(cornerRadius: M.radius)
@@ -550,6 +557,19 @@ struct NowPlayingScreen: View {
             return
         }
         sheets.openPicker([song], source: "Now Playing")
+    }
+
+    /// 0.18.0: the song's artist / album page on the tab below (RootView closes Now Playing).
+    private func goToArtist() {
+        closeMenu()
+        guard let song = player.nowPlaying else { return }
+        sheets.requestPage(.artist(ArtistRef(id: song.artistID, name: song.artist, song: song)))
+    }
+
+    private func goToAlbum() {
+        closeMenu()
+        guard let song = player.nowPlaying else { return }
+        sheets.requestPage(.album(AlbumRef(id: song.albumID, title: song.album ?? "", song: song)))
     }
 
     /// The current song plays again after the songs already added (existing queue rule).

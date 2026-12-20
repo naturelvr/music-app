@@ -32,6 +32,20 @@ final class ArtworkLoader: @unchecked Sendable {
         return image
     }
 
+    /// 0.18.0: a non-square size (artist photos). With the URL's `-p` flag the image server
+    /// returns a centre crop at exactly this size (checked 20 Dec on a 12:5 artist photo).
+    func image(for url: URL, width: Int, height: Int) async -> UIImage? {
+        let string = url.absoluteString.replacing(/=w\d+-h\d+/, with: "=w\(width)-h\(height)")
+        let sized = URL(string: string) ?? url
+        let key = sized.absoluteString as NSString
+        if let cached = images.object(forKey: key) { return cached }
+        guard let (data, _) = try? await session.data(from: sized),
+              !Task.isCancelled,
+              let image = Self.decode(data, maxPixels: max(width, height)) else { return nil }
+        images.setObject(image, forKey: key, cost: width * height * 4)
+        return image
+    }
+
     /// YouTube image URLs carry their size, e.g. `=w120-h120-l90-rj`.
     private static func resized(_ url: URL, pixels: Int) -> URL {
         let string = url.absoluteString
@@ -74,6 +88,34 @@ struct ArtworkView: View {
             image = nil
             guard let url else { return }
             image = await ArtworkLoader.shared.image(for: url, pixels: Int((size * displayScale).rounded()))
+        }
+    }
+}
+
+/// 0.18.0: an image filling `width` x `height` (artist photos are cropped by the image server
+/// to this size; others are scaled to fill and clipped).
+struct WideArtwork: View {
+    let url: URL?
+    let width: CGFloat
+    let height: CGFloat
+
+    @Environment(\.displayScale) private var displayScale
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            HomeValues.Colours.coverPlaceholder
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            }
+        }
+        .frame(width: width, height: height)
+        .clipped()
+        .task(id: url) {
+            image = nil
+            guard let url else { return }
+            image = await ArtworkLoader.shared.image(for: url, width: Int((width * displayScale).rounded()),
+                                                     height: Int((height * displayScale).rounded()))
         }
     }
 }

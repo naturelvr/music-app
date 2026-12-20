@@ -18,6 +18,9 @@ final class SearchModel {
     }
     private(set) var results: [Song] = []
     private(set) var status: Status = .idle
+    /// 0.18.0: the artist the query names (the unfiltered search's top result), shown above the
+    /// songs; asked in parallel with the songs, nil when there is none or it failed.
+    private(set) var topArtist: BrowseArtist?
 
     private static let debounce: Duration = .milliseconds(350)
     private static let minLength = 2
@@ -26,6 +29,8 @@ final class SearchModel {
     @ObservationIgnored private let backend: any SongSearch
     @ObservationIgnored private let metrics: Metrics
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var artistTask: Task<Void, Never>?
+    @ObservationIgnored private var artistCache: [String: BrowseArtist?] = [:]
     @ObservationIgnored private var cache: [String: [Song]] = [:]
     /// Least recently used first.
     @ObservationIgnored private var cacheOrder: [String] = []
@@ -46,6 +51,7 @@ final class SearchModel {
     private func schedule(debounced: Bool = true) {
         task?.cancel()
         let key = normalizedQuery
+        scheduleArtist(key, debounced: debounced)
         guard key.count >= Self.minLength else {
             results = []
             status = .idle
@@ -80,6 +86,28 @@ final class SearchModel {
                 self.metrics.recordSearchFailure(query: key, message: error.localizedDescription, detail: detail)
                 self.status = .failed(error.localizedDescription)
             }
+        }
+    }
+
+    private func scheduleArtist(_ key: String, debounced: Bool) {
+        artistTask?.cancel()
+        guard key.count >= Self.minLength else {
+            topArtist = nil
+            return
+        }
+        if let cached = artistCache[key] {
+            topArtist = cached
+            return
+        }
+        // The old artist stays until the new answer, unless it no longer fits the query.
+        if let shown = topArtist, !shown.name.lowercased().hasPrefix(key) { topArtist = nil }
+        artistTask = Task {
+            if debounced { try? await Task.sleep(for: Self.debounce) }
+            guard !Task.isCancelled else { return }
+            let artist = await YTMusicBrowse.topArtist(query: key)
+            guard !Task.isCancelled, key == self.normalizedQuery else { return }
+            self.artistCache[key] = artist
+            self.topArtist = artist
         }
     }
 

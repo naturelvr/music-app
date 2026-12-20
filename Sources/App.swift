@@ -36,6 +36,10 @@ final class AppModel {
     let recents = RecentSearches()
     /// My playlists (0.15.0) and their "Recommended songs".
     let playlists = Playlists()
+    /// Followed artists and saved albums (0.18.0).
+    let collections = SavedCollections()
+    /// Artist and album pages, loaded once per session (0.18.0).
+    private(set) lazy var browse = BrowseStore(metrics: metrics)
     /// Lyrics of the song playing (0.17.0).
     private(set) lazy var lyrics = LyricsService(metrics: metrics)
     private(set) lazy var recommendations = PlaylistRecommendations(
@@ -102,7 +106,8 @@ struct AppRoot: View {
     var body: some View {
         RootView(player: model.player, metrics: model.metrics, search: model.search, history: model.history,
                  likes: model.likes, recents: model.recents, playlists: model.playlists,
-                 recommendations: model.recommendations, lyrics: model.lyrics)
+                 recommendations: model.recommendations, lyrics: model.lyrics, browse: model.browse,
+                 collections: model.collections)
             .environment(\.scenePhase, model.phase.value)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
