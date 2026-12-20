@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 // Only for the logic tests (`swift test`, CI job "Queue logic tests" on Ubuntu).
-// The app itself is built from project.yml (XcodeGen); it compiles Sources/QueueLogic and
-// Sources/PlaylistLogic as part of the app target, not as modules.
+// The app itself is built from project.yml (XcodeGen); it compiles Sources/QueueLogic,
+// Sources/PlaylistLogic and Sources/LyricsLogic as part of the app target, not as modules.
 import PackageDescription
 
 let package = Package(
@@ -11,5 +11,7 @@ let package = Package(
         .testTarget(name: "QueueLogicTests", dependencies: ["QueueLogic"], path: "Tests/QueueLogicTests"),
         .target(name: "PlaylistLogic", path: "Sources/PlaylistLogic"),
         .testTarget(name: "PlaylistLogicTests", dependencies: ["PlaylistLogic"], path: "Tests/PlaylistLogicTests"),
+        .target(name: "LyricsLogic", path: "Sources/LyricsLogic"),
+        .testTarget(name: "LyricsLogicTests", dependencies: ["LyricsLogic"], path: "Tests/LyricsLogicTests"),
     ]
 )

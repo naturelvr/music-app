@@ -1,0 +1,45 @@
+import Foundation
+
+/// Lyrics for one song (0.17.0, Phase 5 build 1). Pure: parsed, timed and laid out here, tested on
+/// Ubuntu (`Tests/LyricsLogicTests`); the app compiles this folder into its target.
+/// Times are seconds from the start of the song.
+
+struct LyricWord: Equatable, Sendable, Codable {
+    /// As shown (no surrounding spaces).
+    let text: String
+    let start: Double
+}
+
+struct LyricLine: Equatable, Sendable, Codable {
+    let text: String
+    let start: Double
+    /// When the line is over. Lyricsfile `end_ms`, or the time of an empty LRC line that follows
+    /// it; otherwise the next line's start (the last line: start + `LyricsTiming.lastLineLength`).
+    let end: Double
+    /// Word timings (word-synced lyrics only), in order.
+    let words: [LyricWord]
+}
+
+/// How the lyrics are timed, best first.
+enum LyricsSync: String, Equatable, Sendable, Codable {
+    /// Every word has a start time (LRCLIB `lyricsfile` with `lines[].words`).
+    case word
+    /// Every line has a start time (LRC).
+    case line
+    /// Text only (YouTube Music, LRCLIB `plainLyrics`): a still page.
+    case plain
+}
+
+/// Where the lyrics came from (debug screen).
+enum LyricsSource: String, Equatable, Sendable, Codable {
+    case lrclibWord = "LRCLIB word sync"
+    case lrclibLine = "LRCLIB line sync"
+    case youtube = "YouTube Music"
+    case lrclibPlain = "LRCLIB plain"
+}
+
+struct Lyrics: Equatable, Sendable, Codable {
+    let sync: LyricsSync
+    let source: LyricsSource
+    let lines: [LyricLine]
+}
