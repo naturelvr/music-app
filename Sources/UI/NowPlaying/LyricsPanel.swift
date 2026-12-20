@@ -148,7 +148,7 @@ private struct LyricsScroll: View {
         .onTapGesture { onTouch() }
     }
 
-    private static let contentSpace = "lyricsContent"
+    nonisolated private static let contentSpace = "lyricsContent"
 
     private func measuredRow(_ index: Int, items: [LyricsTiming.Item], current: Int?, time: Double,
                              clock: Double) -> some View {
