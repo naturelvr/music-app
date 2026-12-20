@@ -220,6 +220,11 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Swipe down: the scroll view starts at y 236 (rows still draw above it, unclipped); a layer above y 236 takes the close drag. The drag reads global positions (the screen moves with it).
 - Not explained from the code: not going to the sung line on open, and the app closing (crash or player close: asked Nikola for crash reports). The view now notes open, hand scroll and taps in the debug lyrics log.
 
+**Phase 5, build 2: artist and album pages (Nikola's pick, 20 Dec). Status: waiting for Nikola's video of the sections he wants; no code before it.**
+- Album pages in the same build (Nikola: "Together"), so album covers on the artist page open something.
+- Entry points (Nikola): Now Playing artist name, song "..." menu "Go to artist", Now Playing "..." menu, and Search results (artists in Search: overlaps the later Search build; confirm how much of Search comes in).
+- Data checked 20 Dec on the live API (WEB_REMIX): `browse` with the artist's UC… id gives `musicImmersiveHeaderRenderer` (title, description, thumbnail 540x225 and up, playButton, startRadioButton, monthlyListenerCount, subscriptionButton) and sections: Top songs (musicShelfRenderer, 5, more), Albums, Singles & EPs, Videos, Live performances, Featured on, Playlists by, Fans might also like (musicCarouselShelfRenderer, `musicTwoRowItemRenderer` items with MPREb_… album ids), About (musicDescriptionShelfRenderer). Any song's artist id: `next` with its videoId → `playlistPanelVideoRenderer.longBylineText.runs[0]` browseEndpoint (pageType MUSIC_PAGE_TYPE_ARTIST), so saved songs (which store only the artist name) work too.
+
 **Lyrics fixes 2 (0.17.3, Nikola's b51 recording, 20 Dec; go-ahead "Go ahead").**
 - Background vocals still in the line: the cache holds parsed lyrics, and 0.17.1 had cached songs (Caches/Lyrics2) before 0.17.2's bracket split. LRCLIB's record for "I Wanna Be Yours" (id 300466) has exactly the split's shape. Fix: the cache folder is `Lyrics-v<LyricsParsing.version>` (bump it with any parsing change); older folders are deleted on first use.
 - Blank screen at the end after a fling: the content had a whole screen (874) below the last row. Now 544, just enough for the last row to reach y 330.
