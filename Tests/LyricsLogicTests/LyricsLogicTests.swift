@@ -183,6 +183,42 @@ struct BackgroundTests {
         #expect(out[1].words.map(\.text) == ["Do", "I", "wanna"])
     }
 
+    @Test("Brackets at the end of a line split off, with their own word times")
+    func trailing() {
+        let line = LyricLine(text: "When you cry (when you cry)", start: 10, end: 14, words: [
+            LyricWord(text: "When", start: 10), LyricWord(text: "you", start: 10.4), LyricWord(text: "cry", start: 10.8),
+            LyricWord(text: "(when", start: 12), LyricWord(text: "you", start: 12.4), LyricWord(text: "cry)", start: 12.8)])
+        let out = LyricsParsing.markBackground([line])
+        #expect(out.count == 2)
+        #expect(out[0].text == "When you cry" && !out[0].isBackground)
+        #expect(out[0].words.map(\.text) == ["When", "you", "cry"])
+        #expect(close(out[0].end, 12))
+        #expect(out[1].text == "when you cry" && out[1].isBackground)
+        #expect(out[1].words.map(\.text) == ["when", "you", "cry"])
+        #expect(close(out[1].start, 12) && close(out[1].end, 14))
+    }
+
+    @Test("Brackets at the start split off and start the row; line sync lights both together")
+    func leading() {
+        let lrc = "[00:01.00](Ooh) Here we go\n[00:05.00]Next"
+        let lyrics = Lyrics(sync: .line, source: .lrclibLine, lines: LyricsParsing.markBackground(LyricsParsing.lrc(lrc)))
+        #expect(lyrics.lines.map(\.text) == ["Here we go", "Ooh", "Next"])
+        #expect(lyrics.lines.map(\.isBackground) == [false, true, false])
+        #expect(close(lyrics.lines[1].start, 1) && close(lyrics.lines[1].end, lyrics.lines[0].end))
+        let words = LyricLine(text: "(Ooh) Here", start: 1, end: 3, words: [
+            LyricWord(text: "(Ooh)", start: 1), LyricWord(text: "Here", start: 2)])
+        let split = LyricsParsing.markBackground([words])
+        #expect(close(split[0].start, 2) && split[1].words.map(\.text) == ["Ooh"])
+        let lyrics2 = Lyrics(sync: .word, source: .lrclibWord, lines: split)
+        #expect(close(LyricsTiming.start(LyricsTiming.items(lyrics2)[0], lyrics2), 1))
+    }
+
+    @Test("Brackets in the middle, or nested, stay in the line")
+    func middle() {
+        let lines = LyricsParsing.markBackground(LyricsParsing.plain("I (really) do\nOh (a (b))"))
+        #expect(lines.map(\.text) == ["I (really) do", "Oh (a (b))"])
+    }
+
     @Test("A row is held until its background vocals end, even after the next line starts")
     func held() {
         let main = LyricLine(text: "Main", start: 0, end: 2, words: [])

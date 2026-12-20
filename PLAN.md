@@ -3,10 +3,10 @@
 Name is not decided. Working repo name: `music-app` (confirm with Nikola).
 GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 
-## Status and handoff (2026-12-20, Phase 5 build 1, lyrics v2 = 0.17.1)
+## Status and handoff (2026-12-20, Phase 5 build 1, lyrics fixes = 0.17.2)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
-**Where we are (20 Dec).** Build 5B (0.16.0 b43) is tested by Nikola (20 Dec): all 10 phone-checklist items passed, the find-bar jump is gone. **Cleanup 0.16.1 (b45) tested by Nikola 20 Dec: all good, except one open bug (keyboard pushes the find bar off screen).** **Phase 5, build 1 (0.17.0) = lyrics + the find-bar keyboard fix** (Nikola, 20 Dec; Build 6 skipped): built as b48 (CI run 50649156339); then **lyrics v2 (0.17.1)** from Nikola's Spotify / Spicy Lyrics recording and demo v2 (approved 20 Dec): built as b49 (CI run 50653176769, 128 tests in 25 suites passed, no Swift warnings), waiting for the phone test. Details: "Phase 5, build 1" below. The Phase 1 open items stay open.
+**Where we are (20 Dec).** Build 5B (0.16.0 b43) is tested by Nikola (20 Dec): all 10 phone-checklist items passed, the find-bar jump is gone. **Cleanup 0.16.1 (b45) tested by Nikola 20 Dec: all good, except one open bug (keyboard pushes the find bar off screen).** **Phase 5, build 1 (0.17.0) = lyrics + the find-bar keyboard fix** (Nikola, 20 Dec; Build 6 skipped): built as b48 (CI run 50649156339); then **lyrics v2 (0.17.1)** from Nikola's Spotify / Spicy Lyrics recording and demo v2 (approved 20 Dec): built as b49 (CI run 50653176769, 128 tests in 25 suites passed, no Swift warnings), then Nikola's b49 test found bugs; **fixes = 0.17.2**, building. Details: "Phase 5, build 1" below. The Phase 1 open items stay open.
 
 **Earlier (17 Dec).** Phase 3 (the queue: engine, Queue sheet, sleep timer, DragSheet; built as 0.13.0-0.14.3, called "Phase 2, queue Build A/B" below) is done and tested by Nikola on b38 (0.14.3). Phase 4 (real playlists, "build 5") is split in two (Nikola, 17 Dec):
 - **Build 5A, 0.15.0: built, tested by Nikola on b41 (bugs fixed in 5B).** AppAccent (one accent source), PlaylistLogic + tests, playlist store, Library "+" -> Create sheet, playlist pages (empty and with songs), Recommended songs with Refresh and add (Flows 1-3), debug Playlists + accent sections. Details: "Phase 4, build 5A" below.
@@ -210,6 +210,15 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Letter wave (word sync): white fill with an 18 % soft edge runs through the letters; each letter rises 3 pt, grows 8 % and glows (0.12 s up, 0.45 s down). A sung line stays white and fades to 35 % over 0.3 s.
 - Blur by distance: past min(4, 1.2 + 1.1 (d − 1)), upcoming min(4, 0.6 + 1.1 (d − 1)).
 - Swipe down from the top area (above y 236) closes Now Playing with lyrics open; reopening slides in with the cover, then moves into lyrics (`LyricsService.viewOpen`).
+
+**Lyrics fixes (0.17.2, Nikola's b49 test, 20 Dec; go-ahead "Go ahead").** Reported: lyrics didn't go to the sung line on open; swipe down sometimes failed and closed the player; flicker; some background vocals wrong; hand scroll capped and jerky on small moves; a tap after scrolling went to the wrong place; freezes. Causes found in the b49 code and fixes:
+- Own drag scroll (fixed 0.7 s ease to a predicted end, 8 pt dead zone) → iOS's ScrollView again. The glide: the scroll jumps to the new place in one step while each row is drawn offset where it was, then eases back (0.5 s, 0.045 s per row further down).
+- Dot rows took space only while showing or while scrolling by hand → lines jumped when a hand scroll started or ended. Now they always keep their space (as in the demo).
+- A tap scrolled before the player had seeked → went to the old row first. Now the tapped row is held for 1.5 s.
+- The whole list rebuilt every frame → now only the sung line and showing dots redraw each frame; the rows change only at line changes (`LyricsSnapshot`, an Equatable column).
+- Brackets at the start or end of a line now split into a background line too (`LyricsParsing.splitBackground`).
+- Swipe down: the scroll view starts at y 236 (rows still draw above it, unclipped); a layer above y 236 takes the close drag. The drag reads global positions (the screen moves with it).
+- Not explained from the code: not going to the sung line on open, and the app closing (crash or player close: asked Nikola for crash reports). The view now notes open, hand scroll and taps in the debug lyrics log.
 
 **Phase 4, build 6: finish Phase 4 playlists (0.17.0, Nikola's choice, 20 Dec). Status: skipped 20 Dec (see Phase 5, build 1); items stay inert.** Boards are copied 1:1; no code before they arrive and Nikola confirms the scope. Proposed scope (from the TODO under build 5A; Nikola confirms or trims it):
 1. Picker "New playlist": create a playlist from the picker and add the song to it (`PlaylistPickerSheet.swift`; reuse the Create sheet and `PlaylistNaming`).

@@ -66,7 +66,7 @@ enum LyricsTiming {
         var out: [Item] = []
         var previousEnd = 0.0
         for group in groups(lyrics) {
-            let start = lyrics.lines[group.main].start
+            let start = groupStart(lyrics, group)
             if lyrics.sync != .plain, start - previousEnd >= gapMinimum {
                 out.append(.dots(start: previousEnd, end: start - dotsLead))
             }
@@ -90,13 +90,18 @@ enum LyricsTiming {
         return max(end, line.start)
     }
 
+    /// A background part at the start of a line ("(Ooh) …") starts before its main line.
+    static func groupStart(_ lyrics: Lyrics, _ group: Group) -> Double {
+        group.lines.map { lyrics.lines[$0].start }.min() ?? 0
+    }
+
     static func groupEnd(_ lyrics: Lyrics, _ group: Group) -> Double {
         group.lines.map { lineEnd(lyrics, $0) }.max() ?? 0
     }
 
     static func start(_ item: Item, _ lyrics: Lyrics) -> Double {
         switch item {
-        case let .group(group): lyrics.lines[group.main].start
+        case let .group(group): groupStart(lyrics, group)
         case let .dots(start, _): start
         }
     }
@@ -137,6 +142,11 @@ enum LyricsTiming {
     static func blur(items: [Item], lyrics: Lyrics, index: Int, anchor: Int?, time: Double, manual: Bool) -> Double {
         guard !manual, lyrics.sync != .plain else { return 0 }
         if isActive(lyrics, items[index], time: time) { return 0 }
+        return distanceBlur(items: items, index: index, anchor: anchor)
+    }
+
+    /// The blur of a row that isn't being sung, by its distance from the held row.
+    static func distanceBlur(items: [Item], index: Int, anchor: Int?) -> Double {
         let a = anchor ?? -1
         let d = index - a
         if d < 0 { return min(blurMax, pastBlurBase + blurStep * Double(-d - 1)) }

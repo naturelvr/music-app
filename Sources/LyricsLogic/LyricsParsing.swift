@@ -182,29 +182,112 @@ enum LyricsParsing {
 
     // MARK: Background vocals
 
-    /// Lines written wholly in brackets, "(Do I wanna know?)", become background vocals of the
-    /// line before them, without the brackets (also taken off their first and last pieces).
-    /// The first line is never one (nothing to sit under).
+    /// Background vocals, which LRCLIB writes in brackets (0.17.2):
+    /// - a line wholly in brackets, "(Do I wanna know?)", becomes background vocals of the line
+    ///   before it (the first line never does: nothing to sit under);
+    /// - brackets at the end or the start of a line, "…when you cry (when you cry)", are split off
+    ///   into a background line right after it, with their own word times when the line has them.
+    /// Brackets are taken off the text and off the first and last pieces.
     static func markBackground(_ lines: [LyricLine]) -> [LyricLine] {
-        lines.enumerated().map { index, line in
-            let text = line.text.trimmingCharacters(in: .whitespaces)
-            guard index > 0, text.count > 2, text.hasPrefix("("), text.hasSuffix(")"),
-                  !text.dropFirst().dropLast().contains("("), !text.dropFirst().dropLast().contains(")") else {
-                return line
+        var out: [LyricLine] = []
+        for (index, line) in lines.enumerated() {
+            if index > 0, let whole = wholeBackground(line) {
+                out.append(whole)
+            } else {
+                out.append(contentsOf: splitBackground(line))
             }
-            var words = line.words
-            if let first = words.first {
-                words[0] = LyricWord(text: String(first.text.drop { $0 == "(" }), start: first.start,
-                                     spaceAfter: first.spaceAfter)
-            }
-            if let last = words.last {
-                words[words.count - 1] = LyricWord(text: String(last.text.reversed().drop { $0 == ")" }.reversed()),
-                                                   start: last.start, spaceAfter: last.spaceAfter)
-            }
-            words = words.filter { !$0.text.isEmpty }
-            let inner = String(text.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
-            return LyricLine(text: inner, start: line.start, end: line.end, words: words, isBackground: true)
         }
+        return out
+    }
+
+    private static func wholeBackground(_ line: LyricLine) -> LyricLine? {
+        let text = line.text.trimmingCharacters(in: .whitespaces)
+        let inner = text.dropFirst().dropLast()
+        guard text.count > 2, text.hasPrefix("("), text.hasSuffix(")"),
+              !inner.contains("("), !inner.contains(")") else { return nil }
+        return LyricLine(text: inner.trimmingCharacters(in: .whitespaces), start: line.start, end: line.end,
+                         words: unbracket(line.words), isBackground: true)
+    }
+
+    /// [main, background] when the line starts or ends with a bracketed part; otherwise [line].
+    static func splitBackground(_ line: LyricLine) -> [LyricLine] {
+        let text = line.text.trimmingCharacters(in: .whitespaces)
+        guard let parts = bracketParts(text) else { return [line] }
+        if line.words.isEmpty {
+            return [LyricLine(text: parts.main, start: line.start, end: line.end, words: []),
+                    LyricLine(text: parts.background, start: line.start, end: line.end, words: [], isBackground: true)]
+        }
+        guard let words = splitWords(line.words, trailing: parts.trailing),
+              let mainFirst = words.main.first, let backFirst = words.background.first else { return [line] }
+        if parts.trailing {
+            let mainEnd = min(line.end, max(backFirst.start, words.main.last?.start ?? mainFirst.start))
+            return [LyricLine(text: parts.main, start: line.start, end: mainEnd, words: words.main),
+                    LyricLine(text: parts.background, start: backFirst.start, end: line.end,
+                              words: words.background, isBackground: true)]
+        }
+        return [LyricLine(text: parts.main, start: mainFirst.start, end: line.end, words: words.main),
+                LyricLine(text: parts.background, start: line.start, end: max(line.start, mainFirst.start),
+                          words: words.background, isBackground: true)]
+    }
+
+    /// "main (back)" or "(back) main", with one bracketed part and none inside the rest.
+    static func bracketParts(_ text: String) -> (main: String, background: String, trailing: Bool)? {
+        func clean(_ part: Substring) -> String { part.trimmingCharacters(in: .whitespaces) }
+        if text.hasSuffix(")"), let open = text.lastIndex(of: "(") {
+            let main = clean(text[..<open])
+            let back = clean(text[text.index(after: open)..<text.index(before: text.endIndex)])
+            if !main.isEmpty, !back.isEmpty, !main.contains("("), !main.contains(")"), !back.contains(")") {
+                return (main, back, true)
+            }
+        }
+        if text.hasPrefix("("), let close = text.firstIndex(of: ")") {
+            let back = clean(text[text.index(after: text.startIndex)..<close])
+            let main = clean(text[text.index(after: close)...])
+            if !main.isEmpty, !back.isEmpty, !main.contains("("), !main.contains(")"), !back.contains("(") {
+                return (main, back, false)
+            }
+        }
+        return nil
+    }
+
+    /// The pieces before and inside the brackets. A piece with the bracket inside it ("cry(when")
+    /// is cut in two, both halves at its time.
+    private static func splitWords(_ words: [LyricWord], trailing: Bool) -> (main: [LyricWord], background: [LyricWord])? {
+        if trailing {
+            guard let k = words.lastIndex(where: { $0.text.contains("(") }),
+                  let cut = words[k].text.firstIndex(of: "(") else { return nil }
+            let piece = words[k]
+            var main = Array(words[..<k])
+            let before = String(piece.text[..<cut])
+            if !before.isEmpty { main.append(LyricWord(text: before, start: piece.start, spaceAfter: true)) }
+            var back = [LyricWord(text: String(piece.text[cut...]), start: piece.start, spaceAfter: piece.spaceAfter)]
+            back.append(contentsOf: words[(k + 1)...])
+            return (main, unbracket(back))
+        }
+        guard let k = words.firstIndex(where: { $0.text.contains(")") }),
+              let cut = words[k].text.firstIndex(of: ")") else { return nil }
+        let piece = words[k]
+        var back = Array(words[..<k])
+        back.append(LyricWord(text: String(piece.text[...cut]), start: piece.start, spaceAfter: true))
+        var main: [LyricWord] = []
+        let after = String(piece.text[piece.text.index(after: cut)...])
+        if !after.isEmpty { main.append(LyricWord(text: after, start: piece.start, spaceAfter: piece.spaceAfter)) }
+        main.append(contentsOf: words[(k + 1)...])
+        return (main, unbracket(back))
+    }
+
+    /// Brackets off the first and last pieces; empty pieces dropped.
+    private static func unbracket(_ words: [LyricWord]) -> [LyricWord] {
+        var words = words
+        if let first = words.first {
+            words[0] = LyricWord(text: String(first.text.drop { $0 == "(" }), start: first.start,
+                                 spaceAfter: first.spaceAfter)
+        }
+        if let last = words.last {
+            words[words.count - 1] = LyricWord(text: String(last.text.reversed().drop { $0 == ")" }.reversed()),
+                                               start: last.start, spaceAfter: last.spaceAfter)
+        }
+        return words.filter { !$0.text.isEmpty }
     }
 
     // MARK: Plain text

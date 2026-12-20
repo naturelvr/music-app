@@ -57,8 +57,6 @@ enum LyricsValues {
         /// A sung line stays white and fades to 35 % over 0.3 s (v2, from the recording).
         static let doneOpacity: Double = 0.35
         static let doneFade: Double = 0.3
-        /// Scrolling by hand stops when the last row's bottom reaches y 300 (demo).
-        static let handScrollBottom: CGFloat = 300
     }
 
     /// Background vocals (v2): small, 3 pt under their line (estimated from the recording).
@@ -88,6 +86,14 @@ enum LyricsValues {
         static let breathePeriod: Double = 1.6
     }
 
+    /// The lyrics scroll view starts at y 236 (0.17.2): above it a drag closes Now Playing. Its
+    /// rows still draw above that edge (no clipping), where the mask fades them out.
+    enum Scroll {
+        static let top: CGFloat = 236
+        /// After a tap on a word, the tapped row stays held this long while the player seeks.
+        static let tapHold: Double = 1.5
+    }
+
     enum Mask {
         /// Lines fade out above the header: clear until 196, opaque from 236.
         static let topClear: CGFloat = 196
@@ -104,8 +110,6 @@ enum LyricsValues {
         static let glideDuration: Double = 0.5
         static let staggerDelay: Double = 0.045
         static let staggerRows = 6
-        /// A fling while scrolling by hand eases out over 0.7 s.
-        static let flingDuration: Double = 0.7
         /// Auto-scroll comes back 3 s after scrolling by hand.
         static let manualResume: Double = 3
         /// Controls hide after 4 s without a touch while playing (synced lyrics only); a tap on the

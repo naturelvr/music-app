@@ -74,6 +74,12 @@ struct NowPlayingScreen: View {
                             controlsShown: controlsShown, reduceMotion: reduceMotion, onTouch: touchedLyrics,
                             onToggleControls: toggleControls)
                     .transition(.opacity)
+                // 0.17.2: above y 236 a drag closes Now Playing; the lyrics' scroll view starts below it,
+                // so the two never compete for one drag.
+                Color.clear
+                    .frame(width: V.canvasWidth, height: L.Scroll.top)
+                    .contentShape(.rect)
+                    .gesture(dismissGesture)
             }
             topBar
             lyricsHeader
@@ -151,8 +157,9 @@ struct NowPlayingScreen: View {
         .offset(y: dismissOffset)
         // While the Queue sheet or the sleep timer is open, their own gestures (list scroll, drag
         // handles) win; swipe-down-to-close of Now Playing is off.
-        // Lyrics open: the lines (below y 236) take their own drags; a drag from the top area closes.
-        .gesture(dismissGesture, including: showQueue || showTimer || menuShown || sheets.sheet != nil
+        // Lyrics open: the lines (below y 236) scroll; a drag from the top area (its own layer above)
+        // closes.
+        .gesture(dismissGesture, including: showQueue || showTimer || menuShown || sheets.sheet != nil || lyricsOpen
                  ? .subviews : .all)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
@@ -615,7 +622,8 @@ struct NowPlayingScreen: View {
     // MARK: Swipe down to close
 
     private var dismissGesture: some Gesture {
-        DragGesture(minimumDistance: 12)
+        // Global space: the screen moves with the drag, so local positions would move under the finger.
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
                 dismissOffset = max(value.translation.height, 0)
             }

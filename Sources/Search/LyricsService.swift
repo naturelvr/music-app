@@ -31,6 +31,11 @@ final class LyricsService {
 
     init(metrics: Metrics) { self.metrics = metrics }
 
+    /// What the lyrics view did (0.17.2), into the debug section's lyrics log.
+    func note(_ line: String) {
+        metrics.recordLyrics("view: \(line)")
+    }
+
     /// Starts fetching for `song` unless it is the song already loaded or loading.
     func load(for song: Song?) {
         guard let song else { return }
