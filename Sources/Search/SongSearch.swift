@@ -49,6 +49,17 @@ protocol SongSearch: Sendable {
     func search(_ query: String) async throws -> SearchResult
 }
 
+/// 0.19.0: the Search tab's mixed results (songs, artists, albums, playlists).
+struct CatalogResult: Sendable {
+    let items: [SearchItem]
+    let timing: SearchTiming
+    let detail: String
+}
+
+protocol CatalogSearch: Sendable {
+    func searchAll(_ query: String) async throws -> CatalogResult
+}
+
 enum SearchError: LocalizedError {
     /// The phone has no network.
     case offline

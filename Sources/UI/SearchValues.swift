@@ -95,6 +95,21 @@ enum SearchValues {
         static let opacity: Double = 0.6
     }
 
+    /// 0.19.0: artist rows' Follow pill (demo `.follow`): right 16, 34 high (top 7 in the 48 row),
+    /// 16 inside, radius 17, 15 pt semibold, border 1.5 at 75%; following: border 35%, text 85%.
+    /// The text column ends 110 from the right.
+    enum FollowPill {
+        static let right: CGFloat = 16
+        static let height: CGFloat = 34
+        static let paddingX: CGFloat = 16
+        static let textSize: CGFloat = 15
+        static let borderWidth: CGFloat = 1.5
+        static let borderOpacity: Double = 0.75
+        static let onBorderOpacity: Double = 0.35
+        static let onTextOpacity: Double = 0.85
+        static let textWidth: CGFloat = 402 - 76 - 110
+    }
+
     /// Like / liked circle. HTML: right 16.8, top 15.7, 16.5 x 16.5 -> centre x 377.
     enum LikeCircle {
         static let size: CGFloat = 16.5

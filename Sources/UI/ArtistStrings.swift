@@ -62,6 +62,25 @@ enum ArtistStrings {
         return Self.kind(kind) + " · " + String(year)
     }
 
+    /// 0.19.0 pages: "Album • 2022" (the demo's dot).
+    static func kindYearDot(_ kind: ReleaseKind, _ year: Int?) -> String {
+        guard let year else { return Self.kind(kind) }
+        return Self.kind(kind) + " • " + String(year)
+    }
+
+    /// "1 song" / "28 songs".
+    static func songCount(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "artist.oneSong", defaultValue: "1 song")
+            : String(localized: "artist.songs", defaultValue: "\(count) songs")
+    }
+
+    /// 0.19.0 pages' footer: "10 songs • 37 min".
+    static func songsAndLengthDot(_ count: Int, seconds: Int) -> String {
+        guard seconds > 0 else { return songCount(count) }
+        return songCount(count) + " • " + MyPlaylistStrings.duration(seconds: seconds)
+    }
+
     static func songsAndLength(_ count: Int, seconds: Int) -> String {
         let songs = count == 1
             ? String(localized: "artist.oneSong", defaultValue: "1 song")

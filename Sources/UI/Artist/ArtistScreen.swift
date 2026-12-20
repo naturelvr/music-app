@@ -289,7 +289,12 @@ struct ArtistScreen: View {
                     HStack(alignment: .top, spacing: C.gap) {
                         ForEach(items) { item in
                             Button {
-                                services.metrics.recordQueueEvent("Artist: playlist \(item.id) tapped: no playlist page yet")
+                                // 0.19.0: playlist tiles (VL...) open the YouTube playlist page.
+                                if item.id.hasPrefix("VL") {
+                                    services.open(.ytPlaylist(YTPlaylistRef(id: item.id, title: item.title)))
+                                } else {
+                                    services.metrics.recordQueueEvent("Artist: tile \(item.id) tapped: not a playlist")
+                                }
                             } label: {
                                 VStack(alignment: .leading, spacing: 0) {
                                     CoverArt(url: item.artworkURL.flatMap(URL.init(string:)), size: C.cardWidth)

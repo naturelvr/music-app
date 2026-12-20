@@ -2363,6 +2363,22 @@
         }
       }
     },
+    "search.noResultsAll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results found"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нема резултати"
+          }
+        }
+      }
+    },
     "search.placeholder" : {
       "localizations" : {
         "en" : {

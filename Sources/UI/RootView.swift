@@ -128,9 +128,8 @@ struct RootView: View {
             root: AnyView(SearchScreen(player: player, search: search, likes: likes, recents: recents, metrics: metrics,
                                        isActive: tab == .search, focusRequest: searchFocusRequest, sheets: sheets,
                                        onScroll: scrolled,
-                                       onOpenArtist: { artist in
-                                           open(.artist(ArtistRef(id: artist.id, name: artist.name)))
-                                       })),
+                                       collections: collections,
+                                       onOpen: { open($0) })),
             page: { page($0) })
         .ignoresSafeArea()
     }
@@ -157,6 +156,10 @@ struct RootView: View {
                                                 if let id = item.browseID {
                                                     libraryPath.append(.album(AlbumRef(id: id, title: item.title)))
                                                 }
+                                            case .ytPlaylist:
+                                                if let id = item.browseID {
+                                                    libraryPath.append(.ytPlaylist(YTPlaylistRef(id: id, title: item.title)))
+                                                }
                                             }
                                         },
                                         onCreate: { showCreate = true })),
@@ -178,6 +181,8 @@ struct RootView: View {
             AnyView(ArtistScreen(ref: ref, services: services))
         case let .album(ref):
             AnyView(AlbumScreen(ref: ref, services: services))
+        case let .ytPlaylist(ref):
+            AnyView(YTPlaylistScreen(ref: ref, services: services))
         case let .releases(artistID):
             AnyView(ReleasesScreen(artistID: artistID, services: services))
         case let .artistAbout(artistID):

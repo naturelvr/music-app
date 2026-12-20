@@ -20,8 +20,10 @@ struct SearchScreen: View {
     /// Song menu (0.16.0).
     let sheets: PlaylistSheets
     let onScroll: (CGFloat, CGFloat) -> Void
-    /// 0.18.0: the artist row above the results opens the artist page.
-    var onOpenArtist: (BrowseArtist) -> Void = { _ in }
+    /// 0.19.0: Follow (artist rows) and + (album and playlist rows) save to Library.
+    let collections: SavedCollections
+    /// 0.19.0: artist, album and playlist rows open their pages on the Search tab.
+    let onOpen: (AppRoute) -> Void
 
     @FocusState private var fieldFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
@@ -34,6 +36,7 @@ struct SearchScreen: View {
     @State private var listGeometry = ListGeometry()
     @State private var pendingEvents: [String] = []
     @State private var logScheduled = false
+    @State private var toast = ToastTimer()
 
     private typealias V = SearchValues
     private typealias H = HomeValues
@@ -77,6 +80,7 @@ struct SearchScreen: View {
 
             HomeBottomFade()
             TopFade()
+            PageToast(text: toast.text)
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -209,54 +213,80 @@ struct SearchScreen: View {
         } else if case let .failed(message) = search.status {
             messageLine(message, retry: true)
             results
-        } else if search.results.isEmpty && search.status == .loaded {
-            messageLine(SearchStrings.noResults, retry: false)
+        } else if search.isEmpty && search.status == .loaded {
+            messageLine(SearchStrings.noResultsAll, retry: false)
         } else {
             results
         }
     }
 
+    /// 0.19.0: YouTube's mixed list (songs, artists, albums, playlists), as the demo.
     private var results: some View {
         LazyVStack(alignment: .leading, spacing: V.Results.gap) {
-            if let artist = search.topArtist {
-                artistRow(artist)
-            }
-            ForEach(search.results) { song in
-                SearchRow(song: song, liked: likes.isLiked(song.videoID), style: .result,
-                          onPlay: { play(song) }, onLike: { likes.toggle(song) },
-                          onMore: {
-                              fieldFocused = false
-                              sheets.openSongMenu(song, playlistID: nil, context: QueueContext.recentSearches)
-                          })
+            ForEach(search.items, id: \.key) { item in
+                row(item)
             }
         }
         .padding(.top, V.Results.marginTop)
     }
 
-    /// 0.18.0: the artist the query names: round photo 48, name, "Artist"; opens the artist page.
-    private func artistRow(_ artist: BrowseArtist) -> some View {
-        Button {
-            fieldFocused = false
-            onOpenArtist(artist)
-        } label: {
-            HStack(spacing: 12) {
-                ArtistPhoto(url: artist.photoURL, size: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(artist.name)
-                        .font(.system(size: 16))
-                        .foregroundStyle(H.Colours.textMain)
-                        .lineLimit(1)
-                    Text(ArtistStrings.artist)
-                        .font(.system(size: 14))
-                        .foregroundStyle(H.Colours.textSecondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.leading, 16)
-            .frame(width: H.canvasWidth, height: 48, alignment: .leading)
-            .contentShape(.rect)
+    @ViewBuilder
+    private func row(_ item: SearchItem) -> some View {
+        switch item {
+        case let .song(track):
+            let song = Song(track)
+            SearchRow(song: song, liked: likes.isLiked(song.videoID), style: .result,
+                      onPlay: { play(song) }, onLike: { likes.toggle(song) },
+                      onMore: {
+                          fieldFocused = false
+                          sheets.openSongMenu(song, playlistID: nil, context: QueueContext.recentSearches)
+                      })
+        case let .artist(artist):
+            let following = collections.follows(artist.id)
+            CatalogRow(title: artist.name, kindWord: ArtistStrings.artist, detail: nil, isExplicit: false,
+                       artworkURL: artist.photoURL, round: true,
+                       trailing: .follow(following),
+                       onOpen: {
+                           fieldFocused = false
+                           onOpen(.artist(ArtistRef(id: artist.id, name: artist.name)))
+                       },
+                       onTrailing: {
+                           let now = collections.toggleFollow(id: artist.id, name: artist.name, photoURL: artist.photoURL)
+                           showToast(now ? ArtistStrings.followed(artist.name) : ArtistStrings.removedFromLibrary)
+                       })
+        case let .album(album):
+            CatalogRow(title: album.release.title, kindWord: ArtistStrings.kind(album.release.kind),
+                       detail: album.artist, isExplicit: album.isExplicit, artworkURL: album.release.artworkURL,
+                       round: false, trailing: .save(collections.hasAlbum(album.release.id)),
+                       onOpen: {
+                           fieldFocused = false
+                           onOpen(.album(AlbumRef(id: album.release.id, title: album.release.title)))
+                       },
+                       onTrailing: {
+                           let now = collections.toggleAlbum(album)
+                           showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
+                       })
+        case let .playlist(playlist):
+            CatalogRow(title: playlist.title, kindWord: LibraryStrings.typePlaylist, detail: playlist.owner,
+                       isExplicit: false, artworkURL: playlist.artworkURL, round: false,
+                       trailing: .save(collections.hasPlaylist(playlist.id)),
+                       onOpen: {
+                           fieldFocused = false
+                           onOpen(.ytPlaylist(YTPlaylistRef(id: playlist.id, title: playlist.title)))
+                       },
+                       onTrailing: {
+                           let now = collections.togglePlaylist(playlist)
+                           showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
+                       })
         }
-        .buttonStyle(.plain)
+    }
+
+    private func showToast(_ text: String) {
+        let id = toast.show(text)
+        Task {
+            try? await Task.sleep(for: ArtistValues.Toast.duration)
+            toast.hide(ifStill: id)
+        }
     }
 
     private var recentSection: some View {
@@ -465,6 +495,143 @@ private struct SearchRow: View {
         .buttonStyle(.plain)
         .accessibilityLabel(SearchStrings.removeRecent)
         .offset(x: X.clearCentreX - X.hitSize / 2, y: X.clearTop + X.clearSize / 2 - X.hitSize / 2)
+    }
+}
+
+/// 0.19.0: an artist, album / single / EP or playlist row (demo `rowHTML`): cover 48 (round for
+/// artists), title, "E Album • artist" / "Playlist • owner" / "Artist". Trailing: the plus circle
+/// (saves to Library; the accent check once saved) where the song rows have their like circle, or
+/// for artists the Follow / Following pill (right 16, 34 high). The row opens the page.
+private struct CatalogRow: View {
+    enum Trailing: Equatable {
+        case save(Bool)
+        case follow(Bool)
+    }
+
+    let title: String
+    let kindWord: String
+    let detail: String?
+    let isExplicit: Bool
+    let artworkURL: String?
+    let round: Bool
+    let trailing: Trailing
+    let onOpen: () -> Void
+    let onTrailing: () -> Void
+
+    private typealias V = SearchValues
+    private typealias R = SearchValues.Row
+    private typealias F = SearchValues.FollowPill
+    private typealias H = HomeValues
+
+    private var textWidth: CGFloat {
+        if case .follow = trailing { return F.textWidth }
+        return R.textWidth
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Button(action: onOpen) {
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                    CoverArt(url: artworkURL.flatMap(URL.init(string:)), size: R.coverSize)
+                        .clipShape(.rect(cornerRadius: round ? R.coverSize / 2 : R.coverRadius))
+                        .offset(x: R.paddingLeft)
+                    Text(title)
+                        .font(.system(size: R.titleSize))
+                        .foregroundStyle(H.Colours.textMain)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(width: textWidth, height: R.titleLineHeight, alignment: .leading)
+                        .offset(x: R.textX, y: R.titleTop)
+                    subtitle
+                        .frame(width: textWidth, height: R.subtitleLineHeight, alignment: .leading)
+                        .clipped()
+                        .offset(x: R.textX, y: R.subtitleTop)
+                }
+                .frame(width: H.canvasWidth, height: R.height)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+
+            switch trailing {
+            case let .save(saved): saveButton(saved)
+            case let .follow(following): followPill(following)
+            }
+        }
+        .frame(width: H.canvasWidth, height: R.height, alignment: .topLeading)
+    }
+
+    private var subtitle: some View {
+        typealias B = V.ExplicitBadge
+        return HStack(spacing: 0) {
+            if isExplicit {
+                Text(SearchStrings.explicitLetter)
+                    .font(.system(size: B.letterSize, weight: B.letterWeight))
+                    .foregroundStyle(H.Colours.screenBase)
+                    .frame(width: B.size, height: B.size)
+                    .background(H.Colours.textMain.opacity(B.fillOpacity), in: .rect(cornerRadius: B.radius))
+                    .offset(y: -B.raise)
+                    .padding(.trailing, B.marginRight)
+                    .accessibilityLabel(SearchStrings.explicitLabel)
+            }
+            Text(kindWord)
+            if let detail, !detail.isEmpty {
+                Text(SearchStrings.separator)
+                    .font(.system(size: R.separatorSize))
+                    .offset(y: -R.separatorRaise)
+                    .padding(.horizontal, R.separatorMargin)
+                Text(detail)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+        .font(.system(size: R.subtitleSize))
+        .foregroundStyle(H.Colours.textSecondary)
+        .lineLimit(1)
+    }
+
+    /// Where song rows have the like circle: plus = add to Library, check = saved.
+    private func saveButton(_ saved: Bool) -> some View {
+        typealias L = V.LikeCircle
+        return Button(action: onTrailing) {
+            Group {
+                if saved {
+                    AccentCheckCircle(size: L.size)
+                } else {
+                    Image(V.Icon.add)
+                        .renderingMode(.template)
+                        .resizable()
+                        .foregroundStyle(H.Colours.textMain.opacity(L.plusOpacity))
+                }
+            }
+            .frame(width: L.size, height: L.size)
+            .frame(width: L.hitSize, height: L.hitSize)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(saved ? ArtistStrings.removedFromLibrary : ArtistStrings.addToLibrary)
+        .offset(x: L.centreX - L.hitSize / 2, y: L.y + L.size / 2 - L.hitSize / 2)
+    }
+
+    /// Outlined pill, right 16: "Follow"; once followed "Following" with a fainter border and text.
+    private func followPill(_ following: Bool) -> some View {
+        Button(action: onTrailing) {
+            Text(following ? ArtistStrings.following : ArtistStrings.follow)
+                .font(.system(size: F.textSize, weight: .semibold))
+                .foregroundStyle(H.Colours.textMain.opacity(following ? F.onTextOpacity : 1))
+                .lineLimit(1)
+                .padding(.horizontal, F.paddingX)
+                .frame(height: F.height)
+                .overlay {
+                    Capsule().strokeBorder(H.Colours.textMain.opacity(following ? F.onBorderOpacity : F.borderOpacity),
+                                           lineWidth: F.borderWidth)
+                }
+                .contentShape(.capsule)
+                .animation(.easeOut(duration: 0.2), value: following)
+        }
+        .buttonStyle(.plain)
+        .frame(width: H.canvasWidth - F.right, height: R.height, alignment: .trailing)
     }
 }
 

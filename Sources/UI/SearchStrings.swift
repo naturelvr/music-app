@@ -10,6 +10,8 @@ enum SearchStrings {
     static let explicitLabel = String(localized: "search.explicit", defaultValue: "Explicit")
     static let separator = String(localized: "search.separator", defaultValue: "•")
     static let noResults = String(localized: "search.noResults", defaultValue: "No songs found")
+    /// 0.19.0: Search shows more than songs.
+    static let noResultsAll = String(localized: "search.noResultsAll", defaultValue: "No results found")
     static let retry = String(localized: "search.retry", defaultValue: "Retry")
     static let more = String(localized: "search.more", defaultValue: "More")
     static let like = String(localized: "search.like", defaultValue: "Add to Liked songs")

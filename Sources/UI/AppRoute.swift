@@ -10,6 +10,8 @@ enum AppRoute: Hashable {
     case artist(ArtistRef)
     /// 0.18.0: an album, single or EP.
     case album(AlbumRef)
+    /// 0.19.0: a YouTube Music playlist (Search, the artist page's playlist tiles, Library).
+    case ytPlaylist(YTPlaylistRef)
     /// "See discography" / "Show all": the artist's releases with the chips.
     case releases(artistID: String)
     /// The About card's page.
@@ -30,6 +32,12 @@ struct AlbumRef: Hashable {
     var id: String?
     var title: String
     var song: Song? = nil
+}
+
+/// A YouTube Music playlist page to open (browse id VL...).
+struct YTPlaylistRef: Hashable {
+    var id: String
+    var title: String
 }
 
 /// What the artist and album pages work with (one value instead of eight parameters).

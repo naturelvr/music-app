@@ -25,6 +25,9 @@ final class BrowseStore {
     private(set) var topSongs: [String: [BrowseTrack]] = [:]
     /// Discography grids, by browse id + params.
     private(set) var releaseLists: [String: [BrowseRelease]] = [:]
+    /// 0.19.0: YouTube Music playlists, by browse id (VL...). Shown after the first 100 tracks; the
+    /// rest are added page by page.
+    private(set) var playlists: [String: Load<PlaylistPage>] = [:]
 
     @ObservationIgnored private var links: [String: SongLinks] = [:]
     @ObservationIgnored private var running: Set<String> = []
@@ -85,6 +88,38 @@ final class BrowseStore {
             } catch {
                 albums[id] = .failed(BrowseFailure.message(error))
                 note("album \(id) failed: \(BrowseFailure.detail(error))")
+            }
+        }
+    }
+
+    // MARK: Playlist
+
+    /// At most this many pages of 100 (2,000 songs).
+    private static let playlistPages = 20
+
+    func loadPlaylist(_ id: String, retry: Bool = false) {
+        if !retry, let state = playlists[id], state.value != nil || state == .loading { return }
+        guard running.insert("playlist " + id).inserted else { return }
+        playlists[id] = .loading
+        Task {
+            defer { running.remove("playlist " + id) }
+            do {
+                var page = try await YTMusicBrowse.playlist(id)
+                playlists[id] = .loaded(page)
+                note("playlist \(id): \(page.title), \(page.tracks.count) of \(page.trackCount ?? 0) tracks")
+                var pages = 1
+                while let token = page.continuation, pages < Self.playlistPages {
+                    let more = try await YTMusicBrowse.playlistMore(token)
+                    page.tracks += more.tracks
+                    page.continuation = more.continuation
+                    pages += 1
+                    playlists[id] = .loaded(page)
+                }
+                if pages > 1 { note("playlist \(id): \(page.tracks.count) tracks in \(pages) pages") }
+            } catch {
+                // A failed later page keeps what arrived.
+                if playlists[id]?.value == nil { playlists[id] = .failed(BrowseFailure.message(error)) }
+                note("playlist \(id) failed: \(BrowseFailure.detail(error))")
             }
         }
     }

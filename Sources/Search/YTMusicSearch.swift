@@ -2,7 +2,7 @@ import Foundation
 
 /// Songs-only search through YouTube Music's unofficial internal API
 /// (the web client's `search` endpoint). No sign-in.
-struct YTMusicSearch: SongSearch {
+struct YTMusicSearch: SongSearch, CatalogSearch {
     /// The web client's version. YouTube rejects outdated versions; bump when
     /// searches start failing with an HTTP error.
     static let clientVersion = "1.20261208.01.00"
@@ -11,7 +11,59 @@ struct YTMusicSearch: SongSearch {
     private static let endpoint = URL(string: "https://music.youtube.com/youtubei/v1/search?prettyPrint=false")!
 
     func search(_ query: String) async throws -> SearchResult {
-        let body: [String: Any] = [
+        let answer = try await fetch(["query": query, "params": Self.songsFilter])
+        var detail = answer.detail
+        let (songs, shape) = try Self.parse(answer.data, detail: detail)
+        detail += ", " + shape
+        return SearchResult(songs: songs, timing: answer.timing(parsedAt: ContinuousClock().now), detail: detail)
+    }
+
+    /// 0.19.0: the unfiltered search (songs, artists, albums, playlists in YouTube's order). When the
+    /// top result is an album or EP, its songs follow it (one more request; skipped if it fails).
+    func searchAll(_ query: String) async throws -> CatalogResult {
+        let answer = try await fetch(["query": query])
+        let page: SearchPage
+        do {
+            page = try BrowseParser.search(answer.data)
+        } catch {
+            throw SearchError.refused(detail: answer.detail + ", not a search answer, " + Self.preview(answer.data))
+        }
+        var detail = answer.detail + ", \(page.items.count) items, dropped \(page.dropped.count)"
+        var albumTracks: [BrowseTrack] = []
+        if let top = SearchLogic.expandsTop(page), !Task.isCancelled {
+            if let album = try? await YTMusicBrowse.album(top.release.id) {
+                albumTracks = album.tracks.map { track -> BrowseTrack in
+                    var track = track
+                    if track.artist.isEmpty { track.artist = album.artist.isEmpty ? top.artist : album.artist }
+                    if track.artistID == nil { track.artistID = album.artistID ?? top.artistID }
+                    if track.artworkURL == nil { track.artworkURL = album.artworkURL ?? top.release.artworkURL }
+                    if track.album == nil { track.album = album.title }
+                    if track.albumID == nil { track.albumID = top.release.id }
+                    return track
+                }
+                detail += ", album +\(albumTracks.count)"
+            } else {
+                detail += ", album songs failed"
+            }
+        }
+        let items = SearchLogic.merge(page, albumTracks: albumTracks)
+        return CatalogResult(items: items, timing: answer.timing(parsedAt: ContinuousClock().now), detail: detail)
+    }
+
+    private struct Answer {
+        let data: Data
+        let detail: String
+        let start: ContinuousClock.Instant
+        let received: ContinuousClock.Instant
+
+        func timing(parsedAt parsed: ContinuousClock.Instant) -> SearchTiming {
+            SearchTiming(networkMs: (received - start).milliseconds, parseMs: (parsed - received).milliseconds,
+                         bytes: data.count)
+        }
+    }
+
+    private func fetch(_ fields: [String: String]) async throws -> Answer {
+        var body: [String: Any] = [
             "context": [
                 "client": [
                     "clientName": "WEB_REMIX",
@@ -20,9 +72,8 @@ struct YTMusicSearch: SongSearch {
                     "gl": Locale.current.region?.identifier ?? "US",
                 ],
             ],
-            "query": query,
-            "params": Self.songsFilter,
         ]
+        for (key, value) in fields { body[key] = value }
         var request = URLRequest(url: Self.endpoint, timeoutInterval: 10)
         request.httpMethod = "POST"
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -43,7 +94,7 @@ struct YTMusicSearch: SongSearch {
 
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         let host = response.url?.host() ?? "?"
-        var detail = "HTTP \(status), \(data.count / 1024) KB, from \(host)"
+        let detail = "HTTP \(status), \(data.count / 1024) KB, from \(host)"
 
         // A redirect elsewhere (e.g. a consent page) is a refusal, whatever its status.
         guard host == Self.endpoint.host() else {
@@ -56,20 +107,7 @@ struct YTMusicSearch: SongSearch {
         default:
             throw SearchError.http(status: status, detail: detail + ", " + Self.preview(data))
         }
-
-        let (songs, shape) = try Self.parse(data, detail: detail)
-        detail += ", " + shape
-        let parsed = clock.now
-
-        return SearchResult(
-            songs: songs,
-            timing: SearchTiming(
-                networkMs: (received - start).milliseconds,
-                parseMs: (parsed - received).milliseconds,
-                bytes: data.count
-            ),
-            detail: detail
-        )
+        return Answer(data: data, detail: detail, start: start, received: received)
     }
 
     /// No network: say so. Otherwise a network that can't reach YouTube (timeouts,

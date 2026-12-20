@@ -21,7 +21,17 @@ struct SavedAlbum: Codable, Equatable, Identifiable, Sendable {
     let savedAt: Date
 }
 
-/// Followed artists and saved albums (0.18.0), shown in Library: `collections.json` in
+/// A YouTube Music playlist I saved (+ on its page or in Search). 0.19.0.
+struct SavedPlaylist: Codable, Equatable, Identifiable, Sendable {
+    /// The browse id (VL...).
+    let id: String
+    var title: String
+    var owner: String
+    var artworkURL: String?
+    let savedAt: Date
+}
+
+/// Followed artists, saved albums (0.18.0) and saved YouTube playlists (0.19.0), shown in Library: `collections.json` in
 /// Application Support, written whole and atomically after every change (as `Playlists`).
 @MainActor
 @Observable
@@ -29,11 +39,14 @@ final class SavedCollections {
     private struct File: Codable {
         var artists: [SavedArtist]
         var albums: [SavedAlbum]
+        /// Optional: files written before 0.19.0 have no playlists.
+        var playlists: [SavedPlaylist]?
     }
 
     /// Newest first.
     private(set) var artists: [SavedArtist] = []
     private(set) var albums: [SavedAlbum] = []
+    private(set) var playlists: [SavedPlaylist] = []
     private(set) var loadNote = ""
 
     @ObservationIgnored private let fileURL: URL
@@ -52,6 +65,10 @@ final class SavedCollections {
 
     func hasAlbum(_ albumID: String) -> Bool {
         albums.contains { $0.id == albumID }
+    }
+
+    func hasPlaylist(_ playlistID: String) -> Bool {
+        playlists.contains { $0.id == playlistID }
     }
 
     /// Returns true when the artist is now followed.
@@ -82,6 +99,29 @@ final class SavedCollections {
         return true
     }
 
+    /// 0.19.0: an album from a Search row (no album page loaded).
+    @discardableResult
+    func toggleAlbum(_ album: SearchAlbum) -> Bool {
+        let release = album.release
+        return toggleAlbum(id: release.id, album: AlbumPage(title: release.title, kind: release.kind, year: release.year,
+                                                            artist: album.artist, artistID: album.artistID,
+                                                            artworkURL: release.artworkURL, tracks: []))
+    }
+
+    /// Returns true when the playlist is now saved.
+    @discardableResult
+    func togglePlaylist(_ playlist: SearchPlaylist) -> Bool {
+        if let index = playlists.firstIndex(where: { $0.id == playlist.id }) {
+            playlists.remove(at: index)
+            save()
+            return false
+        }
+        playlists.insert(SavedPlaylist(id: playlist.id, title: playlist.title, owner: playlist.owner,
+                                       artworkURL: playlist.artworkURL, savedAt: Date()), at: 0)
+        save()
+        return true
+    }
+
     private func load() {
         guard let data = try? Data(contentsOf: fileURL) else {
             loadNote = "no file yet"
@@ -91,7 +131,8 @@ final class SavedCollections {
             let file = try JSONDecoder().decode(File.self, from: data)
             artists = file.artists.sorted { $0.savedAt > $1.savedAt }
             albums = file.albums.sorted { $0.savedAt > $1.savedAt }
-            loadNote = "loaded \(artists.count) artists, \(albums.count) albums"
+            playlists = (file.playlists ?? []).sorted { $0.savedAt > $1.savedAt }
+            loadNote = "loaded \(artists.count) artists, \(albums.count) albums, \(playlists.count) playlists"
         } catch {
             let aside = fileURL.deletingLastPathComponent()
                 .appending(path: "collections-unreadable-\(Int(Date().timeIntervalSince1970)).json")
@@ -101,7 +142,7 @@ final class SavedCollections {
     }
 
     private func save() {
-        let snapshot = File(artists: artists, albums: albums)
+        let snapshot = File(artists: artists, albums: albums, playlists: playlists)
         let url = fileURL
         writeQueue.async {
             guard let data = try? JSONEncoder().encode(snapshot) else { return }

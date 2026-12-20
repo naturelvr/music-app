@@ -36,10 +36,14 @@ enum YTMusicBrowse {
         return try BrowseParser.songLinks(data, videoID: videoID)
     }
 
-    /// The search's top result, when it is an artist (unfiltered search). Nil on any failure.
-    static func topArtist(query: String) async -> BrowseArtist? {
-        guard let data = try? await post("search", ["query": query]) else { return nil }
-        return BrowseParser.topArtist(data)
+    /// 0.19.0: a YouTube Music playlist (browse id VL...): header and the first 100 tracks.
+    static func playlist(_ id: String) async throws -> PlaylistPage {
+        try BrowseParser.playlist(try await post("browse", ["browseId": id]))
+    }
+
+    /// The next 100 tracks of a playlist.
+    static func playlistMore(_ token: String) async throws -> (tracks: [BrowseTrack], continuation: String?) {
+        try BrowseParser.playlistMore(try await post("browse", ["continuation": token]))
     }
 
     // MARK: Request

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search, album and playlist pages: demo (Phase 5, build 3)</title>
+<style>
+body{margin:0;background:#0b0c0d;color:#f4f6f7;font-family:-apple-system,'SF Pro Text',Inter,system-ui,sans-serif;display:flex;gap:28px;padding:24px;align-items:flex-start}
+.note{max-width:440px;font-size:12.5px;line-height:1.55;color:rgba(244,246,247,.72)}
+.note h1{font-size:17px;color:#f4f6f7;margin:0 0 8px}
+.note b{color:#f4f6f7}
+.note ul{padding-left:18px;margin:6px 0 10px}
+.note code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:4px;color:#f4f6f7;cursor:pointer}
+#rd{margin-top:10px;font:11.5px ui-monospace,monospace;color:#9ec3f0;white-space:pre-wrap}
+.phone{position:relative;width:402px;height:874px;overflow:hidden;border-radius:48px;background:#121416;user-select:none;-webkit-user-select:none;flex:none}
+.glass{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.18);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
+.page{position:absolute;inset:0;background:#121416;transition:transform .42s cubic-bezier(.2,.8,.2,1),filter .42s;will-change:transform;overflow:hidden}
+.page.under{transform:translateX(-30%);filter:brightness(.6)}
+.page.right{transform:translateX(100%)}
+.hs{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:118px 0 210px;box-sizing:border-box}
+.hs::-webkit-scrollbar{display:none}
+/* search rows: Search.dc.html values */
+.sr{position:relative;display:flex;align-items:center;height:48px;padding-left:16px;cursor:pointer}
+.sr .cv{flex:none;width:48px;height:48px;border-radius:4px}
+.sr .cv.round{border-radius:50%}
+.sr .tx{position:relative;flex:1;min-width:0;height:48px;margin-left:12px;margin-right:76px}
+.sr .ti{position:absolute;left:0;right:0;top:6.7px;font-size:16px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .ti.playing{color:#7fa8e0}
+.sr .su{position:absolute;left:0;right:0;top:27.3px;font-size:14px;line-height:16px;color:rgba(244,246,247,0.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eb{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:3px;background:rgba(244,246,247,0.65);color:#121416;font-size:9.5px;font-weight:700;margin-right:6px;vertical-align:1px}
+.sep{margin:0 5px;font-size:11px;vertical-align:1px}
+.sdots{position:absolute;right:44px;top:2px;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.circ{position:absolute;right:2.5px;top:2px;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.follow{position:absolute;right:16px;top:7px;height:34px;padding:0 16px;border-radius:17px;border:1.5px solid rgba(244,246,247,.75);box-sizing:border-box;display:flex;align-items:center;font-size:15px;font-weight:600;transition:all .2s}
+.follow.on{border-color:rgba(244,246,247,.35);color:rgba(244,246,247,.85)}
+.field{position:absolute;left:16px;right:16px;top:70px;height:32px;border-radius:16px;display:flex;align-items:center;gap:8px;padding:0 14px;box-sizing:border-box;z-index:3}
+.field input{flex:1;min-width:0;background:none;border:none;outline:none;color:#f4f6f7;font:17px -apple-system,'SF Pro Text',Inter,system-ui,sans-serif;caret-color:#7fa8e0;padding:0}
+.field input::placeholder{color:rgba(244,246,247,0.6)}
+.clr{display:none;width:16px;height:16px;border-radius:8px;background:rgba(244,246,247,0.55);align-items:center;justify-content:center;cursor:pointer;flex:none}
+/* album / playlist pages */
+.content{position:absolute;left:0;right:0;top:0;will-change:transform}
+.hero{position:absolute;left:0;top:0;width:402px;height:402px;transform-origin:50% 0;will-change:transform,opacity}
+.hero .art{position:absolute;inset:0}
+.hero .shade{position:absolute;left:0;right:0;bottom:-1px;height:260px}
+.rbtn{position:absolute;top:62px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:8;padding:0}
+.band{position:absolute;left:0;right:0;top:0;height:118px;z-index:6;opacity:0;pointer-events:none}
+.band div{position:absolute;left:70px;right:70px;top:73px;text-align:center;font-size:17px;font-weight:700;line-height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htitle{position:absolute;left:24px;right:24px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab{position:absolute;width:42px;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.playp{position:absolute;left:234px;width:148px;height:48px;border-radius:24px;background:#f4f6f7;color:#0b0c0d;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600;cursor:pointer}
+.tr{position:absolute;left:0;right:0;height:64px;cursor:pointer}
+.tr .cv{position:absolute;left:16px;top:8px;width:48px;height:48px;border-radius:4px}
+.tr .ti{position:absolute;top:13px;right:100px;font-size:16px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .ti.playing{color:#7fa8e0}
+.tr .su{position:absolute;top:35px;right:100px;font-size:13.5px;line-height:16px;color:rgba(244,246,247,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .chk{position:absolute;left:313px;top:23px;width:18px;height:18px}
+.tr .dt{position:absolute;left:348px;top:10px;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.tr .ln{position:absolute;left:16px;right:16px;bottom:0;height:.5px;background:rgba(244,246,247,.10)}
+.fb{position:absolute;left:16px;top:115px;width:370px;height:35px;border-radius:18px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);box-sizing:border-box;display:flex;align-items:center;gap:8px;padding-left:12px;z-index:7;transform-origin:50% 0;opacity:0}
+.fb input{flex:1;background:none;border:none;outline:none;color:#f4f6f7;font:14px -apple-system,'SF Pro Text',Inter,system-ui,sans-serif;padding:0}
+.fb input::placeholder{color:rgba(244,246,247,.7)}
+/* shared chrome */
+.toast{position:absolute;left:14px;right:14px;top:660px;height:48px;border-radius:12px;background:#f4f6f7;color:#121416;font-size:14px;font-weight:500;display:flex;align-items:center;padding:0 16px;box-sizing:border-box;z-index:40;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.bfade{position:absolute;left:0;bottom:0;width:402px;height:300px;background:linear-gradient(to top,rgba(18,20,22,0.97) 48%,rgba(18,20,22,0));pointer-events:none;z-index:20}
+.mini{position:absolute;left:8px;top:730px;width:386px;height:54px;border-radius:23px;display:flex;align-items:center;gap:9px;padding:0 6px 0 8px;box-sizing:border-box;z-index:30;overflow:hidden}
+.tabbar{position:absolute;left:10px;top:794px;width:382px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:space-around;box-sizing:border-box;padding:0 8px;gap:4px;z-index:30}
+.tb{flex:1;height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#f4f6f7}
+.tb.on{background:rgba(8,9,10,.62);color:#7fa8e0}
+.tf{position:absolute;left:0;top:0;width:402px;height:62px;background:linear-gradient(to bottom,rgba(18,20,22,0.95),rgba(18,20,22,0));pointer-events:none;z-index:2}
+</style>
+</head>
+<body>
+<div class="note">
+<h1>Search, album and playlist pages (Phase 5, build 3)</h1>
+The artists, albums and covers are made up (same as the artist demo). Every field shown is one YouTube Music gives; checked on the live API on 20 Dec. Type in the field: results update <b>150 ms after each letter</b>, and the old list stays up until the new one arrives. Try <code>glass harbour</code>, <code>lena</code>, <code>night</code>, <code>g</code>.
+<ul>
+<li><b>Search page:</b> looks as it does now (same field, rows and recent searches). No chips, no top card, no "More releases". Rows:
+ <ul><li><b>Song:</b> as now ("E Song • artist", dots, like circle). Tap = play.</li>
+ <li><b>Artist:</b> round photo, "Artist", <b>Follow</b> pill (kept in the app). Tap = artist page (built in b55, shown here as a stub).</li>
+ <li><b>Album / Single / Playlist:</b> square cover, "E Album • artist", plus circle only (saves to Library, toast), no dots. Tap = page.</li></ul></li>
+<li><b>Order:</b> YouTube's own order. When YouTube's top result is an album or EP, its songs follow right after it (one extra request; not for a single, whose song is already in the list). Videos, podcasts, episodes and profiles are dropped (the grey readout below shows what was dropped).</li>
+<li><b>Album / single page</b> (from your first video; replaces the b55 album page): cover across the full width under the status bar, fading into the cover's colour; title, artist, "Album • 2023"; shuffle, +, white Play. No ↓ (the app doesn't download). Scroll: the cover slides up slower and fades; the title then appears in the top band. Pull down: the cover stretches. Songs: title, artist, liked check, dots; thin lines between rows; "10 songs • 37 min" at the end.</li>
+<li><b>Playlist page</b> (your second video): the same page, songs with covers. Under the title: the owner, then "5.5M views • 28 songs • 1h 47m" (YouTube has no "saves"). Pull down: our find bar appears (same as your playlists; no Sort). Opens from Search, and from the artist page's Featured on / Playlists by.</li>
+<li><b>Back:</b> the back button or a swipe from the left edge.</li>
+</ul>
+<b>Not in the demo, unchanged from the app:</b> the dock shrinking on scroll, the song "..." card, Now Playing.
+<div id="rd"></div>
+</div>
+
+<div class="phone" id="phone">
+  <div id="stack"></div>
+  <div class="bfade"></div>
+  <div class="toast" id="toast"></div>
+  <div class="mini glass">
+    <div id="miniCov" style="flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#1fa59a,#0b2f3a)"></div>
+    <div style="flex:1;min-width:0"><div id="miniT" style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night drive</div><div id="miniA" style="font-size:13px;color:rgba(244,246,247,.7)">Lena Marsh</div></div>
+    <div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.18)"><div style="width:22%;height:2px;background:#f4f6f7;border-radius:0 2px 2px 0"></div></div>
+  </div>
+  <div class="tabbar glass">
+    <div class="tb"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 11 12 3.5 20.5 11V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>Home</div>
+    <div class="tb on"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/></svg>Search</div>
+    <div class="tb"><svg width="19.7" height="20" viewBox="64 39 66 67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><line x1="69.5" y1="45" x2="69.5" y2="98.5"/><line x1="87.5" y1="45" x2="87.5" y2="98.5"/><path d="M106 45 L123 56.5 V98.5 H106 Z"/></svg>Your Library</div>
+  </div>
+</div>
+
+<script>
+// ---------------- made-up catalog (shapes as YouTube Music gives them) ----------------
+const G=(a,b)=>`linear-gradient(135deg,${a},${b})`;
+const ARTISTS={
+  lena:{name:'Lena Marsh',c:['#2b6f8f','#0c1d2b']}, lux:{name:'Lena Lux',c:['#8f2b5a','#1d0c14']},
+  noa:{name:'Noa Vale',c:['#8f2b5a','#1d0c14']}, kite:{name:'Kite Season',c:['#2b8f5a','#0c1d14']},
+  ivo:{name:'Ivo Lund',c:['#8f7a2b','#1d180c']}, hl:{name:'Harbour Lights',c:['#3a6bd4','#0e1a3a']}
+};
+// [id, title, kind, artistKey, year, colour, explicit, tracks]
+const T=(arr,ex=[])=>arr.map((t,i)=>({t,ex:ex.includes(i),len:150+((t.length*37+i*53)%140)}));
+const ALBUMS=[
+  {id:'gh',title:'Glass Harbour',kind:'Album',ar:'lena',year:2023,col:'#3a6bd4',ex:1,tracks:T(['Glass harbour','Harbour lights','Static hearts','Low water','Lighthouse','Salt in the glass','Blue hour','Undertow','Ferry at six','Glass harbour (reprise)'],[2,5])},
+  {id:'ghd',title:'Glass Harbour (Deluxe)',kind:'Album',ar:'lena',year:2024,col:'#5b7fd8',ex:1,tracks:T(['Glass harbour','Harbour lights','Static hearts','Low water','Lighthouse','Salt in the glass','Blue hour','Undertow','Ferry at six','Glass harbour (reprise)','Glass harbour (acoustic)','Night ferry'],[2,5])},
+  {id:'pm',title:'Paper Moons',kind:'Album',ar:'lena',year:2021,col:'#d4a13a',ex:0,tracks:T(['Paper moons','Kites','Gold leaf','Night swim','Paper moons (part II)','Letters','Small hours','Goodnight, harbour'])},
+  {id:'nd',title:'Night drive',kind:'Single',ar:'lena',year:2024,col:'#1fa59a',ex:0,tracks:T(['Night drive'])},
+  {id:'gk',title:'Glass',kind:'Single',ar:'kite',year:2022,col:'#2fa36b',ex:0,tracks:T(['Glass'])},
+  {id:'nl',title:'Night Lines',kind:'Album',ar:'noa',year:2020,col:'#c44a6a',ex:1,tracks:T(['Night lines','Gravity','Glow','North'],[0])}
+];
+const LOOSE=[ // songs YouTube returns that are not on the albums above
+  {t:'Glass harbour (live)',ar:'lena',col:'#2b6f8f',ex:0,al:'gh'},{t:'Glass',ar:'noa',col:'#c44a6a',ex:1,al:'nl'},
+  {t:'Harbour',ar:'ivo',col:'#8f7a2b',ex:0,al:null},{t:'Night drive (slowed)',ar:'kite',col:'#2fa36b',ex:0,al:null},
+  {t:'Lena',ar:'hl',col:'#3a6bd4',ex:0,al:null},{t:'Nightingale',ar:'noa',col:'#c44a6a',ex:0,al:null},
+  {t:'Gravity',ar:'noa',col:'#c44a6a',ex:0,al:'nl'}
+];
+const PLAYLISTS=[
+  {id:'lc',title:'Lena Marsh Complete',owner:'Mara K.',views:'1.3M views',col:'#7a4fb0',n:40},
+  {id:'gg',title:'Glass & Gold',owner:'YouTube Music',views:null,col:'#b08a3a',n:50},
+  {id:'nm',title:'Night drive mix',owner:'Adri',views:'22K views',col:'#1f6a8f',n:24},
+  {id:'hb',title:'Harbour pop',owner:'YouTube Music',views:null,col:'#2b8f7a',n:36}
+];
+const HIDDEN=[ // what YouTube also returns and we drop
+  {t:'Glass harbour (Official Video)',kind:'Video'},{t:'Lena Marsh - Night drive (Lyrics)',kind:'Video'},
+  {t:'Harbour talk',kind:'Podcast'},{t:'Night drive stories, ep. 12',kind:'Episode'},{t:'lenamarshfan',kind:'Profile'},{t:'Glass',kind:'Video'}
+];
+let liked=new Set(['Glass harbour','Static hearts','Night drive','Blue hour']);
+let saved=new Set(), followed=new Set();
+let nowPlaying='Night drive';
+
+// ---------------- helpers ----------------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const sepDot='<span class="sep">•</span>';
+const eb='<span class="eb">E</span>';
+const cover=(c,extra='')=>`background:${G(c,'#0b0c0d')};${extra}`;
+const likeOff=`<svg width="16.5" height="16.5" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-opacity=".85" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="7.5" x2="12" y2="16.5"/><line x1="7.5" y1="12" x2="16.5" y2="12"/></svg>`;
+const likeOn=`<svg width="16.5" height="16.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#7fa8e0"/><polyline points="7.5 12.5 10.7 15.7 16.8 9" stroke="#121416" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const sDots=`<svg width="16.3" height="4" viewBox="0 0 16.3 4" fill="rgba(244,246,247,0.6)"><circle cx="2" cy="2" r="1.6"/><circle cx="8.15" cy="2" r="1.6"/><circle cx="14.3" cy="2" r="1.6"/></svg>`;
+const back=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(90deg)"><polyline points="5 9 12 16 19 9"/></svg>`;
+const more=`<svg width="16.3" height="4" viewBox="0 0 16.3 4" fill="#f4f6f7"><circle cx="2" cy="2" r="1.7"/><circle cx="8.15" cy="2" r="1.7"/><circle cx="14.3" cy="2" r="1.7"/></svg>`;
+const shuffle=`<svg width="20" height="18" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 8.6C14.3 7.6 15.5 7 17.5 7H21"/><path d="M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>`;
+const plusBig=on=>on?`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7fa8e0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17.5 19 7"/></svg>`:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg>`;
+const playTri=`<svg width="16" height="16" viewBox="0 0 24 24" fill="#0b0c0d"><polygon points="6 4 20 12 6 20"/></svg>`;
+const chk=`<svg class="chk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#7fa8e0"/><polyline points="7.5 12.5 10.7 15.7 16.8 9" fill="none" stroke="#121416" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+const mix=(hex,amt)=>{const n=parseInt(hex.slice(1),16),b=[18,20,22];const r=[(n>>16)&255,(n>>8)&255,n&255].map((v,i)=>Math.round(b[i]+(v-b[i])*amt));return `rgb(${r.join(',')})`};
+const mins=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const total=tr=>{const m=Math.round(tr.reduce((a,x)=>a+x.len,0)/60);return m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m} min`};
+let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
+function play(t,a,c){nowPlaying=t;$('#miniT').textContent=t;$('#miniA').textContent=a;$('#miniCov').style.background=G(c,'#0b0c0d');document.querySelectorAll('[data-song]').forEach(e=>e.classList.toggle('playing',e.dataset.song===t))}
+
+// ---------------- navigation stack ----------------
+const stack=[];
+function push(el){el.classList.add('right');$('#stack').appendChild(el);const prev=stack[stack.length-1];stack.push(el);requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.remove('right');prev&&prev.classList.add('under')}))}
+function pop(){if(stack.length<2)return;const p=stack.pop();p.classList.add('right');stack[stack.length-1].classList.remove('under');setTimeout(()=>p.remove(),450)}
+(()=>{let sx=null,p,u;const ph=$('#phone');
+ ph.addEventListener('pointerdown',e=>{const r=ph.getBoundingClientRect();if(e.clientX-r.left<24&&stack.length>1){sx=e.clientX;p=stack[stack.length-1];u=stack[stack.length-2];p.style.transition=u.style.transition='none';e.stopPropagation()}},true);
+ window.addEventListener('pointermove',e=>{if(sx==null)return;const dx=Math.max(0,e.clientX-sx);p.style.transform=`translateX(${dx}px)`;u.style.transform=`translateX(${-30+dx/402*30}%)`});
+ window.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;p.style.transition=u.style.transition='';p.style.transform=u.style.transform='';sx=null;if(dx>120)pop()});
+})();
+
+// ---------------- search ----------------
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+function score(text,q){const t=norm(text);if(!q)return 0;if(t===q)return 100;if(t.startsWith(q))return 80;if(t.split(' ').some(w=>w.startsWith(q)))return 60;if(t.includes(q))return 40;return 0}
+// What YouTube's unfiltered search answers (mixed, relevance order), before our filter.
+function youtubeAnswer(query){
+  const q=norm(query),out=[];
+  for(const k in ARTISTS){const s=score(ARTISTS[k].name,q);if(s)out.push({type:'artist',k,s:s+(s>=80?25:3)})}
+  for(const a of ALBUMS){const st=score(a.title,q),s=Math.max(st,score(ARTISTS[a.ar].name,q)*.5);if(s)out.push({type:'album',a,s:s+2,byName:!st})}
+  const seen=new Set();
+  for(const a of ALBUMS)for(const t of a.tracks){const key=t.t+a.ar;if(seen.has(key))continue;const st=score(t.t,q),s=Math.max(st,score(ARTISTS[a.ar].name,q)*.6);if(s){seen.add(key);out.push({type:'song',t:t.t,ar:a.ar,col:a.col,ex:t.ex,al:a.id,s:s+1,byName:!st})}}
+  for(const l of LOOSE){const st=score(l.t,q),s=Math.max(st,score(ARTISTS[l.ar].name,q)*.55);if(s)out.push({type:'song',t:l.t,ar:l.ar,col:l.col,ex:l.ex,al:l.al,s,byName:!st})}
+  for(const p of PLAYLISTS){const s=score(p.title,q)*.9;if(s)out.push({type:'playlist',p,s})}
+  for(const h of HIDDEN){const s=score(h.t,q)*.95;if(s)out.push({type:'hidden',h,s})}
+  out.sort((x,y)=>y.s-x.s);
+  // Like YouTube: rows that match only through the artist's name are few (about 5 songs, 3 albums).
+  const byName={song:0,album:0};
+  return out.filter(r=>{if(r.byName){if(byName[r.type]>=(r.type==='song'?5:3))return false;byName[r.type]++}return true}).slice(0,30);
+}
+// Our rules: drop videos/podcasts/episodes/profiles; if the top result is an album, its songs follow it.
+function ourList(answer){
+  const kept=answer.filter(r=>r.type!=='hidden'),dropped=answer.filter(r=>r.type==='hidden');
+  let list=kept,extra=0;
+  if(kept[0]&&kept[0].type==='album'&&kept[0].a.kind!=='Single'){ // a single's one song is already in YouTube's list
+    const a=kept[0].a,tracks=a.tracks.map(t=>({type:'song',t:t.t,ar:a.ar,col:a.col,ex:t.ex,al:a.id,fromAlbum:1}));
+    const names=new Set(tracks.map(t=>t.t+t.ar));extra=tracks.length;
+    list=[kept[0],...tracks,...kept.slice(1).filter(r=>!(r.type==='song'&&names.has(r.t+r.ar)))];
+  }
+  return {list,dropped,extra};
+}
+function rowHTML(r){
+  if(r.type==='song'){const ar=ARTISTS[r.ar].name;return `<div class="sr" data-act="play" data-t="${esc(r.t)}" data-a="${esc(ar)}" data-c="${r.col}">
+    <div class="cv" style="${cover(r.col)}"></div><div class="tx"><div class="ti${r.t===nowPlaying?' playing':''}" data-song="${esc(r.t)}">${esc(r.t)}</div><div class="su">${r.ex?eb:''}Song${sepDot}${esc(ar)}</div></div>
+    <div class="sdots" data-act="none">${sDots}</div><div class="circ" data-act="like" data-t="${esc(r.t)}">${liked.has(r.t)?likeOn:likeOff}</div></div>`}
+  if(r.type==='artist'){const a=ARTISTS[r.k],on=followed.has(r.k);return `<div class="sr" data-act="artist" data-k="${r.k}">
+    <div class="cv round" style="background:radial-gradient(45% 50% at 50% 40%,rgba(0,0,0,.35),transparent 70%),${G(a.c[0],a.c[1])}"></div><div class="tx" style="margin-right:110px"><div class="ti">${esc(a.name)}</div><div class="su">Artist</div></div>
+    <div class="follow${on?' on':''}" data-act="follow" data-k="${r.k}">${on?'Following':'Follow'}</div></div>`}
+  if(r.type==='album'){const a=r.a,id='al:'+a.id;return `<div class="sr" data-act="album" data-id="${a.id}">
+    <div class="cv" style="${cover(a.col)}"></div><div class="tx"><div class="ti">${esc(a.title)}</div><div class="su">${a.ex?eb:''}${a.kind}${sepDot}${esc(ARTISTS[a.ar].name)}</div></div>
+    <div class="circ" data-act="save" data-id="${id}">${saved.has(id)?likeOn:likeOff}</div></div>`}
+  if(r.type==='playlist'){const p=r.p,id='pl:'+p.id;return `<div class="sr" data-act="playlist" data-id="${p.id}">
+    <div class="cv" style="${cover(p.col)}"></div><div class="tx"><div class="ti">${esc(p.title)}</div><div class="su">Playlist${sepDot}${esc(p.owner)}</div></div>
+    <div class="circ" data-act="save" data-id="${id}">${saved.has(id)?likeOn:likeOff}</div></div>`}
+}
+let searchPage,debounceT,fetchT,lastQuery='';
+function searchView(){
+  const p=document.createElement('div');p.className='page';
+  p.innerHTML=`<div style="position:absolute;inset:0;overflow:hidden;pointer-events:none"><div style="position:absolute;top:-120px;left:-110px;width:380px;height:380px;border-radius:50%;filter:blur(80px);opacity:0.55;background:#1fa59a"></div><div style="position:absolute;top:260px;right:-150px;width:340px;height:340px;border-radius:50%;filter:blur(80px);opacity:0.45;background:#5b3cc4"></div><div style="position:absolute;inset:0;background:rgba(10,12,14,0.55)"></div></div>
+  <div class="hs" id="res"></div>
+  <div class="field glass"><input id="q" placeholder="Search" autocomplete="off" spellcheck="false"><span class="clr" id="clr"><svg width="8" height="8" viewBox="0 0 24 24" stroke="#121416" stroke-width="3.2" stroke-linecap="round"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg></span></div>
+  <div class="tf"></div>`;
+  wireClicks(p);return p;
+}
+function renderRecents(){
+  const rec=[['Night drive','lena','#1fa59a'],['Glass harbour','lena','#3a6bd4'],['Gravity','noa','#c44a6a']];
+  $('#res').innerHTML=`<div style="font-size:20px;font-weight:700;padding:0 16px;margin-top:4px">Recent searches</div><div style="display:flex;flex-direction:column;gap:16px;margin-top:12px">${rec.map(([t,a,c])=>`<div class="sr" data-act="play" data-t="${esc(t)}" data-a="${ARTISTS[a].name}" data-c="${c}"><div class="cv" style="${cover(c)}"></div><div class="tx" style="margin-right:84px"><div class="ti${t===nowPlaying?' playing':''}" data-song="${esc(t)}">${esc(t)}</div><div class="su">Song${sepDot}${ARTISTS[a].name}</div></div><div class="circ" style="right:39.5px" data-act="like" data-t="${esc(t)}">${liked.has(t)?likeOn:likeOff}</div><div class="circ" data-act="none"><svg width="12" height="12" viewBox="0 0 12 12" stroke="rgba(244,246,247,.7)" stroke-width="1.7" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg></div></div>`).join('')}</div>`;
+  $('#rd').textContent='Field empty: recent searches (unchanged).';
+}
+function renderResults(q){
+  const ans=youtubeAnswer(q),{list,dropped,extra}=ourList(ans);
+  const res=$('#res');
+  res.innerHTML=list.length?`<div style="display:flex;flex-direction:column;gap:16px;margin-top:16px">${list.map(rowHTML).join('')}</div>`:`<div style="margin:16px 16px 0;font-size:15px;color:rgba(244,246,247,.7)">No results</div>`;
+  $('#rd').textContent=`"${q}": YouTube answered ${ans.length} rows${ans[0]?`, top = ${ans[0].type==='hidden'?ans[0].h.kind:ans[0].type}`:''}.\nDropped ${dropped.length}${dropped.length?': '+dropped.map(d=>d.h.kind).join(', '):''}.\n${extra?`Top is an album: its ${extra} songs added after it (extra request).`:'Top is not an album (or is a single): no extra request.'}\nShown: ${list.length} rows.`;
+}
+function onType(){
+  const v=$('#q').value;$('#clr').style.display=v?'flex':'none';
+  clearTimeout(debounceT);clearTimeout(fetchT);
+  if(!v.trim()){lastQuery='';renderRecents();return}
+  debounceT=setTimeout(()=>{fetchT=setTimeout(()=>{lastQuery=v;renderResults(v)},180)},150); // 150 ms after the last letter, then the request (~180 ms here)
+}
+
+// ---------------- album / playlist page ----------------
+function collectionPage(c){
+  // c: {kind:'Album'|'Single'|'Playlist', title, line2, meta, col, tracks:[{t,ar,ex,col,len}], withCovers, findable, id}
+  const p=document.createElement('div');p.className='page';const bg=mix(c.col,.32);p.style.background=bg;
+  const H={titleTop:343,btnY:432,rows:497};
+  const rowsHTML=c.tracks.map((t,i)=>`<div class="tr" data-act="play" data-t="${esc(t.t)}" data-a="${esc(t.ar)}" data-c="${t.col}" data-i="${i}" style="top:${H.rows+i*64}px">
+     ${c.withCovers?`<div class="cv" style="${cover(t.col)}"></div>`:''}
+     <div class="ti${t.t===nowPlaying?' playing':''}" data-song="${esc(t.t)}" style="left:${c.withCovers?76:16}px">${esc(t.t)}</div>
+     <div class="su" style="left:${c.withCovers?76:16}px">${t.ex?eb:''}${esc(t.ar)}</div>
+     ${liked.has(t.t)?chk:''}<div class="dt" data-act="none">${sDots}</div><div class="ln"></div></div>`).join('');
+  const sid=(c.kind==='Playlist'?'pl:':'al:')+c.id;
+  const R=c.findable?134:0;
+  p.innerHTML=`
+  <div class="content">
+    <div class="hero"><div class="art" style="${cover(c.col)}"><div style="position:absolute;left:50%;top:22%;width:44%;height:52%;transform:translateX(-50%);border-radius:50% 50% 44% 44%;background:rgba(0,0,0,.22);filter:blur(10px)"></div><div style="position:absolute;left:20px;bottom:150px;font-size:44px;font-weight:800;letter-spacing:-1px;color:rgba(255,255,255,.18)">${esc(c.title.toUpperCase())}</div></div><div class="shade" style="background:linear-gradient(to bottom,${bg.replace('rgb','rgba').replace(')',',0)')},${bg} 78%)"></div></div>
+    <div class="htitle" style="top:${H.titleTop}px;font-size:22px;font-weight:700;line-height:27px">${esc(c.title)}</div>
+    <div class="htitle" style="top:${H.titleTop+29}px;font-size:15px;line-height:19px;color:rgba(244,246,247,.72)">${esc(c.line2)}</div>
+    <div class="htitle" style="top:${H.titleTop+51}px;font-size:12px;line-height:15px;color:rgba(244,246,247,.48)">${esc(c.meta)}</div>
+    <div class="ab glass" style="left:24px;top:${H.btnY}px" data-act="shuffle">${shuffle}</div>
+    <div class="ab glass" style="left:82px;top:${H.btnY}px" data-act="savePage" data-id="${sid}">${plusBig(saved.has(sid))}</div>
+    <div class="playp" style="top:${H.btnY-3}px" data-act="playFirst">${playTri}Play</div>
+    <div class="rows">${rowsHTML}</div>
+    <div class="endl" style="position:absolute;left:16px;top:${H.rows+c.tracks.length*64+18}px;font-size:13px;color:rgba(244,246,247,.55)">${c.tracks.length} song${c.tracks.length>1?'s':''} • ${total(c.tracks)}</div>
+  </div>
+  <div class="band" style="background:linear-gradient(to bottom,${bg} 112px,${bg.replace('rgb','rgba').replace(')',',.0)')})"><div>${esc(c.title)}</div></div>
+  ${c.findable?`<div class="fb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(244,246,247,.72)" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg><input placeholder="Find in playlist"></div>`:''}
+  <div class="rbtn glass" style="left:16px" data-act="back">${back}</div><div class="rbtn glass" style="left:341.6px" data-act="none">${more}</div>`;
+  const S={o:0,R,revealed:false,focused:false,contentH:H.rows+c.tracks.length*64+260,anim:null,p,H,c};
+  p._s=S;wireClicks(p);wireScroll(p,S);
+  const fbIn=p.querySelector('.fb input');
+  if(fbIn){fbIn.addEventListener('focus',()=>{S.focused=true;render(S)});fbIn.addEventListener('blur',()=>{S.focused=false;render(S);if(!fbIn.value)settle(S)});
+    fbIn.addEventListener('input',()=>{const q=norm(fbIn.value);let n=0;p.querySelectorAll('.tr').forEach(r=>{const t=c.tracks[+r.dataset.i];const ok=!q||norm(t.t+' '+t.ar).includes(q);r.style.display=ok?'':'none';if(ok){r.style.top=(H.rows+n*64)+'px';n++}});p.querySelector('.endl').style.top=(H.rows+n*64+18)+'px';S.contentH=H.rows+n*64+260;render(S)})}
+  render(S);return p;
+}
+function maxO(S){return Math.max(0,S.contentH-874)}
+function barVis(S){const fb=S.p.querySelector('.fb input');if(!fb)return 0;if(S.focused||fb.value)return 1;return smooth((-S.o-0.15*S.R)/(0.55*S.R))}
+function render(S){
+  const {p,o,H}=S;
+  p.querySelector('.content').style.transform=`translateY(${-o}px)`;
+  const hero=p.querySelector('.hero');
+  if(o<0){hero.style.transform=`translateY(${o}px) scale(${1+(-o)/402})`;hero.style.opacity=1}   // pull: cover pinned to the top, stretches
+  else{hero.style.transform=`translateY(${o*0.5}px)`;hero.style.opacity=1-clamp(o/330)}            // scroll: slides up at half speed, fades by 330
+  const band=clamp((o-(H.titleTop-150))/40), bt=clamp((o-(H.titleTop-60))/30);                    // band fills before the title reaches it; small title once the big one is under
+  const bd=p.querySelector('.band');bd.style.opacity=band;bd.firstElementChild.style.opacity=bt;
+  const fb=p.querySelector('.fb');if(fb){const b=barVis(S);fb.style.transform=`scaleY(${b})`;fb.style.opacity=b;fb.style.pointerEvents=b>.5?'auto':'none'}
+  if(stack[stack.length-1]===p)$('#rd').textContent=`${S.c.kind} page · offset ${Math.round(o)} · cover ${o<0?'stretch':'fade '+(1-clamp(o/330)).toFixed(2)} · top band ${band.toFixed(2)} · small title ${bt.toFixed(2)}${S.R?` · find bar ${barVis(S).toFixed(2)} ${S.revealed?'(revealed)':''}`:''}`;
+}
+function animateTo(S,target,ms=380){const from=S.o,t0=performance.now();cancelAnimationFrame(S.anim);
+  const step=now=>{const k=clamp((now-t0)/ms),e=1-Math.pow(1-k,3);S.o=from+(target-from)*e;render(S);if(k<1)S.anim=requestAnimationFrame(step);else{S.o=target;finish(S)}};S.anim=requestAnimationFrame(step)}
+function finish(S){if(S.R&&S.o<=-S.R+.5)S.revealed=true;if(S.o>=0)S.revealed=false;render(S)}
+function settle(S){const o=S.o;
+  if(S.R&&o<-S.R)return animateTo(S,-S.R);
+  if(o>maxO(S))return animateTo(S,maxO(S));
+  if(o<0){if(!S.R)return animateTo(S,0);const fb=S.p.querySelector('.fb input');if(S.focused||fb.value)return;return animateTo(S,-o>=S.R/2?-S.R:0)}
+  finish(S)}
+function move(S,d){let o=S.o-d;const lo=-S.R;if(o<lo&&d>0)o=S.o-d*(S.o<lo?0.35:1);if(o>maxO(S)&&d<0)o=S.o-d*0.35;S.o=o;render(S)}
+function momentum(S,vel,fromList){let last=performance.now();
+  const step=now=>{const dt=now-last;last=now;S.o+=vel*dt;vel*=Math.pow(0.9975,dt);
+    if(fromList&&vel<0&&S.o<=0){S.o=0;render(S);return finish(S)}
+    if(S.o<-S.R||S.o>maxO(S)||Math.abs(vel)<0.02){render(S);return settle(S)}
+    render(S);S.anim=requestAnimationFrame(step)};
+  if(Math.abs(vel)<0.05)return settle(S);S.anim=requestAnimationFrame(step)}
+function wireScroll(p,S){
+  let drag=null,wheelT=null,wheelFromList=null;
+  p.addEventListener('pointerdown',e=>{if(e.target.tagName==='INPUT')return;cancelAnimationFrame(S.anim);drag={y0:e.clientY,last:e.clientY,t:performance.now(),vel:0,fromList:S.o>0,moved:false}});
+  window.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientY-drag.last,now=performance.now();if(Math.abs(e.clientY-drag.y0)>6)drag.moved=true;drag.vel=0.8*(d/Math.max(1,now-drag.t))+0.2*drag.vel;drag.last=e.clientY;drag.t=now;if(drag.moved)move(S,d)});
+  window.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;p._dragged=d.moved;if(d.moved)momentum(S,-d.vel,d.fromList);else settle(S)});
+  p.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(S.anim);if(wheelFromList===null)wheelFromList=S.o>0;
+    if(wheelFromList&&e.deltaY<0&&S.o-e.deltaY<0){S.o=0;render(S)}else move(S,-e.deltaY);
+    clearTimeout(wheelT);wheelT=setTimeout(()=>{wheelFromList=null;settle(S)},140)},{passive:false});
+}
+function albumPage(id){const a=ALBUMS.find(x=>x.id===id),ar=ARTISTS[a.ar].name;
+  return collectionPage({kind:a.kind,id,title:a.title,line2:ar,meta:`${a.kind} • ${a.year}`,col:a.col,withCovers:false,findable:false,tracks:a.tracks.map(t=>({...t,ar,col:a.col}))})}
+function playlistPage(id){const p=PLAYLISTS.find(x=>x.id===id);const pool=[];ALBUMS.forEach(a=>a.tracks.forEach(t=>pool.push({...t,ar:ARTISTS[a.ar].name,col:a.col})));LOOSE.forEach(l=>pool.push({t:l.t,ex:l.ex,len:200,ar:ARTISTS[l.ar].name,col:l.col}));
+  const tracks=Array.from({length:p.n},(_,i)=>pool[(i*7+p.id.charCodeAt(0))%pool.length]);
+  return collectionPage({kind:'Playlist',id,title:p.title,line2:p.owner,meta:[p.views,`${p.n} songs`,total(tracks)].filter(Boolean).join(' • '),col:p.col,withCovers:true,findable:true,tracks})}
+function artistStub(k){const a=ARTISTS[k],p=document.createElement('div');p.className='page';
+  p.innerHTML=`<div style="height:420px;background:${G(a.c[0],a.c[1])}"></div><div style="position:absolute;left:16px;top:330px;font-size:44px;font-weight:800">${esc(a.name)}</div><div style="margin:24px 16px;font-size:14px;line-height:1.5;color:rgba(244,246,247,.7)">The artist page is already built (b55) and doesn't change in this build. Featured on / Playlists by tiles will open the playlist page.</div><div class="rbtn glass" style="left:16px" data-act="back">${back}</div>`;
+  wireClicks(p);return p}
+
+// ---------------- taps ----------------
+function wireClicks(p){p.addEventListener('click',e=>{if(p._dragged){p._dragged=false;return}const t=e.target.closest('[data-act]');if(!t)return;e.stopPropagation();act(t.dataset.act,t.dataset,p,t)})}
+function act(a,d,p,el){
+  switch(a){
+  case 'back':pop();break;
+  case 'play':play(d.t,d.a,d.c);$('#q')&&$('#q').blur();break;
+  case 'like':{liked.has(d.t)?liked.delete(d.t):liked.add(d.t);el.innerHTML=liked.has(d.t)?likeOn:likeOff;break}
+  case 'follow':{const on=!followed.has(d.k);on?followed.add(d.k):followed.delete(d.k);el.classList.toggle('on',on);el.textContent=on?'Following':'Follow';toast(on?`Following ${ARTISTS[d.k].name}`:`Unfollowed ${ARTISTS[d.k].name}`);break}
+  case 'save':{const on=!saved.has(d.id);on?saved.add(d.id):saved.delete(d.id);el.innerHTML=on?likeOn:likeOff;toast(on?'Added to your Library':'Removed from your Library');break}
+  case 'savePage':{const on=!saved.has(d.id);on?saved.add(d.id):saved.delete(d.id);el.innerHTML=plusBig(on);toast(on?'Added to your Library':'Removed from your Library');break}
+  case 'album':$('#q').blur();push(albumPage(d.id));break;
+  case 'playlist':$('#q').blur();push(playlistPage(d.id));break;
+  case 'artist':$('#q').blur();push(artistStub(d.k));break;
+  case 'shuffle':toast('Shuffling');break;
+  case 'playFirst':{const r=p.querySelector('.tr:not([style*="display: none"])');if(r)play(r.dataset.t,r.dataset.a,r.dataset.c);break}
+  }
+}
+
+// ---------------- start ----------------
+searchPage=searchView();$('#stack').appendChild(searchPage);stack.push(searchPage);
+$('#q').addEventListener('input',onType);
+$('#clr').addEventListener('click',()=>{$('#q').value='';onType();$('#q').focus()});
+document.querySelectorAll('.note code').forEach(c=>c.addEventListener('click',()=>{while(stack.length>1)pop();const q=$('#q');q.value='';onType();let i=0;const w=c.textContent;const tick=()=>{q.value=w.slice(0,++i);onType();if(i<w.length)setTimeout(tick,110)};q.focus();tick()}));
+renderRecents();
+</script>
+</body>
+</html>

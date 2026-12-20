@@ -62,7 +62,7 @@ final class AppModel {
         player.history = history
         self.player = player
         self.history = history
-        search = SearchModel(backend: YTMusicSearch(), metrics: metrics)
+        search = SearchModel(catalog: YTMusicSearch(), metrics: metrics)
     }
 }
 

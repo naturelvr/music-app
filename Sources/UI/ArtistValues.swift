@@ -43,11 +43,10 @@ enum ArtistValues {
     }
 
     /// Shuffle / Play / Follow (or + on albums): the playlist pages' row, 64 high, 4 below the
-    /// header on the artist page and 14 below the year on albums.
+    /// header on the artist page.
     enum Actions {
         static let height: CGFloat = 64
         static let artistGap: CGFloat = 4
-        static let albumGap: CGFloat = 14
         /// Circles and pill are centred in the row.
         static let followIconSize: CGFloat = 22
     }
@@ -142,31 +141,7 @@ enum ArtistValues {
         static let pageBandStart: Double = 240
     }
 
-    /// Album page: cover 250 under the bar (118), radius 6, shadow 40 / y 18 at 45%; title 24
-    /// bold 22 below; artist 15 semibold; "Album · 2022" 13; background from the cover colour
-    /// (60% at the top, 20% at 380, the page colour at 560).
-    enum Album {
-        static let top: CGFloat = 118
-        static let coverSize: CGFloat = 250
-        static let coverRadius: CGFloat = 6
-        static let shadowRadius: CGFloat = 20
-        static let shadowY: CGFloat = 18
-        static let shadowOpacity: Double = 0.45
-        static let titleTop: CGFloat = 22
-        static let titleSize: CGFloat = 24
-        static let artistTop: CGFloat = 4
-        static let artistSize: CGFloat = 15
-        static let metaTop: CGFloat = 3
-        static let metaSize: CGFloat = 13
-        static let tracksTop: CGFloat = 10
-        static let footerTop: CGFloat = 18
-        static let footerSize: CGFloat = 13
-        static let tintTop: Double = 0.6
-        static let tintMiddle: Double = 0.2
-        static let tintMiddleY: CGFloat = 380
-        static let tintEndY: CGFloat = 560
-        static let bandStart: Double = 380
-    }
+    // 0.19.0: the album page's numbers are `CollectionValues` (CollectionPage.swift).
 
     /// Releases page: chips under the bar (122), 32 high, 8 apart, 14 sides.
     enum Chips {
