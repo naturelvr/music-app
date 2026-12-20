@@ -3,12 +3,16 @@ import Foundation
 /// The song row "..." card (board SongMenu, 0.16.0). Pure; tested on Ubuntu.
 enum SongMenuItem: CaseIterable, Sendable {
     case share, addToPlaylist, exclude, removeFromPlaylist, addToQueue, goToQueue, goToAlbum, goToArtist, goToRadio
+    /// 0.20.0: album and YouTube playlist rows. The title says Add or Remove (liked or not).
+    case addToLiked
+    /// YouTube can't hide songs; ours would hide them in the app only. Inert for now.
+    case hideInAlbum, hideInPlaylist
 
     /// Items that do something today; the others are visible but inert.
     var isBuilt: Bool {
         switch self {
-        case .addToPlaylist, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist: true
-        case .share, .exclude, .goToRadio: false
+        case .addToPlaylist, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist, .addToLiked: true
+        case .share, .exclude, .goToRadio, .hideInAlbum, .hideInPlaylist: false
         }
     }
 }
@@ -24,7 +28,24 @@ enum SongMenuLogic {
     /// The board's order, with Go to album / artist before Go to radio (0.18.0). "Remove from this
     /// playlist" only on rows of my own playlists.
     static func items(onMyPlaylist: Bool) -> [SongMenuItem] {
-        SongMenuItem.allCases.filter { $0 != .removeFromPlaylist || onMyPlaylist }
+        items(for: onMyPlaylist ? .myPlaylist : .other)
+    }
+
+    /// 0.20.0: each page's own items (approved demo, from Nikola's Spotify screenshots).
+    static func items(for place: SongMenuPlace) -> [SongMenuItem] {
+        switch place {
+        case .other:
+            [.share, .addToPlaylist, .exclude, .addToQueue, .goToQueue, .goToAlbum, .goToArtist, .goToRadio]
+        case .myPlaylist:
+            [.share, .addToPlaylist, .exclude, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist,
+             .goToRadio]
+        case .album:
+            [.share, .addToPlaylist, .addToLiked, .addToQueue, .hideInAlbum, .goToArtist]
+        case .ytPlaylist:
+            [.share, .addToLiked, .addToPlaylist, .hideInPlaylist, .exclude, .addToQueue, .goToQueue]
+        case .artistPopular:
+            [.share, .addToPlaylist, .addToQueue, .goToAlbum, .goToRadio]
+        }
     }
 
     /// Items on the board (its height is for this many).

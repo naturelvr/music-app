@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// A song in a playlist: the app's `Song` (no second song model) plus when it was added.
 struct PlaylistSong: Codable, Equatable, Identifiable, Sendable {
@@ -21,6 +22,11 @@ struct Playlist: Codable, Equatable, Identifiable, Sendable {
     var name: String
     let createdAt: Date
     var songs: [PlaylistSong]
+    /// 0.20.0 (Name & details). Optional, so files from before still load.
+    var description: String?
+    /// 0.20.0: a photo picked in Name & details, a JPEG in `PlaylistCovers/` (the file name changes
+    /// with each new photo). nil: the 2 x 2 collage.
+    var coverFile: String?
 
     var collage: CollageSelection {
         CollageSelection.make(covers: songs.map { $0.thumbnailURL?.absoluteString })
@@ -49,6 +55,9 @@ final class Playlists {
     private(set) var loadNote = ""
 
     @ObservationIgnored private let fileURL: URL
+    @ObservationIgnored private let coversFolder: URL
+    /// Picked covers, read at launch and after each pick.
+    private var covers: [UUID: UIImage] = [:]
     /// Serial: each save is written whole and atomically, in the order made.
     @ObservationIgnored private let writeQueue = DispatchQueue(label: "playlists.write", qos: .utility)
 
@@ -56,7 +65,14 @@ final class Playlists {
         let folder = URL.applicationSupportDirectory
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         fileURL = folder.appending(path: "playlists.json")
+        coversFolder = folder.appending(path: "PlaylistCovers")
         load()
+        for playlist in all {
+            guard let file = playlist.coverFile,
+                  let image = UIImage(contentsOfFile: coversFolder.appending(path: file).path(percentEncoded: false))
+            else { continue }
+            covers[playlist.id] = image
+        }
     }
 
     var names: [String] { all.map(\.name) }
@@ -70,7 +86,7 @@ final class Playlists {
     @discardableResult
     func create(named typed: String, at date: Date = Date()) -> Playlist {
         let name = PlaylistNaming.finalName(typed: typed, existing: names)
-        let playlist = Playlist(id: UUID(), name: name, createdAt: date, songs: [])
+        let playlist = Playlist(id: UUID(), name: name, createdAt: date, songs: [], description: nil, coverFile: nil)
         all.insert(playlist, at: 0)
         save()
         return playlist
@@ -111,9 +127,59 @@ final class Playlists {
         return true
     }
 
+    /// Edit playlist's Save: `order` (the sheet's list) replaces the songs the sheet opened with
+    /// (`original`); a song added meanwhile (from Now Playing's picker) stays at the top.
+    func applyEdit(original: [String], order: [String], to id: UUID) {
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        let songs = all[index].songs
+        let byID = Dictionary(songs.map { ($0.videoId, $0) }, uniquingKeysWith: { a, _ in a })
+        let opened = Set(original)
+        let fresh = songs.filter { !opened.contains($0.videoId) }
+        all[index].songs = fresh + order.compactMap { byID[$0] }
+        save()
+    }
+
+    /// Name & details' Save. `cover`: a new photo (JPEG data) or nil to keep the current one.
+    func updateDetails(_ id: UUID, name: String, description: String?, cover: Data?) {
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        all[index].name = name
+        all[index].description = description
+        if let cover {
+            let old = all[index].coverFile
+            let file = "\(id.uuidString)-\(Int(Date().timeIntervalSince1970)).jpg"
+            let url = coversFolder.appending(path: file)
+            do {
+                try FileManager.default.createDirectory(at: coversFolder, withIntermediateDirectories: true)
+                try cover.write(to: url, options: .atomic)
+                all[index].coverFile = file
+                covers[id] = UIImage(data: cover)
+                if let old { try? FileManager.default.removeItem(at: coversFolder.appending(path: old)) }
+            } catch {
+                loadNote = "cover not saved: \(error.localizedDescription)"
+            }
+        }
+        save()
+    }
+
+    /// Delete playlist (after the alert). Its cover file goes too.
+    func delete(_ id: UUID) {
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        if let file = all[index].coverFile {
+            try? FileManager.default.removeItem(at: coversFolder.appending(path: file))
+        }
+        covers[id] = nil
+        all.remove(at: index)
+        save()
+    }
+
+    /// The picked photo, if the playlist has one.
+    func coverImage(_ id: UUID) -> UIImage? { covers[id] }
+
     /// Debug "Clear all playlists" (after a confirm).
     func clearAll() {
         all = []
+        covers = [:]
+        try? FileManager.default.removeItem(at: coversFolder)
         save()
     }
 

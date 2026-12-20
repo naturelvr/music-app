@@ -227,6 +227,12 @@ enum MyPlaylistValues {
         /// Rows from 495.4 (0.16.1: the find bar no longer rests here; rows take its old top,
         /// 30.2 under the Play pill's bottom), pitch 64. Was 554 in 0.16.0.
         static let rowsTop: CGFloat = 495.4
+        /// 0.20.0: the description (Name & details) under the title, 13 / line 16 at 360; the owner,
+        /// length, buttons and rows move down by 20 then.
+        static let descriptionTop: CGFloat = 360
+        static let descriptionSize: CGFloat = 13
+        static let descriptionLineHeight: CGFloat = 16
+        static let descriptionShift: CGFloat = 20
         /// Small title in the band: top 73, 17 bold, line 21.
         static let smallTitleTop: CGFloat = 73
         static let smallTitleSize: CGFloat = 17

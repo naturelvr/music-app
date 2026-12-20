@@ -173,3 +173,35 @@ final class CaretField: UITextField {
         return rect
     }
 }
+
+/// 0.20.0: the picker's "New playlist": the Create sheet (as from Library), then the song(s) go
+/// into the new playlist; the page in front stays (no jump to Library).
+struct NewPlaylistForSongsSheet: View {
+    let songs: [Song]
+    let source: String
+    let playlists: Playlists
+    let metrics: Metrics
+    let sheets: PlaylistSheets
+
+    var body: some View {
+        typealias C = MyPlaylistValues.Create
+        DragSheet(
+            name: "Create playlist (picker)",
+            frame: CGRect(x: 0, y: C.sheetTop, width: HomeValues.canvasWidth, height: C.sheetHeight),
+            scrim: 1,
+            closeRequest: sheets.closeRequest,
+            excluded: { _ in false },
+            onClosed: { sheets.closed() },
+            content: AnyView(CreatePlaylistSheet(
+                suggestion: playlists.suggestedName,
+                onCreate: { typed in
+                    let playlist = playlists.create(named: typed)
+                    let added = playlists.addAll(songs, to: playlist.id)
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    metrics.recordQueueEvent("Playlist created: \(playlist.name) with \(added) song(s) (picker, \(source))")
+                    sheets.requestClose()
+                },
+                onClose: { sheets.requestClose() })))
+    }
+}
+

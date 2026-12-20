@@ -301,7 +301,7 @@ struct SongMenuPickerTests {
     @Test("Inert items are marked")
     func built() {
         #expect(SongMenuItem.allCases.filter(\.isBuilt)
-            == [.addToPlaylist, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist])
+            == [.addToPlaylist, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist, .addToLiked])
     }
 
     @Test("Remove from the playlist, then add again: back at the top")

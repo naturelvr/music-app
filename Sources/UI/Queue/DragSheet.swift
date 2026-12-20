@@ -27,6 +27,8 @@ struct DragSheet: UIViewControllerRepresentable {
     /// Called once the panel is fully off screen.
     let onClosed: () -> Void
     let content: AnyView
+    /// 0.20.0 (Name & details): a new resting frame (the keyboard came up) slides there.
+    var animatesFrame = false
 
     func makeUIViewController(context: Context) -> DragSheetController {
         DragSheetController(self)
@@ -97,10 +99,20 @@ final class DragSheetController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     func update(_ rep: DragSheet) {
+        let oldFrame = self.rep.frame
         self.rep = rep
         hosting.rootView = rep.content
         // A choice in the sleep timer changes its height while it closes: keep the frame then.
-        if isViewLoaded && !closing { placePanel() }
+        if isViewLoaded && !closing {
+            if rep.animatesFrame && opened && oldFrame != rep.frame && !panelMoving {
+                UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+                    self.placePanel()
+                    self.panel.layoutIfNeeded()
+                }
+            } else {
+                placePanel()
+            }
+        }
         // A new scrim value from the debug screen, only while the panel rests.
         if opened && !panelMoving && !closing { scrimView.alpha = rep.scrim }
         if rep.closeRequest != lastCloseRequest {

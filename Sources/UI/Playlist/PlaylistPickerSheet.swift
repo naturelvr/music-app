@@ -10,7 +10,7 @@ import UIKit
 /// stays as it is (removing is the song menu's "Remove from this playlist"). The Liked Songs row
 /// likes / unlikes the song; with several songs (the whole Liked list) it is shown checked and
 /// does nothing. Changes apply at once; Cancel and Done only close (agreed for 5B).
-/// "New playlist" is visible and inert for now (TODO).
+/// 0.20.0: "New playlist" opens the Create sheet; the song(s) go into the new playlist.
 struct PlaylistPickerSheet: View {
     let songs: [Song]
     let source: String
@@ -18,6 +18,8 @@ struct PlaylistPickerSheet: View {
     let likes: LikedSongs
     let metrics: Metrics
     let onClose: () -> Void
+    /// "New playlist".
+    let onNewPlaylist: () -> Void
 
     @State private var order: [PickerLogic.Row]?
 
@@ -80,7 +82,8 @@ struct PlaylistPickerSheet: View {
                 .offset(x: P.sideMargin, y: P.savedInTop)
                 .accessibilityAddTraits(.isHeader)
             Button {
-                metrics.recordQueueEvent("Picker: New playlist: not built yet")
+                metrics.recordQueueEvent("Picker: New playlist (from \(source))")
+                onNewPlaylist()
             } label: {
                 Text(MyPlaylistStrings.pickerNewPlaylist)
                     .font(.system(size: P.topButtonSize, weight: .bold))
@@ -128,15 +131,7 @@ struct PlaylistPickerSheet: View {
 
     private func playlistRow(_ playlist: Playlist) -> some View {
         let isChecked = checked(playlist)
-        let covers: [URL?]
-        switch playlist.collage {
-        case .placeholder: covers = []
-        case let .single(url): covers = [URL(string: url)]
-        case let .grid(urls): covers = urls.map { URL(string: $0) }
-        }
-        let cover = LibraryCover(item: LibraryItem(id: playlist.id.uuidString, title: playlist.name, kind: .playlist,
-                                                   pinned: false, covers: covers, lastChange: playlist.createdAt,
-                                                   playlistID: playlist.id),
+        let cover = LibraryCover(item: .playlist(playlist, image: playlists.coverImage(playlist.id)),
                                  size: P.coverSize, radius: P.coverRadius)
         return row(cover: cover, name: playlist.name, count: playlist.songs.count, checked: isChecked) {
             guard !isChecked else { return }

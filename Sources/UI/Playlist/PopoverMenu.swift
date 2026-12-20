@@ -4,7 +4,8 @@ import UIKit
 /// One entry of a text-only "..." popover (0.16.0): a simple list so items can be filled in
 /// deliberately later. `action == nil` = visible but inert (the page logs "not built yet").
 enum MenuEntry {
-    case item(title: String, tall: Bool = false, action: (() -> Void)?)
+    /// 0.20.0: `glyph` = the icon before the text (page menus, demo EditMenusDemo).
+    case item(title: String, glyph: MenuGlyph? = nil, tall: Bool = false, action: (() -> Void)?)
     /// 1 pt line, margin 6 / 28, white 12% (PlaylistMenuNew board).
     case divider
 }
@@ -29,6 +30,15 @@ struct PopoverMenu: View {
     static let dividerColour = Color.white.opacity(0.12)
     /// Space kept under the popover when it has to scroll.
     static let bottomMargin: CGFloat = 16
+    /// 0.20.0 menus with icons (Nikola's screenshots): rows 42, two-line rows 58, icon 24 then 12.
+    static let iconRowHeight: CGFloat = 42
+    static let iconTallRowHeight: CGFloat = 58
+    static let iconSize: CGFloat = 24
+    static let iconGap: CGFloat = 12
+
+    private var hasIcons: Bool {
+        entries.contains { if case let .item(_, glyph, _, _) = $0 { glyph != nil } else { false } }
+    }
 
     var body: some View {
         let screen = LayoutProbe.windowHeight > 0 ? LayoutProbe.windowHeight : HomeValues.canvasHeight
@@ -61,19 +71,28 @@ struct PopoverMenu: View {
                         .padding(.vertical, Self.dividerMarginV)
                         .padding(.horizontal, Self.dividerMarginH)
                         .accessibilityHidden(true)
-                case let .item(title, tall, action):
+                case let .item(title, glyph, tall, action):
+                    let height = hasIcons ? (tall ? Self.iconTallRowHeight : Self.iconRowHeight)
+                        : (tall ? M.tallRowHeight : M.rowHeight)
                     Button {
                         if let action { action() } else { onInert(title) }
                         onClose()
                     } label: {
-                        Text(title)
-                            .font(.system(size: M.textSize))
-                            .lineSpacing(M.lineHeight - UIFont.systemFont(ofSize: M.textSize).lineHeight)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, minHeight: tall ? M.tallRowHeight : M.rowHeight, alignment: .leading)
-                            .padding(.horizontal, M.rowPaddingH)
-                            .contentShape(.rect)
+                        HStack(spacing: Self.iconGap) {
+                            if let glyph {
+                                MenuGlyphView(glyph: glyph, size: Self.iconSize)
+                                    .accessibilityHidden(true)
+                            }
+                            Text(title)
+                                .font(.system(size: M.textSize))
+                                .lineSpacing(M.lineHeight - UIFont.systemFont(ofSize: M.textSize).lineHeight)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
+                        .padding(.leading, M.rowPaddingH)
+                        .padding(.trailing, hasIcons ? 20 : M.rowPaddingH)
+                        .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                 }

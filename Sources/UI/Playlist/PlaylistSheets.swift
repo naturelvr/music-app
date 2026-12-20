@@ -14,7 +14,53 @@ final class PlaylistSheets {
         case pick(songs: [Song], source: String)
         /// The song row "..." card. `playlistID`: the row is on that playlist of mine (the card
         /// then offers "Remove from this playlist"). `context`: the queue's name for Add to Queue.
-        case songMenu(song: Song, playlistID: UUID?, context: String)
+        case songMenu(song: Song, playlistID: UUID?, context: String, place: SongMenuPlace)
+        /// 0.20.0: album / artist "..." sheet; the page that opened it handles the choice
+        /// (`pageMenuHandler`).
+        case pageMenu(PageMenuHeader, items: [PageMenuItem])
+        /// Sort sheet for a playlist (`key`: the UserDefaults key of its order).
+        case sort(key: String, options: [PlaylistSort])
+        /// Name & details of one of my playlists.
+        case details(playlistID: UUID)
+        /// Edit playlist (full screen).
+        case edit(playlistID: UUID)
+        /// The picker's "New playlist": the Create sheet, then the songs go into the new playlist.
+        case create(songs: [Song], source: String)
+    }
+
+    /// Header of the album / artist sheet.
+    struct PageMenuHeader: Equatable {
+        var artworkURL: String?
+        var round: Bool
+        var title: String
+        var subtitle: String?
+    }
+
+    /// The page's answer to a choice in its sheet (set with `.pageMenu`).
+    @ObservationIgnored private(set) var pageMenuHandler: ((PageMenuItem) -> Void)?
+
+    func openPageMenu(_ header: PageMenuHeader, items: [PageMenuItem], handler: @escaping (PageMenuItem) -> Void) {
+        pageMenuHandler = handler
+        sheet = .pageMenu(header, items: items)
+    }
+
+    func openSort(key: String, options: [PlaylistSort]) {
+        sheet = .sort(key: key, options: options)
+    }
+
+    func openDetails(_ playlistID: UUID) {
+        sheet = .details(playlistID: playlistID)
+    }
+
+    func openEdit(_ playlistID: UUID) {
+        sheet = .edit(playlistID: playlistID)
+    }
+
+    /// Delete playlist asks first (native alert, shown by RootView).
+    var deleteRequest: UUID?
+
+    func requestDelete(_ playlistID: UUID) {
+        deleteRequest = playlistID
     }
 
     private(set) var sheet: Sheet?
@@ -41,8 +87,9 @@ final class PlaylistSheets {
         closeRequest += 1
     }
 
-    func openSongMenu(_ song: Song, playlistID: UUID?, context: String) {
-        sheet = .songMenu(song: song, playlistID: playlistID, context: context)
+    func openSongMenu(_ song: Song, playlistID: UUID?, context: String, place: SongMenuPlace? = nil) {
+        sheet = .songMenu(song: song, playlistID: playlistID, context: context,
+                          place: place ?? (playlistID == nil ? .other : .myPlaylist))
     }
 
     /// Closes the open sheet with its animation, then opens `sheet`.

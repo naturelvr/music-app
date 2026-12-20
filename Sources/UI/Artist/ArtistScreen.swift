@@ -35,7 +35,7 @@ struct ArtistScreen: View {
             DockFade(collapsed: services.dockCollapsed)
             PageHeaderBand(title: title, opacity: pageBandOpacity(offset: offset, start: A.Hero.bandStart))
             PageBackButton(action: services.back)
-            PageMoreButton { services.metrics.recordQueueEvent("Artist menu: not built yet") }
+            PageMoreButton { openMenu() }
             PageToast(text: toast.text)
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
@@ -244,7 +244,8 @@ struct ArtistScreen: View {
                     BrowseSongRow(song: song, number: index + 1, subtitle: track.plays ?? track.artist,
                                   isCurrent: song.videoID == currentID, isLiked: services.likes.isLiked(song.videoID),
                                   onPlay: { playTop(all, at: index, name: page.name) },
-                                  onMore: { services.sheets.openSongMenu(song, playlistID: nil, context: page.name) })
+                                  onMore: { services.sheets.openSongMenu(song, playlistID: nil, context: page.name,
+                                                                         place: .artistPopular) })
                 }
                 if all.count > ArtistLogic.popularShort {
                     GlassPill(title: showLong ? ArtistStrings.showLess : ArtistStrings.showMore) {
@@ -413,6 +414,28 @@ struct ArtistScreen: View {
 
     private func playTop(_ tracks: [BrowseTrack], at index: Int, name: String) {
         services.player.playList(tracks.map { Song($0) }, startAt: index, context: name)
+    }
+
+    /// 0.20.0: the artist sheet (round photo, name): Share, Follow / Unfollow, Go to radio (inert).
+    private func openMenu() {
+        guard let page, let id = artistID else {
+            services.metrics.recordQueueEvent("Artist menu: page not loaded yet")
+            return
+        }
+        let following = services.collections.follows(id)
+        services.sheets.openPageMenu(
+            .init(artworkURL: page.photoURL, round: true, title: page.name, subtitle: nil),
+            items: PageMenuLogic.artist(following: following)) { item in
+                switch item {
+                case .share:
+                    SharePresenter.share(PageMenuLogic.shareURL(artistChannelID: id))
+                case .follow:
+                    let now = services.collections.toggleFollow(id: id, name: page.name, photoURL: page.photoURL)
+                    showToast(now ? ArtistStrings.followed(page.name) : ArtistStrings.removedFromLibrary)
+                default:
+                    services.metrics.recordQueueEvent("Artist menu: \(PageMenuText.title(item)): not built yet")
+                }
+            }
     }
 
     private func showToast(_ text: String) {

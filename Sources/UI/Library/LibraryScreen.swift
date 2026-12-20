@@ -32,15 +32,7 @@ struct LibraryScreen: View {
                                    pinned: true, covers: [], lastChange: likes.lastChange ?? .distantPast))
         }
         for playlist in playlists.all {
-            let covers: [URL?]
-            switch playlist.collage {
-            case .placeholder: covers = []
-            case let .single(url): covers = [URL(string: url)]
-            case let .grid(urls): covers = urls.map { URL(string: $0) }
-            }
-            rest.append(LibraryItem(id: playlist.id.uuidString, title: playlist.name, kind: .playlist,
-                                    pinned: false, covers: covers, lastChange: playlist.createdAt,
-                                    playlistID: playlist.id))
+            rest.append(.playlist(playlist, image: playlists.coverImage(playlist.id)))
         }
         for artist in collections.artists {
             rest.append(LibraryItem(id: "artist:" + artist.id, title: artist.name, kind: .artist, pinned: false,
@@ -267,6 +259,20 @@ struct LibraryItem: Identifiable {
     /// Albums: the artist; YouTube playlists: the owner. Shown after the kind.
     var owner: String? = nil
     var releaseKind: ReleaseKind? = nil
+    /// 0.20.0: my playlist's picked photo (Name & details), shown instead of the collage.
+    var customImage: UIImage? = nil
+
+    /// One of my playlists (Library, picker, Name & details).
+    static func playlist(_ playlist: Playlist, image: UIImage? = nil) -> LibraryItem {
+        let covers: [URL?]
+        switch playlist.collage {
+        case .placeholder: covers = []
+        case let .single(url): covers = [URL(string: url)]
+        case let .grid(urls): covers = urls.map { URL(string: $0) }
+        }
+        return LibraryItem(id: playlist.id.uuidString, title: playlist.name, kind: .playlist, pinned: false,
+                           covers: covers, lastChange: playlist.createdAt, playlistID: playlist.id, customImage: image)
+    }
 }
 
 /// Pin (if pinned) + "Playlist"; my playlists add " • nikola" (Library board).
@@ -331,7 +337,11 @@ struct LibraryCover: View {
                         .foregroundStyle(.white)
                 }
             case .playlist:
-                collage
+                if let image = item.customImage {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    collage
+                }
             case .album, .artist, .ytPlaylist:
                 CoverArt(url: item.covers.first ?? nil, size: size)
             }

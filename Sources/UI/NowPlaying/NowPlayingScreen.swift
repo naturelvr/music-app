@@ -147,8 +147,18 @@ struct NowPlayingScreen: View {
                     onClosed: { sheets.closed() },
                     content: AnyView(PlaylistPickerSheet(songs: songs, source: source, playlists: playlists,
                                                          likes: likes, metrics: metrics,
-                                                         onClose: { sheets.requestClose() })))
+                                                         onClose: { sheets.requestClose() },
+                                                         onNewPlaylist: {
+                                                             sheets.replace(with: .create(songs: songs, source: source))
+                                                         })))
                     .frame(width: V.canvasWidth, height: V.canvasHeight)
+                    .transition(.identity)
+            }
+            if case let .create(songs, source) = sheets.sheet {
+                NewPlaylistForSongsSheet(songs: songs, source: source, playlists: playlists, metrics: metrics,
+                                         sheets: sheets)
+                    .frame(width: V.canvasWidth, height: V.canvasHeight)
+                    .ignoresSafeArea(.keyboard)
                     .transition(.identity)
             }
         }

@@ -40,6 +40,8 @@ struct MyPlaylistScreen: View {
     @State private var gesture = RevealGesture()
     /// Raw scroll offset (zone included), for keeping the page still when the zone changes.
     @State private var rawOffset: CGFloat = 0
+    /// 0.20.0: the Sort sheet's choice, remembered per playlist (view only).
+    @AppStorage private var sortRaw: String
 
     private typealias V = MyPlaylistValues
     private typealias H = HomeValues
@@ -60,6 +62,19 @@ struct MyPlaylistScreen: View {
         let empty = playlists.playlist(id)?.songs.isEmpty ?? true
         let zone = (empty ? ScrollCollapse.Page.emptyPlaylist : .playlistWithSongs).revealDistance ?? 0
         _scrollPosition = State(initialValue: ScrollPosition(point: CGPoint(x: 0, y: zone)))
+        _sortRaw = AppStorage(wrappedValue: PlaylistSort.custom.rawValue, PlaylistSort.storageKey(id.uuidString))
+    }
+
+    private var sort: PlaylistSort { PlaylistSort(rawValue: sortRaw) ?? .custom }
+
+    /// The songs in the chosen sort (the playlist's own order is unchanged).
+    private func sortedSongs(_ playlist: Playlist) -> [PlaylistSong] {
+        sort.apply(playlist.songs, title: \.title, artist: \.artist, album: { $0.song.album ?? "" }, added: { $0.addedAt })
+    }
+
+    /// Room for the description under the title (0.20.0): everything below moves down by this.
+    private func descriptionShift(_ playlist: Playlist) -> CGFloat {
+        playlist.description == nil ? 0 : V.Filled.descriptionShift
     }
 
     var body: some View {
@@ -178,10 +193,11 @@ struct MyPlaylistScreen: View {
     /// Rows shown: all songs, or those whose title or artist contains the query (case and accent
     /// insensitive), as on Liked songs.
     private func shownSongs(_ playlist: Playlist) -> [PlaylistSong] {
+        let songs = sortedSongs(playlist)
         let needle = find.trimmedQuery
-        guard !needle.isEmpty else { return playlist.songs }
+        guard !needle.isEmpty else { return songs }
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
-        return playlist.songs.filter {
+        return songs.filter {
             $0.title.range(of: needle, options: options) != nil || $0.artist.range(of: needle, options: options) != nil
         }
     }
@@ -285,15 +301,22 @@ struct MyPlaylistScreen: View {
                     .frame(width: H.canvasWidth, height: F.titleLineHeight)
                     .offset(y: F.titleTop)
                     .accessibilityAddTraits(.isHeader)
+                if let text = playlist.description {
+                    centred(text, size: F.descriptionSize, weight: .regular, lineHeight: F.descriptionLineHeight,
+                            top: F.descriptionTop)
+                        .foregroundStyle(C.metaChill)
+                }
+                let shift = descriptionShift(playlist)
                 centred(MyPlaylistStrings.ownerName, size: F.ownerSize, weight: .regular,
-                        lineHeight: F.ownerLineHeight, top: F.ownerTop)
+                        lineHeight: F.ownerLineHeight, top: F.ownerTop + shift)
                     .foregroundStyle(C.metaChill)
                 centred(duration(playlist), size: F.durationSize, weight: .regular,
-                        lineHeight: F.durationLineHeight, top: F.durationTop)
+                        lineHeight: F.durationLineHeight, top: F.durationTop + shift)
                     .foregroundStyle(C.metaChill)
                 filledActions(playlist)
+                    .offset(y: shift)
             }
-            .frame(width: H.canvasWidth, height: F.rowsTop, alignment: .topLeading)
+            .frame(width: H.canvasWidth, height: F.rowsTop + descriptionShift(playlist), alignment: .topLeading)
 
             LazyVStack(alignment: .leading, spacing: PlaylistValues.Rows.gap) {
                 ForEach(shownSongs(playlist)) { entry in
@@ -301,7 +324,7 @@ struct MyPlaylistScreen: View {
                              onPlay: { play(playlist, from: entry.videoId) },
                              onMore: {
                                  findFocused = false
-                                 sheets.openSongMenu(entry.song, playlistID: id, context: playlist.name)
+                                 sheets.openSongMenu(entry.song, playlistID: id, context: playlist.name, place: .myPlaylist)
                              })
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
@@ -317,22 +340,30 @@ struct MyPlaylistScreen: View {
         let w = H.canvasWidth
         let h = F.collageHeight
         return Group {
-            switch playlist.collage {
-            case .placeholder:
-                H.Colours.coverPlaceholder
-            case let .single(url):
-                CoverArt(url: URL(string: url), size: w)
+            if let image = playlists.coverImage(playlist.id) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
                     .frame(width: w, height: h)
                     .clipped()
-            case let .grid(urls):
-                Grid(horizontalSpacing: 0, verticalSpacing: 0) {
-                    GridRow {
-                        collageCell(urls[0], w / 2, h / 2)
-                        collageCell(urls[1], w / 2, h / 2)
-                    }
-                    GridRow {
-                        collageCell(urls[2], w / 2, h / 2)
-                        collageCell(urls[3], w / 2, h / 2)
+            } else {
+                switch playlist.collage {
+                case .placeholder:
+                    H.Colours.coverPlaceholder
+                case let .single(url):
+                    CoverArt(url: URL(string: url), size: w)
+                        .frame(width: w, height: h)
+                        .clipped()
+                case let .grid(urls):
+                    Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+                        GridRow {
+                            collageCell(urls[0], w / 2, h / 2)
+                            collageCell(urls[1], w / 2, h / 2)
+                        }
+                        GridRow {
+                            collageCell(urls[2], w / 2, h / 2)
+                            collageCell(urls[3], w / 2, h / 2)
+                        }
                     }
                 }
             }
@@ -531,28 +562,39 @@ struct MyPlaylistScreen: View {
         .offset(x: V.Glass.moreX, y: V.Glass.y)
     }
 
-    /// PlaylistMenuNew board (0.16.0): Add, Video, Edit, Sort, Name & details, a divider, then the
-    /// ten earlier items. Add opens the Add sheet; Add to Queue works as before; the rest are
-    /// visible but inert (logged), to be filled in deliberately later.
+    /// 0.20.0 (approved demo EditMenusDemo, Nikola's Spotify screenshots): Sort, a divider, then
+    /// Spotify's order without its own items. Share, Download, Create cover art, Switch to video,
+    /// Exclude and Make public are shown but only logged.
     private func menu(_ playlist: Playlist) -> some View {
-        PopoverMenu(entries: [
-            .item(title: MyPlaylistStrings.chipAdd, action: { openAddSheet() }),
-            .item(title: MyPlaylistStrings.chipVideo, action: nil),
-            .item(title: MyPlaylistStrings.chipEdit, action: nil),
-            .item(title: MyPlaylistStrings.chipSort, action: nil),
-            .item(title: MyPlaylistStrings.chipDetails, action: nil),
-            .divider,
-            .item(title: QueueStrings.menuShare, action: nil),
-            .item(title: MyPlaylistStrings.menuCoverArt, action: nil),
-            .item(title: QueueStrings.menuExclude, tall: true, action: nil),
-            .item(title: MyPlaylistStrings.menuPublic, action: nil),
-            .item(title: MyPlaylistStrings.menuDelete, action: nil),
-            .item(title: QueueStrings.menuAddToQueue, action: { addToQueue(playlist) }),
-            .item(title: QueueStrings.menuAddToPlaylist, action: nil),
-            .item(title: MyPlaylistStrings.menuFolder, action: nil),
-            .item(title: MyPlaylistStrings.menuInvite, action: nil),
-            .item(title: MyPlaylistStrings.menuEat, action: nil),
-        ], onInert: { notBuilt("Menu: \($0)") }, onClose: { closeMenu() })
+        PopoverMenu(entries: PageMenuText.popoverEntries(PageMenuLogic.myPlaylist, myPlaylist: true,
+                                                         action: { menuChose($0, playlist) },
+                                                         inert: { notBuilt("Menu: \(PageMenuText.title($0))") }),
+                    onInert: { notBuilt("Menu: \($0)") }, onClose: { closeMenu() })
+    }
+
+    private func menuChose(_ item: PageMenuItem, _ playlist: Playlist) {
+        findFocused = false
+        switch item {
+        case .sort:
+            sheets.openSort(key: PlaylistSort.storageKey(id.uuidString), options: PlaylistSort.options(hasAddedDates: true))
+        case .addToThisPlaylist:
+            openAddSheet()
+        case .editPlaylist:
+            guard !playlist.songs.isEmpty else { return notBuilt("Menu: Edit playlist (playlist is empty)") }
+            sheets.openEdit(id)
+        case .nameAndDetails:
+            sheets.openDetails(id)
+        case .deletePlaylist:
+            sheets.requestDelete(id)
+        case .addToQueue:
+            addToQueue(playlist)
+        case .addToOtherPlaylist:
+            guard !playlist.songs.isEmpty else { return notBuilt("Menu: Add to other playlist (playlist is empty)") }
+            sheets.openPicker(sortedSongs(playlist).map(\.song), source: "Playlist menu")
+        default:
+            // Share of my playlists: no link to share (they live on the phone only).
+            notBuilt("Menu: \(PageMenuText.title(item))")
+        }
     }
 
     /// The Add sheet (from "+ Add to this playlist" and the "..." menu's Add).
@@ -609,13 +651,13 @@ struct MyPlaylistScreen: View {
 
     /// Row tap: the whole playlist is the queue, from the tapped song (list rule).
     private func play(_ playlist: Playlist, from videoID: String) {
-        let songs = playlist.songs.map(\.song)
+        let songs = sortedSongs(playlist).map(\.song)
         guard let index = songs.firstIndex(where: { $0.videoID == videoID }) else { return }
         player.playList(songs, startAt: index, context: playlist.name)
     }
 
     private func playAll(_ playlist: Playlist, shuffled: Bool) {
-        let songs = playlist.songs.map(\.song)
+        let songs = sortedSongs(playlist).map(\.song)
         guard !songs.isEmpty else { return }
         let start = shuffled ? Int.random(in: songs.indices) : 0
         player.playList(songs, startAt: start, context: playlist.name, shuffle: shuffled)
@@ -638,7 +680,7 @@ struct MyPlaylistScreen: View {
     }
 
     private func addToQueue(_ playlist: Playlist) {
-        let songs = playlist.songs.map(\.song)
+        let songs = sortedSongs(playlist).map(\.song)
         guard !songs.isEmpty else {
             notBuilt("Menu: Add to Queue (playlist is empty)")
             return

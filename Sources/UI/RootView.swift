@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Home / Search / Library with the dock on every tab. The dock is the custom glass overlay,
 /// or (debug switch, for the comparison screenshots) the native iOS 26 TabView.
@@ -38,6 +39,10 @@ struct RootView: View {
     private typealias V = HomeValues
 
     private var hasSong: Bool { player.currentEntry != nil }
+
+    private var deleteAlertShown: Binding<Bool> {
+        Binding(get: { sheets.deleteRequest != nil }, set: { if !$0 { sheets.deleteRequest = nil } })
+    }
     private var collapsed: Bool { collapsedByScroll && hasSong }
 
     var body: some View {
@@ -73,6 +78,17 @@ struct RootView: View {
             DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations)
         }
         .sheet(isPresented: $showError) { PlaybackErrorSheet(player: player, isPresented: $showError) }
+        // Delete playlist asks first (native alert; 0.20.0).
+        .alert(EditStrings.deleteTitle, isPresented: deleteAlertShown, presenting: sheets.deleteRequest.flatMap { playlists.playlist($0) }) { playlist in
+            Button(EditStrings.delete, role: .destructive) {
+                metrics.recordQueueEvent("Playlist deleted: \(playlist.name), \(playlist.songs.count) songs")
+                playlists.delete(playlist.id)
+                sheets.deleteRequest = nil
+            }
+            Button(EditStrings.cancel, role: .cancel) { sheets.deleteRequest = nil }
+        } message: { playlist in
+            Text(EditStrings.deleteMessage(playlist.name))
+        }
         .fullScreenCover(isPresented: $showPlayer) {
             NowPlayingScreen(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
                              lyrics: lyrics)
@@ -269,8 +285,8 @@ struct RootView: View {
                 .transition(.identity)
         case let .pick(songs, source):
             pickerSheet(songs: songs, source: source)
-        case let .songMenu(song, playlistID, context):
-            let items = SongMenuLogic.items(onMyPlaylist: playlistID != nil)
+        case let .songMenu(song, playlistID, context, place):
+            let items = SongMenuLogic.items(for: place)
             DragSheet(
                 name: "Song menu",
                 frame: SongMenuCard.frame(itemCount: items.count),
@@ -278,12 +294,77 @@ struct RootView: View {
                 closeRequest: sheets.closeRequest,
                 excluded: { _ in false },
                 onClosed: { sheets.closed() },
-                content: AnyView(SongMenuCard(song: song, items: items, onSelect: { item in
+                content: AnyView(SongMenuCard(song: song, items: items, isLiked: likes.isLiked(song.videoID),
+                                              onSelect: { item in
                     songMenuSelected(item, song: song, playlistID: playlistID, context: context)
                 })))
                 .frame(width: V.canvasWidth, height: V.canvasHeight)
                 .ignoresSafeArea()
                 .transition(.identity)
+        case let .pageMenu(header, items):
+            DragSheet(
+                name: "Page menu",
+                frame: MenuCard.frame(itemCount: items.count),
+                scrim: MyPlaylistValues.SongMenu.scrim,
+                closeRequest: sheets.closeRequest,
+                excluded: { _ in false },
+                onClosed: { sheets.closed() },
+                content: AnyView(MenuCard(artworkURL: header.artworkURL.flatMap(URL.init(string:)), round: header.round,
+                                          title: header.title, subtitle: header.subtitle,
+                                          rows: items.map { MenuCard.Row(title: PageMenuText.title($0),
+                                                                         glyph: PageMenuText.glyph($0) ?? .line(.share)) },
+                                          onSelect: { i in
+                    let item = items[i]
+                    sheets.requestClose()
+                    if item.isBuilt {
+                        sheets.pageMenuHandler?(item)
+                    } else {
+                        metrics.recordQueueEvent("Page menu: \(PageMenuText.title(item)): not built yet")
+                    }
+                })))
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .ignoresSafeArea()
+                .transition(.identity)
+        case let .sort(key, options):
+            let current = PlaylistSort(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .custom
+            DragSheet(
+                name: "Sort",
+                frame: SortSheet.frame(count: options.count),
+                scrim: MyPlaylistValues.SongMenu.scrim,
+                closeRequest: sheets.closeRequest,
+                excluded: { _ in false },
+                onClosed: { sheets.closed() },
+                content: AnyView(SortSheet(options: options, current: current, onPick: { sort in
+                    UserDefaults.standard.set(sort.rawValue, forKey: key)
+                    metrics.recordQueueEvent("Sort: \(sort.rawValue) (\(key))")
+                    sheets.requestClose()
+                }, onCancel: { sheets.requestClose() })))
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .ignoresSafeArea()
+                .transition(.identity)
+        case let .details(id):
+            if let playlist = playlists.playlist(id) {
+                DetailsSheetHost(playlist: playlist, playlists: playlists, metrics: metrics, sheets: sheets)
+                    .frame(width: V.canvasWidth, height: V.canvasHeight)
+                    .ignoresSafeArea()
+                    .ignoresSafeArea(.keyboard)
+                    .transition(.identity)
+            }
+        case let .create(songs, source):
+            NewPlaylistForSongsSheet(songs: songs, source: source, playlists: playlists, metrics: metrics, sheets: sheets)
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .ignoresSafeArea()
+                .ignoresSafeArea(.keyboard)
+                .transition(.identity)
+        case let .edit(id):
+            if let playlist = playlists.playlist(id) {
+                EditSheetHost(playlist: playlist, playlists: playlists, metrics: metrics, closeRequest: sheets.closeRequest,
+                              onClose: { sheets.requestClose() }, onClosed: { sheets.closed() })
+                    .frame(width: V.canvasWidth, height: V.canvasHeight)
+                    .ignoresSafeArea()
+                    .ignoresSafeArea(.keyboard)
+                    .transition(.identity)
+            }
         }
     }
 
@@ -297,7 +378,10 @@ struct RootView: View {
             excluded: { _ in false },
             onClosed: { sheets.closed() },
             content: AnyView(PlaylistPickerSheet(songs: songs, source: source, playlists: playlists, likes: likes,
-                                                 metrics: metrics, onClose: { sheets.requestClose() })))
+                                                 metrics: metrics, onClose: { sheets.requestClose() },
+                                                 onNewPlaylist: {
+                                                     sheets.replace(with: .create(songs: songs, source: source))
+                                                 })))
             .frame(width: V.canvasWidth, height: V.canvasHeight)
             .ignoresSafeArea()
             .transition(.identity)
@@ -332,7 +416,13 @@ struct RootView: View {
         case .goToAlbum:
             sheets.requestClose()
             sheets.requestPage(.album(AlbumRef(id: song.albumID, title: song.album ?? "", song: song)))
-        case .share, .exclude, .goToRadio:
+        case .addToLiked:
+            let wasLiked = likes.isLiked(song.videoID)
+            likes.toggle(song)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            metrics.recordQueueEvent("Song menu: \(wasLiked ? "unliked" : "liked") \(song.videoID)")
+            sheets.requestClose()
+        case .share, .exclude, .goToRadio, .hideInAlbum, .hideInPlaylist:
             metrics.recordQueueEvent("Song menu: \(SongMenuCard.title(item)): not built yet")
             sheets.requestClose()
         }
@@ -395,5 +485,73 @@ struct RootView: View {
     /// Nikola: when playback failed, the bar opens the error sheet (Retry) instead.
     private func openPlayer() {
         if player.state == .failed { showError = true } else { showPlayer = true }
+    }
+}
+
+/// Name & details in its card; with the keyboard up the card sits on the keyboard (Nikola's
+/// screenshot), sliding there with it.
+private struct DetailsSheetHost: View {
+    let playlist: Playlist
+    let playlists: Playlists
+    let metrics: Metrics
+    let sheets: PlaylistSheets
+    @State private var keyboardTop: CGFloat?
+
+    var body: some View {
+        typealias M = MyPlaylistValues.SongMenu
+        let top = keyboardTop.map { $0 - DetailsSheet.height } ?? DetailsSheet.restTop
+        DragSheet(
+            name: "Name & details",
+            frame: CGRect(x: M.x, y: top, width: M.width, height: DetailsSheet.height),
+            scrim: M.scrim,
+            closeRequest: sheets.closeRequest,
+            excluded: { _ in false },
+            onClosed: { sheets.closed() },
+            content: AnyView(DetailsSheet(playlist: playlist, playlists: playlists, metrics: metrics,
+                                          onClose: { sheets.requestClose() },
+                                          onDelete: {
+                                              sheets.requestClose()
+                                              sheets.requestDelete(playlist.id)
+                                          })),
+            animatesFrame: true)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+                guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+                let height = LayoutProbe.windowHeight > 0 ? LayoutProbe.windowHeight : HomeValues.canvasHeight
+                keyboardTop = frame.minY < height ? frame.minY : nil
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardTop = nil
+            }
+    }
+}
+
+/// Edit playlist: full screen under the status bar, sliding up over a 50% black; no pull to close
+/// (changes would be lost), only Cancel and Save.
+private struct EditSheetHost: View {
+    let playlist: Playlist
+    let playlists: Playlists
+    let metrics: Metrics
+    let closeRequest: Int
+    let onClose: () -> Void
+    let onClosed: () -> Void
+    @State private var shown = false
+
+    var body: some View {
+        typealias E = EditSheetValues
+        ZStack(alignment: .topLeading) {
+            Color.black.opacity(shown ? E.scrim : 0)
+                .frame(width: HomeValues.canvasWidth, height: HomeValues.canvasHeight)
+                .contentShape(.rect)
+                .onTapGesture {}
+            PlaylistEditSheet(playlist: playlist, playlists: playlists, metrics: metrics, onClose: onClose)
+                .offset(y: shown ? E.top : HomeValues.canvasHeight)
+        }
+        .frame(width: HomeValues.canvasWidth, height: HomeValues.canvasHeight, alignment: .topLeading)
+        .onAppear {
+            withAnimation(.spring(duration: 0.42, bounce: 0)) { shown = true }
+        }
+        .onChange(of: closeRequest) { _, _ in
+            withAnimation(.spring(duration: 0.38, bounce: 0)) { shown = false } completion: { onClosed() }
+        }
     }
 }

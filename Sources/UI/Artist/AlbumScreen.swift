@@ -56,11 +56,38 @@ struct AlbumScreen: View {
             },
             meta: ArtistStrings.kindYearDot(album.kind, album.year), artworkURL: album.artworkURL, songs: songs,
             isPlaylist: false, isSaved: services.collections.hasAlbum(id), context: album.title, services: services,
-            onToggleSave: {
-                let now = services.collections.toggleAlbum(id: id, album: album)
-                showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
-            },
-            toastText: toast.text)
+            onToggleSave: { toggleSaved(album, id: id) },
+            toastText: toast.text,
+            songPlace: .album,
+            onMore: { openMenu(album, id: id, songs: songs) })
+    }
+
+    private func toggleSaved(_ album: AlbumPage, id: String) {
+        let now = services.collections.toggleAlbum(id: id, album: album)
+        showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
+    }
+
+    /// 0.20.0: the album sheet (cover, title, artist): Share, Add to / Remove from Your Library,
+    /// Add to playlist, Go to artist, Go to radio (inert).
+    private func openMenu(_ album: AlbumPage, id: String, songs: [Song]) {
+        services.sheets.openPageMenu(
+            .init(artworkURL: album.artworkURL, round: false, title: album.title, subtitle: album.artist),
+            items: PageMenuLogic.album(saved: services.collections.hasAlbum(id))) { item in
+                switch item {
+                case .share:
+                    SharePresenter.share(PageMenuLogic.shareURL(albumBrowseID: id))
+                case .saveToLibrary:
+                    toggleSaved(album, id: id)
+                case .addToPlaylist:
+                    guard !songs.isEmpty else { return }
+                    services.sheets.replace(with: .pick(songs: songs, source: "Album menu"))
+                case .goToArtist:
+                    services.open(.artist(ArtistRef(id: album.artistID, name: album.artist,
+                                                    song: album.artistID == nil ? songs.first : nil)))
+                default:
+                    services.metrics.recordQueueEvent("Album menu: \(PageMenuText.title(item)): not built yet")
+                }
+            }
     }
 
     // MARK: Loading
@@ -118,9 +145,19 @@ struct YTPlaylistScreen: View {
     let services: PageServices
 
     @State private var toast = ToastTimer()
+    /// 0.20.0: the Sort sheet's choice, remembered per playlist (view only).
+    @AppStorage private var sortRaw: String
 
     private typealias A = ArtistValues
     private typealias H = HomeValues
+
+    init(ref: YTPlaylistRef, services: PageServices) {
+        self.ref = ref
+        self.services = services
+        _sortRaw = AppStorage(wrappedValue: PlaylistSort.custom.rawValue, PlaylistSort.storageKey(ref.id))
+    }
+
+    private var sort: PlaylistSort { PlaylistSort(rawValue: sortRaw) ?? .custom }
 
     private var load: BrowseStore.Load<PlaylistPage>? { services.browse.playlists[ref.id] }
 
@@ -149,7 +186,8 @@ struct YTPlaylistScreen: View {
     }
 
     private func page(_ playlist: PlaylistPage) -> some View {
-        let songs = playlist.tracks.map { Song($0) }
+        let songs = sort.apply(playlist.tracks.map { Song($0) }, title: \.title, artist: \.artist,
+                               album: { $0.album ?? "" }, added: { _ in nil })
         let seconds = ArtistLogic.totalSeconds(playlist.tracks.map(\.duration))
         let count = SearchLogic.playlistCount(playlist)
         // "5.5M views • 28 songs • 1h 47m"; YouTube's own playlists have no views.
@@ -162,14 +200,42 @@ struct YTPlaylistScreen: View {
             title: playlist.title, line2: playlist.owner, meta: meta, artworkURL: playlist.artworkURL, songs: songs,
             isPlaylist: true, isSaved: services.collections.hasPlaylist(ref.id), context: playlist.title,
             services: services,
-            onToggleSave: {
-                let now = services.collections.togglePlaylist(saved)
-                showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
-            },
-            toastText: toast.text)
+            onToggleSave: { toggleSaved(saved) },
+            toastText: toast.text,
+            songPlace: .ytPlaylist,
+            popover: PageMenuText.popoverEntries(
+                PageMenuLogic.ytPlaylist(saved: services.collections.hasPlaylist(ref.id)), myPlaylist: false,
+                action: { menuChose($0, playlist: playlist, saved: saved, songs: songs) },
+                inert: { services.metrics.recordQueueEvent("Playlist menu: \(PageMenuText.title($0)): not built yet") }))
             .onAppear {
                 services.metrics.recordQueueEvent("YouTube playlist page: \(playlist.title), \(songs.count) songs")
             }
+    }
+
+    private func toggleSaved(_ saved: SearchPlaylist) {
+        let now = services.collections.togglePlaylist(saved)
+        showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
+    }
+
+    /// 0.20.0 popover: Sort, Share, Add to / Remove from Your Library, Add to Queue, Add to other
+    /// playlist work; Download, Switch to video and Exclude are only logged.
+    private func menuChose(_ item: PageMenuItem, playlist: PlaylistPage, saved: SearchPlaylist, songs: [Song]) {
+        switch item {
+        case .sort:
+            services.sheets.openSort(key: PlaylistSort.storageKey(ref.id), options: PlaylistSort.options(hasAddedDates: false))
+        case .share:
+            SharePresenter.share(PageMenuLogic.shareURL(playlistBrowseID: ref.id))
+        case .saveToLibrary:
+            toggleSaved(saved)
+        case .addToQueue:
+            guard !songs.isEmpty else { return }
+            services.player.addToQueue(songs, from: playlist.title)
+            showToast(EditStrings.addedToQueue(songs.count))
+        case .addToOtherPlaylist:
+            services.sheets.openPicker(songs, source: "YouTube playlist menu")
+        default:
+            services.metrics.recordQueueEvent("Playlist menu: \(PageMenuText.title(item)): not built yet")
+        }
     }
 
     private func showToast(_ text: String) {
