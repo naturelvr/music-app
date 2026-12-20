@@ -16,6 +16,8 @@ struct RootView: View {
     /// Artist and album pages (0.18.0).
     let browse: BrowseStore
     let collections: SavedCollections
+    /// Home's YouTube Music shelves (0.21.0).
+    let home: HomeFeedStore
 
     @State private var tab: AppTab = .home
     /// Bumped when the Search tab is tapped while already selected: the field takes focus.
@@ -75,7 +77,8 @@ struct RootView: View {
         // Lyrics are fetched when a song starts, so the lyrics view opens with them ready.
         .onChange(of: player.nowPlaying?.videoID, initial: true) { _, _ in lyrics.load(for: player.nowPlaying) }
         .sheet(isPresented: $showDebug) {
-            DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations)
+            DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations,
+                      history: history)
         }
         .sheet(isPresented: $showError) { PlaybackErrorSheet(player: player, isPresented: $showError) }
         // Delete playlist asks first (native alert; 0.20.0).
@@ -133,7 +136,8 @@ struct RootView: View {
     private var homeScreen: some View {
         PageNavigation(
             path: $homePath,
-            root: AnyView(HomeScreen(player: player, history: history, onScroll: scrolled)),
+            root: AnyView(HomeScreen(player: player, feed: home, sheets: sheets, onOpen: { open($0) },
+                                     onScroll: scrolled)),
             page: { page($0) })
         .ignoresSafeArea()
     }

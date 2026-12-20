@@ -46,22 +46,31 @@ enum YTMusicBrowse {
         try BrowseParser.playlistMore(try await post("browse", ["continuation": token]))
     }
 
+    /// 0.21.0: Home's first answer (3 shelves, the token for the rest, the visitor id).
+    static func home() async throws -> HomeFeedPage {
+        try BrowseParser.home(try await post("browse", ["browseId": "FEmusic_home"]))
+    }
+
+    /// A further piece of Home: only answers with the first answer's visitor id.
+    static func homeMore(_ token: String, visitorData: String?) async throws -> HomeFeedPage {
+        try BrowseParser.homeMore(try await post("browse", ["continuation": token], visitorData: visitorData))
+    }
+
     // MARK: Request
 
-    private static func post(_ endpoint: String, _ fields: [String: String]) async throws -> Data {
+    private static func post(_ endpoint: String, _ fields: [String: String],
+                             visitorData: String? = nil) async throws -> Data {
         guard let url = URL(string: "https://music.youtube.com/youtubei/v1/\(endpoint)?prettyPrint=false") else {
             throw SearchError.http(status: 0, detail: "bad endpoint \(endpoint)")
         }
-        var body: [String: Any] = [
-            "context": [
-                "client": [
-                    "clientName": "WEB_REMIX",
-                    "clientVersion": YTMusicSearch.clientVersion,
-                    "hl": "en",
-                    "gl": Locale.current.region?.identifier ?? "US",
-                ],
-            ],
+        var client: [String: Any] = [
+            "clientName": "WEB_REMIX",
+            "clientVersion": YTMusicSearch.clientVersion,
+            "hl": "en",
+            "gl": Locale.current.region?.identifier ?? "US",
         ]
+        if let visitorData { client["visitorData"] = visitorData }
+        var body: [String: Any] = ["context": ["client": client]]
         for (key, value) in fields {
             // `isAudioOnly` is a JSON true, not a string.
             body[key] = key == "isAudioOnly" ? (true as Any) : (value as Any)

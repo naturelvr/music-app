@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Playlist · %lld songs" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playlist · %lld songs"
-          }
-        }
-      }
-    },
     "addSheet.added" : {
       "localizations" : {
         "en" : {
@@ -1145,32 +1135,50 @@
         }
       }
     },
-    "home.empty" : {
+    "home.loadFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play something and it will show up here"
+            "value" : "Couldn't load Home"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почетната не можеше да се вчита"
           }
         }
       }
     },
-    "home.quickPicks" : {
+    "home.loadFailedDetail" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quick picks"
+            "value" : "Check your connection and try again."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Провери ја врската и обиди се пак."
           }
         }
       }
     },
-    "home.recentlyPlayed" : {
+    "home.retry" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recently played"
+            "value" : "Retry"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обиди се пак"
           }
         }
       }
@@ -1181,16 +1189,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Home"
-          }
-        }
-      }
-    },
-    "home.yourPlaylists" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your playlists"
           }
         }
       }

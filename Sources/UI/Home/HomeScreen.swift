@@ -1,36 +1,41 @@
 import SwiftUI
 import UIKit
 
-/// Home, built 1:1 from `design/Home-values.md` / `design/Home.dc.html`.
-/// Static background, the scrolling sections, and the bottom fade. The dock is not part of
-/// this view: the root draws it over every tab.
+/// Home (0.21.0, direction A, `design/phase5/HomeDemo.html`, approved by Nikola 20 Dec): YouTube
+/// Music's home shelves in YouTube's order. Cover shelves are sideways rows of 150 pt covers that
+/// open our playlist / album / artist pages; song shelves are pages of 4 rows (tap = the song,
+/// then its radio). Static background, the bottom fade; the root draws the dock over it.
 struct HomeScreen: View {
     let player: Player
-    let history: PlayHistory
+    let feed: HomeFeedStore
+    let sheets: PlaylistSheets
+    let onOpen: (AppRoute) -> Void
     /// Scroll offset changes (old, new), for the dock's collapse rules.
     let onScroll: (CGFloat, CGFloat) -> Void
 
     private typealias V = HomeValues
+    private typealias S = HomeValues.Shelf
 
     var body: some View {
-        let recent = history.recentlyPlayed
-        let picks = history.quickPicks
-        // Playlists arrive with the Library phase; until then the section is hidden.
-        let isEmpty = recent.isEmpty && picks.isEmpty
-
         ZStack(alignment: .topLeading) {
             HomeBackground()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     header
-                    if !recent.isEmpty {
-                        sectionTitle(HomeStrings.recentlyPlayed)
-                        recentlyPlayed(recent)
-                    }
-                    if !picks.isEmpty {
-                        sectionTitle(HomeStrings.quickPicks)
-                        quickPicks(picks)
+                    switch feed.status {
+                    case .loading:
+                        ForEach(0 ..< S.skeletonShelves, id: \.self) { _ in SkeletonShelf() }
+                    case .failed:
+                        EmptyView()
+                    case .ready:
+                        ForEach(Array(feed.shelves.enumerated()), id: \.offset) { _, shelf in
+                            shelfView(shelf)
+                        }
+                        if feed.hasMore {
+                            SkeletonShelf()
+                                .onAppear { feed.loadMore() }
+                        }
                     }
                 }
                 .padding(.top, V.Content.paddingTop)
@@ -43,13 +48,8 @@ struct HomeScreen: View {
                 onScroll(old, new)
             }
 
-            if isEmpty {
-                Text(HomeStrings.empty)
-                    .font(.system(size: V.EmptyState.fontSize, weight: V.EmptyState.fontWeight))
-                    .foregroundStyle(V.Colours.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .frame(width: V.canvasWidth, height: V.canvasHeight)
-                    .allowsHitTesting(false)
+            if case .failed = feed.status {
+                failure
             }
 
             HomeBottomFade()
@@ -65,7 +65,7 @@ struct HomeScreen: View {
 
     // MARK: - Header
 
-    /// Title only; the profile button lives on Library (Nikola, 15 Dec).
+    /// Title only; no profile button on Home (Nikola, 15 and 20 Dec).
     private var header: some View {
         HStack(spacing: 0) {
             Text(HomeStrings.homeTitle)
@@ -78,83 +78,239 @@ struct HomeScreen: View {
         .padding(.horizontal, V.Content.sidePadding)
     }
 
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: V.SectionTitle.fontSize, weight: V.SectionTitle.fontWeight))
-            .lineLimit(1)
-            .padding(.horizontal, V.Content.sidePadding)
-            .padding(.top, V.SectionTitle.marginTop)
-            .padding(.bottom, V.SectionTitle.marginBottom)
-            .accessibilityAddTraits(.isHeader)
+    // MARK: - Shelf
+
+    private func shelfView(_ shelf: HomeShelf) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let strapline = shelf.strapline {
+                Text(strapline.uppercased())
+                    .font(.system(size: S.straplineSize, weight: .semibold))
+                    .tracking(S.straplineTracking)
+                    .foregroundStyle(V.Colours.textMain.opacity(S.straplineOpacity))
+                    .lineLimit(1)
+                    .frame(height: S.straplineLineHeight)
+                    .padding(.top, S.titleTop)
+                    .padding(.horizontal, V.Content.sidePadding)
+            }
+            Text(shelf.title)
+                .font(.system(size: S.titleSize, weight: .semibold))
+                .lineLimit(1)
+                .frame(height: S.titleLineHeight)
+                .padding(.top, shelf.strapline == nil ? S.titleTop : S.titleBelowStrapline)
+                .padding(.bottom, S.titleBelow)
+                .padding(.horizontal, V.Content.sidePadding)
+                .accessibilityAddTraits(.isHeader)
+            if shelf.isSongs {
+                songPages(shelf)
+            } else {
+                cardRow(shelf)
+            }
+        }
     }
 
-    // MARK: - Recently played
-
-    private func recentlyPlayed(_ songs: [Song]) -> some View {
-        typealias R = V.RecentlyPlayed
-        return ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: R.gap) {
-                ForEach(songs) { song in
-                    Button { play(song, section: QueueContext.recentlyPlayed) } label: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            CoverArt(url: song.artworkURL, size: R.coverSize)
-                                .clipShape(.rect(cornerRadius: R.coverRadius))
-                                .shadow(color: .black.opacity(R.shadowOpacity), radius: R.shadowRadius, x: 0, y: R.shadowY)
-                            Text(song.title)
-                                .font(.system(size: R.titleSize, weight: R.titleWeight))
-                                .lineLimit(1)
-                                .padding(.top, R.titleTop)
-                            Text(song.artist)
-                                .font(.system(size: R.artistSize))
-                                .foregroundStyle(V.Colours.textSecondary)
-                                .lineLimit(1)
-                                .padding(.top, R.artistTop)
-                        }
-                        .frame(width: R.cardWidth, alignment: .leading)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
+    private func cardRow(_ shelf: HomeShelf) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: S.cardGap) {
+                ForEach(Array(shelf.cards.enumerated()), id: \.offset) { _, card in
+                    Button { open(card) } label: { HomeCardView(card: card) }
+                        .buttonStyle(PressScaleStyle())
                 }
             }
-            .padding(.horizontal, V.Content.sidePadding)
+            .scrollTargetLayout()
         }
+        .contentMargins(.horizontal, V.Content.sidePadding, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
         .scrollIndicators(.hidden)
         .scrollClipDisabled() // the cover shadows reach past the row
     }
 
-    // MARK: - Quick picks
-
-    private func quickPicks(_ songs: [Song]) -> some View {
-        typealias Q = V.QuickPicks
-        let font = UIFont.systemFont(ofSize: Q.titleSize, weight: .semibold)
-        let columns = Array(repeating: GridItem(.fixed(Q.tileWidth), spacing: Q.gap, alignment: .leading), count: Q.columns)
-        return LazyVGrid(columns: columns, alignment: .leading, spacing: Q.gap) {
-            ForEach(songs) { song in
-                Button { play(song, section: QueueContext.quickPicks) } label: {
-                    HStack(spacing: 0) {
-                        CoverArt(url: song.artworkURL, size: Q.coverSize)
-                        Text(song.title)
-                            .font(.system(size: Q.titleSize, weight: Q.titleWeight))
-                            .lineLimit(Q.titleMaxLines)
-                            .lineSpacing(Q.titleLineHeight - font.lineHeight)
-                            .multilineTextAlignment(.leading)
-                            .padding(.horizontal, Q.titleSidePadding)
-                        Spacer(minLength: 0)
+    private func songPages(_ shelf: HomeShelf) -> some View {
+        let currentID = player.currentEntry?.videoID
+        return ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: S.songPageGap) {
+                ForEach(Array(HomeLayout.pages(shelf.songs).enumerated()), id: \.offset) { _, page in
+                    VStack(spacing: 0) {
+                        ForEach(Array(page.enumerated()), id: \.offset) { _, track in
+                            let song = Song(track)
+                            HomeSongRow(track: track, isCurrent: track.videoID == currentID,
+                                        onPlay: { player.playSingle(song, context: shelf.title) },
+                                        onMore: { sheets.openSongMenu(song, playlistID: nil, context: shelf.title) })
+                        }
                     }
-                    .frame(width: Q.tileWidth, height: Q.tileHeight)
-                    .background(Q.tileFill)
-                    .clipShape(.rect(cornerRadius: Q.tileRadius))
-                    .contentShape(.rect(cornerRadius: Q.tileRadius))
+                    .frame(width: S.songPageWidth, alignment: .top)
                 }
-                .buttonStyle(.plain)
             }
+            .scrollTargetLayout()
         }
-        .padding(.horizontal, V.Content.sidePadding)
+        .contentMargins(.horizontal, V.Content.sidePadding, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+        .scrollIndicators(.hidden)
     }
 
-    /// One song with autoplay (0.13.0); the queue's context is the section's name.
-    private func play(_ song: Song, section: String) {
-        player.playSingle(song, context: section)
+    private func open(_ card: HomeCard) {
+        switch card.kind {
+        case .playlist: onOpen(.ytPlaylist(YTPlaylistRef(id: card.id, title: card.title)))
+        case .album: onOpen(.album(AlbumRef(id: card.id, title: card.title)))
+        case .artist: onOpen(.artist(ArtistRef(id: card.id, name: card.title)))
+        }
+    }
+
+    // MARK: - Failure
+
+    /// Nothing cached and the first piece failed: message and Retry, centred.
+    private var failure: some View {
+        VStack(spacing: 0) {
+            Text(HomeStrings.loadFailed)
+                .font(.system(size: S.failureTitleSize, weight: .semibold))
+            Text(HomeStrings.loadFailedDetail)
+                .font(.system(size: S.failureDetailSize))
+                .foregroundStyle(V.Colours.textSecondary)
+                .padding(.top, S.failureDetailTop)
+            Button { feed.refresh() } label: {
+                Text(HomeStrings.retry)
+                    .font(.system(size: S.retrySize, weight: .bold))
+                    .foregroundStyle(S.retryText)
+                    .padding(.horizontal, S.retryPadding)
+                    .frame(height: S.retryHeight)
+                    .background(V.Colours.textMain, in: .capsule)
+            }
+            .buttonStyle(PressScaleStyle())
+            .padding(.top, S.retryTop)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, S.failureSidePadding)
+        .frame(width: V.canvasWidth)
+        .offset(y: S.failureTop)
+    }
+}
+
+/// A playlist, album or artist cover with its title and two lines of subtitle.
+private struct HomeCardView: View {
+    let card: HomeCard
+    private typealias S = HomeValues.Shelf
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CoverArt(url: card.artworkURL.flatMap(URL.init(string:)), size: S.cardSize)
+                .clipShape(card.kind == .artist ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: S.cardRadius)))
+                .shadow(color: .black.opacity(S.shadowOpacity), radius: S.shadowRadius, x: 0, y: S.shadowY)
+            Text(card.title)
+                .font(.system(size: S.cardTitleSize, weight: .semibold))
+                .lineLimit(1)
+                .frame(height: S.cardTitleLineHeight)
+                .padding(.top, S.cardTitleTop)
+            Text(card.subtitle)
+                .font(.system(size: S.cardSubtitleSize))
+                .foregroundStyle(HomeValues.Colours.textSecondary)
+                .lineLimit(2)
+                .lineSpacing(S.cardSubtitleLineHeight - UIFont.systemFont(ofSize: S.cardSubtitleSize).lineHeight)
+                .padding(.top, S.cardSubtitleTop)
+        }
+        .frame(width: S.cardSize, alignment: .leading)
+        .multilineTextAlignment(.leading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A song row of a song shelf: cover, title (accent while playing), "artist • plays", dots.
+private struct HomeSongRow: View {
+    let track: BrowseTrack
+    let isCurrent: Bool
+    let onPlay: () -> Void
+    let onMore: () -> Void
+    private typealias S = HomeValues.Shelf
+
+    private var subtitle: String {
+        [track.artist, track.plays ?? ""].filter { !$0.isEmpty }.joined(separator: " • ")
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: onPlay) {
+                HStack(spacing: S.songCoverGap) {
+                    CoverArt(url: track.artworkURL.flatMap(URL.init(string:)), size: S.songCoverSize)
+                        .clipShape(.rect(cornerRadius: S.songCoverRadius))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(track.title)
+                            .font(.system(size: S.songTitleSize))
+                            .foregroundStyle(isCurrent ? AppAccent.color : HomeValues.Colours.textMain)
+                            .lineLimit(1)
+                            .frame(height: S.songTitleLineHeight)
+                        Text(subtitle)
+                            .font(.system(size: S.songSubtitleSize))
+                            .foregroundStyle(HomeValues.Colours.textMain.opacity(S.songSubtitleOpacity))
+                            .lineLimit(1)
+                            .frame(height: S.songSubtitleLineHeight)
+                            .padding(.top, S.songSubtitleTop)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(height: S.songRowHeight)
+                .contentShape(.rect)
+            }
+            .buttonStyle(PressScaleStyle())
+            .accessibilityElement(children: .combine)
+
+            Button(action: onMore) {
+                Image(SearchValues.Icon.more)
+                    .renderingMode(.template)
+                    .resizable()
+                    .frame(width: SearchValues.Dots.width, height: SearchValues.Dots.height)
+                    .foregroundStyle(HomeValues.Colours.textMain.opacity(S.dotsOpacity))
+                    .frame(width: S.dotsWidth, height: S.dotsHeight)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(PlaylistStrings.more)
+        }
+        .frame(height: S.songRowHeight)
+    }
+}
+
+/// Grey shelf while a piece of Home loads: title bar and three covers, pulsing.
+private struct SkeletonShelf: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lit = false
+    private typealias S = HomeValues.Shelf
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            bar(width: S.cardSize, height: S.skeletonTitleHeight, radius: 6)
+                .padding(.top, S.titleTop)
+                .padding(.bottom, S.titleBelow)
+            HStack(alignment: .top, spacing: S.cardGap) {
+                ForEach(0 ..< 3, id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 0) {
+                        bar(width: S.cardSize, height: S.cardSize, radius: S.cardRadius)
+                        bar(width: 110, height: 12, radius: 4).padding(.top, 10)
+                        bar(width: 80, height: 10, radius: 4).padding(.top, 7)
+                    }
+                }
+            }
+            .frame(width: HomeValues.canvasWidth - HomeValues.Content.sidePadding, alignment: .leading)
+            .clipped()
+        }
+        .padding(.leading, HomeValues.Content.sidePadding)
+        .opacity(reduceMotion ? 0.8 : (lit ? 1 : S.skeletonDimOpacity))
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: S.skeletonPulse / 2).repeatForever(autoreverses: true)) { lit = true }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func bar(width: CGFloat, height: CGFloat, radius: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: radius).fill(Color.white.opacity(S.skeletonFill)).frame(width: width, height: height)
+    }
+}
+
+/// Cards and rows shrink a little while pressed (demo: scale .96).
+private struct PressScaleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

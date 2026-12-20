@@ -3,7 +3,7 @@ import Observation
 
 /// The app's own play history, kept on the phone (JSON in Application Support).
 /// A play counts when a song makes its first sound (failed songs don't count).
-/// Feeds Home: Recently played (newest first) and Quick picks (most played).
+/// Shown in the debug screen's Recently played (0.21.0; was Home's Recently played and Quick picks).
 @MainActor
 @Observable
 final class PlayHistory {
@@ -35,19 +35,6 @@ final class PlayHistory {
            let saved = try? JSONDecoder().decode([Entry].self, from: data) {
             entries = saved.sorted { $0.lastPlayed > $1.lastPlayed }
         }
-    }
-
-    /// Newest 10 distinct songs.
-    var recentlyPlayed: [Song] {
-        entries.prefix(HomeValues.RecentlyPlayed.maxItems).map(\.song)
-    }
-
-    /// The 6 most played songs; ties go to the more recent one.
-    var quickPicks: [Song] {
-        entries
-            .sorted { $0.playCount != $1.playCount ? $0.playCount > $1.playCount : $0.lastPlayed > $1.lastPlayed }
-            .prefix(HomeValues.QuickPicks.maxItems)
-            .map(\.song)
     }
 
     func record(_ song: Song, at date: Date = Date()) {

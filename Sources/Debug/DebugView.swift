@@ -7,6 +7,8 @@ struct DebugView: View {
     let player: Player
     let playlists: Playlists
     let recommendations: PlaylistRecommendations
+    /// 0.21.0: Recently played moved here from Home (later: a Settings page).
+    let history: PlayHistory
     @State private var memory = MemoryProbe.read()
     /// The phase 1 test song ("Les"), also the Now Playing test song.
     @State private var videoID = NowPlayingValues.TestSong.videoID
@@ -23,6 +25,41 @@ struct DebugView: View {
     @State private var accentField = AppAccent.shared.hex
     @State private var accentRejected = false
     @State private var confirmClear = false
+
+    /// Newest first: title, artist, plays and when last played. Tap plays it (and its radio).
+    private var recentlyPlayed: some View {
+        Section {
+            if history.entries.isEmpty {
+                Text("Nothing played yet").foregroundStyle(.secondary)
+            }
+            ForEach(history.entries.prefix(HomeValues.RecentlyPlayed.maxItems), id: \.videoID) { entry in
+                Button {
+                    player.playSingle(entry.song, context: QueueContext.recentlyPlayed)
+                    dismiss()
+                } label: {
+                    HStack(spacing: 12) {
+                        CoverArt(url: entry.artworkURL, size: 40)
+                            .clipShape(.rect(cornerRadius: 4))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.title).lineLimit(1)
+                            Text(entry.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer(minLength: 8)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("\(entry.playCount)×").font(.body.monospacedDigit())
+                            Text(entry.lastPlayed, format: .relative(presentation: .named))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .foregroundStyle(.primary)
+            }
+        } header: {
+            Text("Recently played")
+        } footer: {
+            Text("\(history.entries.count) songs in the play history (newest \(HomeValues.RecentlyPlayed.maxItems) shown). A play counts at the song's first sound; Search taps count at the tap.")
+        }
+    }
 
     private var queueGlassLine: String {
         "Queue glass: style \(glassClear ? "clear" : "regular"), white fill \(glassFill)%, black dim \(glassDim)%, scrim \(glassScrim)%"
@@ -42,6 +79,8 @@ struct DebugView: View {
                     }
                     .disabled(videoID.trimmingCharacters(in: .whitespaces).isEmpty)
                 } header: { Text("Play by ID") }
+
+                recentlyPlayed
 
                 Section {
                     HStack {

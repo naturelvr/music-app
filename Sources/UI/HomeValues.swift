@@ -115,60 +115,76 @@ enum HomeValues {
         static let marginBottom: CGFloat = 12
     }
 
-    enum RecentlyPlayed {
-        static let gap: CGFloat = 14
-        static let cardWidth: CGFloat = 140
-        static let coverSize: CGFloat = 140
-        static let coverRadius: CGFloat = 16
-        /// CSS box-shadow 0 8px 24px rgba(0,0,0,.35). SwiftUI's shadow radius is about
-        /// half the CSS blur, so 24 -> 12 (conversion, not a design change).
+    /// 0.21.0 Home shelves, from `design/phase5/HomeDemo.html` (direction A, approved 20 Dec).
+    enum Shelf {
+        /// The small caps line above a title ("THE HITS OF 2026"): 11 semibold, tracking .6, 55 %.
+        static let straplineSize: CGFloat = 11
+        static let straplineTracking: CGFloat = 0.6
+        static let straplineOpacity: Double = 0.55
+        static let straplineLineHeight: CGFloat = 14
+        static let titleSize: CGFloat = 20
+        static let titleLineHeight: CGFloat = 24
+        /// Above the strapline, or above the title when there is none.
+        static let titleTop: CGFloat = 26
+        static let titleBelowStrapline: CGFloat = 2
+        static let titleBelow: CGFloat = 12
+
+        // Covers: 150 square, radius 12 (artists round), 14 apart.
+        static let cardSize: CGFloat = 150
+        static let cardRadius: CGFloat = 12
+        static let cardGap: CGFloat = 14
+        /// CSS box-shadow 0 8px 12px rgba(0,0,0,.35): SwiftUI radius about half the blur.
         static let shadowY: CGFloat = 8
-        static let shadowRadius: CGFloat = 12
+        static let shadowRadius: CGFloat = 6
         static let shadowOpacity: Double = 0.35
-        static let titleSize: CGFloat = 15
-        static let titleWeight: Font.Weight = .semibold // 600
-        static let titleTop: CGFloat = 8
-        static let artistSize: CGFloat = 13
-        static let artistTop: CGFloat = 1
-        /// Claude's proposal (not in the mockup; it shows 5): newest 10 distinct songs.
-        static let maxItems = 10
+        static let cardTitleSize: CGFloat = 15
+        static let cardTitleLineHeight: CGFloat = 18
+        static let cardTitleTop: CGFloat = 8
+        static let cardSubtitleSize: CGFloat = 13
+        static let cardSubtitleLineHeight: CGFloat = 16
+        static let cardSubtitleTop: CGFloat = 1
+
+        // Song shelves: pages of 4 rows, 338 wide, 16 apart.
+        static let songPageWidth: CGFloat = 338
+        static let songPageGap: CGFloat = 16
+        static let songRowHeight: CGFloat = 56
+        static let songCoverSize: CGFloat = 48
+        static let songCoverRadius: CGFloat = 4
+        static let songCoverGap: CGFloat = 12
+        static let songTitleSize: CGFloat = 15
+        static let songTitleLineHeight: CGFloat = 19
+        static let songSubtitleSize: CGFloat = 13
+        static let songSubtitleLineHeight: CGFloat = 16
+        static let songSubtitleTop: CGFloat = 2
+        static let songSubtitleOpacity: Double = 0.62
+        static let dotsWidth: CGFloat = 32
+        static let dotsHeight: CGFloat = 44
+        static let dotsOpacity: Double = 0.6
+
+        // Grey shelves while loading: white 8 %, pulsing 55 % <-> 100 % over 1.6 s.
+        static let skeletonShelves = 3
+        static let skeletonFill: Double = 0.08
+        static let skeletonDimOpacity: Double = 0.55
+        static let skeletonPulse: Double = 1.6
+        static let skeletonTitleHeight: CGFloat = 20
+
+        // Failure (nothing cached): text block from y 330, white Retry pill.
+        static let failureTop: CGFloat = 330
+        static let failureSidePadding: CGFloat = 40
+        static let failureTitleSize: CGFloat = 17
+        static let failureDetailSize: CGFloat = 14
+        static let failureDetailTop: CGFloat = 6
+        static let retryTop: CGFloat = 16
+        static let retryHeight: CGFloat = 40
+        static let retryPadding: CGFloat = 22
+        static let retrySize: CGFloat = 15
+        /// #0b0c0d on the white pill.
+        static let retryText = Color(hex: 0x0B0C0D)
     }
 
-    enum QuickPicks {
-        static let columns = 2
-        static let gap: CGFloat = 8
-        static let tileHeight: CGFloat = 56
-        /// (402 - 2 x 20 - 8) / 2 = 177.
-        static let tileWidth: CGFloat = 177
-        static let tileRadius: CGFloat = 12
-        static let tileFill = Color.white.opacity(0.07)
-        /// Square, clipped by the tile's corners.
-        static let coverSize: CGFloat = 56
-        static let titleSize: CGFloat = 14
-        static let titleWeight: Font.Weight = .semibold // 600
-        static let titleMaxLines = 2
-        static let titleLineHeight: CGFloat = 17
-        static let titleSidePadding: CGFloat = 10
-        /// The 6 most played songs from history.
-        static let maxItems = 6
-    }
-
-    enum Playlists {
-        static let gap: CGFloat = 12
-        static let rowHeight: CGFloat = 56
-        static let coverSize: CGFloat = 56
-        static let coverRadius: CGFloat = 10
-        static let coverGap: CGFloat = 14
-        static let titleSize: CGFloat = 16
-        static let titleWeight: Font.Weight = .semibold // 600
-        static let subtitleSize: CGFloat = 13
-        static let subtitleTop: CGFloat = 2
-    }
-
-    /// Shown alone, centred, when all three sections are empty.
-    enum EmptyState {
-        static let fontSize: CGFloat = 15
-        static let fontWeight: Font.Weight = .regular // not given; HTML/CSS default 400
+    /// Debug screen's Recently played (0.21.0, moved off Home): newest songs shown.
+    enum RecentlyPlayed {
+        static let maxItems = 50
     }
 
     // MARK: - Dock: expanded

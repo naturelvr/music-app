@@ -6,15 +6,11 @@ import Foundation
 enum HomeStrings {
     static let homeTitle = String(localized: "home.title", defaultValue: "Home")
 
-    static let recentlyPlayed = String(localized: "home.recentlyPlayed", defaultValue: "Recently played")
-    static let quickPicks = String(localized: "home.quickPicks", defaultValue: "Quick picks")
-    static let yourPlaylists = String(localized: "home.yourPlaylists", defaultValue: "Your playlists")
-    static let empty = String(localized: "home.empty", defaultValue: "Play something and it will show up here")
-
-    static func playlistSubtitle(songs: Int) -> String {
-        // Key is the English text with %lld (interpolated keys can't have a separate default).
-        String(localized: "Playlist · \(songs) songs")
-    }
+    /// 0.21.0: nothing cached and Home couldn't load.
+    static let loadFailed = String(localized: "home.loadFailed", defaultValue: "Couldn't load Home")
+    static let loadFailedDetail = String(localized: "home.loadFailedDetail",
+                                         defaultValue: "Check your connection and try again.")
+    static let retry = String(localized: "home.retry", defaultValue: "Retry")
 
     static let tabHome = String(localized: "tab.home", defaultValue: "Home")
     static let tabSearch = String(localized: "tab.search", defaultValue: "Search")

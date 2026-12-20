@@ -5,7 +5,7 @@ import Foundation
 /// (Tests/BrowseLogicTests/Fixtures, fetched 20 Dec 2026 with hl=en).
 
 /// A song row of an artist page, an album or a list. Becomes the app's `Song`.
-struct BrowseTrack: Hashable, Sendable {
+struct BrowseTrack: Hashable, Sendable, Codable {
     var videoID: String
     var title: String
     /// The row's artist text ("A & B"); album rows have none (the album's artist is used).

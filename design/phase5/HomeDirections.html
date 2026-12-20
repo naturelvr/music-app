@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home: three directions (Phase 5, build 5)</title>
+<style>
+body{margin:0;background:#0b0c0d;color:#f4f6f7;font-family:-apple-system,'SF Pro Text',Inter,system-ui,sans-serif;padding:24px}
+.top{max-width:1300px;font-size:13px;line-height:1.55;color:rgba(244,246,247,.72);margin-bottom:18px}
+.top h1{font-size:18px;color:#f4f6f7;margin:0 0 6px}
+.top b{color:#f4f6f7}
+.row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:10px;width:402px}
+.lab{font-size:15px;font-weight:700}
+.lab span{display:block;font-size:12.5px;font-weight:400;color:rgba(244,246,247,.66);margin-top:3px;line-height:1.45}
+.phone{position:relative;width:402px;height:874px;overflow:hidden;border-radius:48px;background:#121416;flex:none;user-select:none}
+.bg{position:absolute;inset:0;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(80px)}
+.sc{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:62px 0 230px;box-sizing:border-box}
+.sc::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
+.hs{display:flex;overflow-x:auto;scrollbar-width:none;gap:14px;padding:0 20px;scroll-snap-type:x mandatory;scroll-padding:0 20px}
+.hs>*{scroll-snap-align:start;flex:none}
+.title{font-size:30px;font-weight:700;letter-spacing:-.3px;height:44px;line-height:44px;padding:0 20px}
+.strap{font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:rgba(244,246,247,.55);padding:0 20px;margin-top:26px}
+.sh{font-size:20px;font-weight:600;padding:0 20px;margin:2px 0 12px;display:flex;align-items:baseline;justify-content:space-between}
+.sh.first{margin-top:26px}
+.sh small{font-size:13px;font-weight:500;color:rgba(244,246,247,.6)}
+.cv{position:relative;overflow:hidden}
+.cv::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 20% 10%,rgba(255,255,255,.16),rgba(255,255,255,0) 60%)}
+.t1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:8px}
+.t2{font-size:13px;color:rgba(244,246,247,.7);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:1px;line-height:16px}
+.srow{display:flex;align-items:center;height:56px;gap:12px}
+.srow .cv{width:48px;height:48px;border-radius:4px;flex:none}
+.srow .a{flex:1;min-width:0}
+.srow .a div:first-child{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .a div:last-child{font-size:13px;color:rgba(244,246,247,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.dots{width:28px;text-align:center;color:rgba(244,246,247,.6);font-size:18px;letter-spacing:1px}
+.glass{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.18);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
+.tf{position:absolute;left:0;top:0;width:402px;height:62px;background:linear-gradient(to bottom,rgba(18,20,22,.95),rgba(18,20,22,0));pointer-events:none;z-index:2}
+.bfade{position:absolute;left:0;bottom:0;width:402px;height:300px;background:linear-gradient(to top,rgba(18,20,22,0.97) 48%,rgba(18,20,22,0));pointer-events:none;z-index:2}
+.mini{position:absolute;left:8px;top:730px;width:386px;height:54px;border-radius:23px;display:flex;align-items:center;gap:9px;padding:0 6px 0 8px;box-sizing:border-box;z-index:3}
+.tabbar{position:absolute;left:10px;top:794px;width:382px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:space-around;box-sizing:border-box;padding:0 8px;gap:4px;z-index:3}
+.tb{flex:1;height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500}
+.tb.on{background:rgba(8,9,10,.62);color:#7fa8e0}
+.play{position:absolute;right:10px;bottom:10px;width:40px;height:40px;border-radius:20px;background:#f4f6f7;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.pill{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:16px;font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="top">
+<h1>Home: three directions (pick one, or mix parts)</h1>
+Same family as the rest of the app: the teal / violet background, SF type, glass, our 20 pt side margins. No profile button and nothing extra at the top (your answers), so each starts with the "Home" title. Section names and items are today's real YouTube feed (signed out, so it's regional); covers are colour stand-ins. Each phone scrolls; rows scroll sideways. Song sections ("Song mixes", "Trending songs", "Covers and remixes") are songs; everything else is playlists and albums that open our pages.
+</div>
+<div class="row">
+<div class="col"><div class="lab">A · Shelves<span>Like YouTube Music / today's Recently played: every section is a sideways row of 150 covers. Song sections are pages of 4 rows you swipe through. Familiar, compact, lots of content per screen.</span></div><div class="phone" id="A"></div></div>
+<div class="col"><div class="lab">B · Editorial<span>Each section's first item gets a big card (the cover wide, title over it, a Play button), the rest a smaller row under it. Song sections show 4 songs as a list. More visual, more scrolling.</span></div><div class="phone" id="B"></div></div>
+<div class="col"><div class="lab">C · Grid<span>No sideways scrolling: each section is a 2 × 2 grid of covers, then "Show all". Song sections are two-column tiles (the old Quick picks tile). Calm and tidy; fewer items per section.</span></div><div class="phone" id="C"></div></div>
+</div>
+<script>
+const FEED=
+[{"title":"Take it easy","strap":"","items":[["Mellow Pop Classics","Robbie Williams, Ed Sheeran, Avril Lavigne, Lewis Capaldi","PLAYLIST"],["deep chill","Kasbo, Ben Böhmer, Malou, Shallou","PLAYLIST"],["Lofi Loft","Evil Needle, Brenk Sinatra, Kupla, Philanthrope","PLAYLIST"],["Easy Modern Soul","Jorja Smith, Sasha Keable, Amy Winehouse, Alicia Keys","PLAYLIST"],["Gentle Piano","The Chillest, Matthew Mayer, Chad Lawson, Elliott Jack Sansom","PLAYLIST"],["Easy-Going Pop & Rock","Coldplay, Alex Warren, sombr, Bruno Mars","PLAYLIST"],["Classic Easy Rock","Creedence Clearwater Revival, Fleetwood Mac, Eagles, Crosby, Stills & Nash","PLAYLIST"],["Chill R&B","Summer Walker, SZA, Kali Uchis, Masego","PLAYLIST"]]},{"title":"Song mixes","strap":"","items":[["All I Want for Christmas Is You","Mariah Carey • 2.6B plays","SONG"],["Snowman","Sia • 1.2B plays","SONG"],["El Mayor de los Ranas (En Vivo)","Grupo Marca Registrada & Victor Valverde • 568M plays","SONG"],["Silent Night","The Temptations • 86M plays","SONG"],["Flower In A Hurricane [From GTAVI: Original Score] (feat. King Gizzard & The Lizard Wizard)","Justice, Tame Impala, SZA & Grand Theft Auto VI • 146M plays","SONG"],["Last Christmas","Wham! • 1.8B plays","SONG"],["BbY WOW","KAROL G, Judeline & rusowsky • 581M plays","SONG"],["Marlboro Rojo","Fuerza Regida • 1B plays","SONG"]]},{"title":"All hits","strap":"THE BIGGEST HITS OF ALL TIMES!","items":[["Hip-Hop Classics","The Notorious B.I.G., JAŸ-Z, Eminem, Snoop Dogg","PLAYLIST"],["Dance Hits","David Guetta, Calvin Harris, Tiësto, Avicii","PLAYLIST"],["Pop Gold","Ed Sheeran, Alicia Keys, Lewis Capaldi, Adele","PLAYLIST"],["Pure Dance Anthems","Fatboy Slim, Basement Jaxx, Freemasons, Benny Benassi","PLAYLIST"],["phonk 2026","MXZI, NUEKI, ATLXS, Eternxlkz","PLAYLIST"],["Pop's Biggest Hits","Justin Bieber, Taylor Swift, Sabrina Carpenter, Bruno Mars","PLAYLIST"],["Gaming Hits","Grand Theft Auto VI, KPop Demon Hunters Cast, Justice, League Of Legends","PLAYLIST"],["Huge Dance Hits","David Guetta, Tiësto, Kygo, The Chainsmokers","PLAYLIST"]]},{"title":"The sound of autumn","strap":"SWEATER WEATHER","items":[["Chill House","PLÜM, Alex Keeper, Lonely in the Rain, Barry Can’t Swim","PLAYLIST"],["Acoustic Singer-Songwriters","Lizzy McAlpine, Lewis Capaldi, Olivia Dean, Hannah Cohen","PLAYLIST"],["Soft Rock Ballads","Fleetwood Mac, Eagles, Bruce Springsteen, Bon Jovi","PLAYLIST"],["Laid-Back Sofa Pop","Benson Boone, Lewis Capaldi, Alex Warren, SIENNA SPIRO","PLAYLIST"],["Morning Drive","Taylor Swift, Justin Bieber, Adele, Sabrina Carpenter","PLAYLIST"],["Cozy Jazz","Art Pepper, The Jeff Steinberg Jazz Ensemble, Dexter Gordon, Johnny Hodges","PLAYLIST"],["Solo Piano Bliss","Goldbæk, Jasper Harris, Luis Berra, Chad Lawson","PLAYLIST"],["mindful ","Gracie Abrams, Lana Del Rey, beabadoobee, Mitski","PLAYLIST"]]},{"title":"Featured playlists for you","strap":"","items":[["Trending 20 Switzerland","Chart • YouTube Charts","PLAYLIST"],["Top 100 Music Videos Switzerland","Chart • YouTube Charts","PLAYLIST"],["Daily Top Music Videos - Switzerland","Chart • YouTube Charts","PLAYLIST"],["Daily Top Music Videos - Global","Chart • YouTube Charts","PLAYLIST"],["Top 100 Music Videos Global","Chart • YouTube Charts","PLAYLIST"]]},{"title":"New releases","strap":"","items":[["New Release Mix","Old Soul and Danni, Stray Kids, EcroDeron","PLAYLIST"],["Grand Theft Auto VI: The Album (Deluxe Edition)","Album • Grand Theft Auto VI","ALBUM"],["Something Good (From Children of Blood and Bone)","Single • Obongjayar, Ayra Starr & Children of Blood and Bone (Original Motion Picture Soundtrack)","ALBUM"],["lost demos","Album • Phoebe Bridgers","ALBUM"],["是名王菲","Album • 王菲","ALBUM"],["Grand Theft Auto VI: Original Score","Album • Justice & Grand Theft Auto VI","ALBUM"],["Keine reichen Kinder","Single • Capital Bra & Samra","ALBUM"],["VERSOFFEN iST VERSOFFEN","EP • FiNCH","ALBUM"]]},{"title":"Today's biggest hits","strap":"DISCOVER THE HITS!","items":[["Pop Certified","Olivia Rodrigo, Bruno Mars, Ariana Grande, Gracie Abrams","PLAYLIST"],["phonk","Eternxlkz, Kordhell, xxanteria, Jmilton","PLAYLIST"],["Hip-Hop Gaming Hits","Grand Theft Auto VI, Travis Scott, The Weeknd, Kendrick Lamar","PLAYLIST"],["Chroma: Today's Dance Hits","David Guetta, Grand Theft Auto VI, John Summit, Ian Asher","PLAYLIST"],["Hits Remixed","David Guetta, Taylor Swift, Teddy Swims, Madonna","PLAYLIST"],["EDM 2026","Hardwell, Martin Garrix, AFROJACK, David Guetta","PLAYLIST"],["SAY NO MORE: Rap + R&B Hits","Skepta, Nemzzz, Jorja Smith, French Montana","PLAYLIST"]]},{"title":"Trending songs for you","strap":"","items":[["Flower In A Hurricane (feat. King Gizzard & The Lizard Wizard, SZA, Tame Impala & King Gizzard)","Justice • 5.6M plays","SONG"],["La Noche Perfecta","Fuerza Regida & Neton Vega • 26M plays","SONG"],["Exit","YoungBoy Never Broke Again • 6.6M plays","SONG"],["Ya Fue","Fuerza Regida • 1.8M plays","SONG"],["DMX (Olivia La Flaka 2)","Natanael Cano, Tito Double P, Victor Mendivil & Ovi • 6.6M plays","SONG"],["Zai On Da Other Line","YTB Fatt • 503K plays","SONG"],["La Última Bachata","Romeo Santos & Prince Royce • 21M plays","SONG"],["Y No Es Mentira","LOS DOS DE TAMAULIPAS • 848K plays","SONG"]]},{"title":"This year in music","strap":"THE HITS OF 2026","items":[["Pop Hits 2026","KATSEYE, Michael Jackson, Olivia Rodrigo, SIENNA SPIRO","PLAYLIST"],["Rock Hits 2026","Fontaines D.C., Nickelback, Muse, The Rolling Stones","PLAYLIST"],["Indie Hits 2026","Gorillaz, sombr, Noah Kahan, Fontaines D.C.","PLAYLIST"],["Dance Hits 2026","Prospa, Imael Angel, Josh Fawaz, Cloonee","PLAYLIST"],["Hits of 2026","KATSEYE, Michael Jackson, Olivia Dean, Olivia Rodrigo","PLAYLIST"],["UK Rap Hits 2026","Skepta, Santan Dave, K-Trap, M Huncho","PLAYLIST"],["UK R&B Hits 2026","Nia Smith, Debbie, Sasha Keable, Finn Askew","PLAYLIST"],["Metal Hits 2026","Evanescence, Motionless In White, Bad Omens, Overgrown","PLAYLIST"]]},{"title":"Covers and remixes","strap":"","items":[["BANKS HOUSE","Fatt Smaxk • 19M plays","SONG"],["My Ordinary Life (Slowed)","10X • 40M plays","SONG"],["Snowman (Sped Up Version)","sped up nightcore • 3.4M plays","SONG"],["CHOD L (Super Slowed)","WARMANE, TRXSHBXY & MATORO • 1.1M plays","SONG"]]}]
+;
+const PAL=[['#1fa59a','#0b2f3a'],['#c4573c','#2a1410'],['#5b3cc4','#150d33'],['#d9a441','#3a2408'],['#3c7fc4','#0d1d33'],['#a13c8f','#2a0d26'],['#6f8f3a','#18220b'],['#8a8f99','#1d2024'],['#c43c5b','#2a0d14'],['#3cc48f','#0b2a1d']];
+let n=0;const g=()=>{const p=PAL[(n++*7)%PAL.length];return `linear-gradient(135deg,${p[0]},${p[1]})`};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isSongs=s=>s.items[0][2]==='SONG';
+const playIc='<svg width="16" height="16" viewBox="0 0 24 24" fill="#0b0c0d"><polygon points="7 4.5 19.5 12 7 19.5"/></svg>';
+const chrome=`<div class="tf"></div><div class="bfade"></div>
+<div class="mini glass"><div style="flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#1fa59a,#0b2f3a)"></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">Night drive</div><div style="font-size:13px;color:rgba(244,246,247,.7)">Lena Marsh</div></div><div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg></div></div>
+<div class="tabbar glass"><div class="tb on"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 11 12 3.5 20.5 11V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>Home</div><div class="tb"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/></svg>Search</div><div class="tb"><svg width="19.7" height="20" viewBox="64 39 66 67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><line x1="69.5" y1="45" x2="69.5" y2="98.5"/><line x1="87.5" y1="45" x2="87.5" y2="98.5"/><path d="M106 45 L123 56.5 V98.5 H106 Z"/></svg>Your Library</div></div>`;
+const bg='<div class="bg"><i style="left:-110px;top:-120px;width:380px;height:380px;background:#1fa59a;opacity:.55"></i><i style="left:212px;top:260px;width:340px;height:340px;background:#5b3cc4;opacity:.45"></i><div style="position:absolute;inset:0;background:rgba(10,12,14,.55)"></div></div>';
+function head(s,i,extra=''){return (s.strap?`<div class="strap">${esc(s.strap)}</div><div class="sh">${esc(s.title)}${extra}</div>`:`<div class="sh first">${esc(s.title)}${extra}</div>`)}
+const songRow=(it)=>`<div class="srow"><div class="cv" style="background:${g()}"></div><div class="a"><div>${esc(it[0])}</div><div>${esc(it[1])}</div></div><div class="dots">···</div></div>`;
+// A
+function A(){let h=`<div class="title">Home</div>`;
+ FEED.forEach((s,i)=>{h+=head(s,i);
+  if(isSongs(s)){const cols=[];for(let k=0;k<s.items.length;k+=4)cols.push(s.items.slice(k,k+4));
+   h+=`<div class="hs" style="gap:16px">${cols.map(c=>`<div style="width:338px">${c.map(songRow).join('')}</div>`).join('')}</div>`}
+  else h+=`<div class="hs">${s.items.map(it=>`<div style="width:150px"><div class="cv" style="width:150px;height:150px;border-radius:${it[2]==='ARTIST'?'50%':'12px'};background:${g()};box-shadow:0 8px 12px rgba(0,0,0,.35)"></div><div class="t1">${esc(it[0])}</div><div class="t2">${esc(it[1])}</div></div>`).join('')}</div>`});
+ return h}
+// B
+function B(){let h=`<div class="title">Home</div>`;
+ FEED.forEach((s,i)=>{h+=head(s,i);
+  if(isSongs(s)){h+=`<div style="padding:0 20px">${s.items.slice(0,4).map(songRow).join('')}</div><div style="padding:6px 20px 0"><span class="pill glass">Show all</span></div>`;return}
+  const [f,...rest]=s.items;
+  h+=`<div style="padding:0 20px"><div class="cv" style="width:362px;height:200px;border-radius:18px;background:${g()};box-shadow:0 10px 20px rgba(0,0,0,.35)"><div style="position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0));z-index:1"></div><div style="position:absolute;left:16px;right:64px;bottom:14px;z-index:2"><div style="font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;opacity:.75">${f[2]==='ALBUM'?'Album':'Playlist'}</div><div style="font-size:22px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f[0])}</div><div style="font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f[1])}</div></div><div class="play" style="z-index:2">${playIc}</div></div></div>`;
+  h+=`<div class="hs" style="margin-top:14px;gap:12px">${rest.map(it=>`<div style="width:112px"><div class="cv" style="width:112px;height:112px;border-radius:10px;background:${g()}"></div><div class="t1" style="font-size:13.5px">${esc(it[0])}</div></div>`).join('')}</div>`});
+ return h}
+// C
+function C(){let h=`<div class="title">Home</div>`;
+ FEED.forEach((s,i)=>{h+=head(s,i,'<small>Show all</small>');
+  if(isSongs(s)){h+=`<div style="display:grid;grid-template-columns:177px 177px;gap:8px;padding:0 20px">${s.items.slice(0,6).map(it=>`<div style="display:flex;align-items:center;height:56px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.07)"><div class="cv" style="width:56px;height:56px;flex:none;background:${g()}"></div><div style="font-size:14px;font-weight:600;line-height:17px;padding:0 10px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(it[0])}</div></div>`).join('')}</div>`;return}
+  h+=`<div style="display:grid;grid-template-columns:175px 175px;gap:12px 12px;padding:0 20px">${s.items.slice(0,4).map(it=>`<div><div class="cv" style="width:175px;height:175px;border-radius:14px;background:${g()};box-shadow:0 8px 12px rgba(0,0,0,.3)"></div><div class="t1">${esc(it[0])}</div><div class="t2" style="-webkit-line-clamp:1">${esc(it[1])}</div></div>`).join('')}</div>`});
+ return h}
+for(const [id,f] of [['A',A],['B',B],['C',C]]){n=0;document.getElementById(id).innerHTML=bg+`<div class="sc">${f()}</div>`+chrome}
+</script>
+</body>
+</html>
