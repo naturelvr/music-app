@@ -5,11 +5,15 @@ import UIKit
 /// sheet's Find, later Library).
 ///
 /// Why it cannot jump: the bar is NOT part of the scroll content. It is an overlay above the
-/// ScrollView; the content only keeps an empty gap where the bar rests. Its position and collapse
-/// come from `ScrollCollapse.bar` (a pure function of the scroll offset), nothing inserts, removes
-/// or shifts content, there is no `scrollTo`, and the page ignores the keyboard safe area. So
-/// focusing the field gives the ScrollView nothing to scroll into view and the keyboard nothing
-/// to push.
+/// ScrollView. Its visibility comes from `ScrollCollapse.bar` (a pure function of the scroll
+/// offset), nothing inserts, removes or shifts content, there is no `scrollTo` on focus changes,
+/// and the page ignores the keyboard safe area. So focusing the field gives the ScrollView nothing
+/// to scroll into view and the keyboard nothing to push.
+///
+/// 0.16.1 (Nikola, 20 Dec): hidden at rest, revealed by pulling down from the top. The scroll
+/// content starts with an empty zone `reveal` points tall; the page opens scrolled past it
+/// (`ScrollPosition(point:)` at y = reveal), and `RevealSnap` settles a released pull either revealed (zone
+/// fully shown) or hidden. Page offset = raw scroll offset - reveal.
 
 /// Per-page state of the bar. `pinOffset` is the scroll offset when the pin started (the content
 /// keeps a minimum height from it, so filtering can never clamp the offset).
@@ -24,10 +28,10 @@ struct FindState {
 
     var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// Minimum height of the scroll content while pinned (nil = none).
-    func minimumContentHeight(screenHeight: CGFloat) -> CGFloat? {
-        pinOffset.map { CGFloat(ScrollCollapse.pinnedMinimumContentHeight(offsetAtPin: Double($0),
-                                                                           screenHeight: Double(screenHeight))) }
+    /// Minimum height of the scroll content (page offsets; `ScrollCollapse.minimumContentHeight`).
+    func minimumContentHeight(reveal: CGFloat, screenHeight: CGFloat) -> CGFloat {
+        CGFloat(ScrollCollapse.minimumContentHeight(reveal: Double(reveal), screenHeight: Double(screenHeight),
+                                                    offsetAtPin: pinOffset.map(Double.init)))
     }
 }
 
@@ -70,10 +74,10 @@ struct FindField: View {
     }
 }
 
-/// Places and collapses the bar from `ScrollCollapse.bar`. Animatable in the pin blend only, so
-/// the 0.2 s unpin fade is an animation of the function's input, never of layout.
+/// Places and shows / hides the bar from `ScrollCollapse.bar`. Animatable in the pin blend only,
+/// so the 0.2 s unpin fade is an animation of the function's input, never of layout.
 struct CollapsingFindBar: ViewModifier, Animatable {
-    let restingTop: CGFloat
+    let reveal: CGFloat
     let offset: CGFloat
     var pinBlend: Double
 
@@ -83,13 +87,36 @@ struct CollapsingFindBar: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        let bar = ScrollCollapse.bar(restingTop: Double(restingTop), offset: Double(offset), pinned: pinBlend)
+        let bar = ScrollCollapse.bar(reveal: Double(reveal), offset: Double(offset), pinned: pinBlend)
         return content
             .scaleEffect(x: 1, y: CGFloat(bar.scaleY), anchor: .top)
             .opacity(bar.opacity)
             .offset(x: MyPlaylistValues.FindBar.x, y: CGFloat(bar.y))
             .allowsHitTesting(bar.hitTesting)
             .accessibilityHidden(!bar.hitTesting)
+    }
+}
+
+/// Where the current scroll gesture started (page offset), for `RevealSnap`. A plain reference
+/// so the snap behaviour (a value type SwiftUI copies) reads what the page wrote at the gesture's
+/// start. Only touched on the main thread.
+final class RevealGesture: @unchecked Sendable {
+    var start: Double = 0
+}
+
+/// Settles a released scroll with `ScrollCollapse.settleTarget`: a pull from the top ends revealed
+/// or hidden, never in between; a fling from the list stops at the top. Raw offsets here (the zone
+/// is the first `reveal` points of the content).
+struct RevealSnap: ScrollTargetBehavior {
+    let reveal: CGFloat
+    let gesture: RevealGesture
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        guard reveal > 0 else { return }
+        let proposed = Double(target.rect.minY - reveal)
+        let settled = ScrollCollapse.settleTarget(proposed: proposed, gestureStart: gesture.start,
+                                                  reveal: Double(reveal))
+        if settled != proposed { target.rect.origin.y = CGFloat(settled) + reveal }
     }
 }
 

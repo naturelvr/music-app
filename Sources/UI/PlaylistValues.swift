@@ -74,10 +74,10 @@ enum PlaylistValues {
         static let downloadStroke: CGFloat = 1.8
     }
 
-    /// Song rows (HTML): 48 pt row + 16 gap = 64 pitch. 0.16.0: from 318 (the mood chips and
-    /// "Add songs" are gone; the find bar rests at 262, `ScrollCollapse.Page.likedSongs`).
+    /// Song rows (HTML): 48 pt row + 16 gap = 64 pitch. 0.16.1: from 262, the find bar's old top
+    /// (the bar is now hidden above the page, `ScrollCollapse.Page.likedSongs`); 318 in 0.16.0.
     enum Rows {
-        static let top: CGFloat = 318
+        static let top: CGFloat = 262
         static let height: CGFloat = 48
         static let gap: CGFloat = 16
         static let paddingLeft: CGFloat = 16

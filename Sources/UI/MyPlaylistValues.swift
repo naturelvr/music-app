@@ -224,8 +224,9 @@ enum MyPlaylistValues {
         /// Download arrow stroke 2.2 on this board (Liked songs: 1.8).
         static let downloadStroke: CGFloat = 2.2
 
-        /// Rows from 554 (0.16.0: the chips are gone, the find bar rests at 495.4), pitch 64.
-        static let rowsTop: CGFloat = 554
+        /// Rows from 495.4 (0.16.1: the find bar no longer rests here; rows take its old top,
+        /// 30.2 under the Play pill's bottom), pitch 64. Was 554 in 0.16.0.
+        static let rowsTop: CGFloat = 495.4
         /// Small title in the band: top 73, 17 bold, line 21.
         static let smallTitleTop: CGFloat = 73
         static let smallTitleSize: CGFloat = 17

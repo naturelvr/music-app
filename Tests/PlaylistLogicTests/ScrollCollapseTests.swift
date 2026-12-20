@@ -29,114 +29,127 @@ struct SmoothstepTests {
     }
 }
 
-@Suite("Find bar collapse")
-struct FindBarCollapseTests {
-    private let liked = 262.0
-    private let playlist = 495.4
+@Suite("Find bar pull to reveal")
+struct FindBarRevealTests {
+    private let liked = 56.0
+    private let playlist = 134.0
 
-    @Test("Liked songs: rides with the list before the header line")
-    func likedBefore() {
-        let rest = ScrollCollapse.bar(restingTop: liked, offset: 0)
-        #expect(rest == ScrollCollapse.Bar(y: 262, progress: 0, scaleY: 1, opacity: 1, hitTesting: true))
-        let up = ScrollCollapse.bar(restingTop: liked, offset: 100)
-        #expect(close(up.y, 162))
-        #expect(up.progress == 0)
+    @Test("At rest (offset 0) and scrolled into the list: hidden, no touches")
+    func hidden() {
+        for reveal in [liked, playlist] {
+            for offset in [0.0, 10, 300, 2000] {
+                let bar = ScrollCollapse.bar(reveal: reveal, offset: offset)
+                #expect(bar == ScrollCollapse.Bar(y: 115, progress: 1, scaleY: 0, opacity: 0, hitTesting: false))
+            }
+        }
     }
 
-    @Test("Liked songs: reaches 118 at offset 144, half collapsed at 168, gone at 192")
-    func likedAtAndAfter() {
-        let at = ScrollCollapse.bar(restingTop: liked, offset: 144)
-        #expect(close(at.y, 118))
-        #expect(at.progress == 0)
-
-        let half = ScrollCollapse.bar(restingTop: liked, offset: 168)
-        #expect(close(half.y, 118))
+    @Test("Playlist: starts at a pull of 20.1, half at 56.95, full at 93.8 and beyond")
+    func playlistPull() {
+        #expect(ScrollCollapse.bar(reveal: playlist, offset: -20.1).progress == 1)
+        let half = ScrollCollapse.bar(reveal: playlist, offset: -56.95)
         #expect(close(half.progress, 0.5))
         #expect(close(half.scaleY, 0.5))
-        #expect(close(half.opacity, 0.5))
         #expect(half.hitTesting)
-
-        let past = ScrollCollapse.bar(restingTop: liked, offset: 170)
-        #expect(past.progress > 0.5)
-        #expect(!past.hitTesting)
-
-        let gone = ScrollCollapse.bar(restingTop: liked, offset: 192)
-        #expect(close(gone.y, 118))
-        #expect(gone.progress == 1)
-        #expect(gone.opacity == 0)
-        #expect(gone.scaleY == 0)
-
-        let far = ScrollCollapse.bar(restingTop: liked, offset: 2000)
-        #expect(close(far.y, 118))
-        #expect(far.progress == 1)
+        #expect(!ScrollCollapse.bar(reveal: playlist, offset: -50).hitTesting)
+        let full = ScrollCollapse.bar(reveal: playlist, offset: -93.8)
+        #expect(close(full.progress, 0))
+        #expect(ScrollCollapse.bar(reveal: playlist, offset: -134) ==
+            ScrollCollapse.Bar(y: 115, progress: 0, scaleY: 1, opacity: 1, hitTesting: true))
+        #expect(ScrollCollapse.bar(reveal: playlist, offset: -250).progress == 0)
     }
 
-    @Test("Playlist: reaches 118 at offset 377.4, half at 401.4, gone at 425.4")
-    func playlistBar() {
-        let before = ScrollCollapse.bar(restingTop: playlist, offset: 300)
-        #expect(close(before.y, 195.4))
-        #expect(before.progress == 0)
-        let at = ScrollCollapse.bar(restingTop: playlist, offset: 377.4)
-        #expect(close(at.y, 118))
-        #expect(close(at.progress, 0))
-        let half = ScrollCollapse.bar(restingTop: playlist, offset: 401.4)
-        #expect(close(half.progress, 0.5))
-        let gone = ScrollCollapse.bar(restingTop: playlist, offset: 425.4)
-        #expect(close(gone.progress, 1))
+    @Test("Liked: fully visible when revealed (-56), hidden at rest")
+    func likedPull() {
+        #expect(ScrollCollapse.bar(reveal: liked, offset: -56).progress == 0)
+        #expect(close(ScrollCollapse.bar(reveal: liked, offset: -23.8).progress, 0.5))
+        #expect(ScrollCollapse.bar(reveal: liked, offset: 0).progress == 1)
     }
 
-    @Test("Pull-down: the bar moves down with the list, fully visible")
-    func pullDown() {
-        let bar = ScrollCollapse.bar(restingTop: liked, offset: -50)
-        #expect(close(bar.y, 312))
-        #expect(bar.progress == 0)
+    @Test("The bar never moves: always at 115")
+    func fixedTop() {
+        for offset in stride(from: -200.0, through: 600, by: 7) {
+            #expect(ScrollCollapse.bar(reveal: playlist, offset: offset).y == 115)
+        }
     }
 
-    @Test("Scrolling up is the exact reverse of scrolling down")
+    @Test("Pulling back is the exact reverse of pulling")
     func reverse() {
-        for resting in [liked, playlist] {
-            let offsets = stride(from: -40.0, through: 600, by: 0.5).map { $0 }
-            let down = offsets.map { ScrollCollapse.bar(restingTop: resting, offset: $0) }
-            let up = offsets.reversed().map { ScrollCollapse.bar(restingTop: resting, offset: $0) }
+        for reveal in [liked, playlist] {
+            let offsets = stride(from: -200.0, through: 200, by: 0.5).map { $0 }
+            let down = offsets.map { ScrollCollapse.bar(reveal: reveal, offset: $0) }
+            let up = offsets.reversed().map { ScrollCollapse.bar(reveal: reveal, offset: $0) }
             #expect(down == Array(up.reversed()))
         }
     }
 
-    @Test("Pinned (focused or query): never collapses, stays where it is, rises to 118 and stops")
+    @Test("Pinned (focused or query): fully visible anywhere")
     func pinned() {
-        let low = ScrollCollapse.bar(restingTop: liked, offset: 50, pinned: 1)
-        #expect(close(low.y, 212))
-        #expect(low.progress == 0)
-
-        let high = ScrollCollapse.bar(restingTop: liked, offset: 300, pinned: 1)
-        #expect(close(high.y, 118))
-        #expect(high.progress == 0)
-        #expect(high.opacity == 1)
-        #expect(high.scaleY == 1)
-        #expect(high.hitTesting)
+        for offset in [-134.0, 0, 500] {
+            let bar = ScrollCollapse.bar(reveal: playlist, offset: offset, pinned: 1)
+            #expect(bar == ScrollCollapse.Bar(y: 115, progress: 0, scaleY: 1, opacity: 1, hitTesting: true))
+        }
     }
 
-    @Test("Unpin fade: the blend scales the collapse between pinned and not")
+    @Test("Unpin fade: the blend scales the hide progress")
     func blend() {
-        let mid = ScrollCollapse.bar(restingTop: liked, offset: 192, pinned: 0.5)
-        #expect(close(mid.progress, 0.5))
-        let unpinned = ScrollCollapse.bar(restingTop: liked, offset: 192, pinned: 0)
-        #expect(unpinned.progress == 1)
+        #expect(close(ScrollCollapse.bar(reveal: playlist, offset: 300, pinned: 0.5).progress, 0.5))
+        #expect(ScrollCollapse.bar(reveal: playlist, offset: 300, pinned: 0).progress == 1)
     }
 
-    @Test("Pages: Liked 262, playlist 495.4, empty playlist has no bar")
+    @Test("Pages: playlist 134, Liked 56, empty playlist has no bar")
     func pages() {
-        #expect(ScrollCollapse.Page.likedSongs.restingBarTop == 262)
-        #expect(ScrollCollapse.Page.playlistWithSongs.restingBarTop == 495.4)
-        #expect(ScrollCollapse.Page.emptyPlaylist.restingBarTop == nil)
-        #expect(ScrollCollapse.bar(page: .emptyPlaylist, offset: 100) == nil)
-        #expect(ScrollCollapse.bar(page: .likedSongs, offset: 0)?.y == 262)
+        #expect(ScrollCollapse.Page.playlistWithSongs.revealDistance == 134)
+        #expect(ScrollCollapse.Page.likedSongs.revealDistance == 56)
+        #expect(ScrollCollapse.Page.emptyPlaylist.revealDistance == nil)
+        #expect(ScrollCollapse.bar(page: .emptyPlaylist, offset: -100) == nil)
+        #expect(ScrollCollapse.bar(page: .likedSongs, offset: -56)?.progress == 0)
+    }
+}
+
+@Suite("Find bar settle")
+struct FindBarSettleTests {
+    private let r = 134.0
+
+    @Test("Pull from the top: past half reveals, less springs back")
+    func fromTop() {
+        #expect(ScrollCollapse.settleTarget(proposed: -67, gestureStart: 0, reveal: r) == -134)
+        #expect(ScrollCollapse.settleTarget(proposed: -100, gestureStart: 0, reveal: r) == -134)
+        #expect(ScrollCollapse.settleTarget(proposed: -66.9, gestureStart: 0, reveal: r) == 0)
+        #expect(ScrollCollapse.settleTarget(proposed: -5, gestureStart: 0.5, reveal: r) == 0)
     }
 
-    @Test("While pinned the content is at least offset + screen height")
+    @Test("Rubber band past the zone: revealed")
+    func pastZone() {
+        #expect(ScrollCollapse.settleTarget(proposed: -134, gestureStart: 0, reveal: r) == -134)
+        #expect(ScrollCollapse.settleTarget(proposed: -300, gestureStart: 0, reveal: r) == -134)
+    }
+
+    @Test("From the revealed state: push back under half hides, otherwise stays")
+    func fromRevealed() {
+        #expect(ScrollCollapse.settleTarget(proposed: -30, gestureStart: -134, reveal: r) == 0)
+        #expect(ScrollCollapse.settleTarget(proposed: -120, gestureStart: -134, reveal: r) == -134)
+    }
+
+    @Test("A fling from the list stops at the top and never reveals")
+    func flingFromList() {
+        #expect(ScrollCollapse.settleTarget(proposed: -134, gestureStart: 400, reveal: r) == 0)
+        #expect(ScrollCollapse.settleTarget(proposed: -80, gestureStart: 2, reveal: r) == 0)
+    }
+
+    @Test("Ending in the list or at the top is left alone")
+    func untouched() {
+        #expect(ScrollCollapse.settleTarget(proposed: 0, gestureStart: -134, reveal: r) == 0)
+        #expect(ScrollCollapse.settleTarget(proposed: 250, gestureStart: 0, reveal: r) == 250)
+        #expect(ScrollCollapse.settleTarget(proposed: -50, gestureStart: 0, reveal: 0) == -50)
+    }
+
+    @Test("Content height: zone + screen; while pinned at least the pin's offset too")
     func minimumHeight() {
-        #expect(ScrollCollapse.pinnedMinimumContentHeight(offsetAtPin: 300, screenHeight: 874) == 1174)
-        #expect(ScrollCollapse.pinnedMinimumContentHeight(offsetAtPin: -20, screenHeight: 874) == 874)
+        #expect(ScrollCollapse.minimumContentHeight(reveal: 134, screenHeight: 874, offsetAtPin: nil) == 1008)
+        #expect(ScrollCollapse.minimumContentHeight(reveal: 134, screenHeight: 874, offsetAtPin: 300) == 1308)
+        #expect(ScrollCollapse.minimumContentHeight(reveal: 134, screenHeight: 874, offsetAtPin: -134) == 1008)
+        #expect(ScrollCollapse.minimumContentHeight(reveal: 0, screenHeight: 874, offsetAtPin: 50) == 924)
     }
 }
 

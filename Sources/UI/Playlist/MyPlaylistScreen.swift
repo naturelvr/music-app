@@ -13,6 +13,9 @@ import UIKit
 /// behind the page and zooms/fades with the scroll, the find bar rests at 495.4 as an overlay
 /// (`FindBar.swift`) and collapses at the header line; header band from offset 250 (with songs) /
 /// 200 (empty) over 50 pt. All of it from `ScrollCollapse` (pure, tested).
+/// 0.16.1 (Nikola, 20 Dec): with songs, the find bar is hidden at rest and revealed by pulling down
+/// from the top (zone 134 above the page, bar at 115); rows from 495.4 (the bar's old top).
+/// `offset` is the page offset (raw scroll offset - zone).
 struct MyPlaylistScreen: View {
     let id: UUID
     let player: Player
@@ -31,10 +34,30 @@ struct MyPlaylistScreen: View {
     @State private var find = FindState()
     @FocusState private var findFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
+    /// Opens scrolled past the reveal zone (0.16.1); set to the zone in `init`.
+    @State private var scrollPosition: ScrollPosition
+    @State private var gesture = RevealGesture()
+    /// Raw scroll offset (zone included), for keeping the page still when the zone changes.
+    @State private var rawOffset: CGFloat = 0
 
     private typealias V = MyPlaylistValues
     private typealias H = HomeValues
     private typealias C = MyPlaylistValues.Colours
+
+    init(id: UUID, player: Player, playlists: Playlists, recommendations: PlaylistRecommendations,
+         metrics: Metrics, sheets: PlaylistSheets, dockCollapsed: Bool, onScroll: @escaping (CGFloat, CGFloat) -> Void) {
+        self.id = id
+        self.player = player
+        self.playlists = playlists
+        self.recommendations = recommendations
+        self.metrics = metrics
+        self.sheets = sheets
+        self.dockCollapsed = dockCollapsed
+        self.onScroll = onScroll
+        let empty = playlists.playlist(id)?.songs.isEmpty ?? true
+        let zone = (empty ? ScrollCollapse.Page.emptyPlaylist : .playlistWithSongs).revealDistance ?? 0
+        _scrollPosition = State(initialValue: ScrollPosition(point: CGPoint(x: 0, y: zone)))
+    }
 
     var body: some View {
         Group {
@@ -52,6 +75,7 @@ struct MyPlaylistScreen: View {
         let empty = playlist.songs.isEmpty
         let kind: ScrollCollapse.Page = empty ? .emptyPlaylist : .playlistWithSongs
         let headerOpacity = ScrollCollapse.headerOpacity(page: kind, offset: Double(offset))
+        let zone = CGFloat(kind.revealDistance ?? 0)
         return ZStack(alignment: .topLeading) {
             HomeBackground()
             if !empty {
@@ -63,26 +87,42 @@ struct MyPlaylistScreen: View {
                 Group {
                     if empty { emptyContent(playlist) } else { filledContent(playlist) }
                 }
+                .padding(.top, zone)
                 .padding(.bottom, max(PlaylistValues.Content.paddingBottom, keyboardHeight))
-                .frame(maxWidth: .infinity, minHeight: find.minimumContentHeight(screenHeight: H.canvasHeight),
+                .frame(maxWidth: .infinity, minHeight: find.minimumContentHeight(reveal: zone, screenHeight: H.canvasHeight),
                        alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .scrollPosition($scrollPosition)
+            .scrollTargetBehavior(RevealSnap(reveal: zone, gesture: gesture))
             .ignoresSafeArea()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
-                offset = new
-                onScroll(old, new)
+                rawOffset = new
+                offset = new - zone
+                onScroll(old - zone, new - zone)
+            }
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { gesture.start = Double(offset) }
+            }
+            .onChange(of: empty) { wasEmpty, nowEmpty in
+                // First song added on the empty page (or the last one removed): the zone appears or
+                // goes; keep the page offset so the content doesn't jump by the zone. The raw offset
+                // is unchanged by the insertion, so the old page offset is raw - old zone.
+                let oldZone = CGFloat((wasEmpty ? ScrollCollapse.Page.emptyPlaylist : .playlistWithSongs).revealDistance ?? 0)
+                let newZone = CGFloat((nowEmpty ? ScrollCollapse.Page.emptyPlaylist : .playlistWithSongs).revealDistance ?? 0)
+                scrollPosition.scrollTo(point: CGPoint(x: 0, y: max(0, rawOffset - oldZone) + newZone))
             }
 
             bottomFade
             TopFade()
-            if let resting = kind.restingBarTop {
+            headerBand(playlist, opacity: headerOpacity, empty: empty)
+            if let reveal = kind.revealDistance {
+                // Above the header band: it sits at 115, just under the band's line (0.16.1).
                 FindField(placeholder: MyPlaylistStrings.findInPlaylist, query: $find.query, focused: $findFocused,
                           onMeasure: { find.measuredY = $0 })
-                    .modifier(CollapsingFindBar(restingTop: CGFloat(resting), offset: offset, pinBlend: find.pinBlend))
+                    .modifier(CollapsingFindBar(reveal: CGFloat(reveal), offset: offset, pinBlend: find.pinBlend))
             }
-            headerBand(playlist, opacity: headerOpacity, empty: empty)
             backButton
             moreButton
             if menuShown {
@@ -232,7 +272,7 @@ struct MyPlaylistScreen: View {
         typealias F = V.Filled
         let currentID = player.nowPlaying?.videoID
         return VStack(alignment: .leading, spacing: 0) {
-            // The collage and tint are pinned behind the ScrollView; the find bar's gap is at 495.4.
+            // The collage and tint are pinned behind the ScrollView; rows from 495.4 (0.16.1).
             ZStack(alignment: .topLeading) {
                 Color.clear
                 Text(playlist.name)

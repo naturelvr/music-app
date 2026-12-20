@@ -186,12 +186,6 @@ struct LibraryScreen: View {
                 }
                 .padding(.leading, L.paddingLeft)
                 .frame(height: L.rowHeight)
-                .overlay(alignment: .bottomLeading) {
-                    L.separatorColour
-                        .frame(width: H.canvasWidth - L.separatorX, height: L.separatorHeight)
-                        .offset(x: L.separatorX, y: L.separatorBelow)
-                        .accessibilityHidden(true)
-                }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
                 .onTapGesture { onOpen(item) }

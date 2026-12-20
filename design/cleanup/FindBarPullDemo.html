@@ -1,0 +1,156 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Find bar: pull to reveal (demo)</title>
+<style>
+body{margin:0;background:#0a0b0c;color:#f4f6f7;font-family:-apple-system,'SF Pro Text',Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.tabs button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#f4f6f7;border-radius:16px;padding:7px 14px;font:600 13px inherit;font-family:inherit;cursor:pointer}.tabs button.on{background:#7fa8e0;color:#0b0c0d;border-color:#7fa8e0}
+.note{max-width:440px;font-size:12.5px;line-height:1.55;color:rgba(244,246,247,.68);text-align:left}
+.note b{color:#f4f6f7}
+.phone{position:relative;width:402px;height:874px;overflow:hidden;border-radius:48px;background:#121416;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.phone:active{cursor:grabbing}
+.v{position:absolute;inset:0;display:none}
+.bgv{position:absolute;inset:0;background:linear-gradient(180deg,rgba(64,64,64,.70) 0%,rgba(40,40,40,.40) 35%,rgba(18,20,22,0) 70%)}
+.blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.5}
+.content{position:absolute;left:0;top:0;width:402px;will-change:transform}
+.c{position:absolute;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.18);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);box-sizing:border-box}
+.t{position:absolute;left:0;right:0;text-align:center}
+.row{position:absolute;left:0;right:0;height:48px}
+.row .cv{position:absolute;left:16px;top:0;width:48px;height:48px;border-radius:4px}
+.row .ti{position:absolute;left:76px;right:64px;top:6.7px;font-size:16px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .ar{position:absolute;left:76px;right:64px;top:27.3px;font-size:14px;line-height:16px;color:rgba(244,246,247,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .dots{position:absolute;right:16.85px;top:22px;display:flex}
+.fb{position:absolute;left:16px;top:115px;width:370px;height:35px;border-radius:18px;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.14);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);box-sizing:border-box;display:flex;align-items:center;padding-left:12px;gap:8px;transform-origin:50% 0;z-index:7;cursor:text}
+.fb input{all:unset;flex:1;font-size:14px;color:#f4f6f7;height:100%}
+.fb input::placeholder{color:rgba(244,246,247,.7)}
+.hb{position:absolute;left:0;right:0;top:0;height:120px;z-index:4;background:rgba(18,20,22,0.62);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent);opacity:0;pointer-events:none}
+.pill{position:absolute;left:0;right:0;top:73px;text-align:center;font-size:17px;font-weight:700;line-height:21px;z-index:5;opacity:0;pointer-events:none}
+.read{position:absolute;left:12px;bottom:14px;z-index:50;font:600 11px/1.3 ui-monospace,monospace;color:#7fa8e0;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:6px;pointer-events:none}
+/* Library */
+.lrow{position:absolute;left:16px;right:0;height:64px}
+.lrow .lc{position:absolute;left:0;top:0;width:64px;height:64px;border-radius:6px}
+.lrow .lt{position:absolute;left:76px;top:14px;font-size:17px;line-height:18px}
+.lrow .ls{position:absolute;left:76px;top:35px;font-size:14px;line-height:16px;color:rgba(244,246,247,.6)}
+.sep{position:absolute;left:76px;right:0;top:72px;height:1px;background:rgba(255,255,255,.10)}
+.lib.nolines .sep{display:none}
+</style></head><body>
+<div class="tabs"><button data-v="pl" class="on">Playlist</button><button data-v="lk">Liked songs</button><button data-v="lib">Library: no lines</button><button data-v="libold">Library: before</button></div>
+<div class="phone" id="ph">
+<div class="blob" style="top:-120px;left:-110px;width:380px;height:380px;background:#1fa59a"></div><div class="blob" style="top:260px;right:-150px;width:340px;height:340px;background:#5b3cc4;opacity:.4"></div>
+<div style="position:absolute;inset:0;background:rgba(10,12,14,.55)"></div>
+<div class="v" id="v_pl"></div>
+<div class="v" id="v_lk"></div>
+<div class="v" id="v_lib"></div>
+<div class="v" id="v_libold"></div>
+<div class="read" id="rd"></div>
+</div>
+<div class="note" id="note"></div>
+<script>
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)};
+const SONGS=[["Girls Want Girls","Drake, Lil Baby"],["Belong to the City","PARTYNEXTDOOR"],["A Little Death","The Neighbourhood"],["You Get Me So High","The Neighbourhood"],["Daddy Issues","The Neighbourhood"],["Sweater Weather","The Neighbourhood"],["Like a Stone","Audioslave"],["Solo igračica","Jelena Rozga"],["R U Mine?","Arctic Monkeys"],["Do I Wanna Know?","Arctic Monkeys"],["After Dark","Mr.Kitty"],["Space Song","Beach House"],["Softcore","The Neighbourhood"],["Reflections","The Neighbourhood"],["505","Arctic Monkeys"],["Cry","Cigarettes After Sex"],["Apocalypse","Cigarettes After Sex"],["Heather","Conan Gray"],["Line Without a Hook","Ricky Montgomery"],["Mount Everest","Labrinth"],["Chamber of Reflection","Mac DeMarco"],["Nights","Frank Ocean"]];
+const dots='<svg width="16.3" height="4" viewBox="0 0 16.3 4" fill="rgba(244,246,247,0.6)"><circle cx="2" cy="2" r="1.6"/><circle cx="8.15" cy="2" r="1.6"/><circle cx="14.3" cy="2" r="1.6"/></svg>';
+const shuffle='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 8.6C14.3 7.6 15.5 7 17.5 7H21"/><path d="M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>';
+const down='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v12M7 11.5l5 5 5-5"/></svg>';
+const play='<svg width="20" height="20" viewBox="0 0 24 24" fill="#0b0c0d" stroke="#0b0c0d" stroke-width="3" stroke-linejoin="round"><polygon points="6 4.2 19.5 12 6 19.8"/></svg>';
+const mag='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(244,246,247,0.72)" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>';
+const chrome=(title)=>`<div class="hb"></div><div class="c" style="left:16px;top:62px;z-index:6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(90deg)"><polyline points="5 9 12 16 19 9"/></svg></div><div class="c" style="left:341.6px;top:62px;z-index:6"><svg width="16.3" height="4" viewBox="0 0 16.3 4" fill="#f4f6f7"><circle cx="2" cy="2" r="1.7"/><circle cx="8.15" cy="2" r="1.7"/><circle cx="14.3" cy="2" r="1.7"/></svg></div><div class="pill">${title}</div>`;
+const actions=(top)=>`<div class="c" style="left:64.8px;top:${top+1.8}px">${shuffle}</div><div style="position:absolute;left:127px;top:${top}px;width:147.7px;height:48px;border-radius:24px;background:#f4f6f7;display:flex;align-items:center;justify-content:center;gap:7px;color:#0b0c0d;font-size:16px;font-weight:700">${play}Play</div><div class="c" style="left:292.7px;top:${top+1.8}px">${down}</div>`;
+const rows=()=>SONGS.map((s,i)=>`<div class="row" data-i="${i}"><div class="cv" style="background:linear-gradient(135deg,hsl(${i*47%360},28%,52%),hsl(${(i*47+40)%360},30%,18%))"></div><div class="ti">${s[0]}</div><div class="ar">${s[1]}</div><span class="dots">${dots}</span></div>`).join('');
+
+// Page config. R = how far the content moves down when the bar is revealed.
+const PAGES={
+ pl:{R:134,songsTop:495.4,headerStart:250,title:'Chill',ph:'Find in playlist',collage:true,
+   head:`<div class="t" style="top:330px;font-size:24px;font-weight:700;line-height:29px">Chill</div><div class="t" style="top:362px;font-size:16px;color:rgba(244,246,247,.6)">nikola</div><div class="t" style="top:384.5px;font-size:14px;color:rgba(244,246,247,.6)">2h 32m</div>${actions(417.2)}`},
+ lk:{R:56,songsTop:262,headerStart:120,title:'Liked songs',ph:'Find in liked songs',collage:false,
+   head:`<div class="t" style="top:114.5px;font-size:24px;font-weight:700;line-height:29px">Liked songs</div><div class="t" style="top:146px;font-size:14px;color:rgba(244,246,247,.6)">${SONGS.length} songs</div>${actions(174.4)}`}
+};
+for(const k of ['pl','lk']){
+  const P=PAGES[k], v=document.getElementById('v_'+k);
+  v.innerHTML=`<div class="bgv"></div>${P.collage?`<div class="collage" style="position:absolute;left:0;top:0;width:402px;height:387px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;transform-origin:50% 0;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 100%);mask-image:linear-gradient(180deg,#000 40%,transparent 100%)"><div style="background:linear-gradient(135deg,#c9d3bf,#6a7a5a)"></div><div style="background:linear-gradient(135deg,#d8d8d8,#8a8a8a)"></div><div style="background:linear-gradient(135deg,#16200f,#050a03)"></div><div style="background:linear-gradient(135deg,#d890b0,#8a3a60)"></div></div>`:''}<div class="content">${P.head}<div class="rows">${rows()}</div></div>${chrome(P.title)}<div class="fb">${mag}<input placeholder="${P.ph}"></div>`;
+  P.v=v; P.o=0; P.revealed=false;
+  const inp=v.querySelector('input');
+  inp.addEventListener('focus',()=>{P.focused=true;render()});
+  inp.addEventListener('blur',()=>{P.focused=false;settle();render()});
+  inp.addEventListener('input',()=>{layoutRows(P);render()});
+  layoutRows(P);
+}
+function layoutRows(P){
+  const q=P.v.querySelector('input').value.trim().toLowerCase();let n=0;
+  P.v.querySelectorAll('.row').forEach(r=>{const s=SONGS[+r.dataset.i];const ok=!q||(s[0]+' '+s[1]).toLowerCase().includes(q);r.style.display=ok?'block':'none';if(ok){r.style.top=(P.songsTop+n*64)+'px';n++}});
+  P.contentH=Math.max(874,P.songsTop+n*64+200);
+}
+// Library
+function lib(id,lines){
+  const v=document.getElementById(id);
+  const items=[['Liked songs','📌 Playlist','linear-gradient(135deg,#4f46e5,#7c6cf0 55%,#7fd3c0)'],['Nzkzjznz','Playlist · nikola','rgba(255,255,255,.08)'],['My playlist #1','Playlist · nikola','linear-gradient(135deg,#333,#777)']];
+  v.innerHTML=`<div class="lib ${lines?'':'nolines'}"><div style="position:absolute;left:16px;top:66px;width:40px;height:40px;border-radius:20px;background:rgba(31,165,154,.25);display:flex;align-items:center;justify-content:center;font-weight:600">N</div><div style="position:absolute;left:68px;top:68px;font-size:28px;font-weight:800">Your Library</div><div style="position:absolute;left:41px;top:129px;font-size:13px">Recents</div>`+items.map((it,i)=>`<div class="lrow" style="top:${164+i*80}px"><div class="lc" style="background:${it[2]}"></div><div class="lt">${it[0]}</div><div class="ls">${it[1]}</div><div class="sep"></div></div>`).join('')+`</div>`;
+}
+lib('v_lib',false); lib('v_libold',true);
+
+let cur='pl', anim=null;
+const P=()=>PAGES[cur];
+function maxO(p){return Math.max(0,p.contentH-874)}
+function topRest(p){return p.revealed?-p.R:0}
+function barVis(p){ if(p.focused||p.v.querySelector('input').value) return 1; return smooth((-p.o-0.15*p.R)/(0.55*p.R)); }
+function render(){
+  const p=P(); if(!p) return; const o=p.o, v=p.v;
+  v.querySelector('.content').style.transform=`translateY(${-o}px)`;
+  const col=v.querySelector('.collage');
+  if(col){ if(o<0){col.style.transform=`scale(${1+(-o)/387})`;col.style.opacity=1}else{const t=clamp(o/387);col.style.transform=`translateY(${-0.35*o}px) scale(${1+0.2*t})`;col.style.opacity=1-clamp((o-40)/290)} }
+  const h=clamp((o-p.headerStart)/50); v.querySelector('.hb').style.opacity=h; v.querySelector('.pill').style.opacity=h;
+  const b=barVis(p), fb=v.querySelector('.fb');
+  fb.style.transform=`scaleY(${b})`; fb.style.opacity=b; fb.style.pointerEvents=b>0.5?'auto':'none';
+  document.getElementById('rd').textContent=`offset ${Math.round(o)} · bar ${b.toFixed(2)} · ${p.revealed?'revealed':'hidden'}`;
+}
+function animateTo(target,ms=380){
+  const p=P(), from=p.o, t0=performance.now(); cancelAnimationFrame(anim);
+  const step=now=>{const k=clamp((now-t0)/ms), e=1-Math.pow(1-k,3); p.o=from+(target-from)*e; render(); if(k<1) anim=requestAnimationFrame(step); else {p.o=target; finish();}};
+  anim=requestAnimationFrame(step);
+}
+function finish(){const p=P(); if(p.o<=-p.R+0.5) p.revealed=true; if(p.o>=0) p.revealed=false; render();}
+// Where to rest after a gesture ends.
+function settle(){
+  const p=P(); if(!p) return; const o=p.o;
+  if(o<-p.R) return animateTo(-p.R);
+  if(o>maxO(p)) return animateTo(maxO(p));
+  if(o<0){ if(p.focused||p.v.querySelector('input').value) return; return animateTo(-o>=p.R/2?-p.R:0); }
+  finish();
+}
+// Drag
+let drag=null;
+const ph=document.getElementById('ph');
+ph.addEventListener('pointerdown',e=>{ if(!P()||e.target.tagName==='INPUT') return; cancelAnimationFrame(anim); const p=P(); drag={y:e.clientY,last:e.clientY,t:performance.now(),vel:0,fromList:p.o>0}; ph.setPointerCapture(e.pointerId); });
+ph.addEventListener('pointermove',e=>{ if(!drag) return; const p=P(); const d=e.clientY-drag.last, now=performance.now(); drag.vel=0.8*(d/Math.max(1,now-drag.t))+0.2*drag.vel; drag.last=e.clientY; drag.t=now; move(p,d); });
+ph.addEventListener('pointerup',e=>{ if(!drag) return; const p=P(), vel=-drag.vel, fromList=drag.fromList; drag=null; momentum(p,vel,fromList); });
+function move(p,d){
+  let o=p.o-d; const lo=-p.R;
+  if(o<lo && d>0) o=p.o-d*(p.o<lo?0.35:1);   // rubber band past the revealed position
+  if(o>maxO(p) && d<0) o=p.o-d*0.35;
+  p.o=o; render();
+}
+function momentum(p,vel,fromList){
+  let last=performance.now();
+  const step=now=>{ const dt=now-last; last=now; p.o+=vel*dt; vel*=Math.pow(0.9975,dt);
+    if(fromList && vel<0 && p.o<=0){p.o=0;render();return finish();}   // a fling from the list stops at the top; never reveals
+    if(p.o<-p.R||p.o>maxO(p)||Math.abs(vel)<0.02){render();return settle();}
+    render(); anim=requestAnimationFrame(step); };
+  if(Math.abs(vel)<0.05) return settle();
+  anim=requestAnimationFrame(step);
+}
+// Mouse wheel / trackpad
+let wheelT=null, wheelFromList=null;
+ph.addEventListener('wheel',e=>{ e.preventDefault(); const p=P(); if(!p) return; cancelAnimationFrame(anim);
+  if(wheelFromList===null) wheelFromList=p.o>0;
+  if(wheelFromList && e.deltaY<0 && p.o-e.deltaY<0){p.o=0;render();}
+  else move(p,-e.deltaY);
+  clearTimeout(wheelT); wheelT=setTimeout(()=>{wheelFromList=null;settle();},140);
+},{passive:false});
+
+const NOTES={
+ pl:`<b>Playlist.</b> Opens with no find bar (your 1st screenshot). Pull down from the top: the content moves down, the 4 covers stretch, and the bar grows in under the back button (y 115, 370 x 35, the same bar as now). Let go after more than half the pull (67 pt): it stays revealed with the content 134 pt lower (your 2nd screenshot). Less than half: it springs back and hides. Scroll down: the bar folds away and the page works as now. A fling up from the list stops at the top and does not reveal the bar. While you type or the field has text, the bar stays.<br><br>Songs now start at 495.4 (the bar's old top), 30 pt under the Play row.`,
+ lk:`<b>Liked songs.</b> Same behaviour. The bar goes to the same place (y 115). The content only moves down 56 pt here (no collage to fill, so 134 would leave an empty gap between the bar and the title). Songs now start at 262 (the bar's old top).`,
+ lib:`<b>Library, after.</b> The hairlines between rows are removed. Nothing else changes: rows stay 64 pt with 16 pt gaps.`,
+ libold:`<b>Library, before</b> (current app): 1 pt hairline, white 10%, from x 92 to the right edge, 8 pt below each row.`
+};
+function show(k){ cur=k; document.querySelectorAll('.v').forEach(v=>v.style.display=v.id==='v_'+k?'block':'none'); document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===k)); document.getElementById('note').innerHTML=NOTES[k]; const p=PAGES[k]; document.getElementById('rd').style.display=p?'block':'none'; if(p){p.o=0;p.revealed=false;render();} }
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+show('pl');
+</script></body></html>

@@ -74,12 +74,7 @@ enum LibraryValues {
         static let subtitleSize: CGFloat = 14
         static let subtitleTop: CGFloat = 35
         static let subtitleLineHeight: CGFloat = 16
-        /// Hairline: x 92 to the right edge, 8 pt below the row.
-        static let separatorX: CGFloat = 92
-        static let separatorBelow: CGFloat = 8
-        static let separatorHeight: CGFloat = 1
-        /// rgba(255,255,255,0.10)
-        static let separatorColour = Color.white.opacity(0.10)
+        // 0.16.1: no hairlines between rows (Nikola, 20 Dec).
     }
 
     enum Grid {

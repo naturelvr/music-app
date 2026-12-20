@@ -3,18 +3,17 @@ import Foundation
 /// Scroll-driven header, collage and find-bar math for the playlist pages (0.16.0, build 5B).
 /// Pure: every value is a function of the scroll offset (and, for the find bar, of how much it
 /// is "pinned"), so scrolling up is the exact reverse of scrolling down. Tested on Ubuntu.
+/// 0.16.1: the find bar is hidden at rest and revealed by pulling down from the top.
 /// All numbers are in the 402 x 874 mockup space, from `design/build5b/PlaylistScrollDemo.html`
 /// and Nikola's 5B brief.
 enum ScrollCollapse {
-    /// The find bar rides up with the list until its top reaches this line, then stays there
-    /// while it collapses.
-    static let headerBottom: Double = 118
-    /// Collapse distance once pinned (the demo has 36 linear; the app uses 48 with smoothstep).
-    static let collapseDistance: Double = 48
     /// Collage height (402 x 387).
     static let collageHeight: Double = 387
     /// Header band and small title: 0 -> 1 over this many points of scroll.
     static let headerFadeDistance: Double = 50
+    /// 0.16.1: the find bar's top when revealed, just under the back / "..." buttons (Nikola's
+    /// screenshot, 20 Dec).
+    static let barTop: Double = 115
 
     /// The three page kinds and their numbers.
     enum Page: CaseIterable {
@@ -22,11 +21,13 @@ enum ScrollCollapse {
         case playlistWithSongs
         case emptyPlaylist
 
-        /// The find bar's resting top (where it sits at offset 0); nil = no find bar.
-        var restingBarTop: Double? {
+        /// 0.16.1: how far the content moves down when the find bar is revealed (the hidden zone
+        /// above the page); nil = no find bar. Playlist 134 (Nikola's screenshot), Liked 56 (the
+        /// title sits under the bar; no collage to fill).
+        var revealDistance: Double? {
             switch self {
-            case .likedSongs: return 262
-            case .playlistWithSongs: return 495.4
+            case .likedSongs: return 56
+            case .playlistWithSongs: return 134
             case .emptyPlaylist: return nil
             }
         }
@@ -51,12 +52,17 @@ enum ScrollCollapse {
         return t * t * (3 - 2 * t)
     }
 
-    // MARK: Find bar
+    // MARK: Find bar (0.16.1: hidden at rest, pull down from the top to reveal)
+    //
+    // Offsets are page offsets: 0 = the page at rest with the bar hidden, negative = pulled into
+    // the hidden zone (-reveal = bar revealed, the content `reveal` points lower), positive =
+    // scrolled into the list. The view keeps the zone as real scroll content above the page, so
+    // revealing is plain scrolling: nothing is inserted, removed or resized.
 
     struct Bar: Equatable {
         /// Top of the bar from the screen top.
         let y: Double
-        /// Eased collapse progress, 0 = fully visible, 1 = gone.
+        /// Eased hide progress, 0 = fully visible, 1 = gone.
         let progress: Double
         /// Vertical scale (anchor top) = 1 - progress.
         let scaleY: Double
@@ -66,28 +72,42 @@ enum ScrollCollapse {
         let hitTesting: Bool
     }
 
-    /// The find bar at `offset`.
-    /// - `pinned`: 0 = normal collapse, 1 = pinned (field focused or query not empty: never
-    ///   collapses, still rises to the header line and stops there). Values in between blend the
-    ///   two; the view animates this one input for 0.2 s when the pin ends (Nikola's answer 8).
-    static func bar(restingTop: Double, offset: Double, pinned: Double = 0) -> Bar {
-        let free = restingTop - offset
-        let y = max(headerBottom, free)
-        let raw = clamp((headerBottom - free) / collapseDistance)
-        let p = smoothstep(raw) * (1 - clamp(pinned))
-        return Bar(y: y, progress: p, scaleY: 1 - p, opacity: 1 - p, hitTesting: p <= 0.5)
+    /// The bar at `offset` for a page whose zone is `reveal` points tall. It stays at `barTop`
+    /// and grows in (smoothstep) between 15% and 70% of the pull.
+    /// - `pinned`: 0 = follows the pull, 1 = pinned (field focused or query not empty: always
+    ///   fully visible). Values in between blend the two; the view animates this one input for
+    ///   0.2 s when the pin ends.
+    static func bar(reveal: Double, offset: Double, pinned: Double = 0) -> Bar {
+        let visible = smoothstep((-offset - 0.15 * reveal) / (0.55 * reveal))
+        let p = (1 - visible) * (1 - clamp(pinned))
+        return Bar(y: barTop, progress: p, scaleY: 1 - p, opacity: 1 - p, hitTesting: p <= 0.5)
     }
 
     /// The bar for a page kind; nil when the page has no bar (empty playlist).
     static func bar(page: Page, offset: Double, pinned: Double = 0) -> Bar? {
-        page.restingBarTop.map { bar(restingTop: $0, offset: offset, pinned: pinned) }
+        page.revealDistance.map { bar(reveal: $0, offset: offset, pinned: pinned) }
     }
 
-    /// While the bar is pinned, the scroll content is at least this tall, so filtering can never
-    /// shorten it below the current offset (which would make the ScrollView clamp the offset and
-    /// move the bar).
-    static func pinnedMinimumContentHeight(offsetAtPin: Double, screenHeight: Double) -> Double {
-        max(0, offsetAtPin) + screenHeight
+    /// Where the scroll settles when a gesture ends (`proposed` = where it would stop on its own).
+    /// - A gesture that started in the list (`gestureStart` more than 1 pt into it) never reveals
+    ///   the bar: a fling up stops at the top (0).
+    /// - Otherwise, ending inside the zone snaps: past half the zone = revealed (-reveal), else
+    ///   hidden (0). Past the zone's top (rubber band) = revealed.
+    /// - Anything else is left alone.
+    static func settleTarget(proposed: Double, gestureStart: Double, reveal: Double) -> Double {
+        guard reveal > 0, proposed < 0 else { return proposed }
+        if gestureStart > 1 { return 0 }
+        if proposed <= -reveal { return -reveal }
+        return -proposed >= reveal / 2 ? -reveal : 0
+    }
+
+    /// Minimum height of the scroll content: tall enough to rest with the zone hidden (zone +
+    /// screen) and, while pinned, never shorter than the offset at the pin + screen, so filtering
+    /// can't make the ScrollView clamp the offset and move the rows.
+    static func minimumContentHeight(reveal: Double, screenHeight: Double, offsetAtPin: Double?) -> Double {
+        let base = reveal + screenHeight
+        guard let pin = offsetAtPin else { return base }
+        return max(base, max(0, pin + reveal) + screenHeight)
     }
 
     // MARK: Collage

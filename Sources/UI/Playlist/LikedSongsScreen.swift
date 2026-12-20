@@ -7,6 +7,9 @@ import UIKit
 /// 0.16.0 (build 5B): the find bar always rests at 262 as an overlay above the list (`FindBar.swift`),
 /// rides up to the header line and collapses there; the mood chips and "Add songs" are gone; rows
 /// from 318; the header band fades in from offset 120 over 50 pt (`ScrollCollapse`).
+/// 0.16.1 (Nikola, 20 Dec): the find bar is hidden at rest and revealed by pulling down from the
+/// top (zone 56 above the page, bar at 115); rows from 262 (the bar's old top). `offset` is the
+/// page offset (raw scroll offset - zone).
 /// Live: back, Shuffle, Play, rows, Find, "...". Inert: download.
 struct LikedSongsScreen: View {
     let player: Player
@@ -23,7 +26,12 @@ struct LikedSongsScreen: View {
     @State private var offset: CGFloat = 0
     @State private var keyboardHeight: CGFloat = 0
     @State private var menuShown = false
+    /// Opens scrolled past the reveal zone (0.16.1).
+    @State private var scrollPosition =
+        ScrollPosition(point: CGPoint(x: 0, y: CGFloat(ScrollCollapse.Page.likedSongs.revealDistance ?? 0)))
+    @State private var gesture = RevealGesture()
 
+    private static let zone = CGFloat(ScrollCollapse.Page.likedSongs.revealDistance ?? 0)
     private typealias V = PlaylistValues
     private typealias H = HomeValues
 
@@ -51,25 +59,31 @@ struct LikedSongsScreen: View {
                     top
                     rows(songs)
                 }
+                .padding(.top, Self.zone)
                 .padding(.bottom, max(V.Content.paddingBottom, keyboardHeight))
-                .frame(maxWidth: .infinity, minHeight: find.minimumContentHeight(screenHeight: H.canvasHeight),
+                .frame(maxWidth: .infinity, minHeight: find.minimumContentHeight(reveal: Self.zone, screenHeight: H.canvasHeight),
                        alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .scrollPosition($scrollPosition)
+            .scrollTargetBehavior(RevealSnap(reveal: Self.zone, gesture: gesture))
             .ignoresSafeArea()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
-                offset = new
-                onScroll(old, new)
+                offset = new - Self.zone
+                onScroll(old - Self.zone, new - Self.zone)
+            }
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { gesture.start = Double(offset) }
             }
 
             HomeBottomFade()
             TopFade()
+            scrolledHeader
+            // Above the header band: it sits at 115, just under the band's line (0.16.1).
             FindField(placeholder: PlaylistStrings.findLiked, query: $find.query, focused: $findFocused,
                       onMeasure: { find.measuredY = $0 })
-                .modifier(CollapsingFindBar(restingTop: CGFloat(ScrollCollapse.Page.likedSongs.restingBarTop ?? 0),
-                                            offset: offset, pinBlend: find.pinBlend))
-            scrolledHeader
+                .modifier(CollapsingFindBar(reveal: Self.zone, offset: offset, pinBlend: find.pinBlend))
             backButton
             moreButton
             if menuShown {
@@ -122,7 +136,7 @@ struct LikedSongsScreen: View {
         player.playList(songs, startAt: start, context: QueueContext.likedSongs, shuffle: shuffled)
     }
 
-    // MARK: Top block (title, count, actions; the find bar's gap at 262)
+    // MARK: Top block (title, count, actions; rows from 262)
 
     private var top: some View {
         ZStack(alignment: .topLeading) {
