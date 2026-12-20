@@ -130,10 +130,12 @@ struct ListTests {
 
     @Test("Search top result: the artist card")
     func topArtist() throws {
-        let artist = try #require(BrowseParser.topArtist(fixture("search")))
+        let search = try fixture("search")
+        let album = try fixture("album")
+        let artist = try #require(BrowseParser.topArtist(search))
         #expect(artist.name == "Arctic Monkeys")
         #expect(artist.id == "UC8Yu1_yfN5qPh601Y4btsYw")
-        #expect(BrowseParser.topArtist(fixture("album")) == nil)
+        #expect(BrowseParser.topArtist(album) == nil)
     }
 }
 

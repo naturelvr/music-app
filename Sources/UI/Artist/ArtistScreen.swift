@@ -154,6 +154,8 @@ struct ArtistScreen: View {
     }
 
     private typealias P = PlaylistValues
+    private typealias C = ArtistValues.Carousel
+    private typealias Ab = ArtistValues.About
 
     /// The full top songs list when it has arrived, else the page's 5.
     private func allTop(_ page: ArtistPage, id: String) -> [BrowseTrack] {
@@ -280,7 +282,6 @@ struct ArtistScreen: View {
     /// Featured on / Playlists: YouTube Music playlists; no page for them yet (logged).
     @ViewBuilder
     private func tiles(_ title: String, _ items: [BrowseTile]) -> some View {
-        typealias C = A.Carousel
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 PageSectionTitle(title: title)
@@ -319,7 +320,6 @@ struct ArtistScreen: View {
 
     @ViewBuilder
     private func fans(_ page: ArtistPage) -> some View {
-        typealias C = A.Carousel
         if !page.related.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 PageSectionTitle(title: ArtistStrings.fansAlsoLike)
@@ -354,7 +354,6 @@ struct ArtistScreen: View {
 
     @ViewBuilder
     private func about(_ page: ArtistPage, id: String) -> some View {
-        typealias Ab = A.About
         if page.about != nil || page.listeners != nil {
             VStack(alignment: .leading, spacing: 0) {
                 PageSectionTitle(title: ArtistStrings.about)
