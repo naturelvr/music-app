@@ -13,10 +13,15 @@ body{margin:0;background:#0a0b0c;color:#f4f6f7;font-family:-apple-system,'SF Pro
 @keyframes dcC{0%{transform:translate(0,0) scale(0.95)}50%{transform:translate(110px,-60px) scale(1.15)}100%{transform:translate(150px,-20px) scale(1)}}
 .t{transition:opacity .45s ease,transform .45s ease,top .45s ease,filter .45s ease}
 #cover{transition:filter .45s ease}
-.lyr .ln{font-size:26px;font-weight:700;line-height:32px;margin-bottom:29px;color:rgba(244,246,247,.35);transition:filter .35s ease,color .35s ease,opacity .35s ease;cursor:pointer;white-space:normal}
-.lyr .w{display:inline-block;will-change:transform,filter;background-clip:text;-webkit-background-clip:text;color:transparent;background-image:linear-gradient(90deg,#fff 0%,#fff var(--p),rgba(244,246,247,.35) calc(var(--p) + 18%),rgba(244,246,247,.35) 100%);background-size:100% 100%}
-.lyr .ln.act{color:#fff}
-.dots{display:flex;gap:10.2px;height:13.6px;margin-bottom:29px;transform-origin:0 50%;transition:opacity .3s}
+.lyr .grp{margin-bottom:29px;transition:filter .35s ease;will-change:transform}
+.lyr .ln{font-size:26px;font-weight:700;line-height:32px;color:rgba(244,246,247,.35);transition:opacity .3s ease,color .3s ease;white-space:normal}
+.lyr .ln.bg{font-size:16px;font-weight:600;line-height:20px;margin-top:3px}
+.lyr .w{display:inline-block;cursor:pointer}
+.lyr .c{display:inline-block;will-change:transform,filter;background-clip:text;-webkit-background-clip:text;color:transparent;background-image:linear-gradient(90deg,#fff 0%,#fff var(--p),rgba(244,246,247,.35) calc(var(--p) + var(--e)),rgba(244,246,247,.35) 100%);transform-origin:50% 80%}
+.lyr .ln.lit{color:#fff}
+#app{position:absolute;inset:0;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+#closed{position:absolute;inset:0;background:#121416;display:none}
+.dots{display:flex;gap:10.2px;height:13.6px;margin-bottom:29px;transform-origin:0 50%;transition:opacity .3s;will-change:transform}
 .dots i{display:block;width:13.6px;height:13.6px;border-radius:50%;background:rgba(244,246,247,.35)}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 .ctrl{transition:opacity .3s ease}
@@ -24,6 +29,8 @@ body{margin:0;background:#0a0b0c;color:#f4f6f7;font-family:-apple-system,'SF Pro
 </style></head><body>
 <div class="tabs" id="tabs"><button data-m="word" class="on">Word sync</button><button data-m="line">Line sync</button><button data-m="plain">Plain text</button><button data-m="none">No lyrics</button></div>
 <div class="phone" id="ph">
+<div id="closed"><div class="abs" style="top:64px;left:24px;font-size:28px;font-weight:700">Library</div><div class="abs" style="top:110px;left:24px;right:24px;font-size:13px;color:rgba(244,246,247,.6)">The player is closed (swipe down). Tap the bar below to open it again: it comes back on lyrics.</div><div id="mini" class="abs glass" style="left:12px;right:12px;bottom:96px;height:56px;border-radius:28px;justify-content:flex-start;padding-left:18px;cursor:pointer;font-size:15px;font-weight:600">Night drive <span style="font-weight:400;color:rgba(244,246,247,.7);margin-left:8px">Lena Marsh</span></div></div>
+<div id="app">
  <div class="abs" style="inset:0;overflow:hidden">
   <div class="abs" style="top:380px;left:-100px;width:380px;height:380px;border-radius:50%;filter:blur(70px);opacity:.8;background:#1fa59a;animation:dcA 28s ease-in-out infinite alternate" data-anim></div>
   <div class="abs" style="top:480px;right:-130px;width:340px;height:340px;border-radius:50%;filter:blur(70px);opacity:.75;background:#2a5bd7;animation:dcB 36s ease-in-out infinite alternate" data-anim></div>
@@ -42,7 +49,7 @@ body{margin:0;background:#0a0b0c;color:#f4f6f7;font-family:-apple-system,'SF Pro
   <div id="nolyr" class="abs" style="left:25px;right:25px;top:330px;font-size:20px;font-weight:600;color:rgba(244,246,247,.7);display:none">No lyrics for this song</div>
  </div>
  <!-- header -->
- <div class="abs glass" style="top:64px;left:14px;width:44px;height:44px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 12 16 19 9"/></svg></div>
+ <div id="chev" class="abs glass" style="top:64px;left:14px;width:44px;height:44px;cursor:pointer"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 12 16 19 9"/></svg></div>
  <div class="abs" style="top:64px;left:70px;right:70px;height:44px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600">Liked songs</div>
  <div class="abs glass" style="top:64px;left:344px;width:44px;height:44px"><svg width="22" height="22" viewBox="0 0 24 24" fill="#f4f6f7"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></div>
  <!-- lyrics header: thumbnail + title -->
@@ -73,105 +80,147 @@ body{margin:0;background:#0a0b0c;color:#f4f6f7;font-family:-apple-system,'SF Pro
   <div class="abs btn" style="top:794px;left:175px;width:52px;height:52px;opacity:.85"><svg width="24" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2"><rect x="2.5" y="4" width="8" height="12" rx="2"/><rect x="12.5" y="3" width="9" height="18" rx="2.5"/><circle cx="17" cy="14" r="2.5"/></svg></div>
   <div class="abs btn" style="top:794px;left:297px;width:52px;height:52px;opacity:.85"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2" stroke-linecap="round"><rect x="4" y="3.5" width="16" height="6" rx="3"/><line x1="4" y1="14" x2="20" y2="14"/><line x1="4" y1="19" x2="20" y2="19"/></svg></div>
  </div>
+ </div>
  <div class="read" id="rd"></div>
 </div>
 <div class="note" id="note"></div>
 <script>
-// Placeholder lyrics written for this demo (not a real song). [startSeconds, text]
-const SONG=[[9,"Headlights on the empty road"],[13,"We left the city far behind"],[17.5,"Every sign is glowing gold"],[21.5,"And you are singing out of time"],[26,"Turn it up, the night is young"],[30,"Nothing waits for us at home"],[34.5,"Hold the line until the sun"],[38.5,"Finds the two of us alone"],[50,"Radio is fading slow"],[54,"Static humming like the sea"],[58,"Tell me where you want to go"],[62.5,"Anywhere is fine with me"],[67,"Night drive, night drive"],[71,"Keep the window open wide"]];
-const DUR=96;
-const GAP_MIN=5;        // a gap of 5 s or more before a line shows the three dots
-const ANCHOR=330;       // top of the current line (measured ~345 centre)
+// Placeholder lyrics written for this demo (not a real song). Main lines: [start, text].
+const SONG=[[9,"Headlights on the empty road"],[13,"We left the city far behind"],[17.5,"Every sign is glowing gold"],[21.5,"And you are singing out of time"],[26.4,"Turn it up, the night is young"],[30,"Nothing waits for us at home"],[34.5,"Hold the line until the sun"],[38.5,"Finds the two of us alone"],[50,"Radio is fading slow"],[54,"Static humming like the sea"],[58,"Tell me where you want to go"],[62.5,"Anywhere is fine with me"],[67,"Night drive, night drive"],[71.4,"Keep the window open wide"]];
+// Background vocals (LRCLIB: their own timed lines in brackets; shown small, without brackets): [main line index, start, end, text]
+const BG=[[3,24.6,26.4,"out of time"],[7,41.6,43.6,"two of us alone"],[12,69.6,71.4,"night drive"]];
+const DUR=96, GAP_MIN=5, ANCHOR=330;
 const pp=document.getElementById('pp'), lyrB=document.getElementById('lyrB');
 const svgPause='<svg width="38" height="38" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg>';
 const svgPlay='<svg width="48" height="48" viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"><polygon points="5.8 4.2 19.2 12 5.8 19.8"/></svg>';
 const lyrIcon=on=>`<svg width="30" height="30" viewBox="0 0 24 24" fill="${on?'#f4f6f7':'none'}" stroke="#f4f6f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:${on?1:.7}"><path d="M5 3.5h14a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5h-7.5L7 21.5v-4H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5z"/><circle cx="9" cy="9.6" r="1.3" fill="${on?'#121416':'currentColor'}" stroke="${on?'#121416':'currentColor'}"/><path d="M9 10.4Q9 12.4 7.4 13.2" stroke="${on?'#121416':'currentColor'}"/><circle cx="14.6" cy="9.6" r="1.3" fill="${on?'#121416':'currentColor'}" stroke="${on?'#121416':'currentColor'}"/><path d="M14.6 10.4Q14.6 12.4 13 13.2" stroke="${on?'#121416':'currentColor'}"/></svg>`;
+const sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+// Letter wave (A): each letter rises 3 pt, grows 8% and glows as the fill reaches it (0.12 s in), then settles over 0.45 s.
+const LIFT=3, GROW=0.08, RISE=0.12, SETTLE=0.45, EDGE=0.18;
+// Smooth line change (2): every line glides 0.5 s; each line further down starts 0.045 s later (at most 6 steps).
+const MOVE=0.5, STAGGER=0.045;
 
-let mode='word', open=false, playing=true, t=6, lastTs=null, manualUntil=0, ctrlHideAt=0, ctrlsShown=true;
-const lyr=document.getElementById('lyr'), wrap=document.getElementById('lyrWrap');
-let items=[]; // {kind:'line'|'dots', el, start, end, words?}
+let mode='word', open=false, lyricsMode=false, playing=true, t=6, lastTs=null, manualUntil=0, ctrlHideAt=0, ctrlsShown=true;
+let closed=false, shownY=null, manualY=0, lastAnchor=null;
+const lyr=document.getElementById('lyr'), wrap=document.getElementById('lyrWrap'), app=document.getElementById('app');
+let items=[];
+function mkLine(text,start,end,isBg){
+  const el=document.createElement('div'); el.className='ln'+(isBg?' bg':'');
+  const ws=text.split(' '), weights=ws.map(w=>w.length+1), total=weights.reduce((a,b)=>a+b,0);
+  let acc=0; const words=[];
+  ws.forEach((w,k)=>{
+    const wEl=document.createElement('span'); wEl.className='w';
+    const letters=[...w].map(ch=>{const c=document.createElement('span');c.className='c';c.textContent=ch;wEl.appendChild(c);return c;});
+    const ws0=start+(end-start)*acc/total; acc+=weights[k]; const we=start+(end-start)*acc/total;
+    el.appendChild(wEl); if(k<ws.length-1) el.appendChild(document.createTextNode(' '));
+    words.push({el:wEl,letters,start:ws0,end:we});
+  });
+  if(mode!=='word') el.textContent=text;
+  return {el,words,start,end,isBg};
+}
 function build(){
-  lyr.innerHTML=''; items=[];
+  lyr.innerHTML=''; items=[]; shownY=null; lastAnchor=null;
   if(mode==='none'){document.getElementById('nolyr').style.display='block';return;}
   document.getElementById('nolyr').style.display='none';
+  let prevEnd=0;
   SONG.forEach((l,i)=>{
-    const prevEnd=i? SONG[i-1][0]+3.5 : 0;
+    const next=i<SONG.length-1?SONG[i+1][0]:l[0]+4;
+    const end=Math.min(next, l[0]+3.8);
+    const bg=BG.find(b=>b[0]===i);
+    const gEnd=Math.max(end, bg?bg[2]:0);
     if(mode!=='plain' && l[0]-prevEnd>=GAP_MIN){
       const d=document.createElement('div'); d.className='dots'; d.innerHTML='<i></i><i></i><i></i>'; lyr.appendChild(d);
       items.push({kind:'dots',el:d,start:prevEnd,end:l[0]-0.3});
     }
-    const el=document.createElement('div'); el.className='ln';
-    const end=i<SONG.length-1? Math.min(SONG[i+1][0], l[0]+3.8) : l[0]+4;
-    const ws=l[1].split(' ');
-    if(mode==='word'){ el.innerHTML=ws.map(w=>`<span class="w" style="--p:-12%">${w}</span>`).join(' '); }
-    else el.textContent=l[1];
-    el.onclick=e=>{ if(mode==='plain')return; e.stopPropagation(); t=l[0]; manualUntil=0; poke(); };
-    lyr.appendChild(el);
-    items.push({kind:'line',el,start:l[0],end,words:ws});
+    const g=document.createElement('div'); g.className='grp';
+    const lines=[mkLine(l[1],l[0],end,false)];
+    if(bg) lines.push(mkLine(bg[3],bg[1],bg[2],true));
+    lines.forEach(x=>g.appendChild(x.el));
+    lyr.appendChild(g);
+    items.push({kind:'grp',el:g,start:l[0],end:gEnd,lines});
+    prevEnd=gEnd;
   });
 }
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function current(){ let c=-1; items.forEach((it,i)=>{ if(t>=it.start) c=i; }); return c; }
+// (D) the line the screen holds: the earliest one still being sung, else the last one started.
+function anchorIndex(){
+  let first=-1,last=-1;
+  items.forEach((it,i)=>{ if(t>=it.start){ last=i; if(t<it.end && first<0) first=i; } });
+  return first>=0?first:last;
+}
+function setLetters(w,F,lit,anim){
+  const n=w.letters.length;
+  w.letters.forEach((c,i)=>{
+    const local=lit?200:(F-i/n)*n*100;
+    c.style.setProperty('--p',local+'%'); c.style.setProperty('--e',(EDGE*n*100)+'%');
+    let x=0;
+    if(anim){ const tl=w.start+(w.end-w.start)*(i+0.5)/n;
+      if(t>=tl-RISE && t<tl) x=(t-(tl-RISE))/RISE; else if(t>=tl) x=1-(t-tl)/SETTLE; x=sm(x); }
+    c.style.transform=x>0.001?`translateY(${-LIFT*x}px) scale(${1+GROW*x})`:'none';
+    c.style.filter=x>0.01?`drop-shadow(0 0 ${6*x}px rgba(255,255,255,${0.55*x}))`:'none';
+  });
+}
 function render(){
   document.getElementById('fill').style.width=(t/DUR*100)+'%';
   document.getElementById('el').textContent=fmt(t); document.getElementById('rem').textContent='-'+fmt(DUR-t);
   pp.innerHTML=playing?svgPause:svgPlay; lyrB.innerHTML=lyrIcon(open);
   document.querySelectorAll('[data-anim]').forEach(a=>a.style.animationPlayState=playing?'running':'paused');
   if(!open||mode==='none'){ document.getElementById('rd').textContent=open?'no lyrics':'lyrics closed'; return; }
-  const manual=performance.now()<manualUntil, c=current();
+  const manual=performance.now()<manualUntil, a=anchorIndex();
   items.forEach((it,i)=>{
     const el=it.el;
     if(it.kind==='dots'){
-      const active=i===c && t<it.end;
+      const active=t>=it.start && t<it.end;
       el.style.display=(active||manual)?'flex':'none';
       const p=Math.min(1,Math.max(0,(t-it.start)/(it.end-it.start)));
       [...el.children].forEach((d,k)=>{ const on=Math.min(1,Math.max(0,p*3-k)); d.style.background=`rgba(244,246,247,${0.35+0.65*on})`; });
       el.style.animation=active&&playing?'breathe 1.6s ease-in-out infinite':'none';
-      el.style.opacity=active?1:.0;
+      el.style.opacity=active?1:0;
       return;
     }
-    if(mode==='plain'){ el.style.filter='none'; el.style.color='rgba(244,246,247,.85)'; return; }
-    const act=i===c && t<it.end+0.01 && !manual;
-    el.classList.toggle('act',act && mode==='line');
-    const d=i-c;
-    let blur=0;
-    if(!manual && !act){ blur = d<0 ? 2.5 : Math.min(4, 0.6+1.1*(d-1)); if(d===1&&items[c]&&items[c].kind==='dots') blur=0.6; }
-    el.style.filter=blur?`blur(${blur}px)`:'none';
-    if(mode==='word'){
-      const spans=el.querySelectorAll('.w'), n=spans.length, dur=it.end-it.start;
-      spans.forEach((s,k)=>{
-        let p;
-        if(manual||i!==c) p= (i<c && !manual)? 112 : -12;
-        else { const ws=it.start+dur*k/n, we=it.start+dur*(k+1)/n; p=-12+124*Math.min(1,Math.max(0,(t-ws)/(we-ws))); }
-        if(manual) p=-12;
-        s.style.setProperty('--p',p+'%');
-        // Word motion (from the recording): while a word is sung it rises 2 pt and glows, then
-        // settles back over 0.4 s once the next word starts. Eased in over the first 0.25 s.
-        let lift=0;
-        if(!manual && i===c){
-          const ws=it.start+dur*k/n, we=it.start+dur*(k+1)/n;
-          if(t>=ws && t<we) lift=Math.min(1,(t-ws)/0.25);
-          else if(t>=we) lift=Math.max(0,1-(t-we)/0.4);
-          lift=lift*lift*(3-2*lift);
-        }
-        s.style.transform=`translateY(${-2*lift}px)`;
-        s.style.filter=lift>0.01?`drop-shadow(0 0 ${6*lift}px rgba(255,255,255,${0.55*lift}))`:'none';
+    if(mode==='plain'){ el.style.filter='none'; it.lines.forEach(l=>{l.el.style.color='rgba(244,246,247,.85)';}); return; }
+    // (4) highlight and letters keep going while scrolling by hand; only the blur goes.
+    let groupActive=false;
+    it.lines.forEach(l=>{
+      const active=t>=l.start && t<l.end, done=t>=l.end;
+      if(active) groupActive=true;
+      // finished line: stays white and fades to dim over 0.3 s (opacity), upcoming: dim
+      l.el.style.opacity=done?0.35:1;
+      if(mode==='line'){ l.el.classList.toggle('lit',active||done); return; }
+      l.words.forEach(w=>{
+        const P=Math.min(1,Math.max(0,(t-w.start)/(w.end-w.start)));
+        const F=-EDGE+(1+EDGE)*P;
+        setLetters(w,F,done,active||(done&&t<l.end+SETTLE+0.2));
       });
-      // a finished line goes back to dim
-      if(i<c) spans.forEach(s=>s.style.setProperty('--p','-12%'));
+    });
+    // blur by distance from the held line (E: past lines blur more the further up)
+    let blur=0;
+    if(!manual && !groupActive){
+      const d=i-a;
+      if(d<0) blur=Math.min(4,1.2+1.1*(-d-1));
+      else blur=Math.min(4,0.6+1.1*Math.max(0,d-1));
+      if(d===1&&items[a]&&items[a].kind==='dots') blur=0.6;
     }
+    el.style.filter=blur?`blur(${blur}px)`:'none';
   });
-  // auto-scroll: current item's top to the anchor
   if(!manual){
-    const ci=Math.max(0,c), el=items[ci]?items[ci].el:null;
-    const y= el? ANCHOR-(c<0? ANCHOR-410 : el.offsetTop) : 0;
-    lyr.style.transition='transform .6s cubic-bezier(.2,.8,.2,1)';
-    lyr.style.transform=`translateY(${c<0?410:y}px)`;
+    let y=410;
+    if(a>=0){ y=ANCHOR-items[a].el.offsetTop; }
+    if(y!==shownY){ moveTo(y,a,lastAnchor!==null); shownY=y; manualY=y; }
+    lastAnchor=a;
   }
   document.getElementById('rd').textContent=`${fmt(t)} · ${manual?'manual scroll':'auto'} · controls ${ctrlsShown?'shown':'hidden'}`;
 }
+// (2) every row glides to the new place; rows below the held line start a little later.
+function moveTo(y,a,animate){
+  items.forEach((it,i)=>{
+    const k=Math.max(0,Math.min(6,i-Math.max(a,0)));
+    it.el.style.transition=animate?`transform ${MOVE}s cubic-bezier(.2,.8,.2,1) ${k*STAGGER}s, filter .35s ease, opacity .3s`:'filter .35s ease, opacity .3s';
+    it.el.style.transform=`translateY(${y}px)`;
+  });
+}
 function setOpen(o){
-  open=o; build();
+  open=o; lyricsMode=o; build();
   const T=document.getElementById.bind(document);
   T('cover').style.filter=o?'blur(18px) brightness(.55)':'none';
   T('thumb').style.opacity=o?1:0; T('thumb').style.transform=o?'scale(1)':'scale(.9)';
@@ -179,31 +228,67 @@ function setOpen(o){
   T('bigTitle').style.opacity=o?0:1;
   T('like').style.top=o?'132px':'584px';
   wrap.style.opacity=o?1:0; wrap.style.pointerEvents=o?'auto':'none';
-  ctrlsShown=true; T('ctrls').style.opacity=1; ctrlHideAt=performance.now()+4000;
+  ctrlsShown=true; T('ctrls').style.opacity=1; T('ctrls').style.pointerEvents='auto'; ctrlHideAt=performance.now()+4000;
   setMask(); render();
 }
 function setMask(){
   const bottom=ctrlsShown?600:830;
   wrap.style.setProperty('--mask',`linear-gradient(to bottom,transparent 196px,#000 236px,#000 ${bottom-40}px,transparent ${bottom}px)`);
 }
-function poke(){ ctrlHideAt=performance.now()+4000; if(!ctrlsShown){ctrlsShown=true;document.getElementById('ctrls').style.opacity=1;setMask();} }
-// manual scroll on the lyrics
+function showCtrls(v){ ctrlsShown=v; const c=document.getElementById('ctrls'); c.style.opacity=v?1:0; c.style.pointerEvents=v?'auto':'none'; if(v) ctrlHideAt=performance.now()+4000; setMask(); }
+function poke(){ ctrlHideAt=performance.now()+4000; if(!ctrlsShown) showCtrls(true); }
+// Touch on the lyrics: drag = scroll by hand; drag down from the header area = close the player (C);
+// tap on a word = jump to its line (1); tap anywhere else = controls on / off (1).
 let drag=null;
 wrap.addEventListener('wheel',e=>{ if(!open||mode==='none')return; e.preventDefault(); manualScroll(-e.deltaY); },{passive:false});
-wrap.addEventListener('pointerdown',e=>{ if(!open)return; drag={y:e.clientY,moved:false}; });
-window.addEventListener('pointermove',e=>{ if(!drag)return; const d=e.clientY-drag.y; if(Math.abs(d)>3){drag.moved=true; drag.y=e.clientY; manualScroll(d);} });
-window.addEventListener('pointerup',e=>{ if(drag&&!drag.moved&&open) poke(); drag=null; });
+document.getElementById('ph').addEventListener('pointerdown',e=>{
+  if(closed) return;
+  const r=document.getElementById('ph').getBoundingClientRect(), y=e.clientY-r.top;
+  const onCtrls=e.target.closest('#ctrls')&&ctrlsShown, onBtn=e.target.closest('button,#chev,.glass');
+  if(onCtrls||(onBtn&&y>200)) { poke(); return; }
+  drag={y0:e.clientY,y:e.clientY,moved:false,close:y<236,target:e.target};
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag)return; const d=e.clientY-drag.y;
+  if(Math.abs(e.clientY-drag.y0)>4) drag.moved=true;
+  if(!drag.moved) return;
+  if(drag.close||!open||mode==='none'){ const dy=Math.max(0,e.clientY-drag.y0); app.style.transition='none'; app.style.transform=`translateY(${dy}px)`; }
+  else { drag.y=e.clientY; manualScroll(d); }
+});
+window.addEventListener('pointerup',e=>{
+  if(!drag)return; const dr=drag; drag=null;
+  if(dr.moved && (dr.close||!open||mode==='none')){ const dy=e.clientY-dr.y0; app.style.transition=''; if(dy>120) closePlayer(); else app.style.transform='none'; return; }
+  if(dr.moved||!open) return;
+  if(dr.target.closest('#chev')){ closePlayer(); return; }
+  const w=dr.target.closest('.w,.ln');
+  if(w && mode!=='plain' && mode!=='none' && (mode!=='word'||dr.target.closest('.w'))){
+    const g=items.find(it=>it.kind==='grp'&&it.el.contains(w)); if(g){ t=g.start; manualUntil=0; poke(); render(); return; }
+  }
+  if(dr.target.closest('#lyrWrap')) showCtrls(!ctrlsShown);
+});
 function manualScroll(d){
-  const m=/translateY\((-?[\d.]+)px\)/.exec(lyr.style.transform); let y=m?+m[1]:0;
-  y=Math.min(410,Math.max(-(lyr.scrollHeight-300),y+d));
-  lyr.style.transition='none'; lyr.style.transform=`translateY(${y}px)`;
-  manualUntil=performance.now()+3000; poke(); render();
+  if(lastAnchor===null) return;
+  const total=lyr.scrollHeight;
+  manualY=Math.min(410,Math.max(-(total-300),manualY+d));
+  items.forEach(it=>{ it.el.style.transition='filter .35s ease, opacity .3s'; it.el.style.transform=`translateY(${manualY}px)`; });
+  shownY=null; manualUntil=performance.now()+3000; poke(); render();
 }
-// playback clock
+// (C) swipe down closes even with lyrics open; reopening comes back on lyrics.
+function closePlayer(){
+  closed=true; document.getElementById('closed').style.display='block';
+  app.style.transition=''; app.style.transform='translateY(874px)';
+}
+document.getElementById('mini').onclick=()=>{
+  const wasLyrics=lyricsMode;
+  if(open) setOpen(false); lyricsMode=wasLyrics;
+  app.style.transition='none'; app.style.transform='translateY(874px)';
+  requestAnimationFrame(()=>{ app.style.transition=''; app.style.transform='none'; closed=false;
+    setTimeout(()=>{ document.getElementById('closed').style.display='none'; if(wasLyrics) setOpen(true); },420); });
+};
 function tick(ts){
-  if(lastTs!=null && playing){ t+= (ts-lastTs)/1000; if(t>=DUR) t=0; }
+  if(lastTs!=null && playing){ t+=(ts-lastTs)/1000; if(t>=DUR){ t=0; } }
   lastTs=ts;
-  if(open && playing && ctrlsShown && performance.now()>ctrlHideAt && mode!=='none' && mode!=='plain'){ ctrlsShown=false; document.getElementById('ctrls').style.opacity=0; setMask(); }
+  if(open && playing && ctrlsShown && performance.now()>ctrlHideAt && mode!=='none' && mode!=='plain') showCtrls(false);
   if(open) render(); else { document.getElementById('fill').style.width=(t/DUR*100)+'%'; document.getElementById('el').textContent=fmt(t); document.getElementById('rem').textContent='-'+fmt(DUR-t); }
   requestAnimationFrame(tick);
 }
@@ -212,15 +297,14 @@ lyrB.onclick=e=>{e.stopPropagation();setOpen(!open);};
 document.getElementById('bar').onclick=e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();t=(e.clientX-r.left)/r.width*DUR;manualUntil=0;poke();};
 document.getElementById('prevB').onclick=()=>{t=0;poke();};
 document.getElementById('nextB').onclick=()=>{t=SONG[SONG.length-1][0]-1;poke();};
-document.getElementById('ctrls').addEventListener('pointerdown',()=>{ if(!ctrlsShown) return; poke(); });
 const NOTES={
- word:`<b>Word sync</b> (LRCLIB has word timing for only some songs). Tap the lyrics button (bottom left) to open. The cover blurs into the background, a 70 pt thumbnail with the title and artist moves to the top, and the like button moves with it. The current line sits at y 330. Each word fills white as it's sung, rising 2 pt and glowing while it's sung, then settling back, upcoming lines are dimmer and more blurred the further down they are, and past lines are blurred. In a gap of 5 s or more, three dots fill up before the next line. <b>Tap a line</b> to jump there. <b>Scroll</b> (wheel or drag): every line goes sharp and dim, and auto-scroll comes back after 3 s. <b>Controls</b> hide after 4 s of no touch while playing; tap the lyrics to show them again.`,
- line:`<b>Line sync</b> (most LRCLIB songs): the same, but the whole current line turns white at once.`,
+ word:`<b>Word sync</b>, updated from your Spotify / Spicy Lyrics recording. <b>Tap a word</b> to jump to its line; <b>tap anywhere else</b> on the lyrics to hide or show the controls (they still hide by themselves after 4 s). <b>Line change</b>: every line glides up in 0.5 s and each line further down starts a little later, and the line just sung fades from white to dim over 0.3 s. <b>Letters</b>: as the fill passes, each letter rises 3 pt, grows 8% and glows, then settles. <b>Background vocals</b> (small, under a line, e.g. at 0:24, 0:41, 1:09) light up with their own timing, and the screen holds the line until they finish. <b>Scroll by hand</b>: the sung line keeps lighting up; only the blur goes. Past lines blur more the further up. <b>Close</b>: drag down from the top (cover / title area) or tap the chevron; open it again from the bar and it comes back on lyrics.`,
+ line:`<b>Line sync</b> (most LRCLIB songs): the same, but the whole line turns white at once (background vocals too).`,
  plain:`<b>Plain text</b> (YouTube lyrics without timing): a still page you scroll yourself, no highlight, no dots, and the controls stay shown.`,
  none:`<b>No lyrics</b>: one quiet line. The controls stay shown.`
 };
-const EST=`<br><br><span class="est">Estimated from your recording (296 x 640, about ±2 pt): thumbnail 70 x 70 at (24, 119), radius 6; title top 124 at x 113, artist top 158; like button top 132; lyrics 26 pt bold, line 32, 29 pt between lines, x 25; current line at y 330; dots 13.6 pt with 10.2 pt gaps; cover blur 18 at 55% brightness. My choices (not in the video): tap a line to jump, auto-scroll back after 3 s, controls hide after 4 s, the 5 s gap rule, 0.45 s open/close; word lift 2 pt, glow 6 pt at 55%, rise 0.25 s, settle 0.4 s (measured as ~1-2 pt in the recording).</span>`;
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('note').innerHTML=NOTES[mode]+EST;manualUntil=0;if(!open)setOpen(true);else setOpen(true);});
+const EST=`<br><br><span class="est">Estimated from your recordings (296 x 640, about ±2 pt): layout as before; background vocals 16 pt semibold, line 20, 3 pt under the line. My choices: letter lift 3 pt, grow 8%, glow 6 pt at 55%, rise 0.12 s, settle 0.45 s; glide 0.5 s with 0.045 s per line below; fade 0.3 s.</span>`;
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('note').innerHTML=NOTES[mode]+EST;manualUntil=0;setOpen(true);});
 document.getElementById('note').innerHTML=NOTES.word+EST;
 setOpen(false); requestAnimationFrame(tick);
 </script></body></html>
