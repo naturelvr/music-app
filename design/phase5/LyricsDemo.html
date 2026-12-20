@@ -1,0 +1,226 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lyrics demo (Phase 5)</title>
+<style>
+body{margin:0;background:#0a0b0c;color:#f4f6f7;font-family:-apple-system,'SF Pro Text',Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:520px}.tabs button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#f4f6f7;border-radius:16px;padding:7px 13px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}.tabs button.on{background:#7fa8e0;color:#0b0c0d;border-color:#7fa8e0}
+.note{max-width:470px;font-size:12.5px;line-height:1.55;color:rgba(244,246,247,.7)}
+.note b{color:#f4f6f7}.note .est{color:#e8b86b}
+.phone{position:relative;width:402px;height:874px;overflow:hidden;border-radius:48px;background:#121416;user-select:none;-webkit-user-select:none}
+.abs{position:absolute}
+.glass{border-radius:22px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.12);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);display:flex;align-items:center;justify-content:center}
+.btn{border:none;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+@keyframes dcA{0%{transform:translate(0,0) scale(1)}50%{transform:translate(70px,60px) scale(1.18)}100%{transform:translate(-30px,130px) scale(0.95)}}
+@keyframes dcB{0%{transform:translate(0,0) scale(1.05)}50%{transform:translate(-90px,-50px) scale(0.9)}100%{transform:translate(-20px,-120px) scale(1.2)}}
+@keyframes dcC{0%{transform:translate(0,0) scale(0.95)}50%{transform:translate(110px,-60px) scale(1.15)}100%{transform:translate(150px,-20px) scale(1)}}
+.t{transition:opacity .45s ease,transform .45s ease,top .45s ease,filter .45s ease}
+#cover{transition:filter .45s ease}
+.lyr .ln{font-size:26px;font-weight:700;line-height:32px;margin-bottom:29px;color:rgba(244,246,247,.35);transition:filter .35s ease,color .35s ease,opacity .35s ease;cursor:pointer;white-space:normal}
+.lyr .w{display:inline-block;will-change:transform,filter;background-clip:text;-webkit-background-clip:text;color:transparent;background-image:linear-gradient(90deg,#fff 0%,#fff var(--p),rgba(244,246,247,.35) calc(var(--p) + 18%),rgba(244,246,247,.35) 100%);background-size:100% 100%}
+.lyr .ln.act{color:#fff}
+.dots{display:flex;gap:10.2px;height:13.6px;margin-bottom:29px;transform-origin:0 50%;transition:opacity .3s}
+.dots i{display:block;width:13.6px;height:13.6px;border-radius:50%;background:rgba(244,246,247,.35)}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.ctrl{transition:opacity .3s ease}
+.read{position:absolute;left:12px;bottom:8px;z-index:50;font:600 10.5px/1.3 ui-monospace,monospace;color:#7fa8e0;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:6px;pointer-events:none}
+</style></head><body>
+<div class="tabs" id="tabs"><button data-m="word" class="on">Word sync</button><button data-m="line">Line sync</button><button data-m="plain">Plain text</button><button data-m="none">No lyrics</button></div>
+<div class="phone" id="ph">
+ <div class="abs" style="inset:0;overflow:hidden">
+  <div class="abs" style="top:380px;left:-100px;width:380px;height:380px;border-radius:50%;filter:blur(70px);opacity:.8;background:#1fa59a;animation:dcA 28s ease-in-out infinite alternate" data-anim></div>
+  <div class="abs" style="top:480px;right:-130px;width:340px;height:340px;border-radius:50%;filter:blur(70px);opacity:.75;background:#2a5bd7;animation:dcB 36s ease-in-out infinite alternate" data-anim></div>
+  <div class="abs" style="bottom:-130px;left:60px;width:360px;height:360px;border-radius:50%;filter:blur(70px);opacity:.75;background:#0e6f6a;animation:dcC 48s ease-in-out infinite alternate" data-anim></div>
+  <div class="abs" style="inset:0;background:rgba(10,12,14,.5)"></div>
+ </div>
+ <!-- full-bleed cover (placeholder art) -->
+ <div id="cover" class="abs" style="top:0;left:0;width:402px;height:540px;overflow:hidden;background:#0f2a2c;-webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent 100%);mask-image:linear-gradient(to bottom,#000 60%,transparent 100%)">
+  <div class="abs" style="top:-60px;left:-50px;width:340px;height:340px;border-radius:50%;background:#1fa59a;filter:blur(60px);opacity:.6"></div>
+  <div class="abs" style="top:200px;right:-90px;width:360px;height:360px;border-radius:50%;background:#2a5bd7;filter:blur(60px);opacity:.55"></div>
+  <div class="abs" style="top:150px;left:0;width:402px;display:flex;justify-content:center"><svg width="150" height="150" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+ </div>
+ <!-- lyrics -->
+ <div id="lyrWrap" class="abs t" style="left:0;top:0;width:402px;height:874px;opacity:0;pointer-events:none;-webkit-mask-image:var(--mask);mask-image:var(--mask)">
+  <div id="lyr" class="lyr abs" style="left:25px;width:352px;top:0;will-change:transform"></div>
+  <div id="nolyr" class="abs" style="left:25px;right:25px;top:330px;font-size:20px;font-weight:600;color:rgba(244,246,247,.7);display:none">No lyrics for this song</div>
+ </div>
+ <!-- header -->
+ <div class="abs glass" style="top:64px;left:14px;width:44px;height:44px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 12 16 19 9"/></svg></div>
+ <div class="abs" style="top:64px;left:70px;right:70px;height:44px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600">Liked songs</div>
+ <div class="abs glass" style="top:64px;left:344px;width:44px;height:44px"><svg width="22" height="22" viewBox="0 0 24 24" fill="#f4f6f7"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></div>
+ <!-- lyrics header: thumbnail + title -->
+ <div id="thumb" class="abs t" style="top:119px;left:24px;width:70px;height:70px;border-radius:6px;overflow:hidden;background:#0f2a2c;opacity:0;transform:scale(.9);transform-origin:0 0">
+  <div class="abs" style="top:-20px;left:-16px;width:70px;height:70px;border-radius:50%;background:#1fa59a;filter:blur(14px);opacity:.7"></div>
+  <div class="abs" style="top:30px;left:24px;width:70px;height:70px;border-radius:50%;background:#2a5bd7;filter:blur(14px);opacity:.6"></div>
+ </div>
+ <div id="smallTitle" class="abs t" style="top:124px;left:113px;width:209px;opacity:0">
+  <div style="font-size:28px;font-weight:600;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night drive</div>
+  <div style="font-size:16px;line-height:22px;color:rgba(244,246,247,.7);margin-top:2px">Lena Marsh</div>
+ </div>
+ <!-- big title (normal Now Playing) -->
+ <div id="bigTitle" class="abs t" style="top:576px;left:25px;right:80px">
+  <div style="font-size:28px;font-weight:600;line-height:34px">Night drive</div>
+  <div style="font-size:16px;line-height:22px;color:rgba(244,246,247,.7);margin-top:2px">Lena Marsh</div>
+ </div>
+ <button id="like" class="abs btn t" style="top:584px;left:341px;width:44px;height:44px"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ff7a93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12.5 11 15.5 16.5 9"/></svg></button>
+ <!-- controls -->
+ <div id="ctrls" class="ctrl">
+  <div id="bar" class="abs" style="top:654px;left:25px;right:25px;height:7px;border-radius:4px;background:rgba(255,255,255,.22);cursor:pointer"><div id="fill" style="width:0;height:7px;border-radius:4px;background:rgba(255,255,255,.95)"></div></div>
+  <div class="abs" style="top:670px;left:25px;right:25px;display:flex;justify-content:space-between;font-size:13px;color:rgba(244,246,247,.7)"><span id="el">0:00</span><span id="rem">-0:00</span></div>
+  <div class="abs btn" style="top:710px;left:8px;width:56px;height:56px"><svg width="22" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c2 0 3.2-1 4.3-2.6M13.2 8.6C14.3 7.6 15.5 7 17.5 7H21"/><path d="M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg></div>
+  <div class="abs btn" id="prevB" style="top:710px;left:85px;width:56px;height:56px"><svg width="50" height="50" viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"><polygon points="2 12 11.4 6.8 11.4 17.2"/><polygon points="11.2 12 20.6 6.8 20.6 17.2"/></svg></div>
+  <button class="abs btn" id="pp" style="top:703px;left:166px;width:74px;height:70px"></button>
+  <div class="abs btn" id="nextB" style="top:710px;left:261px;width:56px;height:56px"><svg width="50" height="50" viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"><polygon points="22 12 12.6 6.8 12.6 17.2"/><polygon points="12.8 12 3.4 6.8 3.4 17.2"/></svg></div>
+  <div class="abs btn" style="top:710px;left:338px;width:56px;height:56px"><svg width="25.43" height="25.43" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.48" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18.5H17A4 4 0 0 0 21 14.5V8A4 4 0 0 0 17 4H7A4 4 0 0 0 3 8V14.2A4 4 0 0 0 5.2 17.8"/><polyline points="12.5 15.5 9.5 18.5 12.5 21.5"/></svg></div>
+  <button class="abs btn" id="lyrB" style="top:794px;left:54px;width:52px;height:52px"></button>
+  <div class="abs btn" style="top:794px;left:175px;width:52px;height:52px;opacity:.85"><svg width="24" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2"><rect x="2.5" y="4" width="8" height="12" rx="2"/><rect x="12.5" y="3" width="9" height="18" rx="2.5"/><circle cx="17" cy="14" r="2.5"/></svg></div>
+  <div class="abs btn" style="top:794px;left:297px;width:52px;height:52px;opacity:.85"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2" stroke-linecap="round"><rect x="4" y="3.5" width="16" height="6" rx="3"/><line x1="4" y1="14" x2="20" y2="14"/><line x1="4" y1="19" x2="20" y2="19"/></svg></div>
+ </div>
+ <div class="read" id="rd"></div>
+</div>
+<div class="note" id="note"></div>
+<script>
+// Placeholder lyrics written for this demo (not a real song). [startSeconds, text]
+const SONG=[[9,"Headlights on the empty road"],[13,"We left the city far behind"],[17.5,"Every sign is glowing gold"],[21.5,"And you are singing out of time"],[26,"Turn it up, the night is young"],[30,"Nothing waits for us at home"],[34.5,"Hold the line until the sun"],[38.5,"Finds the two of us alone"],[50,"Radio is fading slow"],[54,"Static humming like the sea"],[58,"Tell me where you want to go"],[62.5,"Anywhere is fine with me"],[67,"Night drive, night drive"],[71,"Keep the window open wide"]];
+const DUR=96;
+const GAP_MIN=5;        // a gap of 5 s or more before a line shows the three dots
+const ANCHOR=330;       // top of the current line (measured ~345 centre)
+const pp=document.getElementById('pp'), lyrB=document.getElementById('lyrB');
+const svgPause='<svg width="38" height="38" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg>';
+const svgPlay='<svg width="48" height="48" viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"><polygon points="5.8 4.2 19.2 12 5.8 19.8"/></svg>';
+const lyrIcon=on=>`<svg width="30" height="30" viewBox="0 0 24 24" fill="${on?'#f4f6f7':'none'}" stroke="#f4f6f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:${on?1:.7}"><path d="M5 3.5h14a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5h-7.5L7 21.5v-4H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5z"/><circle cx="9" cy="9.6" r="1.3" fill="${on?'#121416':'currentColor'}" stroke="${on?'#121416':'currentColor'}"/><path d="M9 10.4Q9 12.4 7.4 13.2" stroke="${on?'#121416':'currentColor'}"/><circle cx="14.6" cy="9.6" r="1.3" fill="${on?'#121416':'currentColor'}" stroke="${on?'#121416':'currentColor'}"/><path d="M14.6 10.4Q14.6 12.4 13 13.2" stroke="${on?'#121416':'currentColor'}"/></svg>`;
+
+let mode='word', open=false, playing=true, t=6, lastTs=null, manualUntil=0, ctrlHideAt=0, ctrlsShown=true;
+const lyr=document.getElementById('lyr'), wrap=document.getElementById('lyrWrap');
+let items=[]; // {kind:'line'|'dots', el, start, end, words?}
+function build(){
+  lyr.innerHTML=''; items=[];
+  if(mode==='none'){document.getElementById('nolyr').style.display='block';return;}
+  document.getElementById('nolyr').style.display='none';
+  SONG.forEach((l,i)=>{
+    const prevEnd=i? SONG[i-1][0]+3.5 : 0;
+    if(mode!=='plain' && l[0]-prevEnd>=GAP_MIN){
+      const d=document.createElement('div'); d.className='dots'; d.innerHTML='<i></i><i></i><i></i>'; lyr.appendChild(d);
+      items.push({kind:'dots',el:d,start:prevEnd,end:l[0]-0.3});
+    }
+    const el=document.createElement('div'); el.className='ln';
+    const end=i<SONG.length-1? Math.min(SONG[i+1][0], l[0]+3.8) : l[0]+4;
+    const ws=l[1].split(' ');
+    if(mode==='word'){ el.innerHTML=ws.map(w=>`<span class="w" style="--p:-12%">${w}</span>`).join(' '); }
+    else el.textContent=l[1];
+    el.onclick=e=>{ if(mode==='plain')return; e.stopPropagation(); t=l[0]; manualUntil=0; poke(); };
+    lyr.appendChild(el);
+    items.push({kind:'line',el,start:l[0],end,words:ws});
+  });
+}
+function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function current(){ let c=-1; items.forEach((it,i)=>{ if(t>=it.start) c=i; }); return c; }
+function render(){
+  document.getElementById('fill').style.width=(t/DUR*100)+'%';
+  document.getElementById('el').textContent=fmt(t); document.getElementById('rem').textContent='-'+fmt(DUR-t);
+  pp.innerHTML=playing?svgPause:svgPlay; lyrB.innerHTML=lyrIcon(open);
+  document.querySelectorAll('[data-anim]').forEach(a=>a.style.animationPlayState=playing?'running':'paused');
+  if(!open||mode==='none'){ document.getElementById('rd').textContent=open?'no lyrics':'lyrics closed'; return; }
+  const manual=performance.now()<manualUntil, c=current();
+  items.forEach((it,i)=>{
+    const el=it.el;
+    if(it.kind==='dots'){
+      const active=i===c && t<it.end;
+      el.style.display=(active||manual)?'flex':'none';
+      const p=Math.min(1,Math.max(0,(t-it.start)/(it.end-it.start)));
+      [...el.children].forEach((d,k)=>{ const on=Math.min(1,Math.max(0,p*3-k)); d.style.background=`rgba(244,246,247,${0.35+0.65*on})`; });
+      el.style.animation=active&&playing?'breathe 1.6s ease-in-out infinite':'none';
+      el.style.opacity=active?1:.0;
+      return;
+    }
+    if(mode==='plain'){ el.style.filter='none'; el.style.color='rgba(244,246,247,.85)'; return; }
+    const act=i===c && t<it.end+0.01 && !manual;
+    el.classList.toggle('act',act && mode==='line');
+    const d=i-c;
+    let blur=0;
+    if(!manual && !act){ blur = d<0 ? 2.5 : Math.min(4, 0.6+1.1*(d-1)); if(d===1&&items[c]&&items[c].kind==='dots') blur=0.6; }
+    el.style.filter=blur?`blur(${blur}px)`:'none';
+    if(mode==='word'){
+      const spans=el.querySelectorAll('.w'), n=spans.length, dur=it.end-it.start;
+      spans.forEach((s,k)=>{
+        let p;
+        if(manual||i!==c) p= (i<c && !manual)? 112 : -12;
+        else { const ws=it.start+dur*k/n, we=it.start+dur*(k+1)/n; p=-12+124*Math.min(1,Math.max(0,(t-ws)/(we-ws))); }
+        if(manual) p=-12;
+        s.style.setProperty('--p',p+'%');
+        // Word motion (from the recording): while a word is sung it rises 2 pt and glows, then
+        // settles back over 0.4 s once the next word starts. Eased in over the first 0.25 s.
+        let lift=0;
+        if(!manual && i===c){
+          const ws=it.start+dur*k/n, we=it.start+dur*(k+1)/n;
+          if(t>=ws && t<we) lift=Math.min(1,(t-ws)/0.25);
+          else if(t>=we) lift=Math.max(0,1-(t-we)/0.4);
+          lift=lift*lift*(3-2*lift);
+        }
+        s.style.transform=`translateY(${-2*lift}px)`;
+        s.style.filter=lift>0.01?`drop-shadow(0 0 ${6*lift}px rgba(255,255,255,${0.55*lift}))`:'none';
+      });
+      // a finished line goes back to dim
+      if(i<c) spans.forEach(s=>s.style.setProperty('--p','-12%'));
+    }
+  });
+  // auto-scroll: current item's top to the anchor
+  if(!manual){
+    const ci=Math.max(0,c), el=items[ci]?items[ci].el:null;
+    const y= el? ANCHOR-(c<0? ANCHOR-410 : el.offsetTop) : 0;
+    lyr.style.transition='transform .6s cubic-bezier(.2,.8,.2,1)';
+    lyr.style.transform=`translateY(${c<0?410:y}px)`;
+  }
+  document.getElementById('rd').textContent=`${fmt(t)} · ${manual?'manual scroll':'auto'} · controls ${ctrlsShown?'shown':'hidden'}`;
+}
+function setOpen(o){
+  open=o; build();
+  const T=document.getElementById.bind(document);
+  T('cover').style.filter=o?'blur(18px) brightness(.55)':'none';
+  T('thumb').style.opacity=o?1:0; T('thumb').style.transform=o?'scale(1)':'scale(.9)';
+  T('smallTitle').style.opacity=o?1:0;
+  T('bigTitle').style.opacity=o?0:1;
+  T('like').style.top=o?'132px':'584px';
+  wrap.style.opacity=o?1:0; wrap.style.pointerEvents=o?'auto':'none';
+  ctrlsShown=true; T('ctrls').style.opacity=1; ctrlHideAt=performance.now()+4000;
+  setMask(); render();
+}
+function setMask(){
+  const bottom=ctrlsShown?600:830;
+  wrap.style.setProperty('--mask',`linear-gradient(to bottom,transparent 196px,#000 236px,#000 ${bottom-40}px,transparent ${bottom}px)`);
+}
+function poke(){ ctrlHideAt=performance.now()+4000; if(!ctrlsShown){ctrlsShown=true;document.getElementById('ctrls').style.opacity=1;setMask();} }
+// manual scroll on the lyrics
+let drag=null;
+wrap.addEventListener('wheel',e=>{ if(!open||mode==='none')return; e.preventDefault(); manualScroll(-e.deltaY); },{passive:false});
+wrap.addEventListener('pointerdown',e=>{ if(!open)return; drag={y:e.clientY,moved:false}; });
+window.addEventListener('pointermove',e=>{ if(!drag)return; const d=e.clientY-drag.y; if(Math.abs(d)>3){drag.moved=true; drag.y=e.clientY; manualScroll(d);} });
+window.addEventListener('pointerup',e=>{ if(drag&&!drag.moved&&open) poke(); drag=null; });
+function manualScroll(d){
+  const m=/translateY\((-?[\d.]+)px\)/.exec(lyr.style.transform); let y=m?+m[1]:0;
+  y=Math.min(410,Math.max(-(lyr.scrollHeight-300),y+d));
+  lyr.style.transition='none'; lyr.style.transform=`translateY(${y}px)`;
+  manualUntil=performance.now()+3000; poke(); render();
+}
+// playback clock
+function tick(ts){
+  if(lastTs!=null && playing){ t+= (ts-lastTs)/1000; if(t>=DUR) t=0; }
+  lastTs=ts;
+  if(open && playing && ctrlsShown && performance.now()>ctrlHideAt && mode!=='none' && mode!=='plain'){ ctrlsShown=false; document.getElementById('ctrls').style.opacity=0; setMask(); }
+  if(open) render(); else { document.getElementById('fill').style.width=(t/DUR*100)+'%'; document.getElementById('el').textContent=fmt(t); document.getElementById('rem').textContent='-'+fmt(DUR-t); }
+  requestAnimationFrame(tick);
+}
+pp.onclick=e=>{e.stopPropagation();playing=!playing;poke();render();};
+lyrB.onclick=e=>{e.stopPropagation();setOpen(!open);};
+document.getElementById('bar').onclick=e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();t=(e.clientX-r.left)/r.width*DUR;manualUntil=0;poke();};
+document.getElementById('prevB').onclick=()=>{t=0;poke();};
+document.getElementById('nextB').onclick=()=>{t=SONG[SONG.length-1][0]-1;poke();};
+document.getElementById('ctrls').addEventListener('pointerdown',()=>{ if(!ctrlsShown) return; poke(); });
+const NOTES={
+ word:`<b>Word sync</b> (LRCLIB has word timing for only some songs). Tap the lyrics button (bottom left) to open. The cover blurs into the background, a 70 pt thumbnail with the title and artist moves to the top, and the like button moves with it. The current line sits at y 330. Each word fills white as it's sung, rising 2 pt and glowing while it's sung, then settling back, upcoming lines are dimmer and more blurred the further down they are, and past lines are blurred. In a gap of 5 s or more, three dots fill up before the next line. <b>Tap a line</b> to jump there. <b>Scroll</b> (wheel or drag): every line goes sharp and dim, and auto-scroll comes back after 3 s. <b>Controls</b> hide after 4 s of no touch while playing; tap the lyrics to show them again.`,
+ line:`<b>Line sync</b> (most LRCLIB songs): the same, but the whole current line turns white at once.`,
+ plain:`<b>Plain text</b> (YouTube lyrics without timing): a still page you scroll yourself, no highlight, no dots, and the controls stay shown.`,
+ none:`<b>No lyrics</b>: one quiet line. The controls stay shown.`
+};
+const EST=`<br><br><span class="est">Estimated from your recording (296 x 640, about ±2 pt): thumbnail 70 x 70 at (24, 119), radius 6; title top 124 at x 113, artist top 158; like button top 132; lyrics 26 pt bold, line 32, 29 pt between lines, x 25; current line at y 330; dots 13.6 pt with 10.2 pt gaps; cover blur 18 at 55% brightness. My choices (not in the video): tap a line to jump, auto-scroll back after 3 s, controls hide after 4 s, the 5 s gap rule, 0.45 s open/close; word lift 2 pt, glow 6 pt at 55%, rise 0.25 s, settle 0.4 s (measured as ~1-2 pt in the recording).</span>`;
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('note').innerHTML=NOTES[mode]+EST;manualUntil=0;if(!open)setOpen(true);else setOpen(true);});
+document.getElementById('note').innerHTML=NOTES.word+EST;
+setOpen(false); requestAnimationFrame(tick);
+</script></body></html>
