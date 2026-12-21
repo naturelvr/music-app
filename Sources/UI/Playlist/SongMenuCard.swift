@@ -27,8 +27,6 @@ struct MenuCard: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Rectangle().fill(.ultraThinMaterial)
-            M.fill
 
             Color.white.opacity(0.35)
                 .frame(width: M.grabberWidth, height: M.grabberHeight)
@@ -63,11 +61,7 @@ struct MenuCard: View {
         }
         .frame(width: M.width, height: CGFloat(SongMenuLogic.height(itemCount: rows.count)), alignment: .topLeading)
         .clipShape(.rect(cornerRadius: M.radius))
-        .overlay {
-            RoundedRectangle(cornerRadius: M.radius)
-                .strokeBorder(M.border, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
+        .menuGlass(cornerRadius: M.radius)
         .foregroundStyle(C.text)
     }
 
@@ -199,5 +193,13 @@ enum PageMenuText {
             if item.dividerAfter { entries.append(.divider) }
         }
         return entries
+    }
+}
+
+extension View {
+    /// Menu cards (song, page, Sort, Name & details, Now Playing "..."): Liquid Glass in the
+    /// card's rounded shape (0.22.0, 2d).
+    func menuGlass(cornerRadius: CGFloat) -> some View {
+        glassEffect(.regular.tint(MyPlaylistValues.SongMenu.glassTint), in: .rect(cornerRadius: cornerRadius))
     }
 }

@@ -25,10 +25,8 @@ enum MyPlaylistValues {
         static let badgeInk = Color(hex: 0x1C1C1E)
         /// Circled "+" ring: #F4F6F7.
         static let ring = Color(hex: 0xF4F6F7)
-        /// Scrolled header band: rgba(18,20,22,0.62) over the blur.
-        static let headerTint = Color(hex: 0x121416, opacity: 0.62)
-        /// Bottom fade colour rgba(18,20,22,0.97).
-        static let fade = Color(hex: 0x121416)
+        /// Scrolled header band: black 62% over the blur (0.22.0, 2d; was rgba(18,20,22,0.62)).
+        static let headerTint = Color.black.opacity(0.62)
         /// Shimmer placeholder rows.
         static let shimmer = Color.white.opacity(0.08)
         static let shimmerHighlight = Color.white.opacity(0.16)
@@ -96,16 +94,6 @@ enum MyPlaylistValues {
             .init(color: Color(.sRGB, red: 40 / 255, green: 40 / 255, blue: 40 / 255, opacity: 0.40), location: 0.5),
             .init(color: Color(.sRGB, red: 18 / 255, green: 20 / 255, blue: 22 / 255, opacity: 0), location: 1),
         ]
-    }
-
-    /// Bottom fade over the list: 300 pt with the dock expanded, 90 pt collapsed; rgba(18,20,22,0.97)
-    /// from 52% (bottom up) to 0.
-    enum BottomFade {
-        static let expanded: CGFloat = 300
-        static let collapsed: CGFloat = 90
-        static let opacity: Double = 0.97
-        /// Top-to-bottom: transparent at 0, solid from 48%.
-        static let solidFromTop: CGFloat = 0.48
     }
 
     /// White pills: radius 16, height 31.9, text 14 bold.
@@ -349,14 +337,14 @@ enum MyPlaylistValues {
 
     enum SongMenu {
         /// Card on the screen: x 8.5, 385 wide, radius 40; top 386 and 481.6 high with seven items
-        /// (`SongMenuLogic`: the bottom stays at 867.6 with six). Fill rgba(32,32,30,0.78) over the
-        /// blur, 1 pt border white 14%; black 72% above.
+        /// (`SongMenuLogic`: the bottom stays at 867.6 with six). 0.22.0 (2d): Liquid Glass with a
+        /// light dark tint instead of the frosted blur + rgba(32,32,30,0.78) fill + white border;
+        /// the black above is lighter (72% -> 35%) so the glass has something to show.
         static let x: CGFloat = 8.5
         static let width: CGFloat = 385
         static let radius: CGFloat = 40
-        static let fill = Color(.sRGB, red: 32 / 255, green: 32 / 255, blue: 30 / 255, opacity: 0.78)
-        static let border = Color.white.opacity(0.14)
-        static let scrim: Double = 0.72
+        static let glassTint = Color.black.opacity(0.25)
+        static let scrim: Double = 0.35
         /// Grabber 36 x 4 at (157.5, 9), radius 2, white 35%.
         static let grabberX: CGFloat = 157.5
         static let grabberTop: CGFloat = 9

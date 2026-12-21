@@ -24,7 +24,6 @@ struct ReleasesScreen: View {
             } else {
                 PageStatus(message: nil, retry: {})
             }
-            DockFade(collapsed: services.dockCollapsed)
             PageHeaderBand(title: ArtistStrings.releases, opacity: 1)
             PageBackButton(action: services.back)
         }
@@ -178,7 +177,6 @@ struct ArtistAboutScreen: View {
             } else {
                 PageStatus(message: nil, retry: {})
             }
-            DockFade(collapsed: services.dockCollapsed)
             PageHeaderBand(title: page?.name ?? "", opacity: pageBandOpacity(offset: offset, start: Ab.pageBandStart))
             PageBackButton(action: services.back)
         }
@@ -237,7 +235,6 @@ struct ArtistLikedScreen: View {
                 offset = new
                 services.onScroll(old, new)
             }
-            DockFade(collapsed: services.dockCollapsed)
             PageHeaderBand(title: ArtistStrings.likedSongs, opacity: pageBandOpacity(offset: offset, start: 60))
             PageBackButton(action: services.back)
         }

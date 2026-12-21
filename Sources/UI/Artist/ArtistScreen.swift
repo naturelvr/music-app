@@ -32,7 +32,6 @@ struct ArtistScreen: View {
             } else {
                 PageStatus(message: failure, retry: retry)
             }
-            DockFade(collapsed: services.dockCollapsed)
             PageHeaderBand(title: title, opacity: pageBandOpacity(offset: offset, start: A.Hero.bandStart))
             PageBackButton(action: services.back)
             PageMoreButton { openMenu() }

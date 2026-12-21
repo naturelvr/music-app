@@ -52,7 +52,6 @@ struct HomeScreen: View {
                 failure
             }
 
-            HomeBottomFade()
             TopFade()
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
@@ -314,17 +313,26 @@ private struct PressScaleStyle: ButtonStyle {
     }
 }
 
-/// 62 pt fade under the status bar, over the scrolling content of Home, Search and Library.
+/// Top edge (0.22.0, 2d): content passing under the status bar is blurred and darkened softly,
+/// like iOS's scroll edge effect, instead of the old solid fade. A frosted band whose blur and
+/// black both fade out downwards.
 struct TopFade: View {
     private typealias F = HomeValues.TopFade
 
     var body: some View {
-        LinearGradient(
-            colors: [F.colour.opacity(F.topOpacity), F.colour.opacity(F.bottomOpacity)],
-            startPoint: .top, endPoint: .bottom)
-            .frame(width: HomeValues.canvasWidth, height: F.height)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+            F.colour.opacity(F.topOpacity)
+        }
+        .mask {
+            LinearGradient(stops: [.init(color: .black, location: 0),
+                                   .init(color: .black, location: F.solidTo),
+                                   .init(color: .clear, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .frame(width: HomeValues.canvasWidth, height: F.height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -347,46 +355,12 @@ struct ProfileButton: View {
     }
 }
 
-/// Static background: base, two blurred blobs (CSS blur 80 profile, drawn once), scrim.
+/// The app's plain black background (0.22.0, 2d: replaces the teal / violet blobs on Home,
+/// Search, Library, Liked songs and My playlist).
 struct HomeBackground: View {
-    private typealias B = HomeValues.Background
-
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            HomeValues.Colours.screenBase
-            ForEach(Array(B.blobs.enumerated()), id: \.offset) { _, blob in
-                let mask = BlurredDisc.mask(diameter: blob.size, sigma: blob.blur)
-                Image(decorative: mask.image, scale: BlurredDisc.pixelsPerPoint)
-                    .renderingMode(.template)
-                    .resizable()
-                    .foregroundStyle(blob.colour)
-                    .frame(width: mask.side, height: mask.side)
-                    .opacity(blob.opacity)
-                    .position(x: blob.x + blob.size / 2, y: blob.y + blob.size / 2)
-            }
-            B.scrim
-        }
-        .frame(width: HomeValues.canvasWidth, height: HomeValues.canvasHeight)
-        .clipped()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// 300 pt fade at the bottom: over the list, behind the dock, no touches.
-struct HomeBottomFade: View {
-    private typealias F = HomeValues.BottomFade
-
-    var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: F.colour.opacity(F.topOpacity), location: 0),
-                .init(color: F.colour.opacity(F.bottomOpacity), location: F.solidFromTop),
-                .init(color: F.colour.opacity(F.bottomOpacity), location: 1),
-            ],
-            startPoint: .top, endPoint: .bottom)
-            .frame(width: HomeValues.canvasWidth, height: F.height)
-            .offset(y: F.y)
+        HomeValues.Colours.appBackground
+            .frame(width: HomeValues.canvasWidth, height: HomeValues.canvasHeight)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

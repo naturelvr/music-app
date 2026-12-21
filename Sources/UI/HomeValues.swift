@@ -19,6 +19,8 @@ enum HomeValues {
 
     enum Colours {
         static let screenBase = Color(hex: 0x121416)
+        /// Plain black behind Home, Search, Library, Liked songs and My playlist (0.22.0, 2d).
+        static let appBackground = Color.black
         /// HTML: page text colour #f4f6f7 (the table's "white" for text).
         static let textMain = Color(hex: 0xF4F6F7)
         /// rgba(244,246,247,0.70)
@@ -46,50 +48,16 @@ enum HomeValues {
         static let saturation: Double = 1.6
     }
 
-    // MARK: - Background (static, no animation)
-
-    enum Background {
-        struct Blob {
-            let colour: Color
-            let size: CGFloat
-            /// Top-left of the circle's frame, from the screen's top-left.
-            let x: CGFloat
-            let y: CGFloat
-            let opacity: Double
-            /// CSS filter: blur(80px).
-            let blur: CGFloat
-        }
-
-        /// Teal, 380 pt at (-110, -120), 55%.
-        static let teal = Blob(colour: Color(hex: 0x1FA59A), size: 380, x: -110, y: -120, opacity: 0.55, blur: 80)
-        /// Violet, 340 pt, right -150, top 260 -> x = 402 + 150 - 340 = 212. 45%.
-        static let violet = Blob(colour: Color(hex: 0x5B3CC4), size: 340, x: 212, y: 260, opacity: 0.45, blur: 80)
-        static let blobs = [teal, violet]
-
-        /// rgba(10,12,14,0.55) over both blobs.
-        static let scrim = Color(hex: 0x0A0C0E, opacity: 0.55)
-    }
-
-    /// Behind the dock, over the list, no touches.
-    enum BottomFade {
-        static let height: CGFloat = 300
-        /// 874 - 300.
-        static let y: CGFloat = 574
-        static let colour = Color(hex: 0x121416)
-        static let topOpacity: Double = 0
-        static let bottomOpacity: Double = 0.97
-        /// CSS: linear-gradient(to top, .97 at 52%, 0 at 100%): solid over the bottom 52%.
-        /// As a top-to-bottom SwiftUI gradient: transparent at 0, 0.97 from 0.48 to 1.
-        static let solidFromTop: CGFloat = 0.48
-    }
-
-    /// Over the content at the top of Home, Search and Library, under the status bar; no touches.
-    /// linear-gradient(to bottom, #121416 at 95%, #121416 at 0%), 0,0 402 x 62 (Nikola, 15 Dec).
+    /// Top edge of Home, Search, Library, Liked songs and My playlist, under the status bar; no
+    /// touches. 0.22.0 (2d): a soft blur + black that both fade out downwards (was a solid
+    /// #121416 95% -> 0 gradient, Nikola 15 Dec).
     enum TopFade {
         static let height: CGFloat = 62
-        static let colour = Color(hex: 0x121416)
-        static let topOpacity: Double = 0.95
-        static let bottomOpacity: Double = 0
+        static let colour = Color.black
+        /// Black over the blur at the top.
+        static let topOpacity: Double = 0.45
+        /// The band is full strength down to this fraction, then fades to nothing.
+        static let solidTo: CGFloat = 0.45
     }
 
     // MARK: - Scrolling content
@@ -188,6 +156,19 @@ enum HomeValues {
     }
 
     // MARK: - Dock: expanded
+
+    /// The mini player in the native tab bar's accessory (0.22.0, 2d, after Apple Music). The
+    /// system sizes and places the capsule; these are its contents.
+    enum Accessory {
+        static let gap: CGFloat = 10
+        static let coverSize: CGFloat = 34
+        static let inlineCoverSize: CGFloat = 28
+        /// Square with rounded corners, not a circle.
+        static let coverRadius: CGFloat = 6
+        static let skipSize: CGFloat = 17
+        static let paddingLeft: CGFloat = 8
+        static let paddingRight: CGFloat = 4
+    }
 
     enum MiniPlayer {
         static let x: CGFloat = 8

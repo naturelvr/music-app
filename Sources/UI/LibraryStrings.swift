@@ -4,7 +4,6 @@ import Foundation
 /// (translations in `Resources/Localizable.xcstrings`).
 enum LibraryStrings {
     static let title = String(localized: "library.title", defaultValue: "Your Library")
-    static let searchLibrary = String(localized: "library.search", defaultValue: "Search library")
     static let newPlaylist = String(localized: "library.newPlaylist", defaultValue: "New playlist")
     static let recents = String(localized: "library.recents", defaultValue: "Recents")
     static let showGrid = String(localized: "library.showGrid", defaultValue: "Show as grid")

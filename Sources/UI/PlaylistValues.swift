@@ -24,8 +24,8 @@ enum PlaylistValues {
         /// Row dots rgba(244,246,247,0.6); separator rgba(255,255,255,0.10).
         static let dots = Color(hex: 0xF4F6F7, opacity: 0.6)
         static let separator = Color(hex: 0xFFFFFF, opacity: 0.10)
-        /// Scrolled header band: rgba(18,20,22,0.62) over the blur.
-        static let headerTint = Color(hex: 0x121416, opacity: 0.62)
+        /// Scrolled header band: black 62% over the blur (0.22.0, 2d; was rgba(18,20,22,0.62)).
+        static let headerTint = Color.black.opacity(0.62)
     }
 
     /// Pinned: stays at the same place in every state.

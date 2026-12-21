@@ -78,7 +78,6 @@ struct SearchScreen: View {
                 .offset(y: V.Field.y)
                 .ignoresSafeArea(.keyboard)
 
-            HomeBottomFade()
             TopFade()
             PageToast(text: toast.text)
         }

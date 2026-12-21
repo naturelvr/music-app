@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: option 2, base and Apple-style polish</title>
+<style>
+:root{--acc:#7fa8e0}
+body{margin:0;background:#0b0c0d;color:#f4f6f7;font-family:-apple-system,'SF Pro Text',Inter,system-ui,sans-serif;padding:24px}
+.top{max-width:1300px;font-size:13px;line-height:1.55;color:rgba(244,246,247,.72);margin-bottom:18px}
+.top h1{font-size:18px;color:#f4f6f7;margin:0 0 6px}
+.top b{color:#f4f6f7}
+.row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:10px;width:402px}
+.lab{font-size:15px;font-weight:700}
+.lab span{display:block;font-size:12.5px;font-weight:400;color:rgba(244,246,247,.66);margin-top:3px;line-height:1.45}
+.reset{font-size:12px;color:var(--acc);cursor:pointer;align-self:flex-start}
+.phone{position:relative;width:402px;height:874px;overflow:hidden;border-radius:48px;background:#000;flex:none;user-select:none}
+.screen{position:absolute;inset:0;overflow:hidden;border-radius:48px;transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s,border-radius .45s}
+.screen.sheeted{transform:scale(.92) translateY(-6px);filter:brightness(.6);border-radius:14px}
+.screen.drawered{transform:translateX(330px);filter:brightness(.5)}
+.bg{position:absolute;inset:0;pointer-events:none;background:#121416}
+.bg i{position:absolute;border-radius:50%;filter:blur(80px)}
+.view{position:absolute;inset:0;background:#121416;overflow:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
+.view.off{transform:translateX(402px)}
+.view.under{transform:translateX(-120px);filter:brightness(.55)}
+.sc{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:118px 0 240px;box-sizing:border-box}
+.sc::-webkit-scrollbar{display:none}
+.glass{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.18);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
+.back{position:absolute;left:16px;top:62px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;z-index:4;cursor:pointer;box-sizing:border-box}
+.title{font-size:30px;font-weight:700;letter-spacing:-.3px;height:44px;line-height:44px;padding:0 20px}
+.gh{font-size:13px;font-weight:600;color:rgba(244,246,247,.55);padding:0 36px;margin:24px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+.group{margin:0 16px;border-radius:22px;overflow:hidden}
+.cell{display:flex;align-items:center;min-height:52px;padding:0 16px;gap:12px;position:relative;cursor:pointer;box-sizing:border-box}
+.cell+.cell::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:rgba(255,255,255,.10)}
+.cell .k{flex:1;font-size:16px}
+.cell .k small{display:block;font-size:13px;color:rgba(244,246,247,.55);margin-top:2px}
+.cell .v{font-size:15px;color:rgba(244,246,247,.55)}
+.ic{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none;background:rgba(255,255,255,.12)}
+.chev{width:8px;height:14px;flex:none}
+.foot{font-size:12.5px;color:rgba(244,246,247,.5);padding:8px 36px 0;line-height:1.4}
+.red{color:#ff6b6b}
+.sw{display:flex;gap:12px;padding:12px 16px 14px}
+.dot{width:30px;height:30px;border-radius:15px;cursor:pointer;position:relative;flex:none}
+.dot.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #f4f6f7}
+.dot.custom{background:conic-gradient(#e07f7f,#e0d07f,#7fe0a0,#7fc8e0,#9a7fe0,#e07fc8,#e07f7f)}
+.tg{width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);position:relative;flex:none;transition:background .2s;cursor:pointer}
+.tg::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.tg.on{background:#34c759}.tg.on::after{transform:translateX(20px)}
+.sh{font-size:20px;font-weight:600;padding:0 20px;margin:24px 0 10px;display:flex;align-items:baseline;justify-content:space-between}
+.sh small{font-size:13px;font-weight:500;color:rgba(244,246,247,.6)}
+.srow{display:flex;align-items:center;height:56px;gap:12px;padding:0 20px}
+.srow .cv{width:48px;height:48px;border-radius:4px;flex:none}
+.srow .n{width:20px;font-size:15px;font-weight:600;color:rgba(244,246,247,.55);text-align:center;flex:none}
+.srow .a{flex:1;min-width:0}
+.srow .a div:first-child{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .a div:last-child{font-size:13px;color:rgba(244,246,247,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.srow .c{font-size:13px;color:rgba(244,246,247,.55);flex:none}
+.stats{display:flex;gap:10px;padding:0 16px}
+.stat{flex:1;border-radius:20px;padding:14px 14px 12px;box-sizing:border-box;min-width:0}
+.stat b{display:block;font-size:24px;font-weight:700;letter-spacing:-.3px}
+.stat span{font-size:12.5px;color:rgba(244,246,247,.6)}
+.hs{display:flex;overflow-x:auto;scrollbar-width:none;gap:14px;padding:0 20px}.hs::-webkit-scrollbar{display:none}
+.art{width:96px;text-align:center;flex:none}
+.art .cv{width:96px;height:96px;border-radius:50%}
+.art div:nth-child(2){font-size:14px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.art div:nth-child(3){font-size:12.5px;color:rgba(244,246,247,.6)}
+/* library */
+.lhead{position:absolute;left:0;top:66px;width:402px;height:44px;display:flex;align-items:center;padding:0 12.5px 0 16px;box-sizing:border-box}
+.nbtn{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;cursor:pointer;box-sizing:border-box;position:relative}
+.nbtn::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--acc);opacity:0;animation:hint 2.4s ease-in-out infinite}
+@keyframes hint{0%,60%,100%{opacity:0}30%{opacity:.8}}
+.lrow{position:absolute;left:16px;display:flex;align-items:center;gap:12px}
+.lrow .cv{width:64px;height:64px;border-radius:6px}
+.lrow b{display:block;font-size:17px;font-weight:600}
+.lrow span{font-size:14px;color:rgba(244,246,247,.7)}
+/* chrome */
+.tf{position:absolute;left:0;top:0;width:402px;height:62px;background:linear-gradient(to bottom,rgba(18,20,22,.95),rgba(18,20,22,0));pointer-events:none;z-index:3}
+.bfade{position:absolute;left:0;bottom:0;width:402px;height:300px;background:linear-gradient(to top,rgba(18,20,22,0.97) 48%,rgba(18,20,22,0));pointer-events:none;z-index:3}
+.mini{position:absolute;left:8px;top:730px;width:386px;height:54px;border-radius:23px;display:flex;align-items:center;gap:9px;padding:0 6px 0 8px;box-sizing:border-box;z-index:5}
+.tabbar{position:absolute;left:10px;top:794px;width:382px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:space-around;box-sizing:border-box;padding:0 8px;gap:4px;z-index:5}
+.tb{flex:1;height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500}
+.tb.on{background:rgba(8,9,10,.62);color:var(--acc)}
+/* sheet (Apple) */
+.sheet{position:absolute;left:0;top:60px;width:402px;height:814px;border-radius:38px 38px 0 0;background:#1c1e20;transform:translateY(830px);transition:transform .5s cubic-bezier(.2,.85,.2,1);z-index:8;overflow:hidden}
+.sheet.open{transform:translateY(0)}
+.grab{position:absolute;left:182px;top:6px;width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);z-index:5}
+.sheet .view{background:#1c1e20}
+.sheet .sc{padding:70px 0 60px}
+.done{position:absolute;right:16px;top:18px;height:36px;padding:0 14px;border-radius:18px;display:flex;align-items:center;font-size:16px;font-weight:600;cursor:pointer;z-index:4;box-sizing:border-box}
+.sback{position:absolute;left:16px;top:18px;width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:4;box-sizing:border-box}
+.stitle{position:absolute;left:0;right:0;top:18px;height:36px;line-height:36px;text-align:center;font-size:17px;font-weight:600;pointer-events:none;z-index:3}
+.replay{margin:0 16px;border-radius:24px;padding:18px;cursor:pointer;position:relative;overflow:hidden;background:linear-gradient(140deg,var(--acc),#2a2f45 75%)}
+.replay .t1{font-size:13px;font-weight:600;color:rgba(255,255,255,.8);text-transform:uppercase;letter-spacing:.5px}
+.replay .t2{font-size:28px;font-weight:700;margin-top:6px;letter-spacing:-.3px}
+.replay .t3{font-size:14px;color:rgba(255,255,255,.85);margin-top:4px}
+.replay .go{position:absolute;right:16px;top:18px}
+.avatar{width:72px;height:72px;border-radius:36px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600}
+/* drawer (Spotify) */
+.drawer{position:absolute;left:0;top:0;width:330px;height:874px;background:#141618;transform:translateX(-330px);transition:transform .45s cubic-bezier(.2,.8,.2,1);z-index:8;padding:66px 0 0;box-sizing:border-box}
+.drawer.open{transform:translateX(0)}
+.dhead{display:flex;align-items:center;gap:12px;padding:0 20px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+.ditem{display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;font-size:17px;cursor:pointer}
+.ditem svg{flex:none}
+.scrim{position:absolute;inset:0;z-index:7;display:none;cursor:pointer}
+.scrim.on{display:block}
+.toast{position:absolute;left:50%;top:660px;transform:translateX(-50%);padding:10px 16px;border-radius:20px;font-size:14px;font-weight:500;opacity:0;transition:opacity .25s;z-index:20;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1}
+.apl{background:#141618}
+.apl .glow{position:absolute;left:-60px;top:-160px;width:522px;height:420px;border-radius:50%;background:radial-gradient(closest-side,var(--acc),transparent);opacity:.22;pointer-events:none}
+.navt{position:absolute;left:70px;right:70px;top:62px;height:44px;line-height:44px;text-align:center;font-size:17px;font-weight:600;z-index:4;pointer-events:none}
+.apl .sc{padding-top:122px}
+.apl .group{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);backdrop-filter:none;-webkit-backdrop-filter:none}
+.tint{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.apl .stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10)}
+.p2c{--base:#000000}
+.p2c .view.plain{background:var(--base)}
+.p2c .bg{background:var(--base)}
+.p2c .tf{background:linear-gradient(to bottom,var(--fadeA),transparent)}
+.p2c .bfade{background:linear-gradient(to top,var(--fadeB) 48%,transparent)}
+.p2c .group{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);backdrop-filter:none;-webkit-backdrop-filter:none}
+.p2c .stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10)}
+.p2c .sc{padding-top:122px}
+.bgpick{display:flex;gap:8px;font-size:12px;color:rgba(244,246,247,.6);align-items:center}
+.bgpick div{padding:5px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.18);cursor:pointer}
+.bgpick div.on{background:rgba(255,255,255,.16);color:#f4f6f7}
+.d2{background:#000}
+.d2 .view.plain,.d2 .tabv{background:#000}
+.lq{background:rgba(255,255,255,.05);backdrop-filter:blur(2.5px) saturate(170%) brightness(1.08);-webkit-backdrop-filter:blur(2.5px) saturate(170%) brightness(1.08);border:.5px solid rgba(255,255,255,.28);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(255,255,255,.10),inset 0 0 14px rgba(255,255,255,.05),0 6px 18px rgba(0,0,0,.35);box-sizing:border-box;text-shadow:0 0 6px rgba(0,0,0,.45)}
+.lq.thick{background:rgba(40,40,42,.55);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);text-shadow:none}
+.d2 .group{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);backdrop-filter:none;-webkit-backdrop-filter:none}
+.d2 .stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10)}
+.d2 .sc{padding-top:122px;padding-bottom:170px}
+.d2 .tabv .sc{padding-top:64px}
+.dedge{position:absolute;left:0;top:0;width:402px;height:84px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(to bottom,#000 45%,transparent);mask-image:linear-gradient(to bottom,#000 45%,transparent);background:linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none;z-index:5}
+.dbar>*{position:absolute;transition:left .42s cubic-bezier(.3,1.2,.4,1),top .42s cubic-bezier(.3,1.2,.4,1),width .42s cubic-bezier(.3,1.2,.4,1),height .42s cubic-bezier(.3,1.2,.4,1),border-radius .42s,opacity .25s,transform .42s cubic-bezier(.3,1.2,.4,1);z-index:6}
+.dacc{left:20px;top:742px;width:362px;height:52px;border-radius:26px;display:flex;align-items:center;gap:10px;padding:0 8px;overflow:hidden;cursor:pointer}
+.dacc .art{width:36px;height:36px;border-radius:8px;flex:none;background:linear-gradient(135deg,#1fa59a,#0b2f3a);transition:width .42s,height .42s}
+.dacc .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.dacc .tx div:first-child{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.dacc .tx div:last-child{font-size:12.5px;color:rgba(244,246,247,.7);overflow:hidden;text-overflow:ellipsis;transition:opacity .2s}
+.dacc .bt{width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:none}
+.dacc .fw{transition:opacity .2s,width .42s}
+.dtab{left:20px;top:804px;width:362px;height:62px;border-radius:31px;overflow:hidden}
+.dsel{position:absolute;top:4px;left:4px;width:118px;height:54px;border-radius:27px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(255,255,255,.2);transition:left .45s cubic-bezier(.3,1.3,.4,1),opacity .25s}
+.dti{position:absolute;top:4px;width:118px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:600;color:rgba(244,246,247,.95);cursor:pointer;transition:left .42s cubic-bezier(.3,1.2,.4,1),opacity .2s,top .42s,height .42s}
+.dti.on{color:var(--acc)}
+.dsrch{left:332px;top:810px;width:50px;height:50px;border-radius:25px;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transform:scale(.6);pointer-events:none}
+.dsrch.on svg{stroke:var(--acc)}
+.min .dacc{left:82px;top:810px;width:238px;height:50px;border-radius:25px}
+.min .dacc .art{width:32px;height:32px}
+.min .dacc .tx div:last-child{opacity:0;height:0}
+.min .dacc .fw{opacity:0;width:0}
+.min .dtab{top:810px;width:50px;height:50px;border-radius:25px}
+.min .dsel{opacity:0}
+.min .dti{top:0;height:50px;font-size:0;gap:0}
+.min .dti:not(.main){opacity:0;pointer-events:none}
+.min .dti.main{left:-34px!important}
+.min .dsrch{opacity:1;transform:none;pointer-events:auto}
+.dscrim{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:9;opacity:0;pointer-events:none;transition:opacity .25s}
+.dscrim.on{opacity:1;pointer-events:auto}
+.dmenu{position:absolute;left:16px;width:370px;bottom:10px;border-radius:30px;z-index:10;transform:translateY(110%) scale(.96);opacity:0;transition:transform .45s cubic-bezier(.25,1.2,.4,1),opacity .2s;padding:14px 0 8px}
+.dmenu.on{transform:none;opacity:1}
+.dmenu .hd{display:flex;gap:12px;align-items:center;padding:0 18px 12px;border-bottom:.5px solid rgba(255,255,255,.15)}
+.dmenu .mi{display:flex;align-items:center;gap:16px;height:50px;padding:0 20px;font-size:16px;cursor:pointer}
+.libr{display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;height:80px}
+.libr .cv{width:64px;height:64px;border-radius:6px;flex:none}
+.libr .a{flex:1;min-width:0}
+.libr b{display:block;font-size:17px;font-weight:600}
+.libr span{font-size:14px;color:rgba(244,246,247,.7)}
+.libr .dd{width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:rgba(244,246,247,.6);font-size:18px;letter-spacing:1px;cursor:pointer}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 20px}
+.hgrid .cv{aspect-ratio:1;border-radius:12px}
+.hgrid div div{font-size:14px;font-weight:600;margin-top:7px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
+.cgrid div{height:76px;border-radius:12px;display:flex;align-items:flex-end;padding:9px 11px;font-size:14px;font-weight:600;box-sizing:border-box}
+.dnp{position:absolute;z-index:20;overflow:hidden;display:none;background:linear-gradient(180deg,#1f6f6a 0%,#124148 55%,#0b2a30 100%)}
+.dnp .in{position:absolute;left:0;top:0;width:402px;height:874px;opacity:0;transition:opacity .22s}
+.dnp.open .in{opacity:1;transition:opacity .3s .12s}
+.dnp .grab{position:absolute;left:0;top:0;width:402px;height:70px;cursor:pointer}
+.dnp .grab div{width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,.4);margin:12px auto 0}
+.npcv{position:absolute;left:31px;top:110px;width:340px;height:340px;border-radius:12px;background:linear-gradient(135deg,#1fa59a,#0b2f3a);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.nptx{position:absolute;left:31px;right:31px;top:500px;display:flex;align-items:center}
+.nptx b{display:block;font-size:22px}.nptx span{font-size:19px;color:rgba(255,255,255,.65)}
+.npbar{position:absolute;left:31px;right:31px;top:575px;height:6px;border-radius:3px;background:rgba(255,255,255,.25)}
+.npbar i{display:block;width:35%;height:100%;border-radius:3px;background:rgba(255,255,255,.85)}
+.nptime{position:absolute;left:31px;right:31px;top:589px;display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.55)}
+.npctl{position:absolute;left:31px;right:31px;top:640px;display:flex;justify-content:space-around;align-items:center}
+.npvol{position:absolute;left:52px;right:52px;top:745px;height:6px;border-radius:3px;background:rgba(255,255,255,.25)}
+.npvol i{display:block;width:60%;height:100%;border-radius:3px;background:rgba(255,255,255,.85)}
+.vfoot{text-align:center;font-size:12.5px;color:rgba(244,246,247,.45);margin-top:22px}
+</style>
+</head>
+<body>
+<div class="top">
+<h1>Settings: option 2, base, Apple-style polish (2b), plain black (2c) and with the iOS tab bar (2d)</h1>
+Left: <b>option 2 exactly as before</b> (copied unchanged from SettingsTop3.html). Right: <b>the same structure and pages</b>, restyled with option 1's look: a calm solid surface with a soft accent glow instead of the busy background, centred page titles, the N avatar on top, <b>Your listening as a featured card</b>, tinted category icons and the version as a quiet footer (About row dropped; it only held the version). Tap the N on each phone; everything is clickable.
+</div>
+<div class="row">
+<div class="col"><div class="lab">2 · Base (unchanged)<span>Categories on a pushed page; each opens its own page.</span></div><div class="phone" id="P2"></div><div class="reset" data-reset="P2">Start again</div></div>
+<div class="col"><div class="lab">2b · Apple-style polish<span>Same pages and taps; option 1's look.</span></div><div class="phone" id="P2B"></div><div class="reset" data-reset="P2B">Start again</div></div>
+<div class="col"><div class="lab">2c · Plain black, quiet icons<span>2b without the glow, with option 2's grey icons, on a plain deep black. The Library behind it is plain black too, as the app would be. Try both blacks below.</span></div><div class="phone p2c" id="P2C"></div><div style="display:flex;justify-content:space-between;align-items:center"><div class="reset" data-reset="P2C">Start again</div><div class="bgpick"><span>Black:</span><div class="on" data-bg="#000000">Apple #000000</div><div data-bg="#121212">Spotify #121212</div></div></div></div>
+<div class="col"><div class="lab">2d · 2c + iOS tab bar (option A) + glass menus<span>Matched to Apple Music: Home, Library and Search in one glass bar; content runs under clear glass (no dark fade); the top edge blurs. <b>Scroll any list</b>: the bar shrinks to the tab's circle, the mini player and a Search circle. <b>Tap the mini player</b> to grow it into Now Playing; tap the grabber to shrink it back. ··· on a row opens the glass menu.</span></div><div class="phone" id="P2D"></div><div class="reset" data-reset="P2D">Start again</div></div>
+</div>
+<script>
+const RECENT=[["Do I Wanna Know?","Arctic Monkeys","3 plays"],["Sweater Weather","The Neighbourhood","12 plays"],["Loser","Tame Impala","1 play"],["Babydoll","Dominic Fike","5 plays"],["Someday","The Strokes","2 plays"],["The Less I Know The Better","Tame Impala","9 plays"],["Chamber Of Reflection","Mac DeMarco","4 plays"],["R U Mine?","Arctic Monkeys","7 plays"]];
+const MOST=[["Sweater Weather","The Neighbourhood","42 plays"],["505","Arctic Monkeys","37 plays"],["The Less I Know The Better","Tame Impala","31 plays"],["Babydoll","Dominic Fike","24 plays"],["Do I Wanna Know?","Arctic Monkeys","22 plays"]];
+const ARTISTS=[["Arctic Monkeys",128],["Tame Impala",77],["The Neighbourhood",61],["Dominic Fike",40],["Mac DeMarco",33],["The Strokes",29]];
+const SWATCH=['#7fa8e0','#e07f9c','#7fd0b0','#e0b47f','#b49be0','#e0e0e0'];
+const PAL=[['#1fa59a','#0b2f3a'],['#c4573c','#2a1410'],['#5b3cc4','#150d33'],['#d9a441','#3a2408'],['#3c7fc4','#0d1d33'],['#a13c8f','#2a0d26'],['#6f8f3a','#18220b'],['#8a8f99','#1d2024'],['#c43c5b','#2a0d14'],['#3cc48f','#0b2a1d']];
+const cov=i=>{const p=PAL[(i*7)%PAL.length];return `linear-gradient(135deg,${p[0]},${p[1]})`};
+const chev='<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="rgba(244,246,247,.45)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6.5 7l-5 5.5"/></svg>';
+const backIc='<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="#f4f6f7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg>';
+const I={ // 24-grid line icons
+ chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>',play:'<polygon points="7 4.5 19 12 7 19.5"/>',brush:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>',
+ disk:'<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 13h16"/>',info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.5"/>',
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'};
+const icon=(k,s=18,c='#f4f6f7')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+const bg='<div class="bg"><i style="left:-110px;top:-120px;width:380px;height:380px;background:#1fa59a;opacity:.55"></i><i style="left:212px;top:260px;width:340px;height:340px;background:#5b3cc4;opacity:.45"></i><div style="position:absolute;inset:0;background:rgba(10,12,14,.55)"></div></div>';
+const chrome=`<div class="tf"></div><div class="bfade"></div>
+<div class="mini glass"><div style="flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#1fa59a,#0b2f3a)"></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">Night drive</div><div style="font-size:13px;color:rgba(244,246,247,.7)">Lena Marsh</div></div><div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg></div></div>
+<div class="tabbar glass"><div class="tb"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 11 12 3.5 20.5 11V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>Home</div><div class="tb"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/></svg>Search</div><div class="tb on"><svg width="19.7" height="20" viewBox="64 39 66 67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><line x1="69.5" y1="45" x2="69.5" y2="98.5"/><line x1="87.5" y1="45" x2="87.5" y2="98.5"/><path d="M106 45 L123 56.5 V98.5 H106 Z"/></svg>Your Library</div></div>`;
+const library=`<div class="view" data-v="lib">${bg}
+<div class="lhead"><div class="nbtn glass" data-open>N</div><div style="font-size:30px;font-weight:700;letter-spacing:-.3px;margin-left:12px;flex:1">Your Library</div>
+<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/></svg></div><div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;margin-left:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></div></div>
+<div class="lrow" style="top:140px"><div class="cv" style="background:linear-gradient(135deg,#5b3cc4,#7fa8e0);display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></div><div><b>Liked songs</b><span>Playlist · 86 songs</span></div></div>
+<div class="lrow" style="top:220px"><div class="cv" style="background:${cov(1)}"></div><div><b>Late nights</b><span>Playlist · 24 songs</span></div></div>
+<div class="lrow" style="top:300px"><div class="cv" style="background:${cov(2)}"></div><div><b>AM</b><span>Album · Arctic Monkeys</span></div></div>
+<div class="lrow" style="top:380px"><div class="cv" style="background:${cov(4)}"></div><div><b>Gym</b><span>Playlist · 41 songs</span></div></div>
+</div>`;
+const songRow=(s,i,num)=>`<div class="srow"><div class="n" style="${num?'':'display:none'}">${i+1}</div><div class="cv" style="background:${cov(i+3)}"></div><div class="a"><div>${s[0]}</div><div>${s[1]}</div></div><div class="c">${s[2]}</div></div>`;
+const listening=(recentAll)=>`<div class="stats"><div class="stat glass"><b>1,248</b><span>plays</span></div><div class="stat glass"><b>312</b><span>songs</span></div></div>
+<div class="sh">Recently played${recentAll?'':'<small>Show all</small>'}</div>${(recentAll?RECENT:RECENT.slice(0,5)).map((s,i)=>songRow(s,i,false)).join('')}
+<div class="sh">Most played</div>${MOST.map((s,i)=>songRow(s,i,true)).join('')}
+<div class="sh">Top artists</div><div class="hs">${ARTISTS.map((a,i)=>`<div class="art"><div class="cv" style="background:${cov(i+5)}"></div><div>${a[0]}</div><div>${a[1]} plays</div></div>`).join('')}</div>`;
+const swatches=()=>`<div class="sw">${SWATCH.map(c=>`<div class="dot${c==='#7fa8e0'?' on':''}" data-c="${c}" style="background:${c}"></div>`).join('')}<div class="dot custom" data-c="custom"></div></div>`;
+const autoplayCell=`<div class="cell" style="cursor:default"><div class="k">Autoplay<small>Similar songs after a single song</small></div><div class="tg on" data-tg></div></div>`;
+const cacheCells=`<div class="cell" style="cursor:default"><div class="k">Cache</div><div class="v cache">84 MB</div></div><div class="cell" data-clear><div class="k red">Clear cache</div></div>`;
+const toast='<div class="toast glass">Cache cleared</div>';
+
+// ---------- 2. YouTube Music: categories ----------
+const cat=(id,ic,t,sub)=>`<div class="cell" data-push="${id}"><div class="ic">${icon(ic)}</div><div class="k">${t}<small>${sub}</small></div>${chev}</div>`;
+function P2(){return `<div class="screen">${library}
+<div class="view off" data-v="root">${bg}<div class="back glass" data-back="root">${backIc}</div><div class="sc"><div class="title">Settings</div><div style="height:16px"></div>
+ <div class="group glass">${cat('L','chart','Your listening','1,248 plays · 312 songs')}</div>
+ <div style="height:16px"></div>
+ <div class="group glass">${cat('PB','play','Playback','Autoplay on')}${cat('AP','brush','Appearance','Accent colour')}${cat('ST','disk','Storage','Cache 84 MB')}${cat('AB','info','About','Version 0.22.0 (62)')}</div>
+</div></div>
+<div class="view off" data-v="L">${bg}<div class="back glass" data-back="L">${backIc}</div><div class="sc"><div class="title">Your listening</div><div style="height:14px"></div>${listening(false)}</div></div>
+<div class="view off" data-v="PB">${bg}<div class="back glass" data-back="PB">${backIc}</div><div class="sc"><div class="title">Playback</div><div style="height:16px"></div><div class="group glass">${autoplayCell}</div><div class="foot">When you play a single song from Search or Home, similar songs follow it.</div></div></div>
+<div class="view off" data-v="AP">${bg}<div class="back glass" data-back="AP">${backIc}</div><div class="sc"><div class="title">Appearance</div><div class="gh">Accent colour</div><div class="group glass">${swatches()}</div><div class="foot">Selected tab, shuffle and repeat, checks, the playing song.</div></div></div>
+<div class="view off" data-v="ST">${bg}<div class="back glass" data-back="ST">${backIc}</div><div class="sc"><div class="title">Storage</div><div style="height:16px"></div><div class="group glass">${cacheCells}</div><div class="foot">Home, covers and song links. Playlists, likes and history are never cleared.</div></div></div>
+<div class="view off" data-v="AB">${bg}<div class="back glass" data-back="AB">${backIc}</div><div class="sc"><div class="title">About</div><div style="height:16px"></div><div class="group glass"><div class="cell" style="cursor:default"><div class="k">Version</div><div class="v">0.22.0 (62)</div></div></div></div></div>
+${chrome}</div>${toast}`}
+
+// ---------- 2b. Option 2 with option 1's look ----------
+const tcat=(id,ic,col,t,sub)=>`<div class="cell" data-push="${id}"><div class="tint" style="background:${col}">${icon(ic,17,'#0b0c0d')}</div><div class="k">${t}<small>${sub}</small></div>${chev}</div>`;
+const apage=(id,title,body)=>`<div class="view apl off" data-v="${id}"><div class="glow"></div><div class="back glass" data-back="${id}">${backIc}</div><div class="navt">${title}</div><div class="sc">${body}</div></div>`;
+function P2B(){return `<div class="screen">${library}
+${apage('root','Settings',`
+ <div class="avatar glass">N</div><div style="text-align:center;font-size:13px;color:rgba(244,246,247,.55);margin-top:8px">On this iPhone</div>
+ <div style="height:22px"></div>
+ <div class="replay" data-push="L"><div class="t1">Your listening</div><div class="t2">Arctic Monkeys</div><div class="t3">Top artist · 1,248 plays · 312 songs</div><div class="go"><svg width="9" height="15" viewBox="0 0 8 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6.5 7l-5 5.5"/></svg></div></div>
+ <div style="height:22px"></div>
+ <div class="group">${tcat('PB','play','#e07f9c','Playback','Autoplay on')}${tcat('AP','brush','var(--acc)','Appearance','Accent colour')}${tcat('ST','disk','#7fd0b0','Storage','Cache 84 MB')}</div>
+ <div class="vfoot">Version 0.22.0 (62)</div>`)}
+${apage('L','Your listening',`<div class="stats"><div class="stat"><b>1,248</b><span>plays</span></div><div class="stat"><b>312</b><span>songs</span></div></div>
+<div class="sh">Recently played<small>Show all</small></div>${RECENT.slice(0,5).map((s,i)=>songRow(s,i,false)).join('')}
+<div class="sh">Most played</div>${MOST.map((s,i)=>songRow(s,i,true)).join('')}
+<div class="sh">Top artists</div><div class="hs">${ARTISTS.map((a,i)=>`<div class="art"><div class="cv" style="background:${cov(i+5)}"></div><div>${a[0]}</div><div>${a[1]} plays</div></div>`).join('')}</div>`)}
+${apage('PB','Playback',`<div class="group">${autoplayCell}</div><div class="foot">When you play a single song from Search or Home, similar songs follow it.</div>`)}
+${apage('AP','Appearance',`<div class="gh" style="margin-top:0">Accent colour</div><div class="group">${swatches()}</div><div class="foot">Selected tab, shuffle and repeat, checks, the playing song.</div>`)}
+${apage('ST','Storage',`<div class="group">${cacheCells}</div><div class="foot">Home, covers and song links. Playlists, likes and history are never cleared.</div>`)}
+${chrome}</div>${toast}`}
+
+// ---------- 2c. 2b without the glow, grey icons, plain black ----------
+const cpage=(id,title,body)=>`<div class="view plain off" data-v="${id}"><div class="back glass" data-back="${id}">${backIc}</div><div class="navt">${title}</div><div class="sc">${body}</div></div>`;
+function P2C(){const lib=library.replace(bg,'<div class="bg"></div>');return `<div class="screen">${lib}
+${cpage('root','Settings',`
+ <div class="avatar glass">N</div><div style="text-align:center;font-size:13px;color:rgba(244,246,247,.55);margin-top:8px">On this iPhone</div>
+ <div style="height:22px"></div>
+ <div class="replay" data-push="L"><div class="t1">Your listening</div><div class="t2">Arctic Monkeys</div><div class="t3">Top artist · 1,248 plays · 312 songs</div><div class="go"><svg width="9" height="15" viewBox="0 0 8 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6.5 7l-5 5.5"/></svg></div></div>
+ <div style="height:22px"></div>
+ <div class="group">${cat('PB','play','Playback','Autoplay on')}${cat('AP','brush','Appearance','Accent colour')}${cat('ST','disk','Storage','Cache 84 MB')}</div>
+ <div class="vfoot">Version 0.22.0 (62)</div>`)}
+${cpage('L','Your listening',`<div class="stats"><div class="stat"><b>1,248</b><span>plays</span></div><div class="stat"><b>312</b><span>songs</span></div></div>
+<div class="sh">Recently played<small>Show all</small></div>${RECENT.slice(0,5).map((s,i)=>songRow(s,i,false)).join('')}
+<div class="sh">Most played</div>${MOST.map((s,i)=>songRow(s,i,true)).join('')}
+<div class="sh">Top artists</div><div class="hs">${ARTISTS.map((a,i)=>`<div class="art"><div class="cv" style="background:${cov(i+5)}"></div><div>${a[0]}</div><div>${a[1]} plays</div></div>`).join('')}</div>`)}
+${cpage('PB','Playback',`<div class="group">${autoplayCell}</div><div class="foot">When you play a single song from Search or Home, similar songs follow it.</div>`)}
+${cpage('AP','Appearance',`<div class="gh" style="margin-top:0">Accent colour</div><div class="group">${swatches()}</div><div class="foot">Selected tab, shuffle and repeat, checks, the playing song.</div>`)}
+${cpage('ST','Storage',`<div class="group">${cacheCells}</div><div class="foot">Home, covers and song links. Playlists, likes and history are never cleared.</div>`)}
+${chrome}</div>${toast}`}
+function setBase(hex){const ph=document.getElementById('P2C');const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;ph.style.setProperty('--base',hex);ph.style.setProperty('--fadeA',`rgba(${r},${g},${b},.95)`);ph.style.setProperty('--fadeB',`rgba(${r},${g},${b},.97)`);ph.style.background=hex;document.querySelectorAll('[data-bg]').forEach(d=>d.classList.toggle('on',d.dataset.bg===hex))}
+document.querySelectorAll('[data-bg]').forEach(d=>d.onclick=()=>setBase(d.dataset.bg));
+// ---------- 2d. 2c + iOS-style tab bar and accessory mini player + glass menu ----------
+const homeIc='<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 11 12 3.5 20.5 11V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>';
+const libIc='<svg width="22" height="22" viewBox="64 39 66 67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><line x1="69.5" y1="45" x2="69.5" y2="98.5"/><line x1="87.5" y1="45" x2="87.5" y2="98.5"/><path d="M106 45 L123 56.5 V98.5 H106 Z"/></svg>';
+const srchIc='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/></svg>';
+const LIB=[["Liked songs","Playlist · 86 songs"],["Late nights","Playlist · 24 songs"],["AM","Album · Arctic Monkeys"],["Gym","Playlist · 41 songs"],["Currents","Album · Tame Impala"],["Sunday","Playlist · 18 songs"],["Wiped Out!","Album · The Neighbourhood"],["Road trip","Playlist · 57 songs"],["Is This It","Album · The Strokes"],["Focus","Playlist · 33 songs"],["Salad Days","Album · Mac DeMarco"],["Rainy","Playlist · 12 songs"]];
+const CATS=[["Pop","#e5395a"],["Hip-Hop","#7b5cff"],["Rock","#d9862b"],["Chill","#2bb39a"],["Indie","#c4c43a"],["Workout","#ff5c8a"],["Focus","#3a8bd9"],["Throwback","#b05cd9"],["R&B","#d94a3a"],["Sleep","#2c5fa8"],["Party","#e0b12b"],["Acoustic","#5aa85a"],["Jazz","#a8763a"],["Electronic","#3ac4d9"]];
+const tabContent={
+ lib:()=>`<div style="display:flex;align-items:center;height:44px;padding:0 12.5px 0 16px;margin-top:2px"><div class="nbtn lq" data-open>N</div><div style="font-size:30px;font-weight:700;letter-spacing:-.3px;margin-left:12px;flex:1">Your Library</div><div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f6f7" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></div></div><div style="height:10px"></div>
+  ${LIB.map((r,i)=>`<div class="libr"><div class="cv" style="background:${i?cov(i):'linear-gradient(135deg,#5b3cc4,#7fa8e0)'}"></div><div class="a"><b>${r[0]}</b><span>${r[1]}</span></div><div class="dd" data-dots="${i}">···</div></div>`).join('')}`,
+ home:()=>`<div class="title">Home</div><div class="sh">Take it easy</div><div class="hgrid">${["Mellow Pop Classics","deep chill","Lofi Loft","Easy Modern Soul"].map((t,i)=>`<div><div class="cv" style="background:${cov(i+2)}"></div><div>${t}</div></div>`).join('')}</div><div class="sh">New releases</div><div class="hgrid">${["lost demos","GTA VI: The Album","Something Good","Keine reichen Kinder"].map((t,i)=>`<div><div class="cv" style="background:${cov(i+6)}"></div><div>${t}</div></div>`).join('')}</div>`,
+ search:()=>`<div class="title">Search</div><div style="margin:10px 16px 14px;height:40px;border-radius:20px;display:flex;align-items:center;gap:8px;padding:0 14px;color:rgba(244,246,247,.55);font-size:16px;background:rgba(255,255,255,.1)"><span style="display:flex;color:rgba(244,246,247,.55)">${srchIc.replace('width="24" height="24"','width="17" height="17"')}</span>Songs, artists, albums</div><div class="cgrid">${CATS.concat(CATS.slice(0,8).reverse()).map(c=>`<div style="background:${c[1]}">${c[0]}</div>`).join('')}</div>`
+};
+const npHTML=`<div class="in"><div class="grab" data-npclose><div></div></div><div class="npcv"></div>
+<div class="nptx"><div style="flex:1"><b>Night drive</b><span>Lena Marsh</span></div><div style="font-size:20px;color:rgba(255,255,255,.8);letter-spacing:1px">···</div></div>
+<div class="npbar"><i></i></div><div class="nptime"><span>1:12</span><span>-2:31</span></div>
+<div class="npctl"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff"><path d="M21 6l-8 6 8 6zM12 6l-8 6 8 6z"/></svg><svg width="44" height="44" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff"><path d="M3 6l8 6-8 6zM12 6l8 6-8 6z"/></svg></div>
+<div class="npvol"><i></i></div></div>`;
+function P2D(){return `<div class="screen d2">
+<div class="view tabv" data-v="tab"><div class="sc" data-tabsc>${tabContent.lib()}</div></div>
+${cpage('root','Settings',`
+ <div class="avatar lq">N</div><div style="text-align:center;font-size:13px;color:rgba(244,246,247,.55);margin-top:8px">On this iPhone</div>
+ <div style="height:22px"></div>
+ <div class="replay" data-push="L"><div class="t1">Your listening</div><div class="t2">Arctic Monkeys</div><div class="t3">Top artist · 1,248 plays · 312 songs</div><div class="go"><svg width="9" height="15" viewBox="0 0 8 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6.5 7l-5 5.5"/></svg></div></div>
+ <div style="height:22px"></div>
+ <div class="group">${cat('PB','play','Playback','Autoplay on')}${cat('AP','brush','Appearance','Accent colour')}${cat('ST','disk','Storage','Cache 84 MB')}</div>
+ <div class="vfoot">Version 0.22.0 (62)</div>`).replace('class="back glass"','class="back lq"')}
+${cpage('L','Your listening',`<div class="stats"><div class="stat"><b>1,248</b><span>plays</span></div><div class="stat"><b>312</b><span>songs</span></div></div>
+<div class="sh">Recently played<small>Show all</small></div>${RECENT.slice(0,5).map((s,i)=>songRow(s,i,false)).join('')}
+<div class="sh">Most played</div>${MOST.map((s,i)=>songRow(s,i,true)).join('')}
+<div class="sh">Top artists</div><div class="hs">${ARTISTS.map((a,i)=>`<div class="art"><div class="cv" style="background:${cov(i+5)}"></div><div>${a[0]}</div><div>${a[1]} plays</div></div>`).join('')}</div>`).replace('class="back glass"','class="back lq"')}
+${cpage('PB','Playback',`<div class="group">${autoplayCell}</div><div class="foot">When you play a single song from Search or Home, similar songs follow it.</div>`).replace('class="back glass"','class="back lq"')}
+${cpage('AP','Appearance',`<div class="gh" style="margin-top:0">Accent colour</div><div class="group">${swatches()}</div><div class="foot">Selected tab, shuffle and repeat, checks, the playing song.</div>`).replace('class="back glass"','class="back lq"')}
+${cpage('ST','Storage',`<div class="group">${cacheCells}</div><div class="foot">Home, covers and song links. Playlists, likes and history are never cleared.</div>`).replace('class="back glass"','class="back lq"')}
+<div class="dedge"></div>
+<div class="dbar">
+ <div class="dacc lq" data-np><div class="art"></div><div class="tx"><div>Night drive</div><div>Lena Marsh</div></div><div class="bt"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg></div><div class="bt fw"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M3 6l8 6-8 6zM12 6l8 6-8 6z"/></svg></div></div>
+ <div class="dtab lq"><div class="dsel" style="left:122px"></div><div class="dti" data-tab="home" style="left:4px">${homeIc}Home</div><div class="dti on main" data-tab="lib" style="left:122px">${libIc}Library</div><div class="dti" data-tab="search" style="left:240px">${srchIc}Search</div></div>
+ <div class="dsrch lq" data-tab="search">${srchIc}</div>
+</div>
+<div class="dscrim" data-mclose></div>
+<div class="dmenu lq thick"><div class="hd"><div class="cv" style="width:48px;height:48px;border-radius:6px" data-mcover></div><div><div style="font-size:16px;font-weight:600" data-mtitle></div><div style="font-size:13px;color:rgba(244,246,247,.6)" data-msub></div></div></div>
+ ${[['play','Play'],['chart','Add to Queue'],['clock','Go to Queue'],['brush','Add to playlist'],['info','Share']].map(m=>`<div class="mi" data-mclose>${icon(m[0],22)}${m[1]}</div>`).join('')}</div>
+<div class="dnp">${npHTML}</div>
+</div>`}
+const NPEASE='cubic-bezier(.32,.72,0,1)';
+function npRect(ph){const sr=ph.querySelector('.screen').getBoundingClientRect(),r=ph.querySelector('.dacc').getBoundingClientRect();return {l:r.left-sr.left,t:r.top-sr.top,w:r.width,h:r.height}}
+function npSet(np,o,anim){np.style.transition=anim?`left .5s ${NPEASE},top .5s ${NPEASE},width .5s ${NPEASE},height .5s ${NPEASE},border-radius .5s ${NPEASE}`:'none';np.style.left=o.l+'px';np.style.top=o.t+'px';np.style.width=o.w+'px';np.style.height=o.h+'px';np.style.borderRadius=o.r+'px'}
+function wireP2D(){const ph=document.getElementById('P2D');let last=0;
+ ph.addEventListener('scroll',e=>{const sc=e.target;if(!sc.classList||!sc.classList.contains('sc'))return;const y=sc.scrollTop;const scr=ph.querySelector('.screen');
+  if(y>last+3&&y>40)scr.classList.add('min');else if(y<last-3||y<20)scr.classList.remove('min');last=y},true);
+ ph.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data-dots],[data-mclose],[data-np],[data-npclose]');if(!t)return;const scr=ph.querySelector('.screen');
+  if(t.hasAttribute('data-np')){const np=ph.querySelector('.dnp'),r=npRect(ph);np.style.display='block';npSet(np,{...r,r:r.h/2},false);np.offsetWidth;npSet(np,{l:0,t:0,w:402,h:874,r:48},true);np.classList.add('open');return}
+  if(t.hasAttribute('data-npclose')){const np=ph.querySelector('.dnp'),r=npRect(ph);np.classList.remove('open');npSet(np,{...r,r:r.h/2},true);setTimeout(()=>{if(!np.classList.contains('open'))np.style.display='none'},520);return}
+  if(t.dataset.tab){const k=t.dataset.tab;ph.querySelectorAll('.dti').forEach(d=>{d.classList.toggle('on',d.dataset.tab===k);if(k!=='search')d.classList.toggle('main',d.dataset.tab===k)});ph.querySelector('.dsrch').classList.toggle('on',k==='search');
+   ph.querySelector('.dsel').style.left=({home:4,lib:122,search:240})[k]+'px';
+   ph.querySelectorAll('.view.plain').forEach(v=>{v.classList.add('off');v.classList.remove('under')});ph.querySelector('[data-v="tab"]').classList.remove('under');
+   const sc=ph.querySelector('[data-tabsc]');sc.innerHTML=tabContent[k]();sc.scrollTop=0;last=0;scr.classList.remove('min')}
+  else if(t.dataset.dots){const r=LIB[+t.dataset.dots];ph.querySelector('[data-mtitle]').textContent=r[0];ph.querySelector('[data-msub]').textContent=r[1];ph.querySelector('[data-mcover]').style.background=t.closest('.libr').querySelector('.cv').style.background;ph.querySelector('.dmenu').classList.add('on');ph.querySelector('.dscrim').classList.add('on')}
+  else{ph.querySelector('.dmenu').classList.remove('on');ph.querySelector('.dscrim').classList.remove('on')}})}
+const builders={P2,P2B,P2C,P2D};
+function build(id){const ph=document.getElementById(id);ph.style.removeProperty('--acc');ph.innerHTML=builders[id]();}
+Object.keys(builders).forEach(build);setBase('#000000');wireP2D();
+document.querySelectorAll('[data-reset]').forEach(r=>r.onclick=()=>build(r.dataset.reset));
+
+function stackIn(scope,id){const cur=[...scope.querySelectorAll(':scope > .view:not(.off):not(.under)')].pop();if(cur)cur.classList.add('under');scope.querySelector(':scope > [data-v="'+id+'"]').classList.remove('off')}
+function stackOut(scope,id){const v=scope.querySelector(':scope > [data-v="'+id+'"]');v.classList.add('off');const unders=[...scope.querySelectorAll(':scope > .view.under')];const last=unders.pop();if(last)last.classList.remove('under')}
+
+document.querySelectorAll('.phone').forEach(ph=>{
+ ph.addEventListener('click',e=>{
+  const t=e.target.closest('[data-open],[data-close],[data-push],[data-back],[data-dpush],[data-scrim],[data-c],[data-tg],[data-clear]');if(!t)return;
+  const id=ph.id;
+  if(t.hasAttribute('data-open')){
+   if(id==='P1'){ph.querySelector('.sheet').classList.add('open');ph.querySelector('.screen').classList.add('sheeted')}
+   if(id==='P2'||id==='P2B'||id==='P2C'||id==='P2D'){stackIn(ph.querySelector('.screen'),'root')}
+   if(id==='P3'){ph.querySelector('.drawer').classList.add('open');ph.querySelector('.screen').classList.add('drawered');ph.querySelector('.scrim').classList.add('on')}
+  }
+  else if(t.hasAttribute('data-close')){ph.querySelector('.sheet').classList.remove('open');ph.querySelector('.screen').classList.remove('sheeted')}
+  else if(t.hasAttribute('data-scrim')){ph.querySelector('.drawer').classList.remove('open');ph.querySelector('.screen').classList.remove('drawered');t.classList.remove('on')}
+  else if(t.dataset.dpush){ph.querySelector('.drawer').classList.remove('open');const s=ph.querySelector('.screen');s.classList.remove('drawered');ph.querySelector('.scrim').classList.remove('on');setTimeout(()=>stackIn(s,t.dataset.dpush),120)}
+  else if(t.dataset.push){stackIn(t.closest('.sheet')||ph.querySelector('.screen'),t.dataset.push)}
+  else if(t.dataset.back){stackOut(t.closest('.sheet')||ph.querySelector('.screen'),t.dataset.back)}
+  else if(t.hasAttribute('data-tg')){t.classList.toggle('on');ph.querySelectorAll('[data-push="PB"] small').forEach(s=>s.textContent='Autoplay '+(t.classList.contains('on')?'on':'off'))}
+  else if(t.dataset.c){const c=t.dataset.c;
+   const set=v=>{ph.style.setProperty('--acc',v)};
+   if(c==='custom'){const inp=document.createElement('input');inp.type='color';inp.value='#7fa8e0';inp.oninput=()=>{set(inp.value);ph.querySelectorAll('.dot').forEach(d=>d.classList.toggle('on',d.dataset.c==='custom'))};inp.click();return}
+   set(c);ph.querySelectorAll('.dot').forEach(d=>d.classList.toggle('on',d.dataset.c===c))}
+  else if(t.hasAttribute('data-clear')){if(confirm('Clear cache?\nHome, covers and song links are fetched again. Your playlists, likes and history stay.')){ph.querySelectorAll('.cache').forEach(x=>x.textContent='Zero KB');ph.querySelectorAll('[data-push="ST"] small').forEach(s=>s.textContent='Cache Zero KB');const ts=ph.querySelector('.toast');ts.classList.add('show');setTimeout(()=>ts.classList.remove('show'),1600)}}
+ });
+});
+</script>
+</body>
+</html>

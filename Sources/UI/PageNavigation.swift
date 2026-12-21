@@ -25,7 +25,7 @@ struct PageNavigation: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UINavigationController {
         let nav = UINavigationController(rootViewController: PageHostingController(rootView: Self.fill(root)))
         nav.setNavigationBarHidden(true, animated: false)
-        nav.view.backgroundColor = UIColor(red: 0x12 / 255, green: 0x14 / 255, blue: 0x16 / 255, alpha: 1)
+        nav.view.backgroundColor = UIColor.black
         nav.delegate = context.coordinator
         nav.interactivePopGestureRecognizer?.delegate = context.coordinator
         context.coordinator.nav = nav
@@ -100,7 +100,7 @@ final class PageHostingController: UIHostingController<AnyView> {
     override init(rootView: AnyView) {
         super.init(rootView: rootView)
         safeAreaRegions = .container
-        view.backgroundColor = UIColor(red: 0x12 / 255, green: 0x14 / 255, blue: 0x16 / 255, alpha: 1)
+        view.backgroundColor = UIColor.black
     }
 
     @available(*, unavailable)

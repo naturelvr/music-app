@@ -131,7 +131,6 @@ struct MyPlaylistScreen: View {
                 scrollPosition.scrollTo(point: CGPoint(x: 0, y: max(0, rawOffset - oldZone) + newZone))
             }
 
-            bottomFade
             TopFade()
             headerBand(playlist, opacity: headerOpacity, empty: empty)
             if let reveal = kind.revealDistance {
@@ -486,20 +485,6 @@ struct MyPlaylistScreen: View {
     }
 
     // MARK: Header, back, menu
-
-    private var bottomFade: some View {
-        typealias F = V.BottomFade
-        let height = dockCollapsed ? F.collapsed : F.expanded
-        return LinearGradient(stops: [.init(color: C.fade.opacity(0), location: 0),
-                                      .init(color: C.fade.opacity(F.opacity), location: F.solidFromTop),
-                                      .init(color: C.fade.opacity(F.opacity), location: 1)],
-                              startPoint: .top, endPoint: .bottom)
-            .frame(width: H.canvasWidth, height: height)
-            .offset(y: H.canvasHeight - height)
-            .animation(.easeInOut(duration: 0.3), value: dockCollapsed)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
 
     /// The 120 pt blurred band; empty: the name in a glass pill; with songs: the small title.
     private func headerBand(_ playlist: Playlist, opacity: Double, empty: Bool) -> some View {

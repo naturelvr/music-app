@@ -14,7 +14,7 @@ struct DebugView: View {
     @State private var videoID = NowPlayingValues.TestSong.videoID
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
-    @AppStorage(DockStyle.nativeKey) private var nativeDock = false
+    @AppStorage(DockStyle.customKey) private var customDock = false
     // Queue glass (0.14.1, temporary): live controls for the Queue sheet's glass.
     @AppStorage(QueueValues.Sheet.glassClearKey) private var glassClear = QueueValues.Sheet.glassClearDefault
     @AppStorage(QueueValues.Sheet.fillPercentKey) private var glassFill = QueueValues.Sheet.fillPercentDefault
@@ -132,9 +132,9 @@ struct DebugView: View {
                 }
 
                 Section {
-                    Toggle("Native TabView dock (comparison)", isOn: $nativeDock)
+                    Toggle("Old custom dock (fallback)", isOn: $customDock)
                 } header: { Text("Dock") } footer: {
-                    Text("Off: the custom glass dock built from the mockup. On: iOS 26 TabView with tabBarMinimizeBehavior(.onScrollDown) and tabViewBottomAccessory, for the comparison screenshots.")
+                    Text("Off (default since 0.22.0): the native iOS tab bar with the mini player as its accessory. On: the old custom glass dock built from the mockup.")
                 }
 
                 Section {

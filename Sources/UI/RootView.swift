@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// Home / Search / Library with the dock on every tab. The dock is the custom glass overlay,
-/// or (debug switch, for the comparison screenshots) the native iOS 26 TabView.
+/// Home / Search / Library with the dock on every tab. 0.22.0 (2d): the native iOS TabView with
+/// the mini player as its bottom accessory; the old custom glass dock stays behind a debug switch
+/// as a fallback.
 struct RootView: View {
     let player: Player
     let metrics: Metrics
@@ -36,7 +37,9 @@ struct RootView: View {
     @State private var createCloseRequest = 0
     /// Add sheet and playlist picker (0.16.0).
     @State private var sheets = PlaylistSheets()
-    @AppStorage(DockStyle.nativeKey) private var nativeDock = false
+    @AppStorage(DockStyle.customKey) private var useCustomDock = false
+    /// Now Playing zooms out of the mini player and back into it (0.22.0, 2d).
+    @Namespace private var playerZoom
 
     private typealias V = HomeValues
 
@@ -49,7 +52,7 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if nativeDock { nativeTabs } else { customDock }
+            if useCustomDock { customDock } else { nativeTabs }
         }
         // Over everything, the dock included (Create sheet board: black above the sheet).
         .overlay(alignment: .topLeading) {
@@ -95,7 +98,8 @@ struct RootView: View {
         .fullScreenCover(isPresented: $showPlayer) {
             NowPlayingScreen(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
                              lyrics: lyrics)
-                .presentationBackground(.clear) // the screen below shows while swiping down
+                // Grows out of the mini player; iOS's swipe down shrinks it back (0.22.0, 2d).
+                .navigationTransition(.zoom(sourceID: PlayerZoom.sourceID, in: playerZoom))
         }
         .onAppear {
             // Next main-loop turn, so the first frame has been committed.
@@ -106,7 +110,7 @@ struct RootView: View {
         }
     }
 
-    // MARK: Custom dock (default)
+    // MARK: Custom dock (debug fallback since 0.22.0)
 
     private var customDock: some View {
         ZStack(alignment: .topLeading) {
@@ -115,7 +119,7 @@ struct RootView: View {
             tabPage(.search) { searchScreen }
             tabPage(.library) { libraryScreen }
 
-            DockView(player: player, tab: $tab, collapsed: collapsed, onOpenPlayer: openPlayer,
+            DockView(player: player, tab: $tab, collapsed: collapsed, zoom: playerZoom, onOpenPlayer: openPlayer,
                      onReselect: reselected)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -432,11 +436,11 @@ struct RootView: View {
         }
     }
 
-    // MARK: Native comparison
+    // MARK: Native tab bar (default since 0.22.0)
 
     private var nativeTabs: some View {
         // Proxy binding: a set to the tab already selected counts as a re-tap (not guaranteed
-        // to be called by the system TabView; comparison dock only).
+        // to be called by the system TabView).
         let selection = Binding<AppTab>(
             get: { tab },
             set: { value in if value == tab { reselected(value) } else { tab = value } }
@@ -450,8 +454,8 @@ struct RootView: View {
         }
         .tint(AppAccent.color)
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory {
-            NativeMiniPlayer(player: player, onOpenPlayer: openPlayer)
+        .miniPlayerAccessory(shown: hasSong) {
+            NativeMiniPlayer(player: player, zoom: playerZoom, onOpenPlayer: openPlayer)
         }
     }
 

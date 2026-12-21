@@ -87,7 +87,6 @@ struct LibraryScreen: View {
                 onScroll(old, new)
             }
 
-            HomeBottomFade()
             TopFade()
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
@@ -111,8 +110,7 @@ struct LibraryScreen: View {
                 .padding(.leading, Hd.titleMarginLeft)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-            // Search: inert for now. Plus: the Create sheet (0.15.0).
-            headerIcon(V.Icon.search, label: LibraryStrings.searchLibrary)
+            // Plus: the Create sheet (0.15.0). 0.22.0: the inert search icon is gone (Search is a tab).
             Button(action: onCreate) {
                 headerIcon(V.Icon.plus, label: LibraryStrings.newPlaylist)
                     .contentShape(.rect)

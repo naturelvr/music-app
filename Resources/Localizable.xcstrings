@@ -977,6 +977,16 @@
         }
       }
     },
+    "dock.next" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next song"
+          }
+        }
+      }
+    },
     "dock.openPlayer" : {
       "localizations" : {
         "en" : {
@@ -1239,16 +1249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recents"
-          }
-        }
-      }
-    },
-    "library.search" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search library"
           }
         }
       }
@@ -3134,7 +3134,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your Library"
+            "value" : "Library"
           }
         }
       }

@@ -5,10 +5,28 @@ enum AppTab: Hashable {
     case home, search, library
 }
 
-/// Which dock is shown: the custom glass overlay (default) or the native iOS 26 TabView,
-/// switched on the debug screen so both can be screenshotted from one build.
+/// Which dock is shown: the native iOS TabView (default since 0.22.0, 2d) or the old custom glass
+/// overlay, kept behind a debug switch as a fallback.
 enum DockStyle {
-    static let nativeKey = "dock.useNativeTabView"
+    static let customKey = "dock.useCustomDock"
+}
+
+/// The shared id of Now Playing's zoom source: the mini player (0.22.0, 2d).
+enum PlayerZoom {
+    static let sourceID = "nowPlaying"
+}
+
+extension View {
+    /// The mini player as the tab bar's bottom accessory, only while a song is loaded where the
+    /// system allows it (iOS 26.2 added `isEnabled`; before that it always shows, as in b25).
+    @ViewBuilder
+    func miniPlayerAccessory<Content: View>(shown: Bool, @ViewBuilder content: () -> Content) -> some View {
+        if #available(iOS 26.2, *) {
+            tabViewBottomAccessory(isEnabled: shown, content: content)
+        } else {
+            tabViewBottomAccessory(content: content)
+        }
+    }
 }
 
 // MARK: - Custom dock
@@ -21,6 +39,8 @@ struct DockView: View {
     @Binding var tab: AppTab
     /// Already false when no song is loaded.
     let collapsed: Bool
+    /// Now Playing's zoom source (fallback dock).
+    let zoom: Namespace.ID
     let onOpenPlayer: () -> Void
     /// A tap on the tab that is already selected (Search: focus the field).
     var onReselect: (AppTab) -> Void = { _ in }
@@ -98,6 +118,7 @@ struct DockView: View {
         .contentShape(.rect(cornerRadius: r))
         .onTapGesture(perform: onOpenPlayer)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: r))
+        .matchedTransitionSource(id: PlayerZoom.sourceID, in: zoom)
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: HomeStrings.openPlayer, onOpenPlayer)
         .offset(x: collapsed ? C.pillX : M.x, y: collapsed ? C.y : M.y)
@@ -315,24 +336,27 @@ private struct MiniProgress: View {
 
 // MARK: - Native comparison: iOS 26 TabView bottom accessory
 
-/// The mini player inside the native `.tabViewBottomAccessory`. Only for the comparison
-/// screenshots; the system decides its shape and size.
+/// The mini player in the native tab bar's accessory (0.22.0, 2d, after Apple Music): square
+/// cover, title and artist, play / pause and skip. Inline (bar minimised): smaller cover, title
+/// only, play / pause only. Tapping it zooms Now Playing out of it.
 struct NativeMiniPlayer: View {
     let player: Player
+    let zoom: Namespace.ID
     let onOpenPlayer: () -> Void
 
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
     private typealias M = HomeValues.MiniPlayer
+    private typealias A = HomeValues.Accessory
 
     var body: some View {
         let inline = placement == .inline
-        HStack(spacing: 9) {
-            CoverArt(url: player.nowPlaying?.artworkURL, size: M.coverSize)
-                .clipShape(.circle)
+        HStack(spacing: A.gap) {
+            CoverArt(url: player.nowPlaying?.artworkURL, size: inline ? A.inlineCoverSize : A.coverSize)
+                .clipShape(.rect(cornerRadius: A.coverRadius))
             VStack(alignment: .leading, spacing: 0) {
                 Text(player.nowPlaying?.title ?? player.currentEntry?.title ?? "")
-                    .font(inline ? HomeValues.collapsedTitleFont : .system(size: M.titleSize, weight: M.titleWeight))
+                    .font(.system(size: M.titleSize, weight: M.titleWeight))
                     .lineLimit(1)
                 if !inline {
                     Text(player.nowPlaying?.artist ?? "")
@@ -343,11 +367,25 @@ struct NativeMiniPlayer: View {
             }
             Spacer(minLength: 0)
             DockPlayPauseButton(player: player)
+            if !inline {
+                Button { player.next() } label: {
+                    Image(systemName: "forward.fill")
+                        .font(.system(size: A.skipSize))
+                        .foregroundStyle(HomeValues.Colours.playPause)
+                        .frame(width: M.buttonSize, height: M.buttonSize)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(HomeStrings.next)
+            }
         }
-        .padding(.leading, inline ? HomeValues.Collapsed.coverLeft : M.coverLeft)
-        .padding(.trailing, M.buttonRight)
+        .padding(.leading, A.paddingLeft)
+        .padding(.trailing, A.paddingRight)
         .foregroundStyle(HomeValues.Colours.textMain)
         .contentShape(.rect)
         .onTapGesture(perform: onOpenPlayer)
+        .matchedTransitionSource(id: PlayerZoom.sourceID, in: zoom)
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: HomeStrings.openPlayer, onOpenPlayer)
     }
 }

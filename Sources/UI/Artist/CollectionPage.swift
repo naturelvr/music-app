@@ -104,7 +104,6 @@ struct CollectionPage: View {
                 if phase == .interacting { gesture.start = Double(offset) }
             }
 
-            DockFade(collapsed: services.dockCollapsed)
             band
             if isPlaylist {
                 FindField(placeholder: MyPlaylistStrings.findInPlaylist, query: $find.query, focused: $findFocused,

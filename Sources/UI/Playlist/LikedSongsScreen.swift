@@ -80,7 +80,6 @@ struct LikedSongsScreen: View {
                 if phase == .interacting { gesture.start = Double(offset) }
             }
 
-            DockFade(collapsed: dockCollapsed)
             TopFade()
             scrolledHeader
             // Above the header band: it sits at 115, just under the band's line (0.16.1).

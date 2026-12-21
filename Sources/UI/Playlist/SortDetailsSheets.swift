@@ -28,8 +28,6 @@ struct SortSheet: View {
     var body: some View {
         let size = Self.frame(count: options.count).size
         ZStack(alignment: .topLeading) {
-            Rectangle().fill(.ultraThinMaterial)
-            M.fill
             Color.white.opacity(0.35)
                 .frame(width: M.grabberWidth, height: M.grabberHeight)
                 .clipShape(.rect(cornerRadius: 2))
@@ -55,9 +53,7 @@ struct SortSheet: View {
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: M.radius))
-        .overlay {
-            RoundedRectangle(cornerRadius: M.radius).strokeBorder(M.border, lineWidth: 1).allowsHitTesting(false)
-        }
+        .menuGlass(cornerRadius: M.radius)
         .foregroundStyle(MyPlaylistValues.Colours.text)
     }
 
@@ -133,8 +129,6 @@ struct DetailsSheet: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Rectangle().fill(.ultraThinMaterial)
-            M.fill
             Color.white.opacity(0.35)
                 .frame(width: M.grabberWidth, height: M.grabberHeight)
                 .clipShape(.rect(cornerRadius: 2))
@@ -215,9 +209,7 @@ struct DetailsSheet: View {
         }
         .frame(width: M.width, height: Self.height, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: M.radius))
-        .overlay {
-            RoundedRectangle(cornerRadius: M.radius).strokeBorder(M.border, lineWidth: 1).allowsHitTesting(false)
-        }
+        .menuGlass(cornerRadius: M.radius)
         .foregroundStyle(MyPlaylistValues.Colours.text)
         .onChange(of: picked) { _, item in
             guard let item else { return }

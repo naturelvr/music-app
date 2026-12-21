@@ -37,8 +37,6 @@ struct NowPlayingScreen: View {
     @State private var timerCloseRequest = 0
     /// Black scrim over Now Playing while the Queue sheet is open (0.14.2; debug "Queue glass").
     @AppStorage(QueueValues.Sheet.scrimPercentKey) private var scrimPercent = QueueValues.Sheet.scrimPercentDefault
-    /// Swipe-down-to-close offset.
-    @State private var dismissOffset: CGFloat = 0
     /// Lyrics view open (0.17.0, LyricsDemo).
     @State private var lyricsOpen = false
     /// While lyrics are open the controls hide after 4 s without a touch (synced lyrics, playing).
@@ -74,12 +72,6 @@ struct NowPlayingScreen: View {
                             controlsShown: controlsShown, reduceMotion: reduceMotion, onTouch: scrolledLyrics,
                             onToggleControls: toggleControls)
                     .transition(.opacity)
-                // 0.17.2: above y 236 a drag closes Now Playing; the lyrics' scroll view starts below it,
-                // so the two never compete for one drag.
-                Color.clear
-                    .frame(width: V.canvasWidth, height: L.Scroll.top)
-                    .contentShape(.rect)
-                    .gesture(dismissGesture)
             }
             topBar
             lyricsHeader
@@ -164,13 +156,8 @@ struct NowPlayingScreen: View {
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
         .clipped()
-        .offset(y: dismissOffset)
-        // While the Queue sheet or the sleep timer is open, their own gestures (list scroll, drag
-        // handles) win; swipe-down-to-close of Now Playing is off.
-        // Lyrics open: the lines (below y 236) scroll; a drag from the top area (its own layer above)
-        // closes.
-        .gesture(dismissGesture, including: showQueue || showTimer || menuShown || sheets.sheet != nil || lyricsOpen
-                 ? .subviews : .all)
+        // 0.22.0 (2d): no own swipe-down any more; Now Playing opens with iOS's zoom from the mini
+        // player (RootView), and iOS's own swipe down shrinks it back (Nikola's choice, 21 Dec).
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .onAppear {
@@ -521,8 +508,6 @@ struct NowPlayingScreen: View {
             (ArtistStrings.goToArtist, .artist, { goToArtist() }),
         ]
         return ZStack(alignment: .topLeading) {
-            Rectangle().fill(.ultraThinMaterial)
-            MyPlaylistValues.SongMenu.fill
             ForEach(items.indices, id: \.self) { i in
                 Button {
                     items[i].action()
@@ -549,11 +534,7 @@ struct NowPlayingScreen: View {
         }
         .frame(width: M.width, height: M.twoRowHeight, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: M.radius))
-        .overlay {
-            RoundedRectangle(cornerRadius: M.radius)
-                .strokeBorder(MyPlaylistValues.SongMenu.border, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
+        .menuGlass(cornerRadius: M.radius)
     }
 
     private func closeMenu() {
@@ -653,25 +634,6 @@ struct NowPlayingScreen: View {
                        label: "Queue") { showQueue = true }
                 .offset(x: b.queueX, y: b.y)
         }
-    }
-
-    // MARK: Swipe down to close
-
-    private var dismissGesture: some Gesture {
-        // Global space: the screen moves with the drag, so local positions would move under the finger.
-        DragGesture(minimumDistance: 12, coordinateSpace: .global)
-            .onChanged { value in
-                dismissOffset = max(value.translation.height, 0)
-            }
-            .onEnded { value in
-                let distance = value.translation.height
-                let projected = value.predictedEndTranslation.height
-                if distance > 140 || projected > 420 {
-                    dismiss()
-                } else {
-                    withAnimation(.spring) { dismissOffset = 0 }
-                }
-            }
     }
 }
 
