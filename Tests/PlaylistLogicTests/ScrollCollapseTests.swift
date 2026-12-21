@@ -281,10 +281,9 @@ struct SongMenuPickerTests {
     @Test("Remove from this playlist only on my playlists, in the board's order")
     func items() {
         #expect(SongMenuLogic.items(onMyPlaylist: true)
-            == [.share, .addToPlaylist, .exclude, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist,
-                .goToRadio])
+            == [.share, .addToPlaylist, .exclude, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist])
         #expect(SongMenuLogic.items(onMyPlaylist: false)
-            == [.share, .addToPlaylist, .exclude, .addToQueue, .goToQueue, .goToAlbum, .goToArtist, .goToRadio])
+            == [.share, .addToPlaylist, .exclude, .addToQueue, .goToQueue, .goToAlbum, .goToArtist])
     }
 
     @Test("Card: 481.6 high at 386 with seven items; the bottom stays at 867.6 with six")

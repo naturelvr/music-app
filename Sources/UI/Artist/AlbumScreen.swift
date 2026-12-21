@@ -68,7 +68,7 @@ struct AlbumScreen: View {
     }
 
     /// 0.20.0: the album sheet (cover, title, artist): Share, Add to / Remove from Your Library,
-    /// Add to playlist, Go to artist, Go to radio (inert).
+    /// Add to playlist, Go to artist (Go to radio removed in 0.21.1).
     private func openMenu(_ album: AlbumPage, id: String, songs: [Song]) {
         services.sheets.openPageMenu(
             .init(artworkURL: album.artworkURL, round: false, title: album.title, subtitle: album.artist),

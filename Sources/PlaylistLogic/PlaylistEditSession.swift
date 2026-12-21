@@ -201,12 +201,11 @@ enum PageMenuItem: Equatable, Sendable {
     case saveToLibrary(saved: Bool)
     case addToPlaylist
     case goToArtist
-    case goToRadio
     case follow(following: Bool)
 
     var isBuilt: Bool {
         switch self {
-        case .download, .createCoverArt, .switchToVideo, .excludePlaylist, .makePublic, .goToRadio: false
+        case .download, .createCoverArt, .switchToVideo, .excludePlaylist, .makePublic: false
         default: true
         }
     }
@@ -229,12 +228,12 @@ enum PageMenuLogic {
 
     /// Album sheet (header: cover, title, artist).
     static func album(saved: Bool) -> [PageMenuItem] {
-        [.share, .saveToLibrary(saved: saved), .addToPlaylist, .goToArtist, .goToRadio]
+        [.share, .saveToLibrary(saved: saved), .addToPlaylist, .goToArtist]
     }
 
     /// Artist sheet (header: round photo, name).
     static func artist(following: Bool) -> [PageMenuItem] {
-        [.share, .follow(following: following), .goToRadio]
+        [.share, .follow(following: following)]
     }
 
     /// Share links (YouTube Music's own forms). Playlist ids from browse start with "VL".

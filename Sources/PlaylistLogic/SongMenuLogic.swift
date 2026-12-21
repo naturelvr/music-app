@@ -2,7 +2,7 @@ import Foundation
 
 /// The song row "..." card (board SongMenu, 0.16.0). Pure; tested on Ubuntu.
 enum SongMenuItem: CaseIterable, Sendable {
-    case share, addToPlaylist, exclude, removeFromPlaylist, addToQueue, goToQueue, goToAlbum, goToArtist, goToRadio
+    case share, addToPlaylist, exclude, removeFromPlaylist, addToQueue, goToQueue, goToAlbum, goToArtist
     /// 0.20.0: album and YouTube playlist rows. The title says Add or Remove (liked or not).
     case addToLiked
     /// YouTube can't hide songs; ours would hide them in the app only. Inert for now.
@@ -12,7 +12,7 @@ enum SongMenuItem: CaseIterable, Sendable {
     var isBuilt: Bool {
         switch self {
         case .addToPlaylist, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist, .addToLiked: true
-        case .share, .exclude, .goToRadio, .hideInAlbum, .hideInPlaylist: false
+        case .share, .exclude, .hideInAlbum, .hideInPlaylist: false
         }
     }
 }
@@ -25,8 +25,8 @@ enum SongMenuLogic {
     static let cardHeight: Double = 481.6
     static let itemPitch: Double = 53.7
 
-    /// The board's order, with Go to album / artist before Go to radio (0.18.0). "Remove from this
-    /// playlist" only on rows of my own playlists.
+    /// The board's order, with Go to album / artist at the end (0.18.0; Go to radio removed in
+    /// 0.21.1). "Remove from this playlist" only on rows of my own playlists.
     static func items(onMyPlaylist: Bool) -> [SongMenuItem] {
         items(for: onMyPlaylist ? .myPlaylist : .other)
     }
@@ -35,16 +35,15 @@ enum SongMenuLogic {
     static func items(for place: SongMenuPlace) -> [SongMenuItem] {
         switch place {
         case .other:
-            [.share, .addToPlaylist, .exclude, .addToQueue, .goToQueue, .goToAlbum, .goToArtist, .goToRadio]
+            [.share, .addToPlaylist, .exclude, .addToQueue, .goToQueue, .goToAlbum, .goToArtist]
         case .myPlaylist:
-            [.share, .addToPlaylist, .exclude, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist,
-             .goToRadio]
+            [.share, .addToPlaylist, .exclude, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist]
         case .album:
             [.share, .addToPlaylist, .addToLiked, .addToQueue, .hideInAlbum, .goToArtist]
         case .ytPlaylist:
             [.share, .addToLiked, .addToPlaylist, .hideInPlaylist, .exclude, .addToQueue, .goToQueue]
         case .artistPopular:
-            [.share, .addToPlaylist, .addToQueue, .goToAlbum, .goToRadio]
+            [.share, .addToPlaylist, .addToQueue, .goToAlbum]
         }
     }
 

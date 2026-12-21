@@ -3,7 +3,7 @@ import SwiftUI
 /// Line icons of the song menu and the Now Playing "..." popover (boards SongMenu,
 /// NowPlayingMenu), drawn in a 24 grid; stroke them with round caps and joins.
 enum MenuIcon {
-    case share, addToPlaylist, exclude, remove, addToQueue, goToQueue, radio
+    case share, addToPlaylist, exclude, remove, addToQueue, goToQueue
     /// 0.18.0: Go to album (a record) and Go to artist (a person).
     case album, artist
     /// 0.20.0: page menus (demo EditMenusDemo).
@@ -62,15 +62,6 @@ struct MenuIconShape: Shape {
         func circle(_ r: CGFloat) {
             p.addEllipse(in: CGRect(x: rect.minX + (12 - r) * s, y: rect.minY + (12 - r) * s,
                                     width: 2 * r * s, height: 2 * r * s))
-        }
-        /// Arc around (12, 12) from `from` to `to` degrees (y down, 0 = right), in small steps.
-        func arc(_ r: CGFloat, _ from: Double, _ to: Double) {
-            let steps = 24
-            for i in 0...steps {
-                let a = (from + (to - from) * Double(i) / Double(steps)) * .pi / 180
-                let point = pt(12 + r * CGFloat(cos(a)), 12 + r * CGFloat(sin(a)))
-                if i == 0 { p.move(to: point) } else { p.addLine(to: point) }
-            }
         }
         switch icon {
         case .share:
@@ -137,11 +128,6 @@ struct MenuIconShape: Shape {
             } else {
                 p.move(to: pt(16, 5.5)); p.addLine(to: pt(18, 7.5)); p.addLine(to: pt(22, 3.5))
             }
-        case .radio:
-            // Dot r 2 and two pairs of arcs (through (7.8, 7.8)-(7.8, 16.2) and (5, 5)-(5, 19)).
-            circle(2)
-            arc(5.94, 225, 135); arc(5.94, -45, 45)
-            arc(9.9, 225, 135); arc(9.9, -45, 45)
         }
         return p
     }

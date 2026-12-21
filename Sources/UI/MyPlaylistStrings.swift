@@ -64,7 +64,6 @@ enum MyPlaylistStrings {
     static let songMenuExclude = String(localized: "songMenu.exclude", defaultValue: "Exclude track from your taste profile")
     static let songMenuRemove = String(localized: "songMenu.remove", defaultValue: "Remove from this playlist")
     static let songMenuGoToQueue = String(localized: "songMenu.goToQueue", defaultValue: "Go to Queue")
-    static let songMenuGoToRadio = String(localized: "songMenu.goToRadio", defaultValue: "Go to radio")
 
     // Playlist picker (PickPlaylist board).
     static let pickerCancel = String(localized: "picker.cancel", defaultValue: "Cancel")

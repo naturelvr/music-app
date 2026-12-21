@@ -416,7 +416,7 @@ struct ArtistScreen: View {
         services.player.playList(tracks.map { Song($0) }, startAt: index, context: name)
     }
 
-    /// 0.20.0: the artist sheet (round photo, name): Share, Follow / Unfollow, Go to radio (inert).
+    /// 0.20.0: the artist sheet (round photo, name): Share, Follow / Unfollow (Go to radio removed in 0.21.1).
     private func openMenu() {
         guard let page, let id = artistID else {
             services.metrics.recordQueueEvent("Artist menu: page not loaded yet")

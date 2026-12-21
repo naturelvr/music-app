@@ -170,8 +170,8 @@ struct PageMenuTests {
     func saved() {
         #expect(PageMenuLogic.ytPlaylist(saved: true)[2] == .saveToLibrary(saved: true))
         #expect(PageMenuLogic.album(saved: false) == [.share, .saveToLibrary(saved: false), .addToPlaylist,
-                                                       .goToArtist, .goToRadio])
-        #expect(PageMenuLogic.artist(following: true) == [.share, .follow(following: true), .goToRadio])
+                                                       .goToArtist])
+        #expect(PageMenuLogic.artist(following: true) == [.share, .follow(following: true)])
     }
 
     @Test("Share links")
@@ -188,7 +188,7 @@ struct PageMenuTests {
             == [.share, .addToPlaylist, .addToLiked, .addToQueue, .hideInAlbum, .goToArtist])
         #expect(SongMenuLogic.items(for: .ytPlaylist)
             == [.share, .addToLiked, .addToPlaylist, .hideInPlaylist, .exclude, .addToQueue, .goToQueue])
-        #expect(SongMenuLogic.items(for: .artistPopular) == [.share, .addToPlaylist, .addToQueue, .goToAlbum, .goToRadio])
+        #expect(SongMenuLogic.items(for: .artistPopular) == [.share, .addToPlaylist, .addToQueue, .goToAlbum])
         #expect(SongMenuLogic.items(for: .myPlaylist) == SongMenuLogic.items(onMyPlaylist: true))
     }
 }

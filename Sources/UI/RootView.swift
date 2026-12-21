@@ -426,7 +426,7 @@ struct RootView: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             metrics.recordQueueEvent("Song menu: \(wasLiked ? "unliked" : "liked") \(song.videoID)")
             sheets.requestClose()
-        case .share, .exclude, .goToRadio, .hideInAlbum, .hideInPlaylist:
+        case .share, .exclude, .hideInAlbum, .hideInPlaylist:
             metrics.recordQueueEvent("Song menu: \(SongMenuCard.title(item)): not built yet")
             sheets.requestClose()
         }

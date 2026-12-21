@@ -2959,22 +2959,6 @@
         }
       }
     },
-    "songMenu.goToRadio" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go to radio"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оди на радио"
-          }
-        }
-      }
-    },
     "songMenu.hideInAlbum" : {
       "localizations" : {
         "en" : {

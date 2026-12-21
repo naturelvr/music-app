@@ -119,7 +119,6 @@ struct SongMenuCard: View {
         case .goToQueue: MyPlaylistStrings.songMenuGoToQueue
         case .goToAlbum: ArtistStrings.goToAlbum
         case .goToArtist: ArtistStrings.goToArtist
-        case .goToRadio: MyPlaylistStrings.songMenuGoToRadio
         case .addToLiked: liked ? EditStrings.removeFromLiked : EditStrings.addToLiked
         case .hideInAlbum: EditStrings.hideInAlbum
         case .hideInPlaylist: EditStrings.hideInPlaylist
@@ -136,7 +135,6 @@ struct SongMenuCard: View {
         case .goToQueue: .line(.goToQueue)
         case .goToAlbum: .line(.album)
         case .goToArtist: .line(.artist)
-        case .goToRadio: .line(.radio)
         case .addToLiked: liked ? .saved : .liked
         case .hideInAlbum, .hideInPlaylist: .line(.hide)
         }
@@ -163,7 +161,6 @@ enum PageMenuText {
         case let .saveToLibrary(saved): saved ? EditStrings.removeFromLibrary : EditStrings.addToLibrary
         case .addToPlaylist: MyPlaylistStrings.addSong
         case .goToArtist: ArtistStrings.goToArtist
-        case .goToRadio: MyPlaylistStrings.songMenuGoToRadio
         case let .follow(following): following ? EditStrings.unfollow : EditStrings.follow
         }
     }
@@ -183,7 +180,6 @@ enum PageMenuText {
         case let .saveToLibrary(saved): saved ? .saved : .line(.addToPlaylist)
         case .addToQueue: .line(.addToQueue)
         case .goToArtist: .line(.artist)
-        case .goToRadio: .line(.radio)
         case let .follow(following): .line(following ? .following : .follow)
         case .makePublic, .deletePlaylist, .addToOtherPlaylist: nil
         }
