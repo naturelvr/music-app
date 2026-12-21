@@ -1,9 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Home / Search / Library with the dock on every tab. 0.22.0 (2d): the native iOS TabView with
-/// the mini player as its bottom accessory; the old custom glass dock stays behind a debug switch
-/// as a fallback.
+/// Home / Search / Library: the native iOS TabView with the mini player as its bottom accessory
+/// (0.22.0, 2d).
 struct RootView: View {
     let player: Player
     let metrics: Metrics
@@ -27,8 +26,6 @@ struct RootView: View {
     @State private var homePath: [AppRoute] = []
     @State private var searchPath: [AppRoute] = []
     @State private var libraryPath: [AppRoute] = []
-    /// Collapse state from the scroll rules; ignored while no song is loaded.
-    @State private var collapsedByScroll = false
     @State private var showPlayer = false
     @State private var showDebug = false
     @State private var showError = false
@@ -37,7 +34,6 @@ struct RootView: View {
     @State private var createCloseRequest = 0
     /// Add sheet and playlist picker (0.16.0).
     @State private var sheets = PlaylistSheets()
-    @AppStorage(DockStyle.customKey) private var useCustomDock = false
     /// Now Playing zooms out of the mini player and back into it (0.22.0, 2d).
     @Namespace private var playerZoom
 
@@ -48,12 +44,9 @@ struct RootView: View {
     private var deleteAlertShown: Binding<Bool> {
         Binding(get: { sheets.deleteRequest != nil }, set: { if !$0 { sheets.deleteRequest = nil } })
     }
-    private var collapsed: Bool { collapsedByScroll && hasSong }
 
     var body: some View {
-        Group {
-            if useCustomDock { customDock } else { nativeTabs }
-        }
+        nativeTabs
         // Over everything, the dock included (Create sheet board: black above the sheet).
         .overlay(alignment: .topLeading) {
             if showCreate { createSheet }
@@ -67,10 +60,6 @@ struct RootView: View {
         .preferredColorScheme(.dark)
         // System controls (sheets, the debug screen, text carets) use the app's accent too.
         .tint(AppAccent.color)
-        .onChange(of: tab) { _, _ in collapsedByScroll = false }
-        .onChange(of: libraryPath) { _, _ in collapsedByScroll = false }
-        .onChange(of: homePath) { _, _ in collapsedByScroll = false }
-        .onChange(of: searchPath) { _, _ in collapsedByScroll = false }
         // Now Playing's artist name / menu and the song menus ask for a page (0.18.0).
         .onChange(of: sheets.pageRequestCount) { _, _ in
             guard let route = sheets.pageRequest else { return }
@@ -110,38 +99,12 @@ struct RootView: View {
         }
     }
 
-    // MARK: Custom dock (debug fallback since 0.22.0)
-
-    private var customDock: some View {
-        ZStack(alignment: .topLeading) {
-            // All tabs stay alive (scroll positions kept); only the selected one shows.
-            tabPage(.home) { homeScreen }
-            tabPage(.search) { searchScreen }
-            tabPage(.library) { libraryScreen }
-
-            DockView(player: player, tab: $tab, collapsed: collapsed, zoom: playerZoom, onOpenPlayer: openPlayer,
-                     onReselect: reselected)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .ignoresSafeArea()
-        .ignoresSafeArea(.keyboard)
-    }
-
-
-    private func tabPage<Content: View>(_ value: AppTab, @ViewBuilder content: () -> Content) -> some View {
-        let shown = tab == value
-        return content()
-            .opacity(shown ? 1 : 0)
-            .allowsHitTesting(shown)
-            .accessibilityHidden(!shown)
-    }
+    // MARK: Tabs
 
     private var homeScreen: some View {
         PageNavigation(
             path: $homePath,
-            root: AnyView(HomeScreen(player: player, feed: home, sheets: sheets, onOpen: { open($0) },
-                                     onScroll: scrolled)),
+            root: AnyView(HomeScreen(player: player, feed: home, sheets: sheets, onOpen: { open($0) })),
             page: { page($0) })
         .ignoresSafeArea()
     }
@@ -151,7 +114,6 @@ struct RootView: View {
             path: $searchPath,
             root: AnyView(SearchScreen(player: player, search: search, likes: likes, recents: recents, metrics: metrics,
                                        isActive: tab == .search, focusRequest: searchFocusRequest, sheets: sheets,
-                                       onScroll: scrolled,
                                        collections: collections,
                                        onOpen: { open($0) })),
             page: { page($0) })
@@ -166,7 +128,7 @@ struct RootView: View {
         // the root does; the edge swipe still goes back as in iOS.
         PageNavigation(
             path: $libraryPath,
-            root: AnyView(LibraryScreen(likes: likes, playlists: playlists, collections: collections, onScroll: scrolled,
+            root: AnyView(LibraryScreen(likes: likes, playlists: playlists, collections: collections,
                                         onShowDebug: { showDebug = true },
                                         onOpenSettings: { libraryPath.append(.settings) },
                                         onOpen: { item in
@@ -197,11 +159,11 @@ struct RootView: View {
         switch route {
         case .liked:
             AnyView(LikedSongsScreen(player: player, likes: likes, metrics: metrics, sheets: sheets,
-                                     onScroll: scrolled, onBack: goBack, dockCollapsed: collapsed))
+                                     onBack: goBack))
         case let .playlist(id):
             AnyView(MyPlaylistScreen(id: id, player: player, playlists: playlists,
                                      recommendations: recommendations, metrics: metrics, sheets: sheets,
-                                     dockCollapsed: collapsed, onScroll: scrolled, onBack: goBack))
+                                     onBack: goBack))
         case let .artist(ref):
             AnyView(ArtistScreen(ref: ref, services: services))
         case let .album(ref):
@@ -231,8 +193,7 @@ struct RootView: View {
 
     private var services: PageServices {
         PageServices(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
-                     browse: browse, collections: collections, open: { open($0) }, back: { goBack() },
-                     dockCollapsed: collapsed, onScroll: scrolled)
+                     browse: browse, collections: collections, open: { open($0) }, back: { goBack() })
     }
 
     /// Pushes a page on the tab in front.
@@ -337,11 +298,7 @@ struct RootView: View {
                                           onSelect: { i in
                     let item = items[i]
                     sheets.requestClose()
-                    if item.isBuilt {
-                        sheets.pageMenuHandler?(item)
-                    } else {
-                        metrics.recordQueueEvent("Page menu: \(PageMenuText.title(item)): not built yet")
-                    }
+                    sheets.pageMenuHandler?(item)
                 })))
                 .frame(width: V.canvasWidth, height: V.canvasHeight)
                 .ignoresSafeArea()
@@ -408,7 +365,7 @@ struct RootView: View {
             .transition(.identity)
     }
 
-    /// Song menu choices (SongMenu board). Inert items close the card and are logged.
+    /// Song menu choices (SongMenu board). Share only closes the card for now (logged).
     private func songMenuSelected(_ item: SongMenuItem, song: Song, playlistID: UUID?, context: String) {
         switch item {
         case .addToPlaylist:
@@ -422,15 +379,6 @@ struct RootView: View {
         case .addToQueue:
             player.addToQueue([song], from: context)
             sheets.requestClose()
-        case .goToQueue:
-            guard player.currentEntry != nil else {
-                metrics.recordQueueEvent("Song menu: Go to Queue: nothing playing")
-                sheets.requestClose()
-                return
-            }
-            sheets.dismissNow()
-            sheets.requestQueue()
-            openPlayer()
         case .goToArtist:
             sheets.requestClose()
             sheets.requestPage(.artist(ArtistRef(id: song.artistID, name: song.artist, song: song)))
@@ -443,13 +391,13 @@ struct RootView: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             metrics.recordQueueEvent("Song menu: \(wasLiked ? "unliked" : "liked") \(song.videoID)")
             sheets.requestClose()
-        case .share, .exclude, .hideInAlbum, .hideInPlaylist:
+        case .share:
             metrics.recordQueueEvent("Song menu: \(SongMenuCard.title(item)): not built yet")
             sheets.requestClose()
         }
     }
 
-    // MARK: Native tab bar (default since 0.22.0)
+    // MARK: Native tab bar (0.22.0)
 
     private var nativeTabs: some View {
         // Proxy binding: a set to the tab already selected counts as a re-tap (not guaranteed
@@ -484,25 +432,6 @@ struct RootView: View {
         }
     }
 
-    /// Mockup rules: down by more than 3 pt since the last scroll event collapses, up by more
-    /// than 3 pt expands, offset under 8 pt is always expanded. No song: never collapses.
-    private func scrolled(old: CGFloat, new: CGFloat) {
-        guard hasSong else {
-            if collapsedByScroll { collapsedByScroll = false }
-            return
-        }
-        let delta = new - old
-        var next = collapsedByScroll
-        if new < V.Collapse.topOffset {
-            next = false
-        } else if delta > V.Collapse.downThreshold {
-            next = true
-        } else if delta < -V.Collapse.upThreshold {
-            next = false
-        }
-        if next != collapsedByScroll { collapsedByScroll = next }
-    }
-
     /// Nikola: when playback failed, the bar opens the error sheet (Retry) instead.
     private func openPlayer() {
         if player.state == .failed { showError = true } else { showPlayer = true }
@@ -529,11 +458,7 @@ private struct DetailsSheetHost: View {
             excluded: { _ in false },
             onClosed: { sheets.closed() },
             content: AnyView(DetailsSheet(playlist: playlist, playlists: playlists, metrics: metrics,
-                                          onClose: { sheets.requestClose() },
-                                          onDelete: {
-                                              sheets.requestClose()
-                                              sheets.requestDelete(playlist.id)
-                                          })),
+                                          onClose: { sheets.requestClose() })),
             animatesFrame: true)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                 guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }

@@ -48,11 +48,6 @@ final class AppAccent {
         UserDefaults.standard.set(hex, forKey: Self.defaultsKey)
         return true
     }
-
-    /// Back to #7FA8E0.
-    func reset() {
-        set(hex: AccentHex.defaultHex)
-    }
 }
 
 /// Filled accent circle with a dark check (Search's "liked" circle, playlist "added" states).

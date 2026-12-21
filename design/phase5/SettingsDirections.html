@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: three directions (Phase 5, build 6)</title>
+<style>
+:root{--acc:#7fa8e0}
+body{margin:0;background:#0b0c0d;color:#f4f6f7;font-family:-apple-system,'SF Pro Text',Inter,system-ui,sans-serif;padding:24px}
+.top{max-width:1300px;font-size:13px;line-height:1.55;color:rgba(244,246,247,.72);margin-bottom:18px}
+.top h1{font-size:18px;color:#f4f6f7;margin:0 0 6px}
+.top b{color:#f4f6f7}
+.row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:10px;width:402px}
+.lab{font-size:15px;font-weight:700}
+.lab span{display:block;font-size:12.5px;font-weight:400;color:rgba(244,246,247,.66);margin-top:3px;line-height:1.45}
+.phone{position:relative;width:402px;height:874px;overflow:hidden;border-radius:48px;background:#121416;flex:none;user-select:none}
+.bg{position:absolute;inset:0;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(80px)}
+.view{position:absolute;inset:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s;background:#121416;overflow:hidden}
+.view.off{transform:translateX(402px)}
+.view.under{transform:translateX(-120px);filter:brightness(.55)}
+.sc{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:118px 0 240px;box-sizing:border-box}
+.sc::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
+.hs{display:flex;overflow-x:auto;scrollbar-width:none;gap:14px;padding:0 20px}
+.hs>*{flex:none}
+.glass{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.18);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
+.back{position:absolute;left:16px;top:62px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;z-index:4;cursor:pointer;box-sizing:border-box}
+.title{font-size:30px;font-weight:700;letter-spacing:-.3px;height:44px;line-height:44px;padding:0 20px}
+.gh{font-size:13px;font-weight:600;color:rgba(244,246,247,.55);padding:0 36px;margin:26px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+.group{margin:0 16px;border-radius:22px;overflow:hidden}
+.cell{display:flex;align-items:center;min-height:52px;padding:0 16px;gap:12px;position:relative;cursor:pointer;box-sizing:border-box}
+.cell+.cell::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:rgba(255,255,255,.10)}
+.cell .k{flex:1;font-size:16px}
+.cell .v{font-size:15px;color:rgba(244,246,247,.55)}
+.chev{width:8px;height:14px;flex:none}
+.foot{font-size:12.5px;color:rgba(244,246,247,.5);padding:8px 36px 0;line-height:1.4}
+.red{color:#ff6b6b}
+.sw{display:flex;gap:12px;padding:14px 16px}
+.dot{width:32px;height:32px;border-radius:16px;cursor:pointer;position:relative;flex:none}
+.dot.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #f4f6f7}
+.dot.custom{background:conic-gradient(#e07f7f,#e0d07f,#7fe0a0,#7fc8e0,#9a7fe0,#e07fc8,#e07f7f)}
+.sh{font-size:20px;font-weight:600;padding:0 20px;margin:26px 0 10px;display:flex;align-items:baseline;justify-content:space-between}
+.sh small{font-size:13px;font-weight:500;color:rgba(244,246,247,.6)}
+.srow{display:flex;align-items:center;height:56px;gap:12px;padding:0 20px}
+.srow .cv{width:48px;height:48px;border-radius:4px;flex:none}
+.srow .n{width:20px;font-size:15px;font-weight:600;color:rgba(244,246,247,.55);text-align:center;flex:none}
+.srow .a{flex:1;min-width:0}
+.srow .a div:first-child{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .a div:last-child{font-size:13px;color:rgba(244,246,247,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.srow .c{font-size:13px;color:rgba(244,246,247,.55);flex:none}
+.stats{display:flex;gap:10px;padding:0 16px}
+.stat{flex:1;border-radius:20px;padding:14px 14px 12px;box-sizing:border-box;min-width:0}
+.stat b{display:block;font-size:24px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat b.txt{font-size:17px;line-height:29px}
+.stat span{font-size:12.5px;color:rgba(244,246,247,.6)}
+.art{width:96px;text-align:center}
+.art .cv{width:96px;height:96px;border-radius:50%}
+.art div:nth-child(2){font-size:14px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.art div:nth-child(3){font-size:12.5px;color:rgba(244,246,247,.6)}
+.seg{display:flex;margin:0 16px;height:36px;border-radius:18px;padding:3px;box-sizing:border-box}
+.seg div{flex:1;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:rgba(244,246,247,.7);cursor:pointer;transition:background .25s,color .25s}
+.seg div.on{background:rgba(255,255,255,.18);color:#f4f6f7}
+.chips{display:flex;gap:8px;padding:0 20px;margin:18px 0 6px}
+.chip{height:32px;padding:0 14px;border-radius:16px;display:flex;align-items:center;font-size:14px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--acc);color:#0b0c0d;border-color:transparent}
+.tf{position:absolute;left:0;top:0;width:402px;height:62px;background:linear-gradient(to bottom,rgba(18,20,22,.95),rgba(18,20,22,0));pointer-events:none;z-index:3}
+.bfade{position:absolute;left:0;bottom:0;width:402px;height:300px;background:linear-gradient(to top,rgba(18,20,22,0.97) 48%,rgba(18,20,22,0));pointer-events:none;z-index:3}
+.mini{position:absolute;left:8px;top:730px;width:386px;height:54px;border-radius:23px;display:flex;align-items:center;gap:9px;padding:0 6px 0 8px;box-sizing:border-box;z-index:5}
+.tabbar{position:absolute;left:10px;top:794px;width:382px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:space-around;box-sizing:border-box;padding:0 8px;gap:4px;z-index:5}
+.tb{flex:1;height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500}
+.tb.on{background:rgba(8,9,10,.62);color:var(--acc)}
+.toast{position:absolute;left:50%;top:660px;transform:translateX(-50%);padding:10px 16px;border-radius:20px;font-size:14px;font-weight:500;opacity:0;transition:opacity .25s;z-index:6;white-space:nowrap}
+.toast.show{opacity:1}
+.alert{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:7}
+.alert.show{display:flex}
+.alert .box{width:270px;border-radius:24px;text-align:center;overflow:hidden;background:rgba(40,42,44,.92)}
+.alert .box p{margin:0;padding:18px 16px 14px;font-size:13px;line-height:1.4;color:rgba(244,246,247,.8)}
+.alert .box p b{display:block;font-size:17px;color:#f4f6f7;margin-bottom:4px}
+.alert .btns{display:flex;border-top:1px solid rgba(255,255,255,.12)}
+.alert .btns div{flex:1;height:44px;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer}
+.alert .btns div+div{border-left:1px solid rgba(255,255,255,.12)}
+</style>
+</head>
+<body>
+<div class="top">
+<h1>Settings: three directions (pick one, or mix parts)</h1>
+Opens from the <b>N</b> on Your Library, pushed like a native iOS page (back circle at 16, 62; swipe back). Long press on N still opens the debug screen. Content in all three: <b>Listening</b> (from today's play history: plays, songs, top artist, Recently played, Most played, Top artists), <b>Accent colour</b> (6 presets and the iOS colour picker; the dock's selected tab follows it live: try it), <b>Storage</b> (cache size and Clear cache, never your playlists, likes or history), <b>About</b> (version). Songs and numbers are stand-ins; covers are colour stand-ins. Everything you see is clickable.
+</div>
+<div class="row">
+<div class="col"><div class="lab">A · Grouped list<span>The iOS Settings look: glass groups, one line each. Listening is one row with the summary; it opens its own page (tap it). Quietest and most native; your stats are one tap away.</span></div><div class="phone" id="A"></div></div>
+<div class="col"><div class="lab">B · Listening first<span>The page opens on your listening: three stat tiles, Recently played (5 + Show all), Most played (top 5, numbered), Top artists sideways. The settings sit in a short group at the bottom. More personal, more scrolling.</span></div><div class="phone" id="B"></div></div>
+<div class="col"><div class="lab">C · Two tabs<span>A native segmented control: <b>Listening</b> | <b>Settings</b>. Listening shows a summary line and chips (Recent, Most played, Artists) switching one list. Settings is the short grouped list. Each half stays short; one more control on screen.</span></div><div class="phone" id="C"></div></div>
+</div>
+<script>
+const RECENT=[["Do I Wanna Know?","Arctic Monkeys","3 plays"],["Sweater Weather","The Neighbourhood","12 plays"],["Loser","Tame Impala","1 play"],["Babydoll","Dominic Fike","5 plays"],["Someday","The Strokes","2 plays"],["The Less I Know The Better","Tame Impala","9 plays"],["Chamber Of Reflection","Mac DeMarco","4 plays"],["R U Mine?","Arctic Monkeys","7 plays"]];
+const MOST=[["Sweater Weather","The Neighbourhood",42],["505","Arctic Monkeys",37],["The Less I Know The Better","Tame Impala",31],["Babydoll","Dominic Fike",24],["Do I Wanna Know?","Arctic Monkeys",22],["Chamber Of Reflection","Mac DeMarco",18],["Someday","The Strokes",15],["Arabella","Arctic Monkeys",14]];
+const ARTISTS=[["Arctic Monkeys",128],["Tame Impala",77],["The Neighbourhood",61],["Dominic Fike",40],["Mac DeMarco",33],["The Strokes",29]];
+const SWATCH=['#7fa8e0','#e07f9c','#7fd0b0','#e0b47f','#b49be0','#e0e0e0'];
+const PAL=[['#1fa59a','#0b2f3a'],['#c4573c','#2a1410'],['#5b3cc4','#150d33'],['#d9a441','#3a2408'],['#3c7fc4','#0d1d33'],['#a13c8f','#2a0d26'],['#6f8f3a','#18220b'],['#8a8f99','#1d2024'],['#c43c5b','#2a0d14'],['#3cc48f','#0b2a1d']];
+const cov=i=>{const p=PAL[(i*7)%PAL.length];return `linear-gradient(135deg,${p[0]},${p[1]})`};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chev='<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="rgba(244,246,247,.45)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6.5 7l-5 5.5"/></svg>';
+const backIc='<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="#f4f6f7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg>';
+const bg='<div class="bg"><i style="left:-110px;top:-120px;width:380px;height:380px;background:#1fa59a;opacity:.55"></i><i style="left:212px;top:260px;width:340px;height:340px;background:#5b3cc4;opacity:.45"></i><div style="position:absolute;inset:0;background:rgba(10,12,14,.55)"></div></div>';
+const chrome=`<div class="tf"></div><div class="bfade"></div>
+<div class="mini glass"><div style="flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#1fa59a,#0b2f3a)"></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">Night drive</div><div style="font-size:13px;color:rgba(244,246,247,.7)">Lena Marsh</div></div><div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="3" width="5" height="18" rx="1.2"/><rect x="14" y="3" width="5" height="18" rx="1.2"/></svg></div></div>
+<div class="tabbar glass"><div class="tb"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 11 12 3.5 20.5 11V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>Home</div><div class="tb"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/></svg>Search</div><div class="tb on"><svg width="19.7" height="20" viewBox="64 39 66 67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><line x1="69.5" y1="45" x2="69.5" y2="98.5"/><line x1="87.5" y1="45" x2="87.5" y2="98.5"/><path d="M106 45 L123 56.5 V98.5 H106 Z"/></svg>Your Library</div></div>
+<div class="toast glass">Cache cleared</div>
+<div class="alert"><div class="box"><p><b>Clear cache?</b>Home, covers and song links are fetched again. Your playlists, likes and history stay.</p><div class="btns"><div data-a="no">Cancel</div><div data-a="yes" class="red" style="font-weight:600">Clear</div></div></div></div>`;
+const back=(id)=>`<div class="back glass" data-back="${id}">${backIc}</div>`;
+
+const songRow=(s,i,num)=>`<div class="srow"><div class="n" style="${num?'':'display:none'}">${i+1}</div><div class="cv" style="background:${cov(i+3)}"></div><div class="a"><div>${esc(s[0])}</div><div>${esc(s[1])}</div></div><div class="c">${typeof s[2]==='number'?s[2]+' plays':esc(s[2])}</div></div>`;
+const artRow=(a,i)=>`<div class="srow"><div class="cv" style="background:${cov(i+5)};border-radius:50%"></div><div class="a"><div>${esc(a[0])}</div><div>${a[1]} plays</div></div></div>`;
+const swatches=()=>`<div class="sw">${SWATCH.map(c=>`<div class="dot${c==='#7fa8e0'?' on':''}" data-c="${c}" style="background:${c}"></div>`).join('')}<div class="dot custom" data-c="custom" title="iOS colour picker"></div></div>`;
+const settingsGroups=(withListening)=>`
+${withListening?`<div class="gh">Listening</div><div class="group glass"><div class="cell" data-push="L"><div class="k">Your listening</div><div class="v">1,248 plays · 312 songs</div>${chev}</div></div>`:''}
+<div class="gh">Accent colour</div><div class="group glass">${swatches()}</div>
+<div class="foot">Used for the selected tab, shuffle and repeat, checks and the playing song.</div>
+<div class="gh">Storage</div><div class="group glass"><div class="cell" style="cursor:default"><div class="k">Cache</div><div class="v cache">84 MB</div></div><div class="cell" data-clear><div class="k red">Clear cache</div></div></div>
+<div class="foot">Home, covers and song links. Your playlists, likes and history are never cleared.</div>
+<div class="gh">About</div><div class="group glass"><div class="cell" style="cursor:default"><div class="k">Version</div><div class="v">0.22.0 (62)</div></div></div>`;
+
+const listening=()=>`
+<div class="stats"><div class="stat glass"><b>1,248</b><span>plays</span></div><div class="stat glass"><b>312</b><span>songs</span></div><div class="stat glass" style="flex:1.6"><b class="txt">Arctic Monkeys</b><span>top artist</span></div></div>
+<div class="sh">Recently played<small>Show all</small></div>${RECENT.slice(0,5).map((s,i)=>songRow(s,i,false)).join('')}
+<div class="sh">Most played<small>Show all</small></div>${MOST.slice(0,5).map((s,i)=>songRow(s,i,true)).join('')}
+<div class="sh">Top artists</div><div class="hs">${ARTISTS.map((a,i)=>`<div class="art"><div class="cv" style="background:${cov(i+5)}"></div><div>${esc(a[0])}</div><div>${a[1]} plays</div></div>`).join('')}</div>`;
+
+// A: grouped list, Listening pushed
+document.getElementById('A').innerHTML=`
+<div class="view" data-v="root">${bg}${back('lib')}<div class="sc"><div class="title">Settings</div>${settingsGroups(true)}</div></div>
+<div class="view off" data-v="L">${bg}${back('L')}<div class="sc"><div class="title">Your listening</div>${listening()}</div></div>`+chrome;
+
+// B: listening first
+document.getElementById('B').innerHTML=`<div class="view">${bg}${back('lib')}<div class="sc"><div class="title">Settings</div><div style="height:14px"></div>${listening()}<div style="height:8px"></div>${settingsGroups(false)}</div></div>`+chrome;
+
+// C: segmented
+const cList={recent:()=>RECENT.map((s,i)=>songRow(s,i,false)).join(''),most:()=>MOST.map((s,i)=>songRow(s,i,true)).join(''),artists:()=>ARTISTS.map(artRow).join('')};
+document.getElementById('C').innerHTML=`<div class="view">${bg}${back('lib')}<div class="sc"><div class="title">Settings</div><div style="height:14px"></div>
+<div class="seg glass"><div class="on" data-seg="l">Listening</div><div data-seg="s">Settings</div></div>
+<div data-pane="l"><div style="padding:18px 20px 0;font-size:15px;color:rgba(244,246,247,.75)"><b style="color:#f4f6f7">1,248</b> plays · <b style="color:#f4f6f7">312</b> songs · most: <b style="color:#f4f6f7">Arctic Monkeys</b></div>
+<div class="chips"><div class="chip glass on" data-chip="recent">Recent</div><div class="chip glass" data-chip="most">Most played</div><div class="chip glass" data-chip="artists">Artists</div></div><div class="clist">${cList.recent()}</div></div>
+<div data-pane="s" style="display:none">${settingsGroups(false)}</div></div></div>`+chrome;
+
+// behaviour
+document.querySelectorAll('.phone').forEach(ph=>{
+ ph.addEventListener('click',e=>{
+  const t=e.target.closest('[data-push],[data-back],[data-c],[data-clear],[data-a],[data-seg],[data-chip]');if(!t)return;
+  if(t.dataset.push){ph.querySelector('[data-v="root"]').classList.add('under');ph.querySelector('[data-v="'+t.dataset.push+'"]').classList.remove('off')}
+  else if(t.dataset.back){const v=ph.querySelector('[data-v="'+t.dataset.back+'"]');if(v){v.classList.add('off');ph.querySelector('[data-v="root"]').classList.remove('under')}}
+  else if(t.dataset.c){let c=t.dataset.c;
+   if(c==='custom'){const inp=document.createElement('input');inp.type='color';inp.value=getComputedStyle(ph).getPropertyValue('--acc').trim()||'#7fa8e0';inp.oninput=()=>{ph.style.setProperty('--acc',inp.value);ph.querySelectorAll('.dot').forEach(d=>d.classList.toggle('on',d.dataset.c==='custom'))};inp.click();return}
+   ph.style.setProperty('--acc',c);ph.querySelectorAll('.dot').forEach(d=>d.classList.toggle('on',d.dataset.c===c))}
+  else if(t.hasAttribute('data-clear')){ph.querySelector('.alert').classList.add('show')}
+  else if(t.dataset.a){ph.querySelector('.alert').classList.remove('show');if(t.dataset.a==='yes'){ph.querySelectorAll('.cache').forEach(x=>x.textContent='Zero KB');const ts=ph.querySelector('.toast');ts.classList.add('show');setTimeout(()=>ts.classList.remove('show'),1600)}}
+  else if(t.dataset.seg){ph.querySelectorAll('[data-seg]').forEach(s=>s.classList.toggle('on',s===t));ph.querySelectorAll('[data-pane]').forEach(p=>p.style.display=p.dataset.pane===t.dataset.seg?'':'none')}
+  else if(t.dataset.chip){ph.querySelectorAll('[data-chip]').forEach(s=>s.classList.toggle('on',s===t));ph.querySelector('.clist').innerHTML=cList[t.dataset.chip]()}
+ });
+});
+</script>
+</body>
+</html>

@@ -1,26 +1,22 @@
 import SwiftUI
 import UIKit
 
-/// One entry of a text-only "..." popover (0.16.0): a simple list so items can be filled in
-/// deliberately later. `action == nil` = visible but inert (the page logs "not built yet").
+/// One entry of a "..." popover (0.16.0).
 enum MenuEntry {
     /// 0.20.0: `glyph` = the icon before the text (page menus, demo EditMenusDemo).
-    case item(title: String, glyph: MenuGlyph? = nil, tall: Bool = false, action: (() -> Void)?)
+    case item(title: String, glyph: MenuGlyph? = nil, action: () -> Void)
     /// 1 pt line, margin 6 / 28, white 12% (PlaylistMenuNew board).
     case divider
 }
 
 /// The glass "..." popover shared by Liked songs and playlist pages (PlaylistMenu /
-/// PlaylistMenuNew boards: width 250, radius 32, padding 12 0, items 18 pt, 46 high, 64 for a
-/// two-line item, horizontal padding 28). Glass = `.glassEffect` as on every screen (approved),
+/// PlaylistMenuNew boards: width 250, radius 32, padding 12 0, items 18 pt, 46 high,
+/// horizontal padding 28). Glass = `.glassEffect` as on every screen (approved),
 /// with the board's 1 pt border and shadow.
 /// Safety only (Nikola's answer 7): when the popover is taller than the space below its top on
-/// the device, its content scrolls inside it instead of being clipped. On the iPhone 17 (874 pt)
-/// the playlist menu (about 745 pt from y 62) fits and looks exactly like the board.
+/// the device, its content scrolls inside it instead of being clipped.
 struct PopoverMenu: View {
     let entries: [MenuEntry]
-    /// Called for an inert item (to log it), with its title.
-    let onInert: (String) -> Void
     let onClose: () -> Void
 
     private typealias M = QueueValues.Menu
@@ -30,14 +26,13 @@ struct PopoverMenu: View {
     static let dividerColour = Color.white.opacity(0.12)
     /// Space kept under the popover when it has to scroll.
     static let bottomMargin: CGFloat = 16
-    /// 0.20.0 menus with icons (Nikola's screenshots): rows 42, two-line rows 58, icon 24 then 12.
+    /// 0.20.0 menus with icons (Nikola's screenshots): rows 42, icon 24 then 12.
     static let iconRowHeight: CGFloat = 42
-    static let iconTallRowHeight: CGFloat = 58
     static let iconSize: CGFloat = 24
     static let iconGap: CGFloat = 12
 
     private var hasIcons: Bool {
-        entries.contains { if case let .item(_, glyph, _, _) = $0 { glyph != nil } else { false } }
+        entries.contains { if case let .item(_, glyph, _) = $0 { glyph != nil } else { false } }
     }
 
     var body: some View {
@@ -71,11 +66,10 @@ struct PopoverMenu: View {
                         .padding(.vertical, Self.dividerMarginV)
                         .padding(.horizontal, Self.dividerMarginH)
                         .accessibilityHidden(true)
-                case let .item(title, glyph, tall, action):
-                    let height = hasIcons ? (tall ? Self.iconTallRowHeight : Self.iconRowHeight)
-                        : (tall ? M.tallRowHeight : M.rowHeight)
+                case let .item(title, glyph, action):
+                    let height = hasIcons ? Self.iconRowHeight : M.rowHeight
                     Button {
-                        if let action { action() } else { onInert(title) }
+                        action()
                         onClose()
                     } label: {
                         HStack(spacing: Self.iconGap) {

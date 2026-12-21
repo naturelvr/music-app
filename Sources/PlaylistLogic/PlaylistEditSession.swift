@@ -182,18 +182,13 @@ enum SongMenuPlace: Equatable, Sendable {
     case artistPopular
 }
 
-/// Items of the page "..." menus. `isBuilt` false: shown, but only logged.
+/// Items of the page "..." menus.
 enum PageMenuItem: Equatable, Sendable {
     case sort
     case share
     case addToThisPlaylist
-    case download
     case editPlaylist
     case nameAndDetails
-    case createCoverArt
-    case switchToVideo
-    case excludePlaylist
-    case makePublic
     case deletePlaylist
     case addToQueue
     case addToOtherPlaylist
@@ -203,27 +198,22 @@ enum PageMenuItem: Equatable, Sendable {
     case goToArtist
     case follow(following: Bool)
 
-    var isBuilt: Bool {
-        switch self {
-        case .download, .createCoverArt, .switchToVideo, .excludePlaylist, .makePublic: false
-        default: true
-        }
-    }
-
     /// The popover's divider goes after Sort.
     var dividerAfter: Bool { self == .sort }
 }
 
 enum PageMenuLogic {
-    /// My playlist popover (Spotify's order, Spotify-only items left out).
-    static let myPlaylist: [PageMenuItem] = [
-        .sort, .share, .addToThisPlaylist, .download, .editPlaylist, .nameAndDetails, .createCoverArt,
-        .switchToVideo, .excludePlaylist, .makePublic, .deletePlaylist, .addToQueue, .addToOtherPlaylist,
-    ]
+    /// My playlist popover (0.24.0: only items that work). An empty playlist leaves out the ones
+    /// that need songs.
+    static func myPlaylist(isEmpty: Bool) -> [PageMenuItem] {
+        isEmpty
+            ? [.sort, .addToThisPlaylist, .nameAndDetails, .deletePlaylist]
+            : [.sort, .addToThisPlaylist, .editPlaylist, .nameAndDetails, .deletePlaylist, .addToQueue,
+               .addToOtherPlaylist]
+    }
 
     static func ytPlaylist(saved: Bool) -> [PageMenuItem] {
-        [.sort, .share, .saveToLibrary(saved: saved), .download, .switchToVideo, .excludePlaylist, .addToQueue,
-         .addToOtherPlaylist]
+        [.sort, .share, .saveToLibrary(saved: saved), .addToQueue, .addToOtherPlaylist]
     }
 
     /// Album sheet (header: cover, title, artist).

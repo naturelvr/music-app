@@ -8,18 +8,6 @@ enum AddSheetTab: Int, CaseIterable, Sendable {
     case liked
     /// My recent plays, newest first (the same history the recommendation seeds use).
     case recent
-    /// Built, no content yet (Nikola: inert for now).
-    case albums
-
-    var hasContent: Bool { self != .albums }
-}
-
-/// The Find chips (boards AddFind / AddFindResults). Only Songs searches now; the others are
-/// built so they can work once those features exist.
-enum FindFilter: Int, CaseIterable, Sendable {
-    case songs, playlists, albums, artists, podcasts
-
-    var isAvailable: Bool { self == .songs }
 }
 
 enum AddSheetLayout {

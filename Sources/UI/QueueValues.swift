@@ -49,28 +49,11 @@ enum QueueValues {
         static let width: CGFloat = 386
         static let height: CGFloat = 525.4
         static let radius: CGFloat = 40
-        /// 0.14.1 (Nikola, from his Spotify screenshots): clear Liquid Glass, plain white fill 8%,
-        /// black dim 0% (was regular glass + white 10%: twice as milky as Spotify). Live-tunable on
-        /// the debug screen ("Queue glass"); these are the defaults.
-        /// 0.14.2: back to regular (frosted) glass, white fill 4% (b36: clear, 8%; clear glass showed
-        /// Now Playing sharp through the sheet).
-        static let glassClearDefault = false
-        static let fillPercentDefault = 4
-        static let dimPercentDefault = 0
-        /// Black scrim over Now Playing while the sheet is open (Spotify: about 67%). 0.14.2.
-        static let scrimPercentDefault = 65
-        static let scrimPercentRange = 0...90
-        static let scrimPercentStep = 5
-        static let fillPercentRange = 0...25
-        static let fillPercentStep = 2
-        static let dimPercentRange = 0...40
-        static let dimPercentStep = 5
-        /// UserDefaults keys of the debug controls.
-        /// New keys in 0.14.2 ("v2"), so values stored on the phone by b36's controls don't hide the new defaults.
-        static let glassClearKey = "queueGlass.v2.clear"
-        static let fillPercentKey = "queueGlass.v2.fillPercent"
-        static let dimPercentKey = "queueGlass.v2.dimPercent"
-        static let scrimPercentKey = "queueGlass.v2.scrimPercent"
+        /// Regular (frosted) glass with a white fill of 4% (0.14.2; clear glass showed Now Playing
+        /// sharp through the sheet). Fixed since 0.24.0.
+        static let fillOpacity: Double = 0.04
+        /// Black scrim over Now Playing while the sheet is open (Spotify: about 67%).
+        static let scrimOpacity: Double = 0.65
         /// Edge highlight kept (Nikola): 1 pt border, white 7% (the panel's board border).
         static let borderWidth: CGFloat = 1
         static let border = Color.white.opacity(0.07)
@@ -319,8 +302,6 @@ enum QueueValues {
         static let radius: CGFloat = 32
         static let padding: CGFloat = 12
         static let rowHeight: CGFloat = 46
-        /// The two-line item ("Exclude playlist from your taste profile") is 64 high in the board.
-        static let tallRowHeight: CGFloat = 64
         static let rowPaddingH: CGFloat = 28
         static let textSize: CGFloat = 18
         static let lineHeight: CGFloat = 22

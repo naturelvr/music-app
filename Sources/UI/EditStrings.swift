@@ -1,7 +1,7 @@
 import Foundation
 
 /// UI strings of playlist editing, Sort, Name & details and the page menus (0.20.0), English as in
-/// the approved demo; Macedonian in `Resources/Localizable.xcstrings`.
+/// the approved demo.
 enum EditStrings {
     static let editPlaylist = String(localized: "edit.title", defaultValue: "Edit playlist")
     static let selectItems = String(localized: "edit.selectItems", defaultValue: "Select items")
@@ -30,7 +30,6 @@ enum EditStrings {
     static let addDescription = String(localized: "details.addDescription", defaultValue: "Add description")
     static let playlistName = String(localized: "details.name", defaultValue: "Playlist name")
     static let changeCover = String(localized: "details.changeCover", defaultValue: "Change cover")
-    static let makePublic = String(localized: "details.public", defaultValue: "Make public")
 
     static let deleteTitle = String(localized: "delete.title", defaultValue: "Delete playlist?")
     static func deleteMessage(_ name: String) -> String {
@@ -40,9 +39,6 @@ enum EditStrings {
 
     static let addToLiked = String(localized: "songMenu.addToLiked", defaultValue: "Add to Liked Songs")
     static let removeFromLiked = String(localized: "songMenu.removeFromLiked", defaultValue: "Remove from Liked Songs")
-    static let hideInAlbum = String(localized: "songMenu.hideInAlbum", defaultValue: "Hide in this album")
-    static let hideInPlaylist = String(localized: "songMenu.hideInPlaylist", defaultValue: "Hide in this playlist")
-    static let switchToVideo = String(localized: "menu.video", defaultValue: "Switch to video")
     static let addToLibrary = String(localized: "menu.addToLibrary", defaultValue: "Add to Your Library")
     static let removeFromLibrary = String(localized: "menu.removeFromLibrary", defaultValue: "Remove from Your Library")
     static let follow = String(localized: "artist.follow", defaultValue: "Follow")

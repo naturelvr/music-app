@@ -1,8 +1,6 @@
 import Foundation
 
-/// Every UI string of the Home screen and the dock, in one place so they can be translated.
-/// The English text is the default value; translations go into `Resources/Localizable.xcstrings`
-/// (Macedonian comes later, wording by Nikola).
+/// Every UI string of the Home screen and the dock, in one place. English only.
 enum HomeStrings {
     static let homeTitle = String(localized: "home.title", defaultValue: "Home")
 

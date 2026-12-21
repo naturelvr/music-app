@@ -146,9 +146,8 @@ struct ArtistScreen: View {
         }
         .scrollIndicators(.hidden)
         .ignoresSafeArea()
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
             offset = new
-            services.onScroll(old, new)
         }
     }
 
@@ -271,9 +270,6 @@ struct ArtistScreen: View {
                         services.open(.album(AlbumRef(id: release.id, title: release.title)))
                     }
                 }
-                GlassPill(title: ArtistStrings.seeDiscography) { services.open(.releases(artistID: id)) }
-                    .frame(width: H.canvasWidth)
-                    .padding(.top, A.Pill.discographyTop)
             }
             .padding(.top, A.Section.gap)
         }
@@ -432,7 +428,7 @@ struct ArtistScreen: View {
                     let now = services.collections.toggleFollow(id: id, name: page.name, photoURL: page.photoURL)
                     showToast(now ? ArtistStrings.followed(page.name) : ArtistStrings.removedFromLibrary)
                 default:
-                    services.metrics.recordQueueEvent("Artist menu: \(PageMenuText.title(item)): not built yet")
+                    break // Not in the artist menu (`PageMenuLogic.artist`).
                 }
             }
     }

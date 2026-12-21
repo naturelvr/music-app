@@ -1,6 +1,6 @@
 import Foundation
 
-/// Queue strings (English source; Macedonian in `Resources/Localizable.xcstrings`).
+/// Queue strings (English only).
 /// Build A: the Now Playing transport buttons' accessibility labels.
 enum QueueStrings {
     static let previous = String(localized: "queue.previous", defaultValue: "Previous song")
@@ -80,5 +80,4 @@ enum QueueStrings {
     static let menuShare = String(localized: "menu.share", defaultValue: "Share")
     static let menuAddToQueue = String(localized: "menu.addToQueue", defaultValue: "Add to Queue")
     static let menuAddToPlaylist = String(localized: "menu.addToPlaylist", defaultValue: "Add to other playlist")
-    static let menuExclude = String(localized: "menu.exclude", defaultValue: "Exclude playlist from your taste profile")
 }

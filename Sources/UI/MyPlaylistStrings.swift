@@ -1,7 +1,6 @@
 import Foundation
 
-/// UI strings of my playlists' pages and the Create sheet (0.15.0), English as on the boards;
-/// Macedonian in `Resources/Localizable.xcstrings`.
+/// UI strings of my playlists' pages and the Create sheet (0.15.0), English as on the boards.
 enum MyPlaylistStrings {
     /// The owner label under the title and in Library ("nikola" on the boards). The app has no
     /// user name yet; one constant so a name from Settings can replace it later. Not translated.
@@ -29,20 +28,10 @@ enum MyPlaylistStrings {
         return p.hours == 0 ? minutes(p.minutes) : hoursMinutes(p.hours, p.minutes)
     }
 
-    // Chip titles (0.16.0: the chips are gone; the titles are the first five "..." menu items).
-    static let chipAdd = String(localized: "myPlaylist.chip.add", defaultValue: "Add")
-    static let chipVideo = String(localized: "myPlaylist.chip.video", defaultValue: "Video")
-    static let chipEdit = String(localized: "myPlaylist.chip.edit", defaultValue: "Edit")
+    // "..." menu.
     static let chipSort = String(localized: "myPlaylist.chip.sort", defaultValue: "Sort")
     static let chipDetails = String(localized: "myPlaylist.chip.details", defaultValue: "Name & details")
-
-    // "..." menu (PlaylistMenu board, text only; only Add to Queue works).
-    static let menuCoverArt = String(localized: "menu.coverArt", defaultValue: "Create cover art")
-    static let menuPublic = String(localized: "menu.public", defaultValue: "Make playlist public")
     static let menuDelete = String(localized: "menu.delete", defaultValue: "Delete playlist")
-    static let menuFolder = String(localized: "menu.folder", defaultValue: "Move to folder")
-    static let menuInvite = String(localized: "menu.invite", defaultValue: "Invite collaborators")
-    static let menuEat = String(localized: "menu.eat", defaultValue: "Eat this playlist")
 
     // Add sheet (0.16.0; boards AddToPlaylist, AddFind, AddFindResults).
     static let addSheetTitle = String(localized: "addSheet.title", defaultValue: "Add to Playlist")
@@ -50,10 +39,6 @@ enum MyPlaylistStrings {
     static let addSheetSongs = String(localized: "addSheet.tab.songs", defaultValue: "Songs")
     static let addSheetLiked = String(localized: "addSheet.tab.liked", defaultValue: "From your Liked Songs")
     static let addSheetRecent = String(localized: "addSheet.tab.recent", defaultValue: "Recently played")
-    static let addSheetAlbums = String(localized: "addSheet.tab.albums", defaultValue: "Albums")
-    static let addSheetPlaylists = String(localized: "addSheet.filter.playlists", defaultValue: "Playlists")
-    static let addSheetArtists = String(localized: "addSheet.filter.artists", defaultValue: "Artists")
-    static let addSheetPodcasts = String(localized: "addSheet.filter.podcasts", defaultValue: "Podcasts")
     static let addSheetField = String(localized: "addSheet.field", defaultValue: "What would you like to add?")
     static let addSheetBack = String(localized: "addSheet.back", defaultValue: "Back")
     static let addSheetClear = String(localized: "addSheet.clear", defaultValue: "Clear")
@@ -61,12 +46,9 @@ enum MyPlaylistStrings {
 
     // Song menu (0.16.0, SongMenu board). Share, Add to playlist and Add to Queue reuse
     // menu.share, myPlaylist.addSong and menu.addToQueue.
-    static let songMenuExclude = String(localized: "songMenu.exclude", defaultValue: "Exclude track from your taste profile")
     static let songMenuRemove = String(localized: "songMenu.remove", defaultValue: "Remove from this playlist")
-    static let songMenuGoToQueue = String(localized: "songMenu.goToQueue", defaultValue: "Go to Queue")
 
     // Playlist picker (PickPlaylist board).
-    static let pickerCancel = String(localized: "picker.cancel", defaultValue: "Cancel")
     static let pickerDone = String(localized: "picker.done", defaultValue: "Done")
     static let pickerSavedIn = String(localized: "picker.savedIn", defaultValue: "Saved in")
     static let pickerNewPlaylist = String(localized: "picker.newPlaylist", defaultValue: "New playlist")

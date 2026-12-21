@@ -12,51 +12,11 @@ enum MyPlaylistShapes {
         }
     }
 
-    /// PlaylistEmpty shuffle (stroke 2).
-    struct Shuffle: Shape {
-        func path(in rect: CGRect) -> Path {
-            grid(rect) { p, pt in
-                p.move(to: pt(3, 7)); p.addLine(to: pt(6.5, 7))
-                p.addCurve(to: pt(10.8, 9.6), control1: pt(8.5, 7), control2: pt(9.7, 8))
-                p.addLine(to: pt(13.2, 13.4))
-                p.addCurve(to: pt(17.5, 16), control1: pt(14.3, 15), control2: pt(15.5, 16))
-                p.addLine(to: pt(21, 16))
-                p.move(to: pt(3, 17)); p.addLine(to: pt(6.5, 17))
-                p.addCurve(to: pt(10.8, 14.4), control1: pt(8.5, 17), control2: pt(9.7, 16))
-                p.move(to: pt(13.2, 8.6))
-                p.addCurve(to: pt(17.5, 7), control1: pt(14.3, 7.6), control2: pt(15.5, 7))
-                p.addLine(to: pt(21, 7))
-                p.move(to: pt(18.5, 4.5)); p.addLine(to: pt(21, 7)); p.addLine(to: pt(18.5, 9.5))
-                p.move(to: pt(18.5, 14.5)); p.addLine(to: pt(21, 17)); p.addLine(to: pt(18.5, 19.5))
-            }
-        }
-    }
-
     /// PlaylistEmpty play triangle: polygon 6,4.2 19.5,12 6,19.8 (filled and stroked).
     struct PlayTriangle: Shape {
         func path(in rect: CGRect) -> Path {
             grid(rect) { p, pt in
                 p.move(to: pt(6, 4.2)); p.addLine(to: pt(19.5, 12)); p.addLine(to: pt(6, 19.8)); p.closeSubpath()
-            }
-        }
-    }
-
-    /// PlaylistEmpty download: M12 4.5v12 M7 11.5l5 5 5-5.
-    struct DownloadPlain: Shape {
-        func path(in rect: CGRect) -> Path {
-            grid(rect) { p, pt in
-                p.move(to: pt(12, 4.5)); p.addLine(to: pt(12, 16.5))
-                p.move(to: pt(7, 11.5)); p.addLine(to: pt(12, 16.5)); p.addLine(to: pt(17, 11.5))
-            }
-        }
-    }
-
-    /// PlaylistChill download: line 12,4-12,19; head 6,13 -> 12,19 -> 18,13.
-    struct DownloadArrow: Shape {
-        func path(in rect: CGRect) -> Path {
-            grid(rect) { p, pt in
-                p.move(to: pt(12, 4)); p.addLine(to: pt(12, 19))
-                p.move(to: pt(6, 13)); p.addLine(to: pt(12, 19)); p.addLine(to: pt(18, 13))
             }
         }
     }

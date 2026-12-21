@@ -167,7 +167,6 @@ enum NowPlayingValues {
     }
 
     enum ContextTitle {
-        static let text = "Library" // placeholder until Home/Library exist
         static let y: CGFloat = 64
         static let height: CGFloat = 44
         /// HTML: left 70, right 70 -> width 402 - 140 = 262, centred.
@@ -321,13 +320,6 @@ enum NowPlayingValues {
         static let queue = "queue"
         static let `repeat` = "repeat"
         static let shuffle = "shuffle"
-    }
-
-    // MARK: - Test content
-
-    enum TestSong {
-        /// Shown when the Player has no current song. Used in the phase 1 playback tests ("Les").
-        static let videoID = "L8gGHqPBuZM"
     }
 }
 

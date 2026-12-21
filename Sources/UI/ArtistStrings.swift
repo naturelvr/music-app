@@ -1,7 +1,7 @@
 import Foundation
 
 /// UI strings of the artist, Releases, About and album pages (0.18.0), English as in the demo;
-/// Macedonian in `Resources/Localizable.xcstrings`.
+/// English only.
 enum ArtistStrings {
     static func monthlyListeners(_ count: String) -> String {
         String(localized: "artist.monthlyListeners", defaultValue: "\(count) monthly listeners")
@@ -33,7 +33,6 @@ enum ArtistStrings {
     static let popularReleases = String(localized: "artist.popularReleases", defaultValue: "Popular releases")
     static let latestRelease = String(localized: "artist.latestRelease", defaultValue: "Latest release")
     static let showAll = String(localized: "artist.showAll", defaultValue: "Show all")
-    static let seeDiscography = String(localized: "artist.seeDiscography", defaultValue: "See discography")
     static let featuredOn = String(localized: "artist.featuredOn", defaultValue: "Featured on")
     static func playlistsBy(_ name: String) -> String {
         String(localized: "artist.playlistsBy", defaultValue: "Playlists by \(name)")
@@ -81,13 +80,6 @@ enum ArtistStrings {
         return songCount(count) + " • " + MyPlaylistStrings.duration(seconds: seconds)
     }
 
-    static func songsAndLength(_ count: Int, seconds: Int) -> String {
-        let songs = count == 1
-            ? String(localized: "artist.oneSong", defaultValue: "1 song")
-            : String(localized: "artist.songs", defaultValue: "\(count) songs")
-        guard seconds > 0 else { return songs }
-        return songs + " · " + MyPlaylistStrings.duration(seconds: seconds)
-    }
 
     static let loadFailed = String(localized: "artist.loadFailed", defaultValue: "Couldn't load this page.")
     static let offline = String(localized: "artist.offline", defaultValue: "No internet connection.")

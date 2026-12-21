@@ -241,13 +241,6 @@ struct AddSheetTests {
         #expect(AddSheetLayout.fieldTop(findMode: true, keyboardHeight: 10) == 714)
     }
 
-    @Test("Tabs: Albums has no content yet; Find chips: only Songs works")
-    func tabs() {
-        #expect(AddSheetTab.allCases.filter(\.hasContent) == [.songs, .liked, .recent])
-        #expect(FindFilter.allCases.count == 5)
-        #expect(FindFilter.allCases.filter(\.isAvailable) == [.songs])
-    }
-
     @Test("Adding from the sheet: at the top once, then the check (no second copy)")
     func addFromSheet() {
         var list = entries("a", "b")
@@ -281,9 +274,9 @@ struct SongMenuPickerTests {
     @Test("Remove from this playlist only on my playlists, in the board's order")
     func items() {
         #expect(SongMenuLogic.items(onMyPlaylist: true)
-            == [.share, .addToPlaylist, .exclude, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist])
+            == [.share, .addToPlaylist, .removeFromPlaylist, .addToQueue, .goToAlbum, .goToArtist])
         #expect(SongMenuLogic.items(onMyPlaylist: false)
-            == [.share, .addToPlaylist, .exclude, .addToQueue, .goToQueue, .goToAlbum, .goToArtist])
+            == [.share, .addToPlaylist, .addToQueue, .goToAlbum, .goToArtist])
     }
 
     @Test("Card: 481.6 high at 386 with seven items; the bottom stays at 867.6 with six")
@@ -292,15 +285,9 @@ struct SongMenuPickerTests {
         #expect(close(SongMenuLogic.top(itemCount: 7), 386))
         #expect(close(SongMenuLogic.height(itemCount: 6), 427.9))
         #expect(close(SongMenuLogic.top(itemCount: 6) + SongMenuLogic.height(itemCount: 6), 867.6))
-        // 0.18.0: nine items (Go to album / artist), bottom still at 867.6.
-        #expect(close(SongMenuLogic.height(itemCount: 9), 589, 1e-6))
-        #expect(close(SongMenuLogic.top(itemCount: 9) + SongMenuLogic.height(itemCount: 9), 867.6))
-    }
-
-    @Test("Inert items are marked")
-    func built() {
-        #expect(SongMenuItem.allCases.filter(\.isBuilt)
-            == [.addToPlaylist, .removeFromPlaylist, .addToQueue, .goToQueue, .goToAlbum, .goToArtist, .addToLiked])
+        // 0.24.0: the shortest song card has four items, bottom still at 867.6.
+        #expect(close(SongMenuLogic.height(itemCount: 4), 320.5, 1e-6))
+        #expect(close(SongMenuLogic.top(itemCount: 4) + SongMenuLogic.height(itemCount: 4), 867.6))
     }
 
     @Test("Remove from the playlist, then add again: back at the top")
@@ -335,5 +322,12 @@ struct SongMenuPickerTests {
         #expect(rows == [.playlist(1), .liked, .playlist(0), .playlist(2)])
         let liked = PickerLogic.order(checked: [false], likedChecked: true)
         #expect(liked == [.liked, .playlist(0)])
+    }
+
+    @Test("Several songs at once: no Liked Songs row")
+    func orderSeveral() {
+        #expect(PickerLogic.order(checked: [false, true], likedChecked: true, showsLiked: false)
+            == [.playlist(1), .playlist(0)])
+        #expect(PickerLogic.order(checked: [], likedChecked: false, showsLiked: false) == [])
     }
 }

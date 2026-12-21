@@ -85,7 +85,7 @@ struct AlbumScreen: View {
                     services.open(.artist(ArtistRef(id: album.artistID, name: album.artist,
                                                     song: album.artistID == nil ? songs.first : nil)))
                 default:
-                    services.metrics.recordQueueEvent("Album menu: \(PageMenuText.title(item)): not built yet")
+                    break // Not in the album menu (`PageMenuLogic.album`).
                 }
             }
     }
@@ -204,9 +204,8 @@ struct YTPlaylistScreen: View {
             toastText: toast.text,
             songPlace: .ytPlaylist,
             popover: PageMenuText.popoverEntries(
-                PageMenuLogic.ytPlaylist(saved: services.collections.hasPlaylist(ref.id)), myPlaylist: false,
-                action: { menuChose($0, playlist: playlist, saved: saved, songs: songs) },
-                inert: { services.metrics.recordQueueEvent("Playlist menu: \(PageMenuText.title($0)): not built yet") }))
+                PageMenuLogic.ytPlaylist(saved: services.collections.hasPlaylist(ref.id)),
+                action: { menuChose($0, playlist: playlist, saved: saved, songs: songs) }))
             .onAppear {
                 services.metrics.recordQueueEvent("YouTube playlist page: \(playlist.title), \(songs.count) songs")
             }
@@ -218,7 +217,7 @@ struct YTPlaylistScreen: View {
     }
 
     /// 0.20.0 popover: Sort, Share, Add to / Remove from Your Library, Add to Queue, Add to other
-    /// playlist work; Download, Switch to video and Exclude are only logged.
+    /// playlist.
     private func menuChose(_ item: PageMenuItem, playlist: PlaylistPage, saved: SearchPlaylist, songs: [Song]) {
         switch item {
         case .sort:
@@ -233,8 +232,8 @@ struct YTPlaylistScreen: View {
             showToast(EditStrings.addedToQueue(songs.count))
         case .addToOtherPlaylist:
             services.sheets.openPicker(songs, source: "YouTube playlist menu")
-        default:
-            services.metrics.recordQueueEvent("Playlist menu: \(PageMenuText.title(item)): not built yet")
+        case .addToThisPlaylist, .editPlaylist, .nameAndDetails, .deletePlaylist, .addToPlaylist, .goToArtist, .follow:
+            break // Not in this page's menu (`PageMenuLogic.ytPlaylist`).
         }
     }
 

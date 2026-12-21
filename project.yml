@@ -22,7 +22,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.23.0"
+    MARKETING_VERSION: "0.24.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -32,7 +32,7 @@ targets:
     sources:
       - Sources
       # Asset catalog: Now Playing and Home icons (SVG from design/icons, template images).
-      # Localizable.xcstrings: UI strings (English now; Macedonian later).
+      # Localizable.xcstrings: UI strings (English only).
       - Resources
     dependencies:
       - package: YouTubeKit

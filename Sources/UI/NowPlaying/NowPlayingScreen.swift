@@ -35,8 +35,6 @@ struct NowPlayingScreen: View {
     /// Bumped to close a panel with its animation (X, a sleep timer choice); 0.14.3.
     @State private var queueCloseRequest = 0
     @State private var timerCloseRequest = 0
-    /// Black scrim over Now Playing while the Queue sheet is open (0.14.2; debug "Queue glass").
-    @AppStorage(QueueValues.Sheet.scrimPercentKey) private var scrimPercent = QueueValues.Sheet.scrimPercentDefault
     /// Lyrics view open (0.17.0, LyricsDemo).
     @State private var lyricsOpen = false
     /// While lyrics are open the controls hide after 4 s without a touch (synced lyrics, playing).
@@ -45,11 +43,8 @@ struct NowPlayingScreen: View {
     /// Debug: live readout of the drift conditions (toggle on the debug screen).
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
 
-    /// Shown when the Player has no song (phase 1 test song "Les").
-    private static let testTitle = "Les"
-
     private var entryID: UUID? { player.currentEntry?.id }
-    private var title: String { player.nowPlaying?.title ?? player.currentEntry?.title ?? Self.testTitle }
+    private var title: String { player.nowPlaying?.title ?? player.currentEntry?.title ?? "" }
     private var artist: String { player.nowPlaying?.artist ?? "" }
     private var isPlaying: Bool { player.state == .playing }
     /// Pause icon while playing or about to (buffering, extracting); play icon otherwise.
@@ -98,7 +93,7 @@ struct NowPlayingScreen: View {
                     name: "Queue",
                     frame: CGRect(x: QueueValues.Sheet.x, y: QueueValues.Sheet.y,
                                   width: QueueValues.Sheet.width, height: QueueValues.Sheet.height),
-                    scrim: Double(scrimPercent) / 100,
+                    scrim: QueueValues.Sheet.scrimOpacity,
                     closeRequest: queueCloseRequest,
                     excluded: Self.queueHandleArea,
                     onClosed: { showTimer = false; showQueue = false },
@@ -163,11 +158,6 @@ struct NowPlayingScreen: View {
         .onAppear {
             visible = true
             reopenLyricsIfNeeded()
-            // A song menu's "Go to Queue" opened Now Playing: show the Queue sheet.
-            if sheets.openQueueOnPlayer {
-                sheets.openQueueOnPlayer = false
-                showQueue = true
-            }
         }
         .onDisappear {
             visible = false
@@ -361,9 +351,9 @@ struct NowPlayingScreen: View {
     // MARK: Top bar
 
     /// 0.14.3: the queue's context name, the same string as the Queue sheet's "Playing <context>"
-    /// line (restored with the queue after relaunch). Empty queue: the old placeholder.
+    /// line (restored with the queue after relaunch).
     private var contextTitle: String {
-        guard player.currentEntry != nil, let context = player.context else { return V.ContextTitle.text }
+        guard player.currentEntry != nil, let context = player.context else { return "" }
         return QueueStrings.contextName(context.name)
     }
 
@@ -592,7 +582,6 @@ struct NowPlayingScreen: View {
         switch player.state {
         case .playing, .buffering, .paused: player.togglePause()
         case .failed: player.retry()
-        case .idle where player.currentEntry == nil: player.play(videoID: V.TestSong.videoID)
         case .idle, .resolving: break
         }
     }

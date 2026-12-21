@@ -76,9 +76,6 @@ struct ReleasesScreen: View {
         }
         .scrollIndicators(.hidden)
         .ignoresSafeArea()
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
-            services.onScroll(old, new)
-        }
     }
 
     private var chips: some View {
@@ -170,9 +167,8 @@ struct ArtistAboutScreen: View {
                 }
                 .scrollIndicators(.hidden)
                 .ignoresSafeArea()
-                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
                     offset = new
-                    services.onScroll(old, new)
                 }
             } else {
                 PageStatus(message: nil, retry: {})
@@ -231,9 +227,8 @@ struct ArtistLikedScreen: View {
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea()
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
                 offset = new
-                services.onScroll(old, new)
             }
             PageHeaderBand(title: ArtistStrings.likedSongs, opacity: pageBandOpacity(offset: offset, start: 60))
             PageBackButton(action: services.back)

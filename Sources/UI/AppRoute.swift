@@ -60,8 +60,4 @@ struct PageServices {
     let open: (AppRoute) -> Void
     /// Back button.
     let back: () -> Void
-    /// The dock is compact (scrolled down): the bottom fade is short.
-    let dockCollapsed: Bool
-    /// Scroll offset changes (old, new), for the dock's collapse rule.
-    let onScroll: (CGFloat, CGFloat) -> Void
 }

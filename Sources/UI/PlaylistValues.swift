@@ -56,11 +56,16 @@ enum PlaylistValues {
         static let top: CGFloat = 176.2
         static let circleSize: CGFloat = 44
         static let circleTop: CGFloat = 178.2
+        /// With a third circle (Follow / +) on the artist, album and YouTube playlist pages.
         static let shuffleX: CGFloat = 65
+        static let playX: CGFloat = 127
+        static let thirdX: CGFloat = 292.8
+        /// Shuffle and Play centred as a pair (0.24.0, no Download): 44 + 18 + 148 = 210 wide.
+        static let pairShuffleX: CGFloat = 96
+        static let pairPlayX: CGFloat = 158
         /// The app's shuffle icon at the board's size.
         static let shuffleIconWidth: CGFloat = 23.29
         static let shuffleIconHeight: CGFloat = 20.66
-        static let playX: CGFloat = 127
         static let playWidth: CGFloat = 148
         static let playHeight: CGFloat = 48
         static let playTextSize: CGFloat = 17
@@ -68,10 +73,6 @@ enum PlaylistValues {
         /// The app's play icon at 22 x 22, gap 12 to the text.
         static let playIconSize: CGFloat = 22
         static let playGap: CGFloat = 12
-        static let downloadX: CGFloat = 292.8
-        /// Drawn arrow (no app icon): 24 box, line (12,4)-(12,19), head 6,13 -> 12,19 -> 18,13, stroke 1.8.
-        static let downloadIconSize: CGFloat = 24
-        static let downloadStroke: CGFloat = 1.8
     }
 
     /// Song rows (HTML): 48 pt row + 16 gap = 64 pitch. 0.16.1: from 262, the find bar's old top

@@ -96,7 +96,6 @@ struct DetailsSheet: View {
     let playlists: Playlists
     let metrics: Metrics
     let onClose: () -> Void
-    let onDelete: () -> Void
 
     @State private var name: String
     @State private var text: String
@@ -107,17 +106,15 @@ struct DetailsSheet: View {
     private enum Field { case name, description }
 
     private typealias M = MyPlaylistValues.SongMenu
-    static let height: CGFloat = 348.6
-    static let restTop: CGFloat = 519
+    static let height: CGFloat = 216
+    static let restTop: CGFloat = 651.6
     static let coverSize: CGFloat = 108
 
-    init(playlist: Playlist, playlists: Playlists, metrics: Metrics, onClose: @escaping () -> Void,
-         onDelete: @escaping () -> Void) {
+    init(playlist: Playlist, playlists: Playlists, metrics: Metrics, onClose: @escaping () -> Void) {
         self.playlist = playlist
         self.playlists = playlists
         self.metrics = metrics
         self.onClose = onClose
-        self.onDelete = onDelete
         _name = State(initialValue: playlist.name)
         _text = State(initialValue: playlist.description ?? "")
     }
@@ -149,24 +146,9 @@ struct DetailsSheet: View {
                 .frame(width: M.width - 15, alignment: .trailing)
                 .offset(y: 30)
 
-            let coverView = cover
-            let side = Self.coverSize
-            PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) {
-                ZStack(alignment: .bottomTrailing) {
-                    coverView
-                        .frame(width: side, height: side)
-                        .clipShape(.rect(cornerRadius: 8))
-                    ZStack {
-                        Circle().fill(.black.opacity(0.45))
-                        MenuIcon.pencil.shape
-                            .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                            .frame(width: 16, height: 16)
-                    }
-                    .frame(width: 30, height: 30)
-                    .padding(8)
-                }
-                .contentShape(.rect)
-            }
+            // A view of its own (main-actor, so Sendable): the picker takes its label in a Sendable closure.
+            let label = CoverPickerLabel(image: newImage ?? playlists.coverImage(playlist.id), playlist: playlist)
+            PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { label }
             .buttonStyle(.plain)
             .accessibilityLabel(EditStrings.changeCover)
             .offset(x: 15, y: 84)
@@ -198,14 +180,6 @@ struct DetailsSheet: View {
                         text = String(new.prefix(PlaylistDetailsLogic.maxDescriptionLength))
                     }
                 }
-
-            row(EditStrings.makePublic, icon: .globe, top: 216) {
-                metrics.recordQueueEvent("Name & details: Make public: not built yet")
-            }
-            row(MyPlaylistStrings.menuDelete, icon: .trash, top: 270) {
-                focus = nil
-                onDelete()
-            }
         }
         .frame(width: M.width, height: Self.height, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: M.radius))
@@ -214,15 +188,6 @@ struct DetailsSheet: View {
         .onChange(of: picked) { _, item in
             guard let item else { return }
             Task { await load(item) }
-        }
-    }
-
-    @ViewBuilder
-    private var cover: some View {
-        if let image = newImage ?? playlists.coverImage(playlist.id) {
-            Image(uiImage: image).resizable().scaledToFill()
-        } else {
-            LibraryCover(item: LibraryItem.playlist(playlist), size: Self.coverSize, radius: 8)
         }
     }
 
@@ -236,25 +201,6 @@ struct DetailsSheet: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-    }
-
-    private func row(_ title: String, icon: MenuIcon, top: CGFloat, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            ZStack(alignment: .topLeading) {
-                Color.clear
-                MenuGlyphView(glyph: .line(icon), size: M.iconSize, stroke: M.iconStroke)
-                    .offset(x: M.iconX, y: (M.pitch - M.iconSize) / 2)
-                Text(title)
-                    .font(.system(size: M.itemTextSize))
-                    .lineLimit(1)
-                    .frame(height: M.itemLineHeight)
-                    .offset(x: M.itemTextX, y: (M.pitch - M.iconSize) / 2 + M.itemTextBelowIcon)
-            }
-            .frame(width: M.width, height: M.pitch, alignment: .topLeading)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .offset(y: top)
     }
 
     /// The picked photo, cut to a square and made at most 1200 px (a JPEG of about 200 KB).
@@ -284,5 +230,37 @@ struct DetailsSheet: View {
         metrics.recordQueueEvent("Name & details: saved \(c.name)\(newCover != nil ? ", new cover" : "")")
         focus = nil
         onClose()
+    }
+}
+
+/// The cover with a pencil badge: tapping it picks a photo.
+private struct CoverPickerLabel: View {
+    let image: UIImage?
+    let playlist: Playlist
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            cover
+                .frame(width: DetailsSheet.coverSize, height: DetailsSheet.coverSize)
+                .clipShape(.rect(cornerRadius: 8))
+            ZStack {
+                Circle().fill(.black.opacity(0.45))
+                MenuIcon.pencil.shape
+                    .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    .frame(width: 16, height: 16)
+            }
+            .frame(width: 30, height: 30)
+            .padding(8)
+        }
+        .contentShape(.rect)
+    }
+
+    @ViewBuilder
+    private var cover: some View {
+        if let image {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else {
+            LibraryCover(item: LibraryItem.playlist(playlist), size: DetailsSheet.coverSize, radius: 8)
+        }
     }
 }

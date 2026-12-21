@@ -8,12 +8,6 @@
             "state" : "translated",
             "value" : "Added"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додадено"
-          }
         }
       }
     },
@@ -23,12 +17,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Назад"
           }
         }
       }
@@ -40,12 +28,6 @@
             "state" : "translated",
             "value" : "Clear"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Избриши"
-          }
         }
       }
     },
@@ -55,60 +37,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What would you like to add?"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Што сакаш да додадеш?"
-          }
-        }
-      }
-    },
-    "addSheet.filter.artists" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Artists"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Изведувачи"
-          }
-        }
-      }
-    },
-    "addSheet.filter.playlists" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playlists"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Плејлисти"
-          }
-        }
-      }
-    },
-    "addSheet.filter.podcasts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podcasts"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подкасти"
           }
         }
       }
@@ -120,28 +48,6 @@
             "state" : "translated",
             "value" : "Find"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Најди"
-          }
-        }
-      }
-    },
-    "addSheet.tab.albums" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Albums"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Албуми"
-          }
         }
       }
     },
@@ -151,12 +57,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "From your Liked Songs"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Од твоите Омилени песни"
           }
         }
       }
@@ -168,12 +68,6 @@
             "state" : "translated",
             "value" : "Recently played"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Неодамна пуштени"
-          }
         }
       }
     },
@@ -183,12 +77,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Songs"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Песни"
           }
         }
       }
@@ -200,12 +88,6 @@
             "state" : "translated",
             "value" : "Add to Playlist"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во плејлиста"
-          }
         }
       }
     },
@@ -215,12 +97,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "About"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "За изведувачот"
           }
         }
       }
@@ -232,12 +108,6 @@
             "state" : "translated",
             "value" : "Add to your Library"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во библиотеката"
-          }
         }
       }
     },
@@ -247,12 +117,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Added to your Library"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додадено во библиотеката"
           }
         }
       }
@@ -264,12 +128,6 @@
             "state" : "translated",
             "value" : "Albums"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Албуми"
-          }
         }
       }
     },
@@ -279,12 +137,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fans also like"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Фановите слушаат и"
           }
         }
       }
@@ -296,12 +148,6 @@
             "state" : "translated",
             "value" : "Featured on"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Се појавува на"
-          }
         }
       }
     },
@@ -311,12 +157,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Follow"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Следи"
           }
         }
       }
@@ -328,12 +168,6 @@
             "state" : "translated",
             "value" : "Following %@: added to your Library"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Следиш %@: додадено во библиотеката"
-          }
         }
       }
     },
@@ -343,12 +177,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Following"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Следиш"
           }
         }
       }
@@ -360,12 +188,6 @@
             "state" : "translated",
             "value" : "Album"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Албум"
-          }
         }
       }
     },
@@ -376,24 +198,12 @@
             "state" : "translated",
             "value" : "Artist"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Изведувач"
-          }
         }
       }
     },
     "artist.kindEP" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EP"
-          }
-        },
-        "mk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "EP"
@@ -408,12 +218,6 @@
             "state" : "translated",
             "value" : "Single"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сингл"
-          }
         }
       }
     },
@@ -423,12 +227,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Latest release"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Најново издание"
           }
         }
       }
@@ -440,12 +238,6 @@
             "state" : "translated",
             "value" : "%lld songs · %@"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld песни · %@"
-          }
         }
       }
     },
@@ -455,12 +247,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 song · %@"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 песна · %@"
           }
         }
       }
@@ -472,12 +258,6 @@
             "state" : "translated",
             "value" : "Liked songs"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Омилени песни"
-          }
         }
       }
     },
@@ -487,12 +267,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load this page."
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Страницата не можеше да се вчита."
           }
         }
       }
@@ -504,12 +278,6 @@
             "state" : "translated",
             "value" : "%@ monthly listeners"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ месечни слушатели"
-          }
         }
       }
     },
@@ -519,12 +287,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "monthly listeners"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "месечни слушатели"
           }
         }
       }
@@ -536,12 +298,6 @@
             "state" : "translated",
             "value" : "This song has no album on YouTube Music."
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оваа песна нема албум на YouTube Music."
-          }
         }
       }
     },
@@ -551,12 +307,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This song has no artist page on YouTube Music."
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оваа песна нема страница на изведувач на YouTube Music."
           }
         }
       }
@@ -568,12 +318,6 @@
             "state" : "translated",
             "value" : "No internet connection."
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нема интернет врска."
-          }
         }
       }
     },
@@ -583,12 +327,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 song"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 песна"
           }
         }
       }
@@ -600,12 +338,6 @@
             "state" : "translated",
             "value" : "Playlists by %@"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Плејлисти од %@"
-          }
         }
       }
     },
@@ -615,12 +347,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Popular"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Популарни"
           }
         }
       }
@@ -632,12 +358,6 @@
             "state" : "translated",
             "value" : "Popular releases"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Популарни изданија"
-          }
         }
       }
     },
@@ -647,12 +367,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Releases"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Изданија"
           }
         }
       }
@@ -664,28 +378,6 @@
             "state" : "translated",
             "value" : "Removed from your Library"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отстрането од библиотеката"
-          }
-        }
-      }
-    },
-    "artist.seeDiscography" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See discography"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Види дискографија"
-          }
         }
       }
     },
@@ -695,12 +387,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show all"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прикажи сè"
           }
         }
       }
@@ -712,12 +398,6 @@
             "state" : "translated",
             "value" : "Show less"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прикажи помалку"
-          }
         }
       }
     },
@@ -727,12 +407,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show more"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прикажи повеќе"
           }
         }
       }
@@ -744,12 +418,6 @@
             "state" : "translated",
             "value" : "Shuffling %@"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Измешано: %@"
-          }
         }
       }
     },
@@ -759,12 +427,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Singles and EPs"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Синглови и EP"
           }
         }
       }
@@ -776,12 +438,6 @@
             "state" : "translated",
             "value" : "%lld songs"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld песни"
-          }
         }
       }
     },
@@ -791,12 +447,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Обиди се пак"
           }
         }
       }
@@ -808,12 +458,6 @@
             "state" : "translated",
             "value" : "You liked"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ти се допадна"
-          }
         }
       }
     },
@@ -823,12 +467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Креирај"
           }
         }
       }
@@ -840,12 +478,6 @@
             "state" : "translated",
             "value" : "Close"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Затвори"
-          }
         }
       }
     },
@@ -855,12 +487,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Give your playlist a name"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дајте име на плејлистата"
           }
         }
       }
@@ -872,12 +498,6 @@
             "state" : "translated",
             "value" : "Delete"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Избриши"
-          }
         }
       }
     },
@@ -887,12 +507,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” will be deleted from your Library. This can’t be undone."
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ ќе се избрише од библиотеката. Ова не може да се врати."
           }
         }
       }
@@ -904,12 +518,6 @@
             "state" : "translated",
             "value" : "Delete playlist?"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Да се избрише плејлистата?"
-          }
         }
       }
     },
@@ -919,12 +527,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add description"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај опис"
           }
         }
       }
@@ -936,12 +538,6 @@
             "state" : "translated",
             "value" : "Change cover"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Промени слика"
-          }
         }
       }
     },
@@ -951,28 +547,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Playlist name"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Име на плејлистата"
-          }
-        }
-      }
-    },
-    "details.public" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Make public"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Направи јавна"
           }
         }
       }
@@ -1024,12 +598,6 @@
             "state" : "translated",
             "value" : "Move"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Премести"
-          }
         }
       }
     },
@@ -1039,12 +607,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зачувај"
           }
         }
       }
@@ -1056,12 +618,6 @@
             "state" : "translated",
             "value" : "Select"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Избери"
-          }
         }
       }
     },
@@ -1071,12 +627,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select items"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Избери песни"
           }
         }
       }
@@ -1088,12 +638,6 @@
             "state" : "translated",
             "value" : "%lld selected"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Избрани: %lld"
-          }
         }
       }
     },
@@ -1103,12 +647,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit playlist"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уреди плејлиста"
           }
         }
       }
@@ -1120,12 +658,6 @@
             "state" : "translated",
             "value" : "To bottom"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На дното"
-          }
         }
       }
     },
@@ -1135,12 +667,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To top"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На врвот"
           }
         }
       }
@@ -1152,12 +678,6 @@
             "state" : "translated",
             "value" : "Couldn't load Home"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Почетната не можеше да се вчита"
-          }
         }
       }
     },
@@ -1168,12 +688,6 @@
             "state" : "translated",
             "value" : "Check your connection and try again."
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Провери ја врската и обиди се пак."
-          }
         }
       }
     },
@@ -1183,12 +697,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retry"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Обиди се пак"
           }
         }
       }
@@ -1312,24 +820,6 @@
               }
             }
           }
-        },
-        "mk" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld песна"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld песни"
-                }
-              }
-            }
-          }
         }
       }
     },
@@ -1339,12 +829,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find in Liked Songs"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Најди во Омилени песни"
           }
         }
       }
@@ -1356,12 +840,6 @@
             "state" : "translated",
             "value" : "Liked Songs"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Омилени песни"
-          }
         }
       }
     },
@@ -1371,12 +849,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add to Your Library"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во библиотеката"
           }
         }
       }
@@ -1388,12 +860,6 @@
             "state" : "translated",
             "value" : "Add to other playlist"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во друга плејлиста"
-          }
         }
       }
     },
@@ -1403,12 +869,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add to Queue"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во редицата"
           }
         }
       }
@@ -1420,28 +880,6 @@
             "state" : "translated",
             "value" : "%lld songs added to the queue"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld песни додадени во редицата"
-          }
-        }
-      }
-    },
-    "menu.coverArt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create cover art"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Креирај насловна слика"
-          }
         }
       }
     },
@@ -1451,92 +889,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete playlist"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Избриши плејлиста"
-          }
-        }
-      }
-    },
-    "menu.eat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eat this playlist"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Изеди ја оваа плејлиста"
-          }
-        }
-      }
-    },
-    "menu.exclude" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exclude playlist from your taste profile"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Исклучи ја плејлистата од твојот профил на вкус"
-          }
-        }
-      }
-    },
-    "menu.folder" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move to folder"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Премести во папка"
-          }
-        }
-      }
-    },
-    "menu.invite" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invite collaborators"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Покани соработници"
-          }
-        }
-      }
-    },
-    "menu.public" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Make playlist public"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Направи ја плејлистата јавна"
           }
         }
       }
@@ -1548,12 +900,6 @@
             "state" : "translated",
             "value" : "Remove from Your Library"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отстрани од библиотеката"
-          }
         }
       }
     },
@@ -1563,12 +909,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сподели"
           }
         }
       }
@@ -1580,124 +920,6 @@
             "state" : "translated",
             "value" : "Unfollow"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Престани да следиш"
-          }
-        }
-      }
-    },
-    "menu.video" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switch to video"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Префрли на видео"
-          }
-        }
-      }
-    },
-    "mood.calm" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calm"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мирно"
-          }
-        }
-      }
-    },
-    "mood.chill" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chill"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Опуштено"
-          }
-        }
-      }
-    },
-    "mood.melancholy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melancholy"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Меланхолично"
-          }
-        }
-      }
-    },
-    "mood.moody" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moody"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мрачно"
-          }
-        }
-      }
-    },
-    "mood.relaxing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relaxing"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Релаксирачко"
-          }
-        }
-      }
-    },
-    "mood.slow" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slow"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бавно"
-          }
         }
       }
     },
@@ -1707,12 +929,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add to playlist"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во плејлиста"
           }
         }
       }
@@ -1724,28 +940,6 @@
             "state" : "translated",
             "value" : "Add to this playlist"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во оваа плејлиста"
-          }
-        }
-      }
-    },
-    "myPlaylist.chip.add" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај"
-          }
         }
       }
     },
@@ -1755,28 +949,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name & details"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Име и детали"
-          }
-        }
-      }
-    },
-    "myPlaylist.chip.edit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уреди"
           }
         }
       }
@@ -1788,28 +960,6 @@
             "state" : "translated",
             "value" : "Sort"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подреди"
-          }
-        }
-      }
-    },
-    "myPlaylist.chip.video" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Video"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Видео"
-          }
         }
       }
     },
@@ -1819,12 +969,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find in playlist"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Најди во плејлистата"
           }
         }
       }
@@ -1836,12 +980,6 @@
             "state" : "translated",
             "value" : "%1$lldh %2$lldm"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld ч %2$lld мин"
-          }
         }
       }
     },
@@ -1851,12 +989,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld min"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld мин"
           }
         }
       }
@@ -1868,12 +1000,6 @@
             "state" : "translated",
             "value" : "Recommended songs"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Препорачани песни"
-          }
         }
       }
     },
@@ -1883,12 +1009,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refresh"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Освежи"
           }
         }
       }
@@ -1910,12 +1030,6 @@
             "state" : "translated",
             "value" : "Add to\nplaylist"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во\nплејлиста"
-          }
         }
       }
     },
@@ -1925,12 +1039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add to\nQueue"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во\nредицата"
           }
         }
       }
@@ -1952,12 +1060,6 @@
             "state" : "translated",
             "value" : "Cancel"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Откажи"
-          }
         }
       }
     },
@@ -1967,12 +1069,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Готово"
           }
         }
       }
@@ -1984,12 +1080,6 @@
             "state" : "translated",
             "value" : "New playlist"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нова плејлиста"
-          }
         }
       }
     },
@@ -1999,28 +1089,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saved in"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зачувано во"
-          }
-        }
-      }
-    },
-    "playlist.addSongs" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add songs"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај песни"
           }
         }
       }
@@ -2032,28 +1100,6 @@
             "state" : "translated",
             "value" : "Back"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Назад"
-          }
-        }
-      }
-    },
-    "playlist.download" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Преземи"
-          }
         }
       }
     },
@@ -2063,12 +1109,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повеќе"
           }
         }
       }
@@ -2080,12 +1120,6 @@
             "state" : "translated",
             "value" : "Play"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пушти"
-          }
         }
       }
     },
@@ -2095,12 +1129,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shuffle"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Измешај"
           }
         }
       }
@@ -2132,12 +1160,6 @@
             "state" : "translated",
             "value" : "Clear selection"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Исчисти избор"
-          }
         }
       }
     },
@@ -2147,12 +1169,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done editing"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Заврши со уредување"
           }
         }
       }
@@ -2164,12 +1180,6 @@
             "state" : "translated",
             "value" : "Debug"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дебагирање"
-          }
         }
       }
     },
@@ -2179,12 +1189,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liked Songs"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Омилени песни"
           }
         }
       }
@@ -2196,12 +1200,6 @@
             "state" : "translated",
             "value" : "Quick picks"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Брз избор"
-          }
         }
       }
     },
@@ -2211,12 +1209,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recent searches"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Неодамнешни пребарувања"
           }
         }
       }
@@ -2228,12 +1220,6 @@
             "state" : "translated",
             "value" : "Recently played"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Неодамна пуштени"
-          }
         }
       }
     },
@@ -2243,12 +1229,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recommended songs"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Препорачани песни"
           }
         }
       }
@@ -2260,12 +1240,6 @@
             "state" : "translated",
             "value" : "Reorder"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Премести"
-          }
         }
       }
     },
@@ -2275,12 +1249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уреди"
           }
         }
       }
@@ -2292,12 +1260,6 @@
             "state" : "translated",
             "value" : "Edit Queue"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уреди редица"
-          }
         }
       }
     },
@@ -2307,12 +1269,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move up"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Помести горе"
           }
         }
       }
@@ -2324,12 +1280,6 @@
             "state" : "translated",
             "value" : "Next song"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Следна песна"
-          }
         }
       }
     },
@@ -2339,12 +1289,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next in queue"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Следно во редицата"
           }
         }
       }
@@ -2356,12 +1300,6 @@
             "state" : "translated",
             "value" : "Pause"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Паузирај"
-          }
         }
       }
     },
@@ -2371,12 +1309,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Play"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пушти"
           }
         }
       }
@@ -2388,12 +1320,6 @@
             "state" : "translated",
             "value" : "Playing"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Се пушта"
-          }
         }
       }
     },
@@ -2403,12 +1329,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous song"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Претходна песна"
           }
         }
       }
@@ -2420,12 +1340,6 @@
             "state" : "translated",
             "value" : "Next up: Recommended tracks"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Следуваат: Препорачани песни"
-          }
         }
       }
     },
@@ -2435,12 +1349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отстрани"
           }
         }
       }
@@ -2452,12 +1360,6 @@
             "state" : "translated",
             "value" : "Repeat: all"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повторување: сите"
-          }
         }
       }
     },
@@ -2467,12 +1369,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repeat"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повтори"
           }
         }
       }
@@ -2484,12 +1380,6 @@
             "state" : "translated",
             "value" : "Repeat: off"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повторување: исклучено"
-          }
         }
       }
     },
@@ -2499,12 +1389,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repeat: one song"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повторување: една песна"
           }
         }
       }
@@ -2516,12 +1400,6 @@
             "state" : "translated",
             "value" : "Repeat One"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повтори една"
-          }
         }
       }
     },
@@ -2531,12 +1409,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shuffle"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Измешај"
           }
         }
       }
@@ -2548,12 +1420,6 @@
             "state" : "translated",
             "value" : "Shuffle: off"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Измешано: исклучено"
-          }
         }
       }
     },
@@ -2563,12 +1429,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shuffle: on"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Измешано: вклучено"
           }
         }
       }
@@ -2580,12 +1440,6 @@
             "state" : "translated",
             "value" : "Timer"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тајмер"
-          }
         }
       }
     },
@@ -2596,12 +1450,6 @@
             "state" : "translated",
             "value" : "Queue"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Редица"
-          }
         }
       }
     },
@@ -2611,12 +1459,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Video"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Видео"
           }
         }
       }
@@ -2661,38 +1503,12 @@
         }
       }
     },
-    "search.more" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More"
-          }
-        }
-      }
-    },
-    "search.noResults" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No songs found"
-          }
-        }
-      }
-    },
     "search.noResultsAll" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No results found"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нема резултати"
           }
         }
       }
@@ -3164,12 +1980,6 @@
             "state" : "translated",
             "value" : "End of track"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Крај на песната"
-          }
         }
       }
     },
@@ -3179,12 +1989,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sleep timer - end of track"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тајмер за спиење - крај на песната"
           }
         }
       }
@@ -3196,12 +2000,6 @@
             "state" : "translated",
             "value" : "1 hour"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 час"
-          }
         }
       }
     },
@@ -3211,12 +2009,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld minutes"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld минути"
           }
         }
       }
@@ -3228,12 +2020,6 @@
             "state" : "translated",
             "value" : "Sleep timer - %lld min left"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тајмер за спиење - уште %lld мин"
-          }
         }
       }
     },
@@ -3243,12 +2029,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sleep timer"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тајмер за спиење"
           }
         }
       }
@@ -3260,12 +2040,6 @@
             "state" : "translated",
             "value" : "Turn off timer"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Исклучи го тајмерот"
-          }
         }
       }
     },
@@ -3275,28 +2049,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add to Liked Songs"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додај во Омилени песни"
-          }
-        }
-      }
-    },
-    "songMenu.exclude" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exclude track from your taste profile"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Исклучи ја песната од твојот музички профил"
           }
         }
       }
@@ -3308,12 +2060,6 @@
             "state" : "translated",
             "value" : "Go to album"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оди на албумот"
-          }
         }
       }
     },
@@ -3323,60 +2069,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go to artist"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оди на изведувачот"
-          }
-        }
-      }
-    },
-    "songMenu.goToQueue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go to Queue"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оди во редицата"
-          }
-        }
-      }
-    },
-    "songMenu.hideInAlbum" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide in this album"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сокриј во овој албум"
-          }
-        }
-      }
-    },
-    "songMenu.hideInPlaylist" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide in this playlist"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сокриј во оваа плејлиста"
           }
         }
       }
@@ -3388,12 +2080,6 @@
             "state" : "translated",
             "value" : "Remove from this playlist"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отстрани од оваа плејлиста"
-          }
         }
       }
     },
@@ -3403,12 +2089,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from Liked Songs"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отстрани од Омилени песни"
           }
         }
       }
@@ -3420,12 +2100,6 @@
             "state" : "translated",
             "value" : "Album"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Албум"
-          }
         }
       }
     },
@@ -3435,12 +2109,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Artist"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Изведувач"
           }
         }
       }
@@ -3452,12 +2120,6 @@
             "state" : "translated",
             "value" : "Title"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Наслов"
-          }
         }
       }
     },
@@ -3467,12 +2129,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Custom order"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сопствен редослед"
           }
         }
       }
@@ -3484,12 +2140,6 @@
             "state" : "translated",
             "value" : "Recently added"
           }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Неодамна додадени"
-          }
         }
       }
     },
@@ -3499,12 +2149,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sort by"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подреди по"
           }
         }
       }

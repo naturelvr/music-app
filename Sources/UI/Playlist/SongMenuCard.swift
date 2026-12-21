@@ -107,15 +107,11 @@ struct SongMenuCard: View {
         switch item {
         case .share: QueueStrings.menuShare
         case .addToPlaylist: MyPlaylistStrings.addSong
-        case .exclude: MyPlaylistStrings.songMenuExclude
         case .removeFromPlaylist: MyPlaylistStrings.songMenuRemove
         case .addToQueue: QueueStrings.menuAddToQueue
-        case .goToQueue: MyPlaylistStrings.songMenuGoToQueue
         case .goToAlbum: ArtistStrings.goToAlbum
         case .goToArtist: ArtistStrings.goToArtist
         case .addToLiked: liked ? EditStrings.removeFromLiked : EditStrings.addToLiked
-        case .hideInAlbum: EditStrings.hideInAlbum
-        case .hideInPlaylist: EditStrings.hideInPlaylist
         }
     }
 
@@ -123,14 +119,11 @@ struct SongMenuCard: View {
         switch item {
         case .share: .line(.share)
         case .addToPlaylist: .line(.addToPlaylist)
-        case .exclude: .line(.exclude)
         case .removeFromPlaylist: .line(.remove)
         case .addToQueue: .line(.addToQueue)
-        case .goToQueue: .line(.goToQueue)
         case .goToAlbum: .line(.album)
         case .goToArtist: .line(.artist)
         case .addToLiked: liked ? .saved : .liked
-        case .hideInAlbum, .hideInPlaylist: .line(.hide)
         }
     }
 }
@@ -142,13 +135,8 @@ enum PageMenuText {
         case .sort: MyPlaylistStrings.chipSort
         case .share: QueueStrings.menuShare
         case .addToThisPlaylist: MyPlaylistStrings.addToThisPlaylist
-        case .download: PlaylistStrings.download
         case .editPlaylist: EditStrings.editPlaylist
         case .nameAndDetails: MyPlaylistStrings.chipDetails
-        case .createCoverArt: MyPlaylistStrings.menuCoverArt
-        case .switchToVideo: EditStrings.switchToVideo
-        case .excludePlaylist: QueueStrings.menuExclude
-        case .makePublic: MyPlaylistStrings.menuPublic
         case .deletePlaylist: MyPlaylistStrings.menuDelete
         case .addToQueue: QueueStrings.menuAddToQueue
         case .addToOtherPlaylist: QueueStrings.menuAddToPlaylist
@@ -159,37 +147,27 @@ enum PageMenuText {
         }
     }
 
-    /// nil: text only (the popover's lower items, as in Spotify's menu).
+    /// nil: text only.
     static func glyph(_ item: PageMenuItem) -> MenuGlyph? {
         switch item {
         case .sort: .line(.sort)
         case .share: .line(.share)
         case .addToThisPlaylist, .addToPlaylist: .line(.addToPlaylist)
-        case .download: .line(.download)
         case .editPlaylist: .line(.edit)
         case .nameAndDetails: .line(.pencil)
-        case .createCoverArt: .line(.coverArt)
-        case .switchToVideo: .line(.video)
-        case .excludePlaylist: .line(.exclude)
         case let .saveToLibrary(saved): saved ? .saved : .line(.addToPlaylist)
         case .addToQueue: .line(.addToQueue)
         case .goToArtist: .line(.artist)
         case let .follow(following): .line(following ? .following : .follow)
-        case .makePublic, .deletePlaylist, .addToOtherPlaylist: nil
+        case .deletePlaylist, .addToOtherPlaylist: nil
         }
     }
 
-    /// The popover's entries: icons as in the demo (my playlist: none from "Exclude" on; YouTube
-    /// playlist: Exclude and Add to Queue have them, "Add to other playlist" does not).
-    static func popoverEntries(_ items: [PageMenuItem], myPlaylist: Bool, action: @escaping (PageMenuItem) -> Void,
-                               inert: @escaping (PageMenuItem) -> Void) -> [MenuEntry] {
+    /// The popover's entries.
+    static func popoverEntries(_ items: [PageMenuItem], action: @escaping (PageMenuItem) -> Void) -> [MenuEntry] {
         var entries: [MenuEntry] = []
-        var iconsEnd = false
         for item in items {
-            if myPlaylist && item == .excludePlaylist { iconsEnd = true }
-            let icon: MenuGlyph? = iconsEnd ? nil : Self.glyph(item)
-            let run: () -> Void = item.isBuilt ? { action(item) } : { inert(item) }
-            entries.append(.item(title: Self.title(item), glyph: icon, tall: item == .excludePlaylist, action: run))
+            entries.append(.item(title: Self.title(item), glyph: Self.glyph(item), action: { action(item) }))
             if item.dividerAfter { entries.append(.divider) }
         }
         return entries

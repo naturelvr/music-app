@@ -19,7 +19,6 @@ struct SearchScreen: View {
     let focusRequest: Int
     /// Song menu (0.16.0).
     let sheets: PlaylistSheets
-    let onScroll: (CGFloat, CGFloat) -> Void
     /// 0.19.0: Follow (artist rows) and + (album and playlist rows) save to Library.
     let collections: SavedCollections
     /// 0.19.0: artist, album and playlist rows open their pages on the Search tab.
@@ -59,9 +58,6 @@ struct SearchScreen: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .ignoresSafeArea()
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
-                onScroll(old, new)
-            }
             .onScrollGeometryChange(for: ListGeometry.self) {
                 ListGeometry(offset: $0.contentOffset.y + $0.contentInsets.top, height: $0.containerSize.height)
             } action: { old, new in

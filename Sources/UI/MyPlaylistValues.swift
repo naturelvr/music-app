@@ -18,8 +18,6 @@ enum MyPlaylistValues {
         /// White pills (Play, "+ Add to this playlist", Refresh): fill #F4F6F7, ink #0B0C0D.
         static let pillFill = Color(hex: 0xF4F6F7)
         static let pillInk = Color(hex: 0x0B0C0D)
-        /// Play triangle on the empty page: #000.
-        static let playTriangle = Color.black
         /// E badge: fill white 62%, letter #1C1C1E.
         static let badgeFill = Color(hex: 0xF4F6F7, opacity: 0.62)
         static let badgeInk = Color(hex: 0x1C1C1E)
@@ -34,7 +32,7 @@ enum MyPlaylistValues {
 
     // MARK: Shared
 
-    /// Glass circles (back, "...", shuffle, download): 44, `.glassEffect` as on every other screen.
+    /// Glass circles (back, "...", shuffle): 44, `.glassEffect` as on every other screen.
     enum Glass {
         static let size: CGFloat = 44
         static let backX: CGFloat = 16
@@ -125,41 +123,22 @@ enum MyPlaylistValues {
         static let durationSize: CGFloat = 13
         static let durationLineHeight: CGFloat = 15
 
-        static let shuffleX: CGFloat = 64.8
-        static let circleTop: CGFloat = 261.8
-        /// Shuffle: the board's drawn icon, 22 pt, stroke 2.
-        static let shuffleIconSize: CGFloat = 22
-        static let shuffleStroke: CGFloat = 2
-        static let playX: CGFloat = 127
-        static let playTop: CGFloat = 260
-        static let playWidth: CGFloat = 147.7
-        static let playHeight: CGFloat = 48
-        static let playRadius: CGFloat = 24
-        /// Black triangle 20 pt (polygon 6,4.2 19.5,12 6,19.8, stroke 3 round), 7 gap, "Play" 16 bold.
-        static let playIconSize: CGFloat = 20
-        static let playIconStroke: CGFloat = 3
-        static let playGap: CGFloat = 7
-        static let playTextSize: CGFloat = 16
-        static let downloadX: CGFloat = 292.7
-        /// Plain down arrow, 22 pt, stroke 2: M12 4.5v12 M7 11.5l5 5 5-5.
-        static let downloadIconSize: CGFloat = 22
-        static let downloadStroke: CGFloat = 2
-
-        /// "+ Add to this playlist": 163.7 x 31.9 at (119.2, 338.2); plus 14 stroke 2, gap 6.
+        /// "+ Add to this playlist": 163.7 x 31.9 at (119.2, 260), where Shuffle and Play
+        /// were (0.24.0; everything below moved up by 78.2); plus 14 stroke 2, gap 6.
         static let addX: CGFloat = 119.2
-        static let addTop: CGFloat = 338.2
+        static let addTop: CGFloat = 260
         static let addWidth: CGFloat = 163.7
         static let addPlusSize: CGFloat = 14
         static let addPlusStroke: CGFloat = 2
         static let addGap: CGFloat = 6
 
-        /// "Recommended songs": left 17, top 402, 18.5 bold, line 26.
+        /// "Recommended songs": left 17, top 323.8, 18.5 bold, line 26.
         static let headingX: CGFloat = 17
-        static let headingTop: CGFloat = 402
+        static let headingTop: CGFloat = 323.8
         static let headingSize: CGFloat = 18.5
         static let headingLineHeight: CGFloat = 26
-        /// Rows 450, 514, ... (pitch 64), 6 rows.
-        static let rowsTop: CGFloat = 450
+        /// Rows 371.8, 435.8, ... (pitch 64), 6 rows.
+        static let rowsTop: CGFloat = 371.8
         /// Refresh: 78.8 x 31.9 at left 161.6, 64.1 below the last row's top (629.1 - 565).
         static let refreshX: CGFloat = 161.6
         static let refreshWidth: CGFloat = 78.8
@@ -171,7 +150,7 @@ enum MyPlaylistValues {
         static let namePillHeight: CGFloat = 44
         static let namePillTextSize: CGFloat = 16
         // Header fade: `ScrollCollapse.headerOpacity(page: .emptyPlaylist, ...)` (0.16.0).
-        /// Gap between the "Recommended songs" heading and the first row: 450 - 402.
+        /// Gap between the "Recommended songs" heading and the first row.
         static let headingToRows: CGFloat = 48
     }
 
@@ -209,8 +188,6 @@ enum MyPlaylistValues {
         /// Action row as on Liked songs (same icons and sizes), Play pill top 417, circles 419.
         static let playTop: CGFloat = 417
         static let circleTop: CGFloat = 419
-        /// Download arrow stroke 2.2 on this board (Liked songs: 1.8).
-        static let downloadStroke: CGFloat = 2.2
 
         /// Rows from 495.4 (0.16.1: the find bar no longer rests here; rows take its old top,
         /// 30.2 under the Play pill's bottom), pitch 64. Was 554 in 0.16.0.
@@ -280,7 +257,7 @@ enum MyPlaylistValues {
         /// Find: glass back circle 44 at (15.6, 24), chevron 22 (stroke 2.6), pointing left.
         static let backX: CGFloat = 15.6
         static let backTop: CGFloat = 24
-        /// Tabs / Find chips: top 86, 32 high, radius 16, gap 8, from x 16, 13.5 pt.
+        /// Tabs: top 86, 32 high, radius 16, gap 8, from x 16, 13.5 pt.
         /// Selected: AppAccent fill, #0B0C0D, semibold; others #39383C, #F4F6F7, medium.
         static let chipsTop: CGFloat = 86
         static let chipHeight: CGFloat = 32
@@ -290,14 +267,16 @@ enum MyPlaylistValues {
         static let chipTextSize: CGFloat = 13.5
         static let chipFill = Color(hex: 0x39383C)
         static let chipInkSelected = Color(hex: 0x0B0C0D)
-        /// Tab widths: Songs 68.9, From your Liked Songs 166.7, Recently played 127.3, Albums 80.
-        static let tabWidths: [CGFloat] = [68.9, 166.7, 127.3, 80]
-        /// Find chip widths: Songs 68.9, Playlists 79.8, Albums 77.1, Artists 71, Podcasts 70.
-        static let filterWidths: [CGFloat] = [68.9, 79.8, 77.1, 71, 70]
+        /// Tab widths: Songs 68.9, From your Liked Songs 166.7, Recently played 127.3.
+        static let tabWidths: [CGFloat] = [68.9, 166.7, 127.3]
         /// Rows from 146, pitch 64 (row values = MyPlaylistValues.Row); the list scrolls from the
         /// chips' bottom (118).
         static let listTop: CGFloat = 118
         static let rowsTop: CGFloat = 146
+        /// Find (0.24.0, no chips): the list scrolls from just under the back circle (24 + 44),
+        /// rows from 92.
+        static let findListTop: CGFloat = 76
+        static let findRowsTop: CGFloat = 92
         /// Play triangle on the cover: 14 at (17, 17), white, shadow 3 pt black 50%.
         static let coverPlaySize: CGFloat = 14
         static let coverPlayInset: CGFloat = 17
@@ -390,9 +369,10 @@ enum MyPlaylistValues {
         static let grabberX: CGFloat = 183
         static let grabberWidth: CGFloat = 36
         static let grabberHeight: CGFloat = 4
-        /// Cancel (16, 32) and Done (right 17, 32): 16 bold.
+        /// Done (right 17, 32): 16 bold. 0.24.0: the only one (Cancel and the bottom Done are gone).
         static let topButtonsTop: CGFloat = 32
         static let topButtonSize: CGFloat = 16
+        static let doneTouchPadding: CGFloat = 12
         static let sideMargin: CGFloat = 16
         static let rightMargin: CGFloat = 17
         /// "Saved in" (16, 76) 22 bold / line 28; "New playlist" (right 17, 80) 16 bold AppAccent.
@@ -425,13 +405,8 @@ enum MyPlaylistValues {
         static let checkBox: CGFloat = 12
         static let checkStroke: CGFloat = 2
         static let checkInk = Color(hex: 0x0B0C0D)
-        /// Done: (149, 714.6), 103.6 x 47.5, radius 24, AppAccent, 18 bold #0B0C0D.
-        static let doneX: CGFloat = 149
-        static let doneTop: CGFloat = 714.6
-        static let doneWidth: CGFloat = 103.6
-        static let doneHeight: CGFloat = 47.5
-        static let doneRadius: CGFloat = 24
-        static let doneSize: CGFloat = 18
+        /// Space under the last row: the home indicator and a little air.
+        static let listBottomPadding: CGFloat = 50
     }
 
     // MARK: Now Playing "..." popover (0.16.0, NowPlayingMenu board), on the Now Playing screen.

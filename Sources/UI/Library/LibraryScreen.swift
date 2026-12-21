@@ -9,7 +9,6 @@ struct LibraryScreen: View {
     let playlists: Playlists
     /// Followed artists and saved albums (0.18.0).
     let collections: SavedCollections
-    let onScroll: (CGFloat, CGFloat) -> Void
     let onShowDebug: () -> Void
     /// The "N": Settings (0.23.0).
     let onOpenSettings: () -> Void
@@ -85,9 +84,6 @@ struct LibraryScreen: View {
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea()
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
-                onScroll(old, new)
-            }
 
             TopFade()
         }

@@ -100,13 +100,12 @@ enum ArtistValues {
         static let headingTop: CGFloat = 18
     }
 
-    /// Glass pill buttons ("Show more", "See discography"): 32 high, 16 sides, 14 semibold.
+    /// Glass pill buttons ("Show more"): 32 high, 16 sides, 14 semibold.
     enum Pill {
         static let height: CGFloat = 32
         static let sidePadding: CGFloat = 16
         static let textSize: CGFloat = 14
         static let showMoreTop: CGFloat = 8
-        static let discographyTop: CGFloat = 10
     }
 
     /// Carousels: 150 cards, 14 apart, 16 at the sides; cover radius 6; title 14 (2 lines),

@@ -22,10 +22,6 @@ struct QueueSheetView: View {
     @State private var window = QueueValues.List.window
     /// The topmost visible row (the pinned label follows its section).
     @State private var topRow: UUID?
-    // Debug screen "Queue glass" (0.14.1, temporary): live glass controls.
-    @AppStorage(QueueValues.Sheet.glassClearKey) private var glassClear = QueueValues.Sheet.glassClearDefault
-    @AppStorage(QueueValues.Sheet.fillPercentKey) private var fillPercent = QueueValues.Sheet.fillPercentDefault
-    @AppStorage(QueueValues.Sheet.dimPercentKey) private var dimPercent = QueueValues.Sheet.dimPercentDefault
 
     private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.state) }
 
@@ -44,8 +40,7 @@ struct QueueSheetView: View {
         let listBottom = editing ? QueueValues.List.bottomEdit : QueueValues.List.scrollBottom
 
         ZStack(alignment: .topLeading) {
-            Color.black.opacity(Double(dimPercent) / 100)
-            Color.white.opacity(Double(fillPercent) / 100)
+            Color.white.opacity(S.fillOpacity)
             handle
             header
             nowRow
@@ -61,7 +56,7 @@ struct QueueSheetView: View {
         }
         .frame(width: S.width, height: S.height, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: S.radius))
-        .glassEffect(glassClear ? .clear : .regular, in: .rect(cornerRadius: S.radius))
+        .glassEffect(.regular, in: .rect(cornerRadius: S.radius))
         .overlay {
             RoundedRectangle(cornerRadius: S.radius)
                 .strokeBorder(S.border, lineWidth: S.borderWidth)

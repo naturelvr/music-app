@@ -7,65 +7,14 @@ struct DebugView: View {
     let player: Player
     let playlists: Playlists
     let recommendations: PlaylistRecommendations
-    /// 0.21.0: Recently played moved here from Home (later: a Settings page).
     let history: PlayHistory
     @State private var memory = MemoryProbe.read()
-    /// The phase 1 test song ("Les"), also the Now Playing test song.
-    @State private var videoID = NowPlayingValues.TestSong.videoID
+    @State private var videoID = ""
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
-    @AppStorage(DockStyle.customKey) private var customDock = false
     @State private var playLogCount: Int?
-    // Queue glass (0.14.1, temporary): live controls for the Queue sheet's glass.
-    @AppStorage(QueueValues.Sheet.glassClearKey) private var glassClear = QueueValues.Sheet.glassClearDefault
-    @AppStorage(QueueValues.Sheet.fillPercentKey) private var glassFill = QueueValues.Sheet.fillPercentDefault
-    @AppStorage(QueueValues.Sheet.dimPercentKey) private var glassDim = QueueValues.Sheet.dimPercentDefault
-    @AppStorage(QueueValues.Sheet.scrimPercentKey) private var glassScrim = QueueValues.Sheet.scrimPercentDefault
     @Environment(\.dismiss) private var dismiss
-    /// Accent hex field (0.15.0): applied on Return / "Apply"; an invalid hex is ignored.
-    @State private var accentField = AppAccent.shared.hex
-    @State private var accentRejected = false
     @State private var confirmClear = false
-
-    /// Newest first: title, artist, plays and when last played. Tap plays it (and its radio).
-    private var recentlyPlayed: some View {
-        Section {
-            if history.entries.isEmpty {
-                Text("Nothing played yet").foregroundStyle(.secondary)
-            }
-            ForEach(history.entries.prefix(HomeValues.RecentlyPlayed.maxItems), id: \.videoID) { entry in
-                Button {
-                    player.playSingle(entry.song, context: QueueContext.recentlyPlayed)
-                    dismiss()
-                } label: {
-                    HStack(spacing: 12) {
-                        CoverArt(url: entry.artworkURL, size: 40)
-                            .clipShape(.rect(cornerRadius: 4))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.title).lineLimit(1)
-                            Text(entry.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                        Spacer(minLength: 8)
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text("\(entry.playCount)×").font(.body.monospacedDigit())
-                            Text(entry.lastPlayed, format: .relative(presentation: .named))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .foregroundStyle(.primary)
-            }
-        } header: {
-            Text("Recently played")
-        } footer: {
-            Text("\(history.entries.count) songs in the play history (newest \(HomeValues.RecentlyPlayed.maxItems) shown). A play counts at the song's first sound; Search taps count at the tap. Play log (every play, 0.23.0): \(playLogCount.map(String.init) ?? "…") plays.")
-        }
-        .task { playLogCount = await history.log.count() }
-    }
-
-    private var queueGlassLine: String {
-        "Queue glass: style \(glassClear ? "clear" : "regular"), white fill \(glassFill)%, black dim \(glassDim)%, scrim \(glassScrim)%"
-    }
 
     var body: some View {
         NavigationStack {
@@ -81,35 +30,6 @@ struct DebugView: View {
                     }
                     .disabled(videoID.trimmingCharacters(in: .whitespaces).isEmpty)
                 } header: { Text("Play by ID") }
-
-                recentlyPlayed
-
-                Section {
-                    HStack {
-                        Text("#")
-                        TextField("7FA8E0", text: $accentField)
-                            .font(.body.monospaced())
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                            .submitLabel(.done)
-                            .onSubmit(applyAccent)
-                        AppAccent.color
-                            .frame(width: 28, height: 28)
-                            .clipShape(.circle)
-                    }
-                    Button("Apply", action: applyAccent)
-                    Button("Reset to #\(AccentHex.defaultHex)") {
-                        AppAccent.shared.reset()
-                        accentField = AppAccent.shared.hex
-                        accentRejected = false
-                    }
-                    row("Current", "#" + AppAccent.shared.hex)
-                    if accentRejected {
-                        Text("Not a 6-digit hex colour; ignored.").foregroundStyle(.secondary)
-                    }
-                } header: { Text("Accent colour") } footer: {
-                    Text("Every accent blue in the app (UserDefaults accentColorHex). The system keyboard's return key is drawn by iOS and keeps its own colour.")
-                }
 
                 Section {
                     row("Playlists", "\(playlists.all.count)")
@@ -131,12 +51,6 @@ struct DebugView: View {
                         }
                 } header: { Text("Playlists") } footer: {
                     Text("Recommendations: seeds are video ids; with no plays and no likes the fallback seeds are tried in order (\(FallbackSeeds.all.joined(separator: ", "))). Liked songs are not affected by Clear.")
-                }
-
-                Section {
-                    Toggle("Old custom dock (fallback)", isOn: $customDock)
-                } header: { Text("Dock") } footer: {
-                    Text("Off (default since 0.22.0): the native iOS tab bar with the mini player as its accessory. On: the old custom glass dock built from the mockup.")
                 }
 
                 Section {
@@ -221,29 +135,6 @@ struct DebugView: View {
                 }
 
                 Section {
-                    Picker("Style", selection: $glassClear) {
-                        Text("clear").tag(true)
-                        Text("regular").tag(false)
-                    }
-                    .pickerStyle(.segmented)
-                    Stepper("White fill: \(glassFill)%", value: $glassFill,
-                            in: QueueValues.Sheet.fillPercentRange, step: QueueValues.Sheet.fillPercentStep)
-                    Stepper("Black dim: \(glassDim)%", value: $glassDim,
-                            in: QueueValues.Sheet.dimPercentRange, step: QueueValues.Sheet.dimPercentStep)
-                    Stepper("Scrim: \(glassScrim)%", value: $glassScrim,
-                            in: QueueValues.Sheet.scrimPercentRange, step: QueueValues.Sheet.scrimPercentStep)
-                    Text(queueGlassLine).font(.caption.monospaced()).textSelection(.enabled)
-                    Button("Reset to defaults") {
-                        glassClear = QueueValues.Sheet.glassClearDefault
-                        glassFill = QueueValues.Sheet.fillPercentDefault
-                        glassDim = QueueValues.Sheet.dimPercentDefault
-                        glassScrim = QueueValues.Sheet.scrimPercentDefault
-                    }
-                } header: { Text("Queue glass") } footer: {
-                    Text("Changes the Queue sheet live (open a song in Now Playing, then the queue). Temporary, for tuning against Spotify.")
-                }
-
-                Section {
                     if let since = metrics.previousSessionEndedWhilePlaying {
                         Text("The previous session stopped while playing in the background (went to background \(since.formatted(date: .omitted, time: .standard)), last seen playing \(metrics.previousSessionLastSeen?.formatted(date: .omitted, time: .standard) ?? "unknown")). iOS may have killed it, or it was force-quit or replaced by an install.")
                             .font(.footnote).foregroundStyle(.red)
@@ -280,6 +171,12 @@ struct DebugView: View {
                 } header: { Text("Not available (newest first)") } footer: {
                     Text("Songs YouTube refused as unavailable, with the search they came from and what each client said.")
                 }
+
+                Section {
+                    row("Songs", "\(history.entries.count)")
+                    row("Plays", playLogCount.map(String.init) ?? "…")
+                } header: { Text("Play history") }
+                .task { playLogCount = await history.log.count() }
 
                 Section {
                     row("Now", memory.map { Self.mb($0.currentMB) } ?? "–")
@@ -360,11 +257,6 @@ struct DebugView: View {
         }
     }
 
-    private func applyAccent() {
-        accentRejected = !AppAccent.shared.set(hex: accentField)
-        accentField = AppAccent.shared.hex
-    }
-
     private func row(_ label: String, _ value: String) -> some View {
         LabeledContent(label) { Text(value).monospacedDigit() }
     }
@@ -441,7 +333,6 @@ struct DebugView: View {
         lines.append(player.queueDebugLine)
         lines.append(player.autoplayDebugLine)
         lines.append(player.sleepDebugLine(at: Date()))
-        lines.append(queueGlassLine)
         lines.append("Accent: #\(AppAccent.shared.hex)")
         lines.append("Playlists: \(playlists.all.count) (\(playlists.loadNote)); last seeds \(recommendations.lastSeeds.joined(separator: ", ")); last fetch \(recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–"), \(recommendations.lastCount) songs; fallback \(recommendations.lastFallback ?? "not used"); \(recommendations.lastNote)")
         lines.append("Lyrics (newest first):")

@@ -66,10 +66,6 @@ final class PlaylistSheets {
     private(set) var sheet: Sheet?
     /// Bumped to close the open sheet with its animation (X, Done, Cancel).
     private(set) var closeRequest = 0
-    /// Bumped by a song menu's "Go to Queue": RootView opens Now Playing, which shows its Queue.
-    private(set) var queueRequest = 0
-    /// Set with `queueRequest`; Now Playing clears it when it opens the Queue.
-    var openQueueOnPlayer = false
     /// Opened once the current sheet has animated out (song menu -> picker).
     private var next: Sheet?
 
@@ -108,11 +104,6 @@ final class PlaylistSheets {
     func dismissNow() {
         sheet = nil
         next = nil
-    }
-
-    func requestQueue() {
-        openQueueOnPlayer = true
-        queueRequest += 1
     }
 
     /// 0.18.0: a page to open on the current tab (Now Playing's artist name and menu, a song

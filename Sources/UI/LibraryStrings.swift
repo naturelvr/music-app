@@ -1,7 +1,7 @@
 import Foundation
 
 /// Every UI string of the Library tab and the shared profile button
-/// (translations in `Resources/Localizable.xcstrings`).
+/// (English only).
 enum LibraryStrings {
     static let title = String(localized: "library.title", defaultValue: "Your Library")
     static let newPlaylist = String(localized: "library.newPlaylist", defaultValue: "New playlist")

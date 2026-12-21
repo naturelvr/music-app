@@ -96,9 +96,8 @@ struct CollectionPage: View {
             .scrollPosition($scrollPosition)
             .scrollTargetBehavior(RevealSnap(reveal: zone, gesture: gesture))
             .ignoresSafeArea()
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
                 offset = new - zone
-                services.onScroll(old - zone, new - zone)
             }
             .onScrollPhaseChange { _, phase in
                 if phase == .interacting { gesture.start = Double(offset) }
@@ -125,7 +124,6 @@ struct CollectionPage: View {
                     .contentShape(.rect)
                     .onTapGesture { closeMenu() }
                 PopoverMenu(entries: popover,
-                            onInert: { services.metrics.recordQueueEvent("Playlist menu: \($0): not built yet") },
                             onClose: { closeMenu() })
                     .offset(x: QueueValues.Menu.x, y: QueueValues.Menu.y)
                     .transition(.scale(scale: 0.92, anchor: .topTrailing).combined(with: .opacity))

@@ -8,8 +8,8 @@ import UIKit
 /// playlists (newest created first); the order is fixed while the picker is open.
 /// Tapping a playlist adds the song(s) at once (never twice) and shows the check; a checked row
 /// stays as it is (removing is the song menu's "Remove from this playlist"). The Liked Songs row
-/// likes / unlikes the song; with several songs (the whole Liked list) it is shown checked and
-/// does nothing. Changes apply at once; Cancel and Done only close (agreed for 5B).
+/// likes / unlikes the song; with several songs it is hidden (0.24.0). Changes apply at once; Done
+/// (top right, 0.24.0 the only button) closes.
 /// 0.20.0: "New playlist" opens the Create sheet; the song(s) go into the new playlist.
 struct PlaylistPickerSheet: View {
     let songs: [Song]
@@ -40,7 +40,8 @@ struct PlaylistPickerSheet: View {
 
     var body: some View {
         let all = playlists.all
-        let rows = order ?? PickerLogic.order(checked: all.map(checked), likedChecked: likedChecked)
+        let rows = order ?? PickerLogic.order(checked: all.map(checked), likedChecked: likedChecked,
+                                              showsLiked: songs.count == 1)
         ZStack(alignment: .topLeading) {
             A.fill
 
@@ -56,7 +57,7 @@ struct PlaylistPickerSheet: View {
                     }
                 }
                 .padding(.top, P.rowsTop - P.listTop)
-                .padding(.bottom, A.height - P.doneTop + 16)
+                .padding(.bottom, P.listBottomPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
@@ -71,11 +72,16 @@ struct PlaylistPickerSheet: View {
                 .clipShape(.rect(cornerRadius: 2))
                 .offset(x: P.grabberX, y: A.grabberTop)
                 .accessibilityHidden(true)
-            textButton(MyPlaylistStrings.pickerCancel) { close("Cancel") }
-                .offset(x: P.sideMargin, y: P.topButtonsTop)
-            textButton(MyPlaylistStrings.pickerDone) { close("Done (top)") }
-                .frame(width: H.canvasWidth - P.rightMargin, alignment: .trailing)
-                .offset(y: P.topButtonsTop)
+            Button(action: close) {
+                Text(MyPlaylistStrings.pickerDone)
+                    .font(.system(size: P.topButtonSize, weight: .bold))
+                    // A touch area of about 44 around the text, which stays where it was.
+                    .padding(P.doneTouchPadding)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .frame(width: H.canvasWidth - P.rightMargin + P.doneTouchPadding, alignment: .trailing)
+            .offset(y: P.topButtonsTop - P.doneTouchPadding)
             Text(MyPlaylistStrings.pickerSavedIn)
                 .font(.system(size: P.savedInSize, weight: .bold))
                 .frame(height: P.savedInLineHeight)
@@ -93,17 +99,6 @@ struct PlaylistPickerSheet: View {
             .buttonStyle(.plain)
             .frame(width: H.canvasWidth - P.rightMargin, alignment: .trailing)
             .offset(y: P.newPlaylistTop)
-
-            Button { close("Done") } label: {
-                Text(MyPlaylistStrings.pickerDone)
-                    .font(.system(size: P.doneSize, weight: .bold))
-                    .foregroundStyle(P.checkInk)
-                    .frame(width: P.doneWidth, height: P.doneHeight)
-                    .background(AppAccent.color, in: .rect(cornerRadius: P.doneRadius))
-                    .contentShape(.rect(cornerRadius: P.doneRadius))
-            }
-            .buttonStyle(.plain)
-            .offset(x: P.doneX, y: P.doneTop)
         }
         .frame(width: H.canvasWidth, height: A.height, alignment: .topLeading)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: A.radius, topTrailingRadius: A.radius))
@@ -188,17 +183,8 @@ struct PlaylistPickerSheet: View {
         }
     }
 
-    private func textButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: P.topButtonSize, weight: .bold))
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func close(_ how: String) {
-        metrics.recordQueueEvent("Picker: closed (\(how))")
+    private func close() {
+        metrics.recordQueueEvent("Picker: closed (Done)")
         onClose()
     }
 }

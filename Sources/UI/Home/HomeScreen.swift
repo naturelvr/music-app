@@ -10,8 +10,6 @@ struct HomeScreen: View {
     let feed: HomeFeedStore
     let sheets: PlaylistSheets
     let onOpen: (AppRoute) -> Void
-    /// Scroll offset changes (old, new), for the dock's collapse rules.
-    let onScroll: (CGFloat, CGFloat) -> Void
 
     private typealias V = HomeValues
     private typealias S = HomeValues.Shelf
@@ -44,9 +42,6 @@ struct HomeScreen: View {
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea() // positions are from the screen top (mockup), not the safe area
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
-                onScroll(old, new)
-            }
 
             if case .failed = feed.status {
                 failure

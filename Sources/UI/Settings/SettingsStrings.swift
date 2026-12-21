@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings text (0.23.0). English; Macedonian later.
+/// Settings text (0.23.0). English only.
 enum SettingsStrings {
     static let title = String(localized: "settings.title", defaultValue: "Settings")
     static let onThisPhone = String(localized: "settings.onThisPhone", defaultValue: "On this iPhone")

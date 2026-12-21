@@ -3,7 +3,7 @@
 Name is not decided. Working repo name: `music-app` (confirm with Nikola).
 GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 
-## Status and handoff (2026-12-21, 0.23.0 b65 = 2d build 2 (Settings) done, tested by Nikola: "works perfectly". Next: app audit (keep / finish / merge / remove) for a premium, minimal player)
+## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Next: Nikola tests it, then the build 2 (menus) demo)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
 **Where we are (20 Dec).** Build 5B (0.16.0 b43) is tested by Nikola (20 Dec): all 10 phone-checklist items passed, the find-bar jump is gone. **Cleanup 0.16.1 (b45) tested by Nikola 20 Dec: all good, except one open bug (keyboard pushes the find bar off screen).** **Phase 5, build 1 (0.17.0) = lyrics + the find-bar keyboard fix** (Nikola, 20 Dec; Build 6 skipped): built as b48 (CI run 50649156339); then **lyrics v2 (0.17.1)** from Nikola's Spotify / Spicy Lyrics recording and demo v2 (approved 20 Dec): built as b49 (CI run 50653176769, 128 tests in 25 suites passed, no Swift warnings), then Nikola's b49 test found bugs; **fixes = 0.17.2**, built as b51 (CI run 50656526131, 131 tests in 25 suites passed; b50 compiled but one test still expected an end bracket to stay in the line), Nikola's b51 recording: background vocals still wrong, a blank screen after a fling; **fixes = 0.17.3**, built as b52 (CI run 50661611374, 131 tests in 25 suites passed); Nikola confirmed the background vocals fixed on b52 (20 Dec). Details: "Phase 5, build 1" below. The Phase 1 open items stay open.
@@ -77,7 +77,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 **Open items (phase 1)**
 - The 30-minute pause test: skipped, not tested. That acceptance item is still open.
 - Battery test: not done. The debug screen has a start/stop battery test.
-- SideStore 7-day refresh: not yet confirmed on the free account.
+- SideStore 7-day refresh: works (Nikola, 22 Dec).
 
 **Not tested on 0.8.4 (16)**
 - Before/after screenshot comparison: not done. Nikola looked and says the screens are the same; no screenshots taken.
@@ -219,6 +219,19 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Brackets at the start or end of a line now split into a background line too (`LyricsParsing.splitBackground`).
 - Swipe down: the scroll view starts at y 236 (rows still draw above it, unclipped); a layer above y 236 takes the close drag. The drag reads global positions (the screen moves with it).
 - Not explained from the code: not going to the sung line on open, and the app closing (crash or player close: asked Nikola for crash reports). The view now notes open, hand scroll and taps in the debug lyrics log.
+
+**App audit (Nikola's decisions, 22 Dec): 93 items marked keep / finish / merge / remove, grouped into three builds.** Nikola tests each build before the next one starts; builds 2 and 3 need their own demo and go first.
+- **Build 1, clean-up (22 items) = 0.24.0**, below.
+- **Build 2, menus (13):** one menu style and order everywhere, with touch and hold; working Share on songs and in Now Playing (instead of Add to Queue there); unlike and Sort in Liked songs; Add to Queue on albums; a plain Share button on artist pages; a working Library sort; an "Added to Queue" toast; consistent haptics.
+- **Build 3, player, queue and the rest (10):** loading sign, plain error message with Retry, E badge, greyed lyrics button without lyrics; swipe to remove in the Queue instead of the edit mode; Search loading state; untick to remove in the picker; tappable top artists; the Autoplay switch directly in Settings.
+- **English only (Nikola, 22 Dec):** no other languages. Replaces every earlier "Macedonian" line in this file.
+- Phase 1 tests still open: the 30-minute pause and the battery test.
+
+**0.24.0: audit build 1 of 3, clean-up (Nikola's "Build it", 22 Dec). Status: CI pending.** Mockups: `design/phase5/AuditBuild1.html` (Shuffle and Play centred as a pair, one Done at the top of the picker).
+- Menus: removed Download, Switch to video, Exclude, Hide, Make public, Go to Queue and Create cover art, and Share on my playlists and Liked songs. Share on song cards stays visible but inert until build 2.
+- Playlists and Liked songs: no Download circle; Shuffle x 96 and Play x 158. An empty playlist has no Shuffle or Play ("Add to this playlist" at y 260, recommendations from 371.8), and its menu leaves out Edit, Add to Queue and Add to other playlist. Name & details: no Make public or Delete rows (card 216 high); Delete is only in the playlist menu.
+- Add sheet: no Albums tab; Find without chips, rows from 92. Picker: no Cancel or bottom Done; the Liked Songs row is hidden for several songs. Artist page: no "See discography" pill ("Show all" does it).
+- Behind the scenes: removed the "Les" test song, the debug screen's Recently played, Accent colour, Queue glass and dock switch, the old custom dock with its scroll plumbing (`onScroll`, `dockCollapsed`), all Macedonian translations and 30 unused texts. Queue glass is fixed at regular glass, white 4%, scrim 65%. The cover photo button's label is its own view (`CoverPickerLabel`), for the two Swift 6 warnings.
 
 **0.23.0: Settings behind the N (2d build 2 of 2, Nikola's "Build it", 21 Dec). Status: built = b65 (`MusicApp-0.23.0-b65.ipa`, CI run 50906478101; b64 failed to compile: AppCache asked `LyricsService` for the lyrics folder, which lives in `LyricsCache`; 194 logic tests in 39 suites passed; only the two known warnings at SortDetailsSheets.swift:156). Tested by Nikola on the phone (21 Dec): everything works perfectly.**
 - The "N" on Your Library: tap opens Settings (pushed on the Library stack, native swipe back); long press still opens the debug screen. New `AppRoute` cases `settings`, `settingsListening`, `settingsRecent`, `settingsPlayback`, `settingsAppearance`, `settingsStorage`.
@@ -540,7 +553,7 @@ Keep extraction and search behind small interfaces so either can be replaced.
 No design, library, playlists, lyrics, sync or downloads.
 
 ## Acceptance (on the real iPhone)
-- [ ] Installs and refreshes through SideStore (installs: yes; 7-day refresh not confirmed)
+- [x] Installs and refreshes through SideStore (7-day refresh confirmed by Nikola, 22 Dec)
 - [x] Search returns songs; tapping one plays it
 - [x] Three songs in a row with the screen locked
 - [x] Lock screen play, pause and next work

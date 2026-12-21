@@ -10,19 +10,14 @@ import UIKit
 /// 0.16.1 (Nikola, 20 Dec): the find bar is hidden at rest and revealed by pulling down from the
 /// top (zone 56 above the page, bar at 115); rows from 262 (the bar's old top). `offset` is the
 /// page offset (raw scroll offset - zone).
-/// Live: back, Shuffle, Play, rows, Find, "...". Inert: download.
 struct LikedSongsScreen: View {
     let player: Player
     let likes: LikedSongs
     let metrics: Metrics
     /// Song menu and playlist picker (0.16.0).
     let sheets: PlaylistSheets
-    /// Scroll offset changes (old, new), for the dock's collapse rule.
-    let onScroll: (CGFloat, CGFloat) -> Void
     /// Back button (0.17.0: the page lives in `PageNavigation`, not a NavigationStack).
     let onBack: () -> Void
-    /// 0.18.1: the bottom fade follows the dock (short when compact), as on my playlists.
-    let dockCollapsed: Bool
 
     @State private var find = FindState()
     @FocusState private var findFocused: Bool
@@ -72,9 +67,8 @@ struct LikedSongsScreen: View {
             .scrollPosition($scrollPosition)
             .scrollTargetBehavior(RevealSnap(reveal: Self.zone, gesture: gesture))
             .ignoresSafeArea()
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
                 offset = new - Self.zone
-                onScroll(old - Self.zone, new - Self.zone)
             }
             .onScrollPhaseChange { _, phase in
                 if phase == .interacting { gesture.start = Double(offset) }
@@ -174,7 +168,7 @@ struct LikedSongsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(PlaylistStrings.shuffle)
-            .offset(x: A.shuffleX, y: A.circleTop)
+            .offset(x: A.pairShuffleX, y: A.circleTop)
 
             Button { playAll(shuffled: false) } label: {
                 HStack(spacing: A.playGap) {
@@ -191,17 +185,7 @@ struct LikedSongsScreen: View {
                 .contentShape(.capsule)
             }
             .buttonStyle(.plain)
-            .offset(x: A.playX, y: A.top)
-
-            // Download: drawn only; tapping does nothing yet (Nikola).
-            DownloadArrow()
-                .stroke(V.Colours.text, style: StrokeStyle(lineWidth: A.downloadStroke, lineCap: .round, lineJoin: .round))
-                .frame(width: A.downloadIconSize, height: A.downloadIconSize)
-                .frame(width: A.circleSize, height: A.circleSize)
-                .glassEffect(.regular, in: .circle)
-                .accessibilityElement()
-                .accessibilityLabel(PlaylistStrings.download)
-                .offset(x: A.downloadX, y: A.circleTop)
+            .offset(x: A.pairPlayX, y: A.top)
         }
         .frame(width: H.canvasWidth, height: A.circleTop + A.circleSize, alignment: .topLeading)
     }
@@ -243,18 +227,16 @@ struct LikedSongsScreen: View {
         .offset(x: M.buttonX, y: M.buttonY)
     }
 
-    /// Text-only items (unchanged list). Add to Queue works; "Add to other playlist" opens the
-    /// playlist picker for the whole liked list (0.16.0); the others are visible but inert.
+    /// Text-only items: Add to Queue, and "Add to other playlist" opens the playlist picker for
+    /// the whole liked list (0.16.0).
     private var menu: some View {
         PopoverMenu(entries: [
-            .item(title: QueueStrings.menuShare, action: nil),
             .item(title: QueueStrings.menuAddToQueue, action: { addAllToQueue() }),
             .item(title: QueueStrings.menuAddToPlaylist, action: {
                 findFocused = false
                 sheets.openPicker(likes.songs, source: "Liked songs menu")
             }),
-            .item(title: QueueStrings.menuExclude, tall: true, action: nil),
-        ], onInert: { notBuilt($0) }, onClose: { closeMenu() })
+        ], onClose: { closeMenu() })
     }
 
     private func closeMenu() {
@@ -264,10 +246,6 @@ struct LikedSongsScreen: View {
     /// All liked songs, in the list's order, play right after the current song (userAdded).
     private func addAllToQueue() {
         player.addToQueue(likes.songs, from: QueueContext.likedSongs)
-    }
-
-    private func notBuilt(_ item: String) {
-        metrics.recordQueueEvent("Liked songs menu: \(item): not built yet")
     }
 
     // MARK: Pinned header and back button
@@ -402,18 +380,6 @@ private struct BackChevron: Shape {
         p.move(to: CGPoint(x: rect.maxX - i, y: rect.minY + i))
         p.addLine(to: CGPoint(x: rect.minX + i, y: rect.midY))
         p.addLine(to: CGPoint(x: rect.maxX - i, y: rect.maxY - i))
-        return p
-    }
-}
-
-/// Download arrow in a 24 box: line (12,4)-(12,19), head 6,13 -> 12,19 -> 18,13.
-private struct DownloadArrow: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 24
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
-        var p = Path()
-        p.move(to: pt(12, 4)); p.addLine(to: pt(12, 19))
-        p.move(to: pt(6, 13)); p.addLine(to: pt(12, 19)); p.addLine(to: pt(18, 13))
         return p
     }
 }

@@ -252,7 +252,7 @@ struct PageActionsRow<Third: View>: View {
 
             third()
                 .frame(width: Ac.circleSize, height: Ac.circleSize)
-                .offset(x: Ac.downloadX, y: circleTop)
+                .offset(x: Ac.thirdX, y: circleTop)
         }
         .frame(width: H.canvasWidth, height: A.Actions.height, alignment: .topLeading)
     }

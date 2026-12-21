@@ -2,13 +2,11 @@ import SwiftUI
 import UIKit
 
 /// One of my playlists (0.15.0), pushed from Library.
-/// - Empty: boards PlaylistEmpty / PlaylistEmptyScrolled (title, owner, "0 min", shuffle / Play /
-///   download, "+ Add to this playlist", "Recommended songs" with 6 rows and Refresh).
+/// - Empty: boards PlaylistEmpty / PlaylistEmptyScrolled (title, owner, "0 min",
+///   "+ Add to this playlist", "Recommended songs" with 6 rows and Refresh). 0.24.0: no Shuffle or
+///   Play until there is a song.
 /// - With songs: boards PlaylistChill / PlaylistScrolled (collage header, actions, chips, rows),
 ///   then the same "Recommended songs" block under the rows.
-/// Live: back, "..." (only Add to Queue), Play, Shuffle, song rows, recommendation rows (play),
-/// their circled "+" (add, Flow 3), Refresh. Inert in 5A: download, "+ Add to this playlist" and
-/// the Add chip (Add sheet comes in 5B), Video / Edit / Sort / Name & details, row dots.
 /// 0.16.0 (build 5B, PlaylistScrollDemo): the chips are gone; with songs, the collage is pinned
 /// behind the page and zooms/fades with the scroll, the find bar rests at 495.4 as an overlay
 /// (`FindBar.swift`) and collapses at the header line; header band from offset 250 (with songs) /
@@ -24,9 +22,6 @@ struct MyPlaylistScreen: View {
     let metrics: Metrics
     /// Add sheet and picker (0.16.0).
     let sheets: PlaylistSheets
-    /// The bottom fade is 300 pt under the expanded dock, 90 pt under the collapsed one.
-    let dockCollapsed: Bool
-    let onScroll: (CGFloat, CGFloat) -> Void
     /// Back button (0.17.0: the page lives in `PageNavigation`, not a NavigationStack).
     let onBack: () -> Void
 
@@ -48,16 +43,13 @@ struct MyPlaylistScreen: View {
     private typealias C = MyPlaylistValues.Colours
 
     init(id: UUID, player: Player, playlists: Playlists, recommendations: PlaylistRecommendations,
-         metrics: Metrics, sheets: PlaylistSheets, dockCollapsed: Bool, onScroll: @escaping (CGFloat, CGFloat) -> Void,
-         onBack: @escaping () -> Void) {
+         metrics: Metrics, sheets: PlaylistSheets, onBack: @escaping () -> Void) {
         self.id = id
         self.player = player
         self.playlists = playlists
         self.recommendations = recommendations
         self.metrics = metrics
         self.sheets = sheets
-        self.dockCollapsed = dockCollapsed
-        self.onScroll = onScroll
         self.onBack = onBack
         let empty = playlists.playlist(id)?.songs.isEmpty ?? true
         let zone = (empty ? ScrollCollapse.Page.emptyPlaylist : .playlistWithSongs).revealDistance ?? 0
@@ -114,10 +106,9 @@ struct MyPlaylistScreen: View {
             .scrollPosition($scrollPosition)
             .scrollTargetBehavior(RevealSnap(reveal: zone, gesture: gesture))
             .ignoresSafeArea()
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
                 rawOffset = new
                 offset = new - zone
-                onScroll(old - zone, new - zone)
             }
             .onScrollPhaseChange { _, phase in
                 if phase == .interacting { gesture.start = Double(offset) }
@@ -218,7 +209,6 @@ struct MyPlaylistScreen: View {
                 centred(duration(playlist), size: E.durationSize, weight: .regular,
                         lineHeight: E.durationLineHeight, top: E.durationTop)
                     .foregroundStyle(C.meta)
-                emptyActions
                 whitePill(width: E.addWidth) {
                     HStack(spacing: E.addGap) {
                         MyPlaylistShapes.SmallPlus()
@@ -235,52 +225,6 @@ struct MyPlaylistScreen: View {
 
             recommendedBlock(playlist)
         }
-    }
-
-    private var emptyActions: some View {
-        typealias E = V.Empty
-        return ZStack(alignment: .topLeading) {
-            Color.clear
-            glassCircle {
-                MyPlaylistShapes.Shuffle()
-                    .stroke(C.text, style: StrokeStyle(lineWidth: E.shuffleStroke * E.shuffleIconSize / 24,
-                                                      lineCap: .round, lineJoin: .round))
-                    .frame(width: E.shuffleIconSize, height: E.shuffleIconSize)
-            } action: { notBuilt("Shuffle (playlist is empty)") }
-            .accessibilityLabel(PlaylistStrings.shuffle)
-            .offset(x: E.shuffleX, y: E.circleTop)
-
-            Button { notBuilt("Play (playlist is empty)") } label: {
-                HStack(spacing: E.playGap) {
-                    MyPlaylistShapes.PlayTriangle()
-                        .fill(C.playTriangle)
-                        .overlay {
-                            MyPlaylistShapes.PlayTriangle()
-                                .stroke(C.playTriangle, style: StrokeStyle(lineWidth: E.playIconStroke * E.playIconSize / 24,
-                                                                          lineJoin: .round))
-                        }
-                        .frame(width: E.playIconSize, height: E.playIconSize)
-                    Text(PlaylistStrings.play)
-                        .font(.system(size: E.playTextSize, weight: .bold))
-                        .foregroundStyle(C.pillInk)
-                }
-                .frame(width: E.playWidth, height: E.playHeight)
-                .background(C.pillFill, in: .rect(cornerRadius: E.playRadius))
-                .contentShape(.rect(cornerRadius: E.playRadius))
-            }
-            .buttonStyle(.plain)
-            .offset(x: E.playX, y: E.playTop)
-
-            glassCircle {
-                MyPlaylistShapes.DownloadPlain()
-                    .stroke(C.text, style: StrokeStyle(lineWidth: E.downloadStroke * E.downloadIconSize / 24,
-                                                      lineCap: .round, lineJoin: .round))
-                    .frame(width: E.downloadIconSize, height: E.downloadIconSize)
-            } action: { notBuilt("Download") }
-            .accessibilityLabel(PlaylistStrings.download)
-            .offset(x: E.downloadX, y: E.circleTop)
-        }
-        .frame(width: H.canvasWidth, height: E.circleTop + V.Glass.size, alignment: .topLeading)
     }
 
     // MARK: Playlist with songs
@@ -402,7 +346,7 @@ struct MyPlaylistScreen: View {
                     .frame(width: A.shuffleIconWidth, height: A.shuffleIconHeight)
             } action: { playAll(playlist, shuffled: true) }
             .accessibilityLabel(PlaylistStrings.shuffle)
-            .offset(x: A.shuffleX, y: F.circleTop)
+            .offset(x: A.pairShuffleX, y: F.circleTop)
 
             Button { playAll(playlist, shuffled: false) } label: {
                 HStack(spacing: A.playGap) {
@@ -419,16 +363,7 @@ struct MyPlaylistScreen: View {
                 .contentShape(.capsule)
             }
             .buttonStyle(.plain)
-            .offset(x: A.playX, y: F.playTop)
-
-            glassCircle {
-                MyPlaylistShapes.DownloadArrow()
-                    .stroke(C.text, style: StrokeStyle(lineWidth: F.downloadStroke * A.downloadIconSize / 24,
-                                                      lineCap: .round, lineJoin: .round))
-                    .frame(width: A.downloadIconSize, height: A.downloadIconSize)
-            } action: { notBuilt("Download") }
-            .accessibilityLabel(PlaylistStrings.download)
-            .offset(x: A.downloadX, y: F.circleTop)
+            .offset(x: A.pairPlayX, y: F.playTop)
         }
         .frame(width: H.canvasWidth, height: F.circleTop + V.Glass.size, alignment: .topLeading)
     }
@@ -547,14 +482,11 @@ struct MyPlaylistScreen: View {
         .offset(x: V.Glass.moreX, y: V.Glass.y)
     }
 
-    /// 0.20.0 (approved demo EditMenusDemo, Nikola's Spotify screenshots): Sort, a divider, then
-    /// Spotify's order without its own items. Share, Download, Create cover art, Switch to video,
-    /// Exclude and Make public are shown but only logged.
+    /// 0.20.0 (approved demo EditMenusDemo): Sort, a divider, then the rest.
     private func menu(_ playlist: Playlist) -> some View {
-        PopoverMenu(entries: PageMenuText.popoverEntries(PageMenuLogic.myPlaylist, myPlaylist: true,
-                                                         action: { menuChose($0, playlist) },
-                                                         inert: { notBuilt("Menu: \(PageMenuText.title($0))") }),
-                    onInert: { notBuilt("Menu: \($0)") }, onClose: { closeMenu() })
+        PopoverMenu(entries: PageMenuText.popoverEntries(PageMenuLogic.myPlaylist(isEmpty: playlist.songs.isEmpty),
+                                                         action: { menuChose($0, playlist) }),
+                    onClose: { closeMenu() })
     }
 
     private func menuChose(_ item: PageMenuItem, _ playlist: Playlist) {
@@ -565,7 +497,6 @@ struct MyPlaylistScreen: View {
         case .addToThisPlaylist:
             openAddSheet()
         case .editPlaylist:
-            guard !playlist.songs.isEmpty else { return notBuilt("Menu: Edit playlist (playlist is empty)") }
             sheets.openEdit(id)
         case .nameAndDetails:
             sheets.openDetails(id)
@@ -574,11 +505,9 @@ struct MyPlaylistScreen: View {
         case .addToQueue:
             addToQueue(playlist)
         case .addToOtherPlaylist:
-            guard !playlist.songs.isEmpty else { return notBuilt("Menu: Add to other playlist (playlist is empty)") }
             sheets.openPicker(sortedSongs(playlist).map(\.song), source: "Playlist menu")
-        default:
-            // Share of my playlists: no link to share (they live on the phone only).
-            notBuilt("Menu: \(PageMenuText.title(item))")
+        case .share, .saveToLibrary, .addToPlaylist, .goToArtist, .follow:
+            break // Not in this page's menu (`PageMenuLogic.myPlaylist`).
         }
     }
 
@@ -666,15 +595,8 @@ struct MyPlaylistScreen: View {
 
     private func addToQueue(_ playlist: Playlist) {
         let songs = sortedSongs(playlist).map(\.song)
-        guard !songs.isEmpty else {
-            notBuilt("Menu: Add to Queue (playlist is empty)")
-            return
-        }
+        guard !songs.isEmpty else { return }
         player.addToQueue(songs, from: playlist.name)
-    }
-
-    private func notBuilt(_ item: String) {
-        metrics.recordQueueEvent("Playlist page: \(item): not built yet")
     }
 }
 

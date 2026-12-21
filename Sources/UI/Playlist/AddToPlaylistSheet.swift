@@ -5,9 +5,8 @@ import UIKit
 /// `DragSheet` (full width from y 62, black 55% above it; pull down or tap the black to close).
 ///
 /// Tabs: Songs (this playlist's recommendations, the same rows as on the page), From your Liked
-/// Songs, Recently played, Albums (built, no content yet). The field "What would you like to
-/// add?" switches to Find: title "Find", a back circle, the chips Songs / Playlists / Albums /
-/// Artists / Podcasts (only Songs searches now) and YouTube Music song results.
+/// Songs, Recently played. The field "What would you like to add?" switches to Find: title "Find",
+/// a back circle and YouTube Music song results.
 /// "+" adds the song at once (the page behind updates); a song already in the playlist shows the
 /// accent check. Row tap plays the list from that row.
 ///
@@ -57,9 +56,12 @@ struct AddToPlaylistSheet: View {
         case .songs: return recommendations.state(playlistID).list?.shown ?? []
         case .liked: return likes.songs
         case .recent: return history.entries.map(\.song)
-        case .albums: return []
         }
     }
+
+    /// Find has no tabs, so its list starts higher (0.24.0).
+    private var listTop: CGFloat { findMode ? A.findListTop : A.listTop }
+    private var rowsTop: CGFloat { findMode ? A.findRowsTop : A.rowsTop }
 
     private var fieldTop: CGFloat {
         CGFloat(AddSheetLayout.fieldTop(findMode: findMode, keyboardHeight: Double(keyboardHeight),
@@ -71,8 +73,8 @@ struct AddToPlaylistSheet: View {
             A.fill
 
             list
-                .frame(width: H.canvasWidth, height: A.height - A.listTop)
-                .offset(y: A.listTop)
+                .frame(width: H.canvasWidth, height: A.height - listTop)
+                .offset(y: listTop)
 
             if findMode {
                 // AddFindResults: solid under the field once the keyboard is closed.
@@ -90,9 +92,9 @@ struct AddToPlaylistSheet: View {
                     .allowsHitTesting(false)
             }
 
-            // Header: grabber, title, back (Find), chips. Above the list, never scrolling.
+            // Header: grabber, title, back (Find) or tabs. Above the list, never scrolling.
             A.fill
-                .frame(width: H.canvasWidth, height: A.listTop)
+                .frame(width: H.canvasWidth, height: listTop)
                 .allowsHitTesting(false)
             A.grabber
                 .frame(width: A.grabberWidth, height: A.grabberHeight)
@@ -105,9 +107,12 @@ struct AddToPlaylistSheet: View {
                 .frame(width: H.canvasWidth, height: A.titleLineHeight)
                 .offset(y: A.titleTop)
                 .accessibilityAddTraits(.isHeader)
-            if findMode { backButton }
-            chips
-                .offset(y: A.chipsTop)
+            if findMode {
+                backButton
+            } else {
+                tabs
+                    .offset(y: A.chipsTop)
+            }
 
             field
                 .offset(x: A.fieldX, y: fieldTop)
@@ -158,7 +163,7 @@ struct AddToPlaylistSheet: View {
                                                 removal: .move(edge: .trailing).combined(with: .opacity)))
                 }
             }
-            .padding(.top, A.rowsTop - A.listTop)
+            .padding(.top, rowsTop - listTop)
             .padding(.bottom, max(A.listBottomPadding, keyboardHeight + A.fieldHeight + A.fieldAboveKeyboard))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -166,45 +171,25 @@ struct AddToPlaylistSheet: View {
         .scrollDismissesKeyboard(.interactively)
     }
 
-    // MARK: Chips
+    // MARK: Tabs
 
-    @ViewBuilder
-    private var chips: some View {
-        if findMode {
-            chipRow(FindFilter.allCases.map { filter in
-                (title: Self.title(filter), width: A.filterWidths[filter.rawValue], selected: false, action: {
-                    if !filter.isAvailable {
-                        metrics.recordQueueEvent("Add sheet: Find \(Self.title(filter)): not built yet")
-                    }
-                })
-            })
-        } else {
-            chipRow(AddSheetTab.allCases.map { t in
-                (title: Self.title(t), width: A.tabWidths[t.rawValue], selected: t == tab, action: {
-                    tab = t
-                    if !t.hasContent { metrics.recordQueueEvent("Add sheet: Albums: not built yet") }
-                })
-            })
-        }
-    }
-
-    private func chipRow(_ items: [(title: String, width: CGFloat, selected: Bool, action: () -> Void)]) -> some View {
+    private var tabs: some View {
         ScrollView(.horizontal) {
             HStack(spacing: A.chipGap) {
-                ForEach(items.indices, id: \.self) { i in
-                    let item = items[i]
-                    Button(action: item.action) {
-                        Text(item.title)
-                            .font(.system(size: A.chipTextSize, weight: item.selected ? .semibold : .medium))
-                            .foregroundStyle(item.selected ? A.chipInkSelected : C.text)
+                ForEach(AddSheetTab.allCases, id: \.self) { t in
+                    let selected = t == tab
+                    Button { tab = t } label: {
+                        Text(Self.title(t))
+                            .font(.system(size: A.chipTextSize, weight: selected ? .semibold : .medium))
+                            .foregroundStyle(selected ? A.chipInkSelected : C.text)
                             .lineLimit(1)
                             .fixedSize()
-                            .frame(width: item.width, height: A.chipHeight)
-                            .background(item.selected ? AppAccent.color : A.chipFill, in: .rect(cornerRadius: A.chipRadius))
+                            .frame(width: A.tabWidths[t.rawValue], height: A.chipHeight)
+                            .background(selected ? AppAccent.color : A.chipFill, in: .rect(cornerRadius: A.chipRadius))
                             .contentShape(.rect(cornerRadius: A.chipRadius))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(item.selected ? .isSelected : [])
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             .padding(.horizontal, A.chipSide)
@@ -218,17 +203,6 @@ struct AddToPlaylistSheet: View {
         case .songs: MyPlaylistStrings.addSheetSongs
         case .liked: MyPlaylistStrings.addSheetLiked
         case .recent: MyPlaylistStrings.addSheetRecent
-        case .albums: MyPlaylistStrings.addSheetAlbums
-        }
-    }
-
-    private static func title(_ filter: FindFilter) -> String {
-        switch filter {
-        case .songs: MyPlaylistStrings.addSheetSongs
-        case .playlists: MyPlaylistStrings.addSheetPlaylists
-        case .albums: MyPlaylistStrings.addSheetAlbums
-        case .artists: MyPlaylistStrings.addSheetArtists
-        case .podcasts: MyPlaylistStrings.addSheetPodcasts
         }
     }
 

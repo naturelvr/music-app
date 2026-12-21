@@ -158,17 +158,19 @@ struct PlaylistDetailsTests {
 
 @Suite("Page and song menus")
 struct PageMenuTests {
-    @Test("My playlist popover: Sort, then Spotify's order without its own items")
+    @Test("My playlist popover: seven working items; an empty playlist has none that need songs")
     func myPlaylist() {
-        #expect(PageMenuLogic.myPlaylist.count == 13)
-        #expect(PageMenuLogic.myPlaylist.first == .sort)
-        #expect(PageMenuLogic.myPlaylist.filter { !$0.isBuilt }
-            == [.download, .createCoverArt, .switchToVideo, .excludePlaylist, .makePublic])
+        #expect(PageMenuLogic.myPlaylist(isEmpty: false)
+            == [.sort, .addToThisPlaylist, .editPlaylist, .nameAndDetails, .deletePlaylist, .addToQueue,
+                .addToOtherPlaylist])
+        #expect(PageMenuLogic.myPlaylist(isEmpty: true)
+            == [.sort, .addToThisPlaylist, .nameAndDetails, .deletePlaylist])
     }
 
     @Test("Saved state picks the item")
     func saved() {
-        #expect(PageMenuLogic.ytPlaylist(saved: true)[2] == .saveToLibrary(saved: true))
+        #expect(PageMenuLogic.ytPlaylist(saved: true)
+            == [.sort, .share, .saveToLibrary(saved: true), .addToQueue, .addToOtherPlaylist])
         #expect(PageMenuLogic.album(saved: false) == [.share, .saveToLibrary(saved: false), .addToPlaylist,
                                                        .goToArtist])
         #expect(PageMenuLogic.artist(following: true) == [.share, .follow(following: true)])
@@ -185,9 +187,9 @@ struct PageMenuTests {
     @Test("Song cards per page")
     func songCards() {
         #expect(SongMenuLogic.items(for: .album)
-            == [.share, .addToPlaylist, .addToLiked, .addToQueue, .hideInAlbum, .goToArtist])
+            == [.share, .addToPlaylist, .addToLiked, .addToQueue, .goToArtist])
         #expect(SongMenuLogic.items(for: .ytPlaylist)
-            == [.share, .addToLiked, .addToPlaylist, .hideInPlaylist, .exclude, .addToQueue, .goToQueue])
+            == [.share, .addToLiked, .addToPlaylist, .addToQueue])
         #expect(SongMenuLogic.items(for: .artistPopular) == [.share, .addToPlaylist, .addToQueue, .goToAlbum])
         #expect(SongMenuLogic.items(for: .myPlaylist) == SongMenuLogic.items(onMyPlaylist: true))
     }
