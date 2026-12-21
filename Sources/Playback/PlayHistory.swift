@@ -26,6 +26,8 @@ final class PlayHistory {
     private(set) var entries: [Entry] = []
 
     @ObservationIgnored private let fileURL: URL
+    /// Every play with the seconds heard, for future analytics (0.23.0). Written by `Player`.
+    let log = PlayLog()
 
     init() {
         let folder = URL.applicationSupportDirectory

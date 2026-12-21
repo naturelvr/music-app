@@ -277,11 +277,16 @@ enum LyricsCache {
 
     private static let noneLifetime: TimeInterval = 7 * 24 * 3600
 
-    private static let folderName = "Lyrics-v\(LyricsParsing.version)"
+    private nonisolated static let folderName = "Lyrics-v\(LyricsParsing.version)"
 
     private static var folder: URL {
         _ = removedOld
         return URL.cachesDirectory.appending(path: folderName, directoryHint: .isDirectory)
+    }
+
+    /// Settings > Storage (0.23.0): the lyrics folder (sized and cleared by `AppCache`).
+    nonisolated static var cacheFolder: URL {
+        URL.cachesDirectory.appending(path: folderName, directoryHint: .isDirectory)
     }
 
     /// Once per launch: the folders of older versions ("Lyrics", "Lyrics2", "Lyrics-v…").

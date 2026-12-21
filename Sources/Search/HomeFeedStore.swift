@@ -29,7 +29,9 @@ final class HomeFeedStore {
 
     /// A Home older than this is fetched again when the app comes to the front.
     private static let staleAfter: TimeInterval = 3 * 60 * 60
-    private static var cacheURL: URL { URL.cachesDirectory.appending(path: "HomeFeed.json") }
+    /// Also Settings > Storage (0.23.0): clearing it leaves the Home on screen; the next refresh
+    /// saves it again.
+    nonisolated static var cacheURL: URL { URL.cachesDirectory.appending(path: "HomeFeed.json") }
 
     private struct Cache: Codable {
         var saved: Date

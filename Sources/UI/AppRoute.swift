@@ -18,6 +18,13 @@ enum AppRoute: Hashable {
     case artistAbout(artistID: String)
     /// "You liked": my liked songs by this artist.
     case artistLiked(artistID: String, name: String)
+    /// 0.23.0: Settings (the "N" on Your Library) and its pages.
+    case settings
+    case settingsListening
+    case settingsRecent
+    case settingsPlayback
+    case settingsAppearance
+    case settingsStorage
 }
 
 /// An artist page to open. `id` nil: found from `song` first (a song without its artist's id).

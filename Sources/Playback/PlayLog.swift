@@ -1,0 +1,79 @@
+import Foundation
+
+/// Every play, kept from 0.23.0 on for future analytics (Nikola, 21 Dec). Not shown anywhere yet.
+/// Unlike `PlayHistory` (one row per song, newest 500) nothing is merged or dropped, and the
+/// artist's id is kept.
+///
+/// `play-log.jsonl` in Application Support, one JSON object per line, appended in order off the
+/// main thread:
+/// - a play: `{"play": id, "videoID", "title", "artist", "artistID", "albumID", "at"}` when the song
+///   is recorded in the history (first sound; Search taps at the tap);
+/// - its listening time: `{"heard": id, "seconds"}`, the seconds actually playing so far, written
+///   when it pauses, when the next play starts and when the app goes to the background. A play
+///   can have several; the last one counts (a crash loses only the time since the last one).
+final class PlayLog: Sendable {
+    struct Play: Codable, Sendable {
+        let play: UUID
+        let videoID: String
+        let title: String
+        let artist: String
+        let artistID: String?
+        let albumID: String?
+        let at: Date
+    }
+
+    struct Heard: Codable, Sendable {
+        let heard: UUID
+        let seconds: Int
+    }
+
+    let fileURL: URL
+    private let queue = DispatchQueue(label: "play-log", qos: .utility)
+
+    init() {
+        let folder = URL.applicationSupportDirectory
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        fileURL = folder.appending(path: "play-log.jsonl")
+    }
+
+    /// Logs a play; returns its id for `heard(_:seconds:)`.
+    func start(_ song: Song, at date: Date = Date()) -> UUID {
+        let id = UUID()
+        write(Play(play: id, videoID: song.videoID, title: song.title, artist: song.artist,
+                   artistID: song.artistID, albumID: song.albumID, at: date))
+        return id
+    }
+
+    func heard(_ id: UUID, seconds: Double) {
+        write(Heard(heard: id, seconds: Int(seconds.rounded())))
+    }
+
+    private func write(_ value: some Encodable & Sendable) {
+        let url = fileURL
+        queue.async {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            guard var line = try? encoder.encode(value) else { return }
+            line.append(0x0A)
+            if let handle = try? FileHandle(forWritingTo: url) {
+                defer { try? handle.close() }
+                _ = try? handle.seekToEnd()
+                try? handle.write(contentsOf: line)
+            } else {
+                try? line.write(to: url, options: .atomic)
+            }
+        }
+    }
+
+    /// Debug screen: how many plays are logged (read off the main thread).
+    func count() async -> Int {
+        let url = fileURL
+        return await withCheckedContinuation { continuation in
+            queue.async {
+                let text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+                let plays = text.split(separator: "\n").filter { $0.hasPrefix("{\"play\"") }.count
+                continuation.resume(returning: plays)
+            }
+        }
+    }
+}

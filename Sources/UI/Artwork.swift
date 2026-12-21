@@ -11,13 +11,24 @@ final class ArtworkLoader: @unchecked Sendable {
 
     private let images = NSCache<NSString, UIImage>()
     private let session: URLSession
+    /// The covers on disk (Settings > Storage, 0.23.0).
+    private let diskCache = URLCache(memoryCapacity: 0, diskCapacity: 50 * 1024 * 1024)
 
     private init() {
         images.totalCostLimit = 16 * 1024 * 1024 // decoded bytes
         let config = URLSessionConfiguration.default
-        config.urlCache = URLCache(memoryCapacity: 0, diskCapacity: 50 * 1024 * 1024)
+        config.urlCache = diskCache
         config.requestCachePolicy = .returnCacheDataElseLoad
         session = URLSession(configuration: config)
+    }
+
+    /// Bytes of covers on disk.
+    var diskBytes: Int { diskCache.currentDiskUsage }
+
+    /// Settings > Storage > Clear cache: covers on disk and decoded in memory.
+    func clear() {
+        diskCache.removeAllCachedResponses()
+        images.removeAllObjects()
     }
 
     func image(for url: URL, pixels: Int) async -> UIImage? {

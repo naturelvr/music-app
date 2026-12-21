@@ -11,6 +11,8 @@ struct LibraryScreen: View {
     let collections: SavedCollections
     let onScroll: (CGFloat, CGFloat) -> Void
     let onShowDebug: () -> Void
+    /// The "N": Settings (0.23.0).
+    let onOpenSettings: () -> Void
     /// Tapping "Liked songs" opens its page (0.12.0).
     var onOpen: (LibraryItem) -> Void = { _ in }
     /// "+": the Create sheet (0.15.0).
@@ -102,7 +104,7 @@ struct LibraryScreen: View {
     private var header: some View {
         typealias Hd = V.Header
         return HStack(spacing: 0) {
-            ProfileButton(onLongPress: onShowDebug)
+            ProfileButton(onTap: onOpenSettings, onLongPress: onShowDebug)
             Text(LibraryStrings.title)
                 .font(.system(size: Hd.titleSize, weight: Hd.titleWeight))
                 .tracking(Hd.titleTracking)

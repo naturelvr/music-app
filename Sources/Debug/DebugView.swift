@@ -15,6 +15,7 @@ struct DebugView: View {
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
     @AppStorage(DockStyle.customKey) private var customDock = false
+    @State private var playLogCount: Int?
     // Queue glass (0.14.1, temporary): live controls for the Queue sheet's glass.
     @AppStorage(QueueValues.Sheet.glassClearKey) private var glassClear = QueueValues.Sheet.glassClearDefault
     @AppStorage(QueueValues.Sheet.fillPercentKey) private var glassFill = QueueValues.Sheet.fillPercentDefault
@@ -57,8 +58,9 @@ struct DebugView: View {
         } header: {
             Text("Recently played")
         } footer: {
-            Text("\(history.entries.count) songs in the play history (newest \(HomeValues.RecentlyPlayed.maxItems) shown). A play counts at the song's first sound; Search taps count at the tap.")
+            Text("\(history.entries.count) songs in the play history (newest \(HomeValues.RecentlyPlayed.maxItems) shown). A play counts at the song's first sound; Search taps count at the tap. Play log (every play, 0.23.0): \(playLogCount.map(String.init) ?? "…") plays.")
         }
+        .task { playLogCount = await history.log.count() }
     }
 
     private var queueGlassLine: String {

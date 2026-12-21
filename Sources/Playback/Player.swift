@@ -218,6 +218,9 @@ final class Player {
     @ObservationIgnored var history: PlayHistory?
     /// The queue entry last recorded, so a resume on a fresh link doesn't count twice.
     @ObservationIgnored private var historyRecordedEntry: UUID?
+    /// The play log's current play (0.23.0) and the seconds heard so far; `heardSince` while it plays.
+    @ObservationIgnored private var loggedPlay: (id: UUID, seconds: Double, written: Double)?
+    @ObservationIgnored private var heardSince: ContinuousClock.Instant?
     @ObservationIgnored private var sessionObservers: Set<AnyCancellable> = []
     /// Where and when each video's current link was resolved (links can be tied to the IP).
     @ObservationIgnored private var linkOrigin: [String: (at: Date, network: String)] = [:]
@@ -410,6 +413,7 @@ final class Player {
             historyRecordedEntry = entry.id
             if let history {
                 history.record(song)
+                startLoggedPlay(song, log: history.log)
                 metrics.recordQueueEvent("History: recorded \(song.videoID) at the tap (Search)")
             } else {
                 metrics.recordQueueEvent("History: not recorded \(song.videoID): no history store")
@@ -842,6 +846,41 @@ final class Player {
         isInBackground = true
         updateBackgroundMarker()
         saveNow()
+        writeHeard()
+    }
+
+    // MARK: Play log (seconds heard, 0.23.0)
+
+    /// A new play: the previous one's time is written first.
+    private func startLoggedPlay(_ song: Song, log: PlayLog) {
+        stopHearing(write: true)
+        loggedPlay = (log.start(song), 0, 0)
+    }
+
+    /// Adds the time since `heardSince` to the current play; `write` also logs the total.
+    private func stopHearing(write: Bool) {
+        if let since = heardSince, var play = loggedPlay {
+            play.seconds += Self.seconds(ContinuousClock.now - since)
+            loggedPlay = play
+        }
+        heardSince = nil
+        if write { writeHeard() }
+    }
+
+    private static func seconds(_ duration: Duration) -> Double {
+        Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+    }
+
+    /// Logs the current play's seconds so far (still playing: counted up to now), unless that
+    /// total is already logged (pause events repeat).
+    private func writeHeard() {
+        guard var play = loggedPlay, let log = history?.log else { return }
+        var seconds = play.seconds
+        if let since = heardSince { seconds += Self.seconds(ContinuousClock.now - since) }
+        guard seconds.rounded() != play.written.rounded() else { return }
+        log.heard(play.id, seconds: seconds)
+        play.written = seconds
+        loggedPlay = play
     }
 
     func appBecameActive() {
@@ -1469,6 +1508,7 @@ final class Player {
                         historyRecordedEntry = entry.id
                         if let history {
                             history.record(song)
+                            startLoggedPlay(song, log: history.log)
                             metrics.recordQueueEvent("History: recorded \(entry.videoID) at first sound")
                         } else {
                             metrics.recordQueueEvent("History: not recorded \(entry.videoID): no history store")
@@ -1494,17 +1534,20 @@ final class Player {
                 ))
                 previousEnded = nil
             }
+            if loggedPlay != nil, heardSince == nil { heardSince = sound }
             if state != .failed { state = .playing }
             if needsPrepareNext {
                 needsPrepareNext = false
                 prepareNext()
             }
         case .waitingToPlayAtSpecifiedRate:
+            stopHearing(write: false)
             if state == .playing {
                 state = .buffering
                 startWatchdog()
             }
         case .paused:
+            stopHearing(write: true)
             // iOS paused us (call, Siri, headphones unplugged): show it.
             // Events arrive late; the rate is the current truth (0 = really paused).
             if (state == .playing || state == .buffering) && player.rate == 0 && player.currentItem != nil {
@@ -2083,6 +2126,11 @@ extension Player {
     /// The first page, or the next one when the token is known.
     private func fetchRadio() {
         guard let seed = radioSeed, radioTask == nil else { return }
+        // Settings > Playback > Autoplay off (0.23.0): no first page and no refills.
+        guard PlaybackSettings.autoplay else {
+            metrics.recordQueueEvent("Autoplay: off in Settings, no radio for \(seed)")
+            return
+        }
         let token = radioContinuation
         let first = !radioStarted
         guard first || token != nil else { return }

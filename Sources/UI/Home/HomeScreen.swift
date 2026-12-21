@@ -318,6 +318,8 @@ private struct PressScaleStyle: ButtonStyle {
 /// black both fade out downwards.
 struct TopFade: View {
     private typealias F = HomeValues.TopFade
+    /// 62 under the status bar; Settings uses a taller band behind its back button and title.
+    var height: CGFloat = HomeValues.TopFade.height
 
     var body: some View {
         ZStack {
@@ -330,15 +332,16 @@ struct TopFade: View {
                                    .init(color: .clear, location: 1)],
                            startPoint: .top, endPoint: .bottom)
         }
-        .frame(width: HomeValues.canvasWidth, height: F.height)
+        .frame(width: HomeValues.canvasWidth, height: height)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// The one "N" profile button (glass circle). Tap does nothing yet (reserved for Settings);
-/// long press opens the debug screen.
+/// The one "N" profile button (glass circle). Tap opens Settings (0.23.0); long press opens the
+/// debug screen.
 struct ProfileButton: View {
+    let onTap: () -> Void
     let onLongPress: () -> Void
     private typealias P = LibraryValues.Profile
 
@@ -349,7 +352,9 @@ struct ProfileButton: View {
             .frame(width: P.size, height: P.size)
             .contentShape(.circle)
             .glassEffect(.regular.interactive(), in: .circle)
+            .onTapGesture(perform: onTap)
             .onLongPressGesture(perform: onLongPress)
+            .accessibilityAction(.default, onTap)
             .accessibilityLabel(LibraryStrings.profileLabel)
             .accessibilityAddTraits(.isButton)
     }

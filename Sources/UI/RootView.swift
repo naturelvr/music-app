@@ -168,6 +168,7 @@ struct RootView: View {
             path: $libraryPath,
             root: AnyView(LibraryScreen(likes: likes, playlists: playlists, collections: collections, onScroll: scrolled,
                                         onShowDebug: { showDebug = true },
+                                        onOpenSettings: { libraryPath.append(.settings) },
                                         onOpen: { item in
                                             switch item.kind {
                                             case .liked: libraryPath.append(.liked)
@@ -213,6 +214,18 @@ struct RootView: View {
             AnyView(ArtistAboutScreen(artistID: artistID, services: services))
         case let .artistLiked(artistID, name):
             AnyView(ArtistLikedScreen(artistID: artistID, name: name, services: services))
+        case .settings:
+            AnyView(SettingsScreen(history: history, onOpen: { open($0) }, onBack: goBack))
+        case .settingsListening:
+            AnyView(ListeningScreen(history: history, player: player, onOpen: { open($0) }, onBack: goBack))
+        case .settingsRecent:
+            AnyView(RecentlyPlayedScreen(history: history, player: player, onBack: goBack))
+        case .settingsPlayback:
+            AnyView(PlaybackSettingsScreen(onBack: goBack))
+        case .settingsAppearance:
+            AnyView(AppearanceSettingsScreen(onBack: goBack))
+        case .settingsStorage:
+            AnyView(StorageSettingsScreen(onBack: goBack))
         }
     }
 
