@@ -447,10 +447,10 @@ struct RootView: View {
         )
         return TabView(selection: selection) {
             Tab(HomeStrings.tabHome, image: V.Icon.home, value: AppTab.home) { homeScreen }
-            Tab(HomeStrings.tabSearch, image: V.Icon.search, value: AppTab.search, role: .search) {
-                searchScreen
-            }
             Tab(HomeStrings.tabLibrary, image: V.Icon.library, value: AppTab.library) { libraryScreen }
+            // 0.22.1: a normal tab inside the bar, as in Apple Music (2d); the `.search` role drew it as
+            // a separate circle (b62).
+            Tab(HomeStrings.tabSearch, image: V.Icon.search, value: AppTab.search) { searchScreen }
         }
         .tint(AppAccent.color)
         .tabBarMinimizeBehavior(.onScrollDown)

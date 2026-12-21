@@ -94,12 +94,16 @@ struct PageNavigation: UIViewControllerRepresentable {
     }
 }
 
-/// A page's host: like `RootHostingController` (never changed), its safe area never contains
-/// the keyboard, so opening the keyboard changes no layout.
+/// A page's host. Its safe area is empty: pages place everything from the screen's top-left
+/// themselves (402 x 874 canvas), so no inset may change their layout.
+/// - Keyboard: never part of it (0.17.0), so opening the keyboard changes no layout.
+/// - 0.22.1: no container inset either. Under the native tab bar the host's bottom 77 pt (the bar)
+///   came in as container safe area, and the 874 pt page was centred in the 797 pt left above it:
+///   b62's log, "page y -38.5 h 874.0 | safe bottom 38.5", every page 38.5 pt too high.
 final class PageHostingController: UIHostingController<AnyView> {
     override init(rootView: AnyView) {
         super.init(rootView: rootView)
-        safeAreaRegions = .container
+        safeAreaRegions = []
         view.backgroundColor = UIColor.black
     }
 
