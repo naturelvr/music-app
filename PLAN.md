@@ -227,7 +227,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 - **English only (Nikola, 22 Dec):** no other languages. Replaces every earlier "Macedonian" line in this file.
 - Phase 1 tests still open: the 30-minute pause and the battery test.
 
-**0.24.0: audit build 1 of 3, clean-up (Nikola's "Build it", 22 Dec). Status: CI pending.** Mockups: `design/phase5/AuditBuild1.html` (Shuffle and Play centred as a pair, one Done at the top of the picker).
+**0.24.0: audit build 1 of 3, clean-up (Nikola's "Build it", 22 Dec). Status: built = b66 (`MusicApp-0.24.0-b66.ipa`, CI run 50923545400, runner `macos-26-intel`, compiled first time; 193 logic tests in 39 suites passed on Ubuntu; no Swift warnings, the two old ones are gone). Waiting for Nikola's phone test.** Mockups: `design/phase5/AuditBuild1.html` (Shuffle and Play centred as a pair, one Done at the top of the picker).
 - Menus: removed Download, Switch to video, Exclude, Hide, Make public, Go to Queue and Create cover art, and Share on my playlists and Liked songs. Share on song cards stays visible but inert until build 2.
 - Playlists and Liked songs: no Download circle; Shuffle x 96 and Play x 158. An empty playlist has no Shuffle or Play ("Add to this playlist" at y 260, recommendations from 371.8), and its menu leaves out Edit, Add to Queue and Add to other playlist. Name & details: no Make public or Delete rows (card 216 high); Delete is only in the playlist menu.
 - Add sheet: no Albums tab; Find without chips, rows from 92. Picker: no Cancel or bottom Done; the Liked Songs row is hidden for several songs. Artist page: no "See discography" pill ("Show all" does it).
