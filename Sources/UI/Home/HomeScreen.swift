@@ -49,13 +49,13 @@ struct HomeScreen: View {
             }
             .scrollPosition($scrollPosition)
             .scrollIndicators(.hidden)
+            .softTopEdge()
             .ignoresSafeArea() // positions are from the screen top (mockup), not the safe area
 
             if hasFailed {
                 failure
             }
 
-            TopFade()
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -326,25 +326,6 @@ struct PressScaleStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-    }
-}
-
-/// Top edge: the page's colour, solid behind the status bar, then fading out, so content passing
-/// under the clock disappears. No blur (0.34.1, Nikola): over black iOS draws it as a grey glow.
-/// Also the scrolled headers' background.
-struct TopFade: View {
-    private typealias F = HomeValues.TopFade
-    var height: CGFloat = HomeValues.TopFade.height
-    var colour: Color = HomeValues.Colours.appBackground
-
-    var body: some View {
-        LinearGradient(stops: [.init(color: colour, location: 0),
-                               .init(color: colour, location: 1 - F.fade / height),
-                               .init(color: colour.opacity(0), location: 1)],
-                       startPoint: .top, endPoint: .bottom)
-            .frame(width: HomeValues.canvasWidth, height: height)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 

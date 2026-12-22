@@ -81,17 +81,6 @@ enum MyPlaylistValues {
         static let hitSize: CGFloat = 44
     }
 
-    /// Page background over `HomeBackground`: linear 180 deg, rgba(64,64,64,0.70) 0% ->
-    /// rgba(40,40,40,0.40) 50% -> transparent, 560 tall, scrolling with the content.
-    enum Backdrop {
-        static let height: CGFloat = 560
-        static let stops: [Gradient.Stop] = [
-            .init(color: Color(.sRGB, red: 64 / 255, green: 64 / 255, blue: 64 / 255, opacity: 0.70), location: 0),
-            .init(color: Color(.sRGB, red: 40 / 255, green: 40 / 255, blue: 40 / 255, opacity: 0.40), location: 0.5),
-            .init(color: Color(.sRGB, red: 18 / 255, green: 20 / 255, blue: 22 / 255, opacity: 0), location: 1),
-        ]
-    }
-
     /// White pills: radius 16, height 31.9, text 14 bold.
     enum Pill {
         static let height: CGFloat = 31.9
@@ -161,16 +150,6 @@ enum MyPlaylistValues {
         static let collageMaskSolidTo: Double = 0.4
         static let shadeFrom: Double = 0.4
         static let shadeOpacity: Double = 0.35
-        /// Tint behind the page (0.16.0, PlaylistScrollDemo `.bgv`, Nikola's answer 3): fixed, not
-        /// scrolling, anchored to the page top; 180deg rgba(64,64,64,0.70) 0% -> rgba(40,40,40,0.40)
-        /// 35% -> rgba(18,20,22,0) 70% of the 874 pt screen. Replaces 5A's 900 pt grey tint.
-        static let tintHeight: CGFloat = 874
-        static let tintStops: [Gradient.Stop] = [
-            .init(color: Color(.sRGB, red: 64 / 255, green: 64 / 255, blue: 64 / 255, opacity: 0.70), location: 0),
-            .init(color: Color(.sRGB, red: 40 / 255, green: 40 / 255, blue: 40 / 255, opacity: 0.40), location: 0.35),
-            .init(color: Color(.sRGB, red: 18 / 255, green: 20 / 255, blue: 22 / 255, opacity: 0), location: 0.70),
-        ]
-
         static let titleTop: CGFloat = 330
         static let titleSize: CGFloat = 24
         static let titleLineHeight: CGFloat = 29

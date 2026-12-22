@@ -70,6 +70,7 @@ struct LikedSongsScreen: View {
                        alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
+            .softTopEdge()
             .scrollDismissesKeyboard(.interactively)
             .scrollPosition($scrollPosition)
             .scrollTargetBehavior(RevealSnap(reveal: Self.zone, gesture: gesture))
@@ -81,8 +82,7 @@ struct LikedSongsScreen: View {
                 if phase == .interacting { gesture.start = Double(offset) }
             }
 
-            TopFade()
-            scrolledHeader
+            TopBlur(title: PlaylistStrings.likedTitle, isOn: headerOpacity > 0, titleOpacity: headerOpacity)
             // Above the header band: it sits at 115, just under the band's line (0.16.1).
             FindField(placeholder: PlaylistStrings.findLiked, query: $find.query, focused: $findFocused,
                       onMeasure: { find.measuredY = $0 })
@@ -200,23 +200,6 @@ struct LikedSongsScreen: View {
     }
 
     // MARK: Pinned header and back button
-
-    /// LikedScrolled: black band (120) with the small title.
-    private var scrolledHeader: some View {
-        typealias Hd = V.Header
-        return ZStack(alignment: .topLeading) {
-            TopFade(height: Hd.height)
-            Text(PlaylistStrings.likedTitle)
-                .font(.system(size: Hd.titleSize, weight: Hd.titleWeight))
-                .lineLimit(1)
-                .frame(width: H.canvasWidth, height: Hd.titleLineHeight)
-                .offset(y: Hd.titleTop)
-        }
-        .frame(width: H.canvasWidth, height: Hd.height)
-        .opacity(headerOpacity)
-        .allowsHitTesting(false)
-        .accessibilityHidden(headerOpacity < 0.5)
-    }
 
     private var backButton: some View {
         typealias B = V.Back

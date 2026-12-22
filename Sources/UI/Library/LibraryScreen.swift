@@ -91,9 +91,8 @@ struct LibraryScreen: View {
             }
             .scrollPosition($scrollPosition)
             .scrollIndicators(.hidden)
+            .softTopEdge()
             .ignoresSafeArea()
-
-            TopFade()
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()

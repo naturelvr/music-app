@@ -64,27 +64,15 @@ private struct PageChevron: Shape {
     }
 }
 
-/// The playlist pages' scrolled header: band in the page's colour, 120 high, with the
-/// small title at 73.
+/// The artist pages' scrolled header: the small title with the blur behind it. `isOn` off: no list
+/// yet to blur.
 struct PageHeaderBand: View {
     let title: String
     let opacity: Double
+    var isOn = true
 
     var body: some View {
-        typealias Hd = P.Header
-        return ZStack(alignment: .topLeading) {
-            TopFade(height: Hd.height, colour: A.Colours.screen)
-            Text(title)
-                .font(.system(size: Hd.titleSize, weight: Hd.titleWeight))
-                .lineLimit(1)
-                .padding(.horizontal, 70)
-                .frame(width: H.canvasWidth, height: Hd.titleLineHeight)
-                .offset(y: Hd.titleTop)
-        }
-        .frame(width: H.canvasWidth, height: Hd.height)
-        .opacity(opacity)
-        .allowsHitTesting(false)
-        .accessibilityHidden(opacity < 0.5)
+        TopBlur(title: title, isOn: isOn && opacity > 0, titleOpacity: opacity)
     }
 }
 

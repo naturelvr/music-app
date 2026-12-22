@@ -80,6 +80,7 @@ struct CollectionPage: View {
                            alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
+            .softTopEdge()
             .scrollDismissesKeyboard(.interactively)
             .scrollPosition($scrollPosition)
             .scrollTargetBehavior(RevealSnap(reveal: zone, gesture: gesture))
@@ -283,28 +284,11 @@ struct CollectionPage: View {
         }
     }
 
-    /// The top band: the page colour, solid to 112 and clear at 118; the small title at 73 once
-    /// the big one has gone under it.
+    /// The top blur, from 150 above the title; the small title comes in later.
     private var band: some View {
-        let fill = min(max((offset - (V.titleTop - V.bandLead)) / V.bandFade, 0), 1)
         let small = min(max((offset - (V.titleTop - V.smallTitleLead)) / V.smallTitleFade, 0), 1)
-        return ZStack(alignment: .topLeading) {
-            LinearGradient(stops: [.init(color: pageColour, location: 0),
-                                   .init(color: pageColour, location: V.bandSolidTo / V.bandHeight),
-                                   .init(color: pageColour.opacity(0), location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-            Text(title)
-                .font(.system(size: P.Header.titleSize, weight: P.Header.titleWeight))
-                .lineLimit(1)
-                .padding(.horizontal, V.bandTitleInset)
-                .frame(width: H.canvasWidth, height: P.Header.titleLineHeight)
-                .offset(y: P.Header.titleTop)
-                .opacity(small)
-        }
-        .frame(width: H.canvasWidth, height: V.bandHeight)
-        .opacity(fill)
-        .allowsHitTesting(false)
-        .accessibilityHidden(small < 0.5)
+        return TopBlur(title: title, isOn: offset > V.titleTop - V.bandLead, titleOpacity: small,
+                       inset: V.bandTitleInset)
     }
 }
 
@@ -420,11 +404,8 @@ enum CollectionValues {
     static let footerSize: CGFloat = 13
     static let footerOpacity: Double = 0.55
 
-    /// Band: fills over 40 pt from 150 above the title; the small title over 30 pt from 60 above.
-    static let bandHeight: CGFloat = 118
-    static let bandSolidTo: CGFloat = 112
+    /// Blur: from 150 above the title; the small title fades in over 30 pt from 60 above.
     static let bandLead: CGFloat = 150
-    static let bandFade: CGFloat = 40
     static let smallTitleLead: CGFloat = 60
     static let smallTitleFade: CGFloat = 30
     static let bandTitleInset: CGFloat = 70

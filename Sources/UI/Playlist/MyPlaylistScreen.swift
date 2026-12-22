@@ -87,7 +87,6 @@ struct MyPlaylistScreen: View {
         return ZStack(alignment: .topLeading) {
             HomeBackground()
             if !empty {
-                tint
                 pinnedCollage(playlist)
             }
 
@@ -101,6 +100,7 @@ struct MyPlaylistScreen: View {
                        alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
+            .softTopEdge()
             .scrollDismissesKeyboard(.interactively)
             .scrollPosition($scrollPosition)
             .scrollTargetBehavior(RevealSnap(reveal: zone, gesture: gesture))
@@ -121,9 +121,6 @@ struct MyPlaylistScreen: View {
                 scrollPosition.scrollTo(point: CGPoint(x: 0, y: max(0, rawOffset - oldZone) + newZone))
             }
 
-            // Only once the empty page's title nears the clock: at rest nothing may cover its
-            // backdrop. With songs the header band comes in before the title gets there.
-            if empty { TopFade().opacity(min(max(Double(offset - 60) / 40, 0), 1)) }
             headerBand(playlist, opacity: headerOpacity, empty: empty)
             if let reveal = kind.revealDistance {
                 // Above the header band: it sits at 115, just under the band's line (0.16.1).
@@ -154,15 +151,6 @@ struct MyPlaylistScreen: View {
         }
     }
 
-    /// Fixed tint at the page top (demo `.bgv`), not scrolling; the animated background shows
-    /// through everywhere else.
-    private var tint: some View {
-        LinearGradient(stops: V.Filled.tintStops, startPoint: .top, endPoint: .bottom)
-            .frame(width: H.canvasWidth, height: V.Filled.tintHeight)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
     /// The collage, pinned to the top (anchor top-centre), moved/zoomed/faded by the offset.
     private func pinnedCollage(_ playlist: Playlist) -> some View {
         let c = ScrollCollapse.collage(offset: Double(offset))
@@ -191,9 +179,6 @@ struct MyPlaylistScreen: View {
         return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
                 Color.clear
-                LinearGradient(stops: V.Backdrop.stops, startPoint: .top, endPoint: .bottom)
-                    .frame(width: H.canvasWidth, height: V.Backdrop.height)
-                    .allowsHitTesting(false)
                 centred(playlist.name, size: E.titleSize, weight: .bold, lineHeight: E.titleLineHeight, top: E.titleTop)
                     .accessibilityAddTraits(.isHeader)
                 centred(MyPlaylistStrings.ownerName, size: E.ownerSize, weight: .semibold,
@@ -225,7 +210,7 @@ struct MyPlaylistScreen: View {
         typealias F = V.Filled
         let currentID = player.nowPlaying?.videoID
         return VStack(alignment: .leading, spacing: 0) {
-            // The collage and tint are pinned behind the ScrollView; rows from 495.4 (0.16.1).
+            // The collage is pinned behind the ScrollView; rows from 495.4 (0.16.1).
             ZStack(alignment: .topLeading) {
                 Color.clear
                 Text(playlist.name)
@@ -415,11 +400,12 @@ struct MyPlaylistScreen: View {
 
     // MARK: Header, back, menu
 
-    /// The 120 pt black band; empty: the name in a glass pill; with songs: the small title.
+    /// The blur at the top; empty: the name in a glass pill; with songs: the small title.
     private func headerBand(_ playlist: Playlist, opacity: Double, empty: Bool) -> some View {
         typealias Hd = V.Header
         return ZStack(alignment: .topLeading) {
-            TopFade(height: Hd.height)
+            TopBlur(title: playlist.name, isOn: opacity > 0, titleOpacity: opacity, fontSize: V.Filled.smallTitleSize,
+                    centreY: V.Filled.smallTitleTop + V.Filled.smallTitleLineHeight / 2, inset: 76, showsTitle: !empty)
             if empty {
                 Text(playlist.name)
                     .font(.system(size: V.Empty.namePillTextSize, weight: .bold))
@@ -428,19 +414,12 @@ struct MyPlaylistScreen: View {
                     .frame(width: V.Empty.namePillWidth, height: V.Empty.namePillHeight)
                     .glassEffect(.regular, in: .capsule)
                     .offset(x: V.Empty.namePillX, y: V.Glass.y)
-            } else {
-                Text(playlist.name)
-                    .font(.system(size: V.Filled.smallTitleSize, weight: .bold))
-                    .lineLimit(1)
-                    .padding(.horizontal, 76)
-                    .frame(width: H.canvasWidth, height: V.Filled.smallTitleLineHeight)
-                    .offset(y: V.Filled.smallTitleTop)
+                    .opacity(opacity)
+                    .accessibilityHidden(opacity < 0.5)
             }
         }
         .frame(width: H.canvasWidth, height: Hd.height, alignment: .topLeading)
-        .opacity(opacity)
         .allowsHitTesting(false)
-        .accessibilityHidden(opacity < 0.5)
     }
 
     private var backButton: some View {

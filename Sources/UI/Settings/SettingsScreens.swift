@@ -26,15 +26,11 @@ struct SettingsPage<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
+            .softTopEdge()
             .ignoresSafeArea()
-            TopFade(height: S.topBandHeight)
+            TopBlur(title: title, isOn: true, fontSize: S.Title.size, weight: .semibold,
+                    centreY: S.Title.y + S.Title.height / 2, inset: S.Title.side)
             PageBackButton(action: onBack)
-            Text(title)
-                .font(.system(size: S.Title.size, weight: .semibold))
-                .lineLimit(1)
-                .frame(width: HomeValues.canvasWidth - 2 * S.Title.side, height: S.Title.height)
-                .offset(x: S.Title.side, y: S.Title.y)
-                .accessibilityAddTraits(.isHeader)
         }
         .frame(width: HomeValues.canvasWidth, height: HomeValues.canvasHeight, alignment: .topLeading)
         .clipped()

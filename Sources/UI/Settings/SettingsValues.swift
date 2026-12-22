@@ -7,8 +7,6 @@ enum SettingsValues {
     /// Content starts under the back button and the title (`.p2c .sc` padding-top 122).
     static let contentTop: CGFloat = 122
     static let contentBottom: CGFloat = 210
-    /// The soft blur behind the back button and title.
-    static let topBandHeight: CGFloat = 112
 
     enum Colours {
         static let text = Color(hex: 0xF4F6F7)

@@ -145,6 +145,7 @@ struct ArtistScreen: View {
             .frame(width: H.canvasWidth, alignment: .leading)
         }
         .scrollIndicators(.hidden)
+        .softTopEdge()
         .ignoresSafeArea()
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
             offset = new

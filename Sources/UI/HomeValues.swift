@@ -44,12 +44,6 @@ enum HomeValues {
         static let saturation: Double = 1.6
     }
 
-    /// Top edge of the pages, under the status bar (`TopFade`): solid, then the last 18 pt fade out.
-    enum TopFade {
-        static let height: CGFloat = 62
-        static let fade: CGFloat = 18
-    }
-
     // MARK: - Scrolling content
 
     enum Content {
