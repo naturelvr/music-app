@@ -6,6 +6,11 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 ## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. 0.29.0 b72 = faster song start. **Tested by Nikola 22 Dec: worse than 0.28.0, use 0.28.0 until it is fixed.** Not approved yet: 0.30.0 = recently played songs and the next song kept on the phone. Not decided: sync and Linux)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
+**Cause of the refused links found (22 Dec, laptop): the visitor ID.** YouTube's `visitor_id` endpoint gives two kinds of ID. 10 of 60 gave limited links: small ranges near the start work, but open-ended ranges and anything at 2 MB get a 403. The other 50 gave links without limits. An ID keeps its kind: 2 good and 2 limited IDs, 48 links each over 16 songs, no exceptions.
+- It fits the phone: the app kept one ID, and all its links were refused by AVPlayer while a 64 KB request worked. The IDs the link test fetched for itself played 4 of 4 in AVPlayer. So "AVPlayer is refused, the app's own request isn't" was a wrong reading: the two used different IDs and sizes. Not yet proven on the phone.
+- Probably also why YouTubeKit's links are refused now and then (not checked).
+- A full draft of the app loading the audio itself is in the local `git stash` ("0.30.0 draft"), not built. It may not be needed. Hangs have another cause, still unknown.
+
 **0.29.1 b73 (22 Dec, CI run 50958637899, 210 tests in 43 suites passed, no Swift warnings): link test, step 1 of the fast start plan.** Listening test and link test by Nikola 22 Dec.
 - Link test, Wi-Fi then mobile data, no tunnel interface, no IPv6 on either network ("no route"). So neither IPv4/IPv6 nor a VPN is needed for refusals.
   - New direct link given straight to AVPlayer: 0 of 13 played (12 refused, 1 no answer in 8 s).
