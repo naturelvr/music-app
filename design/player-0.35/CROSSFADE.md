@@ -71,7 +71,7 @@ Nikola tests:
 ## Agreed
 Two builds; title and cover change when the fade starts.
 
-**After the test of 0.37.0 b90 (Nikola, 22 Dec): "everything works".** The fade also plays between songs of one album in order: "everywhere should be crossfade". For the finished version, Now Playing changes smoothly from one song to the next instead of at once (demo first).
+**After the test of 0.37.0 b90 (Nikola, 22 Dec): "everything works".** The fade also plays between songs of one album in order: "everywhere should be crossfade". For the finished version, Now Playing changes smoothly from one song to the next instead of at once: "Quick" in `build/mockups/song-change-demo.html` (cover blends in 0.6 s, name out 0.18 s and in 0.32 s, progress bar glides 0.45 s).
 
 ## Sources
 - [Apple: turn AutoMix or Crossfade on or off](https://support.apple.com/en-gb/105067): where the setting is; 1 to 12 s comes from the description of its screenshot.

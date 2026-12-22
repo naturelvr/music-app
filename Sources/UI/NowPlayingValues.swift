@@ -269,6 +269,12 @@ enum NowPlayingValues {
         static let dipDown: Double = 0.09
         /// The highlight colour changes with the song.
         static let highlightFade: Double = 0.35
+        /// Song change (0.37.1, "Quick" in `song-change-demo.html`): the cover blends, the name fades out and in.
+        static let coverBlend: Double = 0.6
+        static let nameOut: Double = 0.18
+        static let nameIn: Double = 0.32
+        /// Seconds into a song before the next cover is fetched.
+        static let nextCoverAfter: Double = 5
     }
 
     // MARK: - Bottom row

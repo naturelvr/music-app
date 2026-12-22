@@ -7,7 +7,7 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
 **0.37.0 b90 (22 Dec, CI run 51177717255, 257 tests in 52 suites passed, no Swift warnings): crossfade TEST build, go-ahead "Build the test version". Tested by Nikola 22 Dec: "everything works".**
-- Nikola: crossfade everywhere, also inside albums in order (exception removed after b90). Now Playing should change smoothly from song to song, not at once: demo `build/mockups/song-change-demo.html` (laptop only), waiting for a choice.
+- Nikola: crossfade everywhere, also inside albums in order (exception removed after b90). Now Playing should change smoothly from song to song, not at once: demo `build/mockups/song-change-demo.html` (laptop only); Nikola picked "Quick". Built (`BlendingCover`, `ProgressGlide`, `changeName`), not in a build yet.
 - Bug from the same test: scrolling the queue sometimes lags, and the app closed. Test branch `test/queue-scroll` scrolls the real queue in Apple's simulator.
 - Plan and stop rule: `design/player-0.35/CROSSFADE.md`. Switch: debug screen > Crossfade (test), key `playback.crossfade`, default off. No button in the queue yet.
 - Engine: last section of `Player.swift`. `standby` = second player loading the next song (up to 10 s before the fade); at 6 s left it becomes `player`, the old one is the `tail` and only fades out. Rules: `CrossfadeRules` (tested).

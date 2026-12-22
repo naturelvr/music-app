@@ -179,6 +179,8 @@ final class Player {
     var nowPlaying: Song? { currentEntry?.song }
     var lastVideoID: String? { currentEntry?.videoID }
     var hasNext: Bool { currentIndex.flatMap { nextPlayableIndex(after: $0) } != nil }
+    /// The song that follows by itself.
+    var nextSong: Song? { currentIndex.flatMap { nextPlayableIndex(after: $0) }.flatMap { queue[$0].song } }
     /// Entries after the current one in play order.
     private var upcoming: ArraySlice<QueueEntry> {
         guard let current = currentIndex, current + 1 < queue.count else { return [] }

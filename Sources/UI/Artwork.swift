@@ -43,6 +43,13 @@ final class ArtworkLoader: @unchecked Sendable {
         return image
     }
 
+    /// Fetches a cover's file only, into the disk cache; nothing is decoded or kept in memory (0.37.1).
+    func prefetch(_ url: URL, pixels: Int) async {
+        let sized = Self.resized(url, pixels: pixels)
+        guard images.object(forKey: sized.absoluteString as NSString) == nil else { return }
+        _ = try? await session.data(from: sized)
+    }
+
     /// 0.18.0: a non-square size (artist photos). With the URL's `-p` flag the image server
     /// returns a centre crop at exactly this size (checked 20 Dec on a 12:5 artist photo).
     func image(for url: URL, width: Int, height: Int) async -> UIImage? {

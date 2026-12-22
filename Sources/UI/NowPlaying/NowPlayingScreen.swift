@@ -32,6 +32,9 @@ struct NowPlayingScreen: View {
     /// The same cover, already blurred: shown over it while lyrics are open.
     @State private var softCover: UIImage?
     @State private var palette = CoverPalette.fallback
+    /// The song's name on screen: the old one until it has faded out (0.37.1).
+    @State private var shownName: SongName?
+    @State private var nameOpacity: Double = 1
     /// What is open in the player: the lyrics (0.17.0) or the queue (0.36.0). The header is the same.
     @State private var panel: PlayerPanel?
     /// Going from one to the other: the new one comes in without a wait.
@@ -53,8 +56,22 @@ struct NowPlayingScreen: View {
     private var headerOpen: Bool { panel != nil }
 
     private var entryID: UUID? { player.currentEntry?.id }
-    private var title: String { player.nowPlaying?.title ?? player.currentEntry?.title ?? "" }
-    private var artist: String { player.nowPlaying?.artist ?? "" }
+
+    private struct SongName: Equatable {
+        let entryID: UUID?
+        let title: String
+        let artist: String
+        let isExplicit: Bool
+    }
+
+    private var currentName: SongName {
+        let song = player.nowPlaying
+        return SongName(entryID: entryID, title: song?.title ?? player.currentEntry?.title ?? "",
+                        artist: song?.artist ?? "", isExplicit: song?.isExplicit == true)
+    }
+
+    /// Somebody can see the player: song changes are animated.
+    private var isSeen: Bool { visible && scenePhase == .active }
     private var isPlaying: Bool { player.state == .playing }
     /// Pause icon while playing or about to (buffering, extracting); play icon otherwise.
     private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.state) }
@@ -132,6 +149,8 @@ struct NowPlayingScreen: View {
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .onAppear {
+            shownName = currentName
+            nameOpacity = 1
             visible = true
             reopenLyricsIfNeeded()
         }
@@ -144,6 +163,13 @@ struct NowPlayingScreen: View {
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         .task(id: player.nowPlaying?.artworkURL) { await loadCover() }
+        .onChange(of: currentName) { old, new in changeName(from: old, to: new) }
+        // The next cover's file is there before the song changes, so it blends in with the name (0.37.1).
+        .task(id: entryID) {
+            try? await Task.sleep(for: .seconds(V.Motion.nextCoverAfter))
+            guard !Task.isCancelled, isSeen, let url = player.nextSong?.artworkURL else { return }
+            await ArtworkLoader.shared.prefetch(url, pixels: V.Cover.requestPixels)
+        }
         // Controls hide 4 s after the last touch while lyrics are open, synced and playing.
         .task(id: ControlsTimer(touch: controlsTouch, open: lyricsOpen, playing: isPlaying, synced: lyricsSynced)) {
             guard lyricsOpen, isPlaying, lyricsSynced else {
@@ -250,9 +276,7 @@ struct NowPlayingScreen: View {
     private var smallCover: some View {
         ZStack {
             V.Colours.screenBase
-            if let cover {
-                Image(uiImage: cover).resizable().scaledToFill()
-            }
+            BlendingCover(image: cover, blends: isSeen)
         }
         .frame(width: L.Thumbnail.size, height: L.Thumbnail.size)
         .clipShape(.rect(cornerRadius: L.Thumbnail.cornerRadius))
@@ -282,36 +306,25 @@ struct NowPlayingScreen: View {
     // MARK: Cover
 
     private var coverView: some View {
-        ZStack {
-            if let cover {
-                Image(uiImage: cover)
-                    .resizable()
-                    .scaledToFill()
-            }
-        }
-        .frame(width: V.Cover.width, height: V.Cover.height)
-        .overlay {
-            // Lyrics or queue open: blurred and darkened into the background. The blurred picture is made
-            // once per song (`CoverSoftener`), so opening only fades it in.
-            if let softCover {
-                Image(uiImage: softCover)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFill()
+        BlendingCover(image: cover, blends: isSeen)
+            .frame(width: V.Cover.width, height: V.Cover.height)
+            .overlay {
+                // Lyrics or queue open: blurred and darkened into the background. The blurred picture is made
+                // once per song (`CoverSoftener`), so opening only fades it in.
+                BlendingCover(image: softCover, blends: isSeen, interpolation: .high)
                     .colorMultiply(Color(white: L.Cover.brightness))
                     .opacity(headerOpen ? 1 : 0)
                     .animation(headerOpen ? .linear(duration: L.Motion.blurIn) : .easeInOut(duration: L.Motion.blurOut),
                                value: headerOpen)
             }
-        }
-        .clipped()
-        .mask {
-            LinearGradient(stops: [.init(color: .black, location: V.Cover.fadeStart),
-                                   .init(color: .clear, location: V.Cover.fadeEnd)],
-                           startPoint: .top, endPoint: .bottom)
-        }
-        .offset(x: V.Cover.x, y: V.Cover.y)
-        .accessibilityHidden(true)
+            .clipped()
+            .mask {
+                LinearGradient(stops: [.init(color: .black, location: V.Cover.fadeStart),
+                                       .init(color: .clear, location: V.Cover.fadeEnd)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .offset(x: V.Cover.x, y: V.Cover.y)
+            .accessibilityHidden(true)
     }
 
     /// Loads the art at 1620 px, then the colours. Keeps the old art until the new one is there.
@@ -374,10 +387,31 @@ struct NowPlayingScreen: View {
 
     // MARK: Title, artist, star, dots
 
+    /// Another song: the old name fades out, then the new one in. The same song's name only got
+    /// complete: shown at once.
+    private func changeName(from old: SongName, to new: SongName) {
+        guard isSeen, old.entryID != new.entryID else {
+            // While the old name fades out, the end of the fade takes the newest one.
+            if nameOpacity == 1 || !isSeen {
+                shownName = new
+                nameOpacity = 1
+            }
+            return
+        }
+        guard nameOpacity > 0 else { return }
+        withAnimation(.easeIn(duration: V.Motion.nameOut)) {
+            nameOpacity = 0
+        } completion: {
+            shownName = currentName
+            withAnimation(.easeOut(duration: V.Motion.nameIn)) { nameOpacity = 1 }
+        }
+    }
+
     /// One block that slides between its place on the player and the header over lyrics and queue (0.35.0).
     private var titleBlock: some View {
-        ZStack(alignment: .topLeading) {
-            Text(title)
+        let name = shownName ?? currentName
+        return ZStack(alignment: .topLeading) {
+            Text(name.title)
                 .font(.system(size: V.SongTitle.fontSize, weight: V.SongTitle.fontWeight))
                 .foregroundStyle(V.Colours.textMain)
                 .lineLimit(1)
@@ -386,7 +420,7 @@ struct NowPlayingScreen: View {
                 .scaleEffect(headerOpen ? L.Header.titleScale : 1, anchor: .topLeading)
 
             HStack(spacing: V.ArtistRow.badgeGap) {
-                if player.nowPlaying?.isExplicit == true {
+                if name.isExplicit {
                     Text(V.ExplicitBadge.letter)
                         .font(.system(size: V.ExplicitBadge.fontSize, weight: V.ExplicitBadge.fontWeight))
                         .foregroundStyle(V.Colours.explicitBadgeLetter)
@@ -395,7 +429,7 @@ struct NowPlayingScreen: View {
                         .accessibilityLabel("Explicit")
                 }
                 // 0.18.0: tapping the name opens the artist page (Now Playing closes).
-                Text(artist)
+                Text(name.artist)
                     .font(.system(size: V.ArtistRow.fontSize, weight: V.ArtistRow.fontWeight))
                     .foregroundStyle(highlight.bright.color.opacity(V.ArtistRow.opacity))
                     .animation(.easeInOut(duration: V.Motion.highlightFade), value: highlight)
@@ -409,6 +443,7 @@ struct NowPlayingScreen: View {
                    alignment: .leading)
             .offset(y: headerOpen ? L.Header.artistDY : V.ArtistRow.y - V.SongTitle.y)
         }
+        .opacity(nameOpacity)
         .offset(x: headerOpen ? L.Header.x : V.SongTitle.x, y: headerOpen ? L.Header.titleY : V.SongTitle.y)
         .animation(reduceMotion ? nil : slide, value: headerOpen)
     }
@@ -619,17 +654,25 @@ struct ProgressScrubber: View {
 
     /// Fraction while dragging.
     @State private var dragFraction: Double?
+    /// At a song change the bar glides to its new place (0.37.1). A box: written while drawing.
+    @State private var glide = GlideBox()
+    /// While it glides, the bar is drawn 60 times a second instead of twice.
+    @State private var gliding = false
     /// After release, shown until the player has caught up, so the bar doesn't jump back.
     @State private var pendingSeek: (fraction: Double, at: Date)?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+        TimelineView(.periodic(from: .now, by: gliding ? 1 / 60 : 0.5)) { context in
             // While the song loads: the length from the list.
             let duration = player.currentDuration ?? player.nowPlaying?.durationSeconds ?? 0
             let elapsed = player.elapsedSeconds
             let fraction = shownFraction(elapsed: elapsed, duration: duration, now: context.date)
             let shownSeconds = duration > 0 ? fraction * duration : elapsed
             let problem = player.problem
+            let barFraction = dragFraction ?? glide.value.fraction(
+                song: player.currentEntry?.id, live: fraction,
+                now: Date.now.timeIntervalSinceReferenceDate, // the tick can be half a second old
+                ease: { CubicBezier.value($0, x1: 0.4, y1: 0, x2: 0.2, y2: 1) })
             let height = dragFraction == nil ? P.height : P.draggingHeight
             let radius = dragFraction == nil ? P.cornerRadius : P.draggingCornerRadius
 
@@ -639,7 +682,7 @@ struct ProgressScrubber: View {
                     RoundedRectangle(cornerRadius: radius).fill(C.progressTrack)
                     // Slides out from the left inside the bar: round at both ends from the first second.
                     RoundedRectangle(cornerRadius: radius).fill(highlight)
-                        .offset(x: P.width * (fraction - 1))
+                        .offset(x: P.width * (barFraction - 1))
                 }
                 .frame(width: P.width, height: height)
                 .clipShape(.rect(cornerRadius: radius))
@@ -679,6 +722,15 @@ struct ProgressScrubber: View {
             .accessibilityLabel("Song position")
             .accessibilityValue(problem.map(PlaybackStrings.sentence) ?? "\(formatLength(shownSeconds)) of \(formatLength(duration))")
         }
+        .task(id: player.currentEntry?.id) {
+            gliding = true
+            try? await Task.sleep(for: .seconds(ProgressGlide.duration + 0.05))
+            if !Task.isCancelled { gliding = false }
+        }
+    }
+
+    private final class GlideBox {
+        var value = ProgressGlide()
     }
 
     private func shownFraction(elapsed: Double, duration: Double, now: Date) -> Double {
