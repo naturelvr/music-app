@@ -329,10 +329,7 @@ struct MyPlaylistScreen: View {
 
             Button { playAll(playlist, shuffled: false) } label: {
                 HStack(spacing: A.playGap) {
-                    Image(PlaylistValues.Icon.play)
-                        .renderingMode(.template)
-                        .resizable()
-                        .frame(width: A.playIconSize, height: A.playIconSize)
+                    PlayGlyph(box: A.playIconSize)
                     Text(PlaylistStrings.play)
                         .font(.system(size: A.playTextSize, weight: A.playTextWeight))
                 }

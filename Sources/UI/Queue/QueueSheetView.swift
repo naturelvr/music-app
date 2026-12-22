@@ -173,8 +173,9 @@ struct QueueSheetView: View {
                     if problem != nil, player.canRetry {
                         Image(systemName: "arrow.clockwise").font(.system(size: N.buttonIconSize, weight: .bold))
                     } else {
-                        IconImage(name: problem == nil && showsPause ? NowPlayingValues.Icon.pause : NowPlayingValues.Icon.play,
-                                  width: N.buttonIconSize, height: N.buttonIconSize)
+                        SymbolIcon(name: problem == nil && showsPause ? AppSymbol.pause : AppSymbol.play,
+                                   width: N.buttonIconSize * 0.62)
+                            .frame(width: N.buttonIconSize, height: N.buttonIconSize)
                             .opacity(problem == nil ? 1 : NowPlayingValues.Transport.offOpacity)
                             .loadingPulse(player.showsLoading && problem == nil)
                     }

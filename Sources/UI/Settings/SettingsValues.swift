@@ -168,14 +168,14 @@ enum SettingsValues {
     /// Accent swatches: 30 round, gap 12, padding 12 / 14 / 16; selected ring 2 pt, 5 outside.
     enum Swatch {
         static let size: CGFloat = 30
-        static let gap: CGFloat = 12
+        static let gap: CGFloat = 11 // 12 until 0.34.6; eight swatches since 0.35.0
         static let top: CGFloat = 12
         static let bottom: CGFloat = 14
         static let side: CGFloat = 16
         static let ring: CGFloat = 2
         static let ringOutside: CGFloat = 5
-        /// #7fa8e0 (the default), #e07f9c, #7fd0b0, #e0b47f, #b49be0, #e0e0e0.
-        static let hexes = ["7FA8E0", "E07F9C", "7FD0B0", "E0B47F", "B49BE0", "E0E0E0"]
+        /// #0091ff (the default), #7fa8e0 (until 0.34.6), #e07f9c, #7fd0b0, #e0b47f, #b49be0, #e0e0e0.
+        static let hexes = [AccentHex.defaultHex, "7FA8E0", "E07F9C", "7FD0B0", "E0B47F", "B49BE0", "E0E0E0"]
         /// The custom swatch's colour wheel.
         static let wheel: [Color] = ([0xE07F7F, 0xE0D07F, 0x7FE0A0, 0x7FC8E0, 0x9A7FE0, 0xE07FC8, 0xE07F7F] as [UInt32])
             .map { Color(hex: $0) }

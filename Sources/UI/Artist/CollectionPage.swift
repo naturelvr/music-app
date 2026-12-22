@@ -267,10 +267,7 @@ struct CollectionPage: View {
                 services.player.playList(songs, startAt: 0, context: context, shuffle: false)
             } label: {
                 HStack(spacing: Ac.playGap) {
-                    Image(P.Icon.play)
-                        .renderingMode(.template)
-                        .resizable()
-                        .frame(width: Ac.playIconSize, height: Ac.playIconSize)
+                    PlayGlyph(box: Ac.playIconSize)
                     Text(PlaylistStrings.play)
                         .font(.system(size: Ac.playTextSize, weight: Ac.playTextWeight))
                 }

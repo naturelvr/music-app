@@ -137,8 +137,9 @@ enum HomeValues {
     }
 
     enum PlayPauseIcon {
-        static let playBox: CGFloat = 28 // dock-play.svg
-        static let pauseBox: CGFloat = 24 // dock-pause.svg
+        /// Drawn widths (0.35.0).
+        static let playWidth: CGFloat = 18
+        static let pauseWidth: CGFloat = 15
         /// Retry (SF Symbol), and play dimmed where trying again can't help (0.26.0).
         static let retrySize: CGFloat = 20
         static let offOpacity: Double = 0.3
@@ -150,8 +151,6 @@ enum HomeValues {
         static let home = "home"
         static let search = "search"
         static let library = "library"
-        static let dockPlay = "dock-play"
-        static let dockPause = "dock-pause"
     }
 
     // MARK: - Data

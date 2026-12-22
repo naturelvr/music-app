@@ -199,10 +199,7 @@ struct ArtistScreen: View {
                         .overlay(alignment: .bottomTrailing) {
                             ZStack {
                                 Circle().fill(AppAccent.color)
-                                Image(LibraryValues.Icon.heart)
-                                    .renderingMode(.template)
-                                    .resizable()
-                                    .frame(width: 10, height: 10)
+                                SymbolIcon(name: AppSymbol.starFilled, width: 11)
                                     .foregroundStyle(A.Colours.chipInk)
                             }
                             .frame(width: A.YouLiked.badgeSize, height: A.YouLiked.badgeSize)

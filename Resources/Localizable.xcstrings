@@ -1383,6 +1383,16 @@
         }
       }
     },
+    "nowPlaying.close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close player"
+          }
+        }
+      }
+    },
     "nowPlaying.like" : {
       "localizations" : {
         "en" : {

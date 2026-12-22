@@ -107,8 +107,8 @@ enum LibraryValues {
             .init(color: Color(.sRGB, red: 0x6A / 255, green: 0x7D / 255, blue: 0xF5 / 255), location: 0.62),
             .init(color: Color(.sRGB, red: 0xA8 / 255, green: 0xE6 / 255, blue: 0xCF / 255), location: 1),
         ]
-        /// White filled heart, 50% of the cover's side.
-        static let heartFraction: CGFloat = 0.5
+        /// White filled star (0.35.0), 50% of the cover's side.
+        static let starFraction: CGFloat = 0.5
         /// Other playlists: 2 x 2 collage of the first four song covers, no gaps.
         static let collageCount = 4
     }
@@ -129,7 +129,6 @@ enum LibraryValues {
         static let grid = "view-grid"
         static let list = "view-list"
         static let pin = "pin"
-        static let heart = "heart"
     }
 
     /// `@AppStorage` key for list / grid.

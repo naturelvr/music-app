@@ -229,9 +229,8 @@ private struct EditRow: View {
                 .offset(x: V.markCentreX - V.markSize / 2, y: (V.rowHeight - V.markSize) / 2)
             ZStack {
                 CoverArt(url: song.artworkURL, size: V.coverSize)
-                MyPlaylistShapes.PlayTriangle()
-                    .fill(.white)
-                    .frame(width: 20, height: 20)
+                PlayGlyph(box: 20)
+                    .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.35), radius: 3)
             }
             .frame(width: V.coverSize, height: V.coverSize)

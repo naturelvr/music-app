@@ -39,7 +39,7 @@ struct SongMenu: View {
 
     private func symbol(_ item: SongMenuItem, liked: Bool) -> String {
         switch item {
-        case .like: liked ? "heart.fill" : "heart"
+        case .like: liked ? AppSymbol.starFilled : AppSymbol.star
         case .addToPlaylist: MenuSymbols.playlist
         case .addToQueue: MenuSymbols.queue
         case .share: MenuSymbols.share

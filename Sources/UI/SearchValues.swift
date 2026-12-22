@@ -116,6 +116,8 @@ enum SearchValues {
     /// Like / liked circle. HTML: right 16.8, top 15.7, 16.5 x 16.5 -> centre x 377.
     enum LikeCircle {
         static let size: CGFloat = 16.5
+        /// Songs: the like star (0.35.0), drawn this wide in the circle's place.
+        static let starWidth: CGFloat = 18
         static let x: CGFloat = 402 - 16.8 - 16.5
         static let y: CGFloat = 15.7
         static let centreX: CGFloat = 377

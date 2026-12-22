@@ -121,7 +121,6 @@ enum PlaylistValues {
 
     enum Icon {
         static let shuffle = "shuffle"
-        static let play = "play"
         static let search = "search"
         static let more = "row-more"
     }

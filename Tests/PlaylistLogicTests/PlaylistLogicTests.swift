@@ -271,10 +271,10 @@ struct MergeTests {
 
 @Suite("Accent hex")
 struct AccentHexTests {
-    @Test("Default is exactly 7FA8E0")
+    @Test("Default is iOS's blue, 0091FF")
     func defaultValue() {
-        #expect(AccentHex.defaultHex == "7FA8E0")
-        #expect(AccentHex.parse(AccentHex.defaultHex) == 0x7FA8E0)
+        #expect(AccentHex.defaultHex == "0091FF")
+        #expect(AccentHex.parse(AccentHex.defaultHex) == 0x0091FF)
     }
 
     @Test("Accepts # and lower case; formats upper case")

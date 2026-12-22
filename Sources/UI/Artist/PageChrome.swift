@@ -198,10 +198,7 @@ struct PageActionsRow<Third: View>: View {
 
             Button(action: onPlay) {
                 HStack(spacing: Ac.playGap) {
-                    Image(P.Icon.play)
-                        .renderingMode(.template)
-                        .resizable()
-                        .frame(width: Ac.playIconSize, height: Ac.playIconSize)
+                    PlayGlyph(box: Ac.playIconSize)
                     Text(PlaylistStrings.play)
                         .font(.system(size: Ac.playTextSize, weight: Ac.playTextWeight))
                 }

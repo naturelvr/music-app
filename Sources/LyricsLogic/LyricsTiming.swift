@@ -113,7 +113,7 @@ enum LyricsTiming {
         }
     }
 
-    /// The row the screen holds at y 330: the earliest one still being sung (so a line whose
+    /// The row the screen holds at y 297: the earliest one still being sung (so a line whose
     /// background vocals run on stays until they end), else the last one started; nil before the
     /// first (and for plain text).
     static func anchor(_ items: [Item], _ lyrics: Lyrics, time: Double) -> Int? {

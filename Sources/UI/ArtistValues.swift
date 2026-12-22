@@ -80,7 +80,7 @@ enum ArtistValues {
         static let dotsRight: CGFloat = 6
     }
 
-    /// "You liked" row: 14 below the actions; round photo 48 with a 20 pt accent heart badge.
+    /// "You liked" row: 14 below the actions; round photo 48 with a 20 pt accent star badge.
     enum YouLiked {
         static let marginTop: CGFloat = 14
         static let badgeSize: CGFloat = 20

@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// The app's accent colour (0.15.0): the ONE source for every accent blue (selected tab, current
-/// song titles, shuffle/repeat on, check circles, Create / Done, carets). Default exactly #7FA8E0.
+/// song titles, shuffle/repeat on, check circles, Create / Done, carets). Default: iOS's blue, #0091FF (0.35.0).
 /// Stored in UserDefaults `accentColorHex`; set from the debug screen for now, from a colour
 /// picker in Settings later. Views read `AppAccent.color` in their body, so SwiftUI redraws
 /// them when it changes. Never hardcode the accent anywhere else.

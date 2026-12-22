@@ -3,8 +3,9 @@ import Foundation
 /// Parsing for the app-wide accent colour (`AppAccent`, UserDefaults `accentColorHex`).
 /// Pure, Foundation only: tested on Ubuntu (`Tests/PlaylistLogicTests`).
 enum AccentHex {
-    /// The default accent, exactly #7FA8E0 (Nikola). Never change this value.
-    static let defaultHex = "7FA8E0"
+    /// The default accent: iOS's own blue on dark (Nikola, 22 Dec 2026; #7FA8E0 until 0.34.6).
+    /// A colour the user picked is stored and stays.
+    static let defaultHex = "0091FF"
 
     /// "7FA8E0", "#7fa8e0" or " 7fa8e0 " -> 0x7FA8E0. Anything else (wrong length, non-hex
     /// characters, empty) -> nil, so the caller keeps the current colour.

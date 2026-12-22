@@ -326,9 +326,8 @@ struct AddableSongRow: View {
                     ZStack(alignment: .topLeading) {
                         CoverArt(url: song.artworkURL, size: R.coverSize)
                             .clipShape(.rect(cornerRadius: R.coverRadius))
-                        MyPlaylistShapes.PlayTriangle()
-                            .fill(.white)
-                            .frame(width: A.coverPlaySize, height: A.coverPlaySize)
+                        PlayGlyph(box: A.coverPlaySize)
+                            .foregroundStyle(.white)
                             .shadow(color: .black.opacity(0.5), radius: A.coverPlayShadow)
                             .offset(x: A.coverPlayInset, y: A.coverPlayInset)
                     }

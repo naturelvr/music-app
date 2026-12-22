@@ -8,7 +8,7 @@ enum QueueValues {
     // Accent for "on" states (shuffle, repeat): AppAccent.color (0.15.0, one source).
 
     /// The small "1" inside the repeat icon for Repeat One, in the icon's 24 x 24 grid
-    /// (the icon is drawn at `NowPlayingValues.Transport.repeatIconSize`).
+    /// (the icon is drawn at `Buttons.repeatIconSize`; Queue page only since 0.35.0).
     /// Stem from (12.2, 7.8) down to (12.2, 14.5), flag from (10.0, 9.5) up to the stem top,
     /// same stroke width and round caps as the SVG.
     enum RepeatOne {

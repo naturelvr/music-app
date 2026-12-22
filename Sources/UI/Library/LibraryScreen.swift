@@ -373,7 +373,7 @@ private struct LibrarySubtitle: View {
     }
 }
 
-/// Liked songs: gradient + white heart. Playlists: 2 x 2 collage of the first four song covers
+/// Liked songs: gradient + white star. Playlists: 2 x 2 collage of the first four song covers
 /// (fewer songs: what exists; none: a plain dark glass square).
 struct LibraryCover: View {
     let item: LibraryItem
@@ -387,10 +387,7 @@ struct LibraryCover: View {
             case .liked:
                 ZStack {
                     LinearGradient(stops: C.likedStops, startPoint: .topLeading, endPoint: .bottomTrailing)
-                    Image(LibraryValues.Icon.heart)
-                        .renderingMode(.template)
-                        .resizable()
-                        .frame(width: size * C.heartFraction, height: size * C.heartFraction)
+                    SymbolIcon(name: AppSymbol.starFilled, width: size * C.starFraction)
                         .foregroundStyle(.white)
                 }
             case .playlist:

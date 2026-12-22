@@ -22,7 +22,7 @@ extension View {
     }
 }
 
-/// Play/pause (Retry when the song failed, 0.26.0): dock-play.svg (28 box) or dock-pause.svg (24 box), white, in a 44 x 44 touch area.
+/// Play/pause (Retry when the song failed, 0.26.0): Apple's icons (0.35.0), white, in a 44 x 44 touch area.
 struct DockPlayPauseButton: View {
     let player: Player
 
@@ -39,13 +39,13 @@ struct DockPlayPauseButton: View {
                     Image(systemName: "arrow.clockwise")
                         .font(.system(size: I.retrySize, weight: .semibold))
                 } else if problem != nil {
-                    IconImage(name: HomeValues.Icon.dockPlay, width: I.playBox, height: I.playBox)
+                    SymbolIcon(name: AppSymbol.play, width: I.playWidth)
                         .opacity(HomeValues.PlayPauseIcon.offOpacity)
                 } else if showsPause {
-                    IconImage(name: HomeValues.Icon.dockPause, width: I.pauseBox, height: I.pauseBox)
+                    SymbolIcon(name: AppSymbol.pause, width: I.pauseWidth)
                         .loadingPulse(player.showsLoading)
                 } else {
-                    IconImage(name: HomeValues.Icon.dockPlay, width: I.playBox, height: I.playBox)
+                    SymbolIcon(name: AppSymbol.play, width: I.playWidth)
                 }
             }
             .foregroundStyle(HomeValues.Colours.playPause)
@@ -90,7 +90,7 @@ struct NativeMiniPlayer: View {
             DockPlayPauseButton(player: player)
             if !inline {
                 Button { player.next() } label: {
-                    Image(systemName: "forward.fill")
+                    Image(systemName: AppSymbol.next)
                         .font(.system(size: A.skipSize))
                         .foregroundStyle(HomeValues.Colours.playPause)
                         .frame(width: M.buttonSize, height: M.buttonSize)

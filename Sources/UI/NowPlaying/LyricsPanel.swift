@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// The lyrics lines of Now Playing, 1:1 from `design/phase5/LyricsDemo.html` (v2).
-/// Fills the screen under the header and the controls; a mask fades the lines out above y 236
-/// and above the controls (or near the bottom while they are hidden). Touches above y 236 are
+/// Fills the screen under the header and the controls; a mask fades the lines out above y 203
+/// and above the controls (or near the bottom while they are hidden). Touches above y 203 are
 /// left to Now Playing (swipe down to close).
 ///
 /// 0.17.2: iOS's own scroll view again (free momentum), the glide done by moving the scroll in one
@@ -122,7 +122,7 @@ private final class ScrollOffset {
 
 // MARK: - Scrolling
 
-/// The scroll view. Auto-scroll keeps the held row's top at y 330: on a line change the scroll
+/// The scroll view. Auto-scroll keeps the held row's top at y 297: on a line change the scroll
 /// jumps to the new place in one step while every row is drawn where it was, then each row eases
 /// back over 0.5 s, every row further down 0.045 s later. Scrolling by hand: rows sharp, the sung
 /// line keeps lighting up, auto-scroll comes back 3 s after the finger and the fling stop.
@@ -247,7 +247,7 @@ private struct LyricsLines: View {
         }
     }
 
-    /// The held row's top to y 330 (before the first line: the first row at y 410).
+    /// The held row's top to y 297 (before the first line: the first row at y 377).
     private func follow(animated: Bool) {
         guard !manual, synced else { return }
         var target: CGFloat = 0
@@ -331,7 +331,7 @@ private struct LyricsColumn: View, Equatable {
         .frame(width: L.Lines.width, alignment: .leading)
         .padding(.leading, L.Lines.x)
         .padding(.top, L.Lines.firstTop - L.Scroll.top)
-        // 0.17.3: just enough below the last row for it to reach y 330 (a whole screen let a fling
+        // 0.17.3: just enough below the last row for it to reach y 297 (a whole screen let a fling
         // run past the end into a blank screen).
         .padding(.bottom, NowPlayingValues.canvasHeight - L.Lines.currentTop)
         .frame(maxWidth: .infinity, alignment: .leading)

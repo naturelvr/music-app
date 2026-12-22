@@ -56,6 +56,18 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
+      # A wrong SF Symbol name shows nothing in the app, without an error (0.35.0).
+      - name: Check icon names
+        run: |
+          grep -hE '^ +static let [a-zA-Z]+ = "' Sources/UI/SymbolIcon.swift | cut -d'"' -f2 > "$RUNNER_TEMP/symbols.txt"
+          swift scripts/check-symbols.swift "$RUNNER_TEMP/symbols.txt" "$RUNNER_TEMP/symbols"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: symbols
+          path: ${{ runner.temp }}/symbols
+          retention-days: 14
+
       - name: Generate project
         run: xcodegen generate
 

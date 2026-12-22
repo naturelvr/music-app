@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// Full-screen Now Playing, built 1:1 from `design/NowPlaying-values.md`.
+/// Full-screen Now Playing: `design/player-0.35/SPEC.md` (0.35.0), the rest `design/NowPlaying-values.md`.
 /// Every element sits at its absolute position on the 402 x 874 pt screen (from the screen's
 /// top-left, not the safe area), exactly as in the mockup.
 struct NowPlayingScreen: View {
@@ -29,6 +29,8 @@ struct NowPlayingScreen: View {
     @State private var visible = false
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var cover: UIImage?
+    /// The same cover, already blurred: shown over it while lyrics are open.
+    @State private var softCover: UIImage?
     @State private var palette = CoverPalette.fallback
     @State private var showQueue = false
     @State private var showTimer = false
@@ -42,6 +44,9 @@ struct NowPlayingScreen: View {
     @State private var controlsTouch = 0
     /// Debug: live readout of the drift conditions (toggle on the debug screen).
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
+
+    /// Artist, times, progress and lit buttons: one bright colour from the cover (0.35.0).
+    private var highlight: CoverHighlight { palette.highlight }
 
     private var entryID: UUID? { player.currentEntry?.id }
     private var title: String { player.nowPlaying?.title ?? player.currentEntry?.title ?? "" }
@@ -66,15 +71,14 @@ struct NowPlayingScreen: View {
                             running: isPlaying && visible && scenePhase == .active && !showQueue,
                             controlsShown: controlsShown, reduceMotion: reduceMotion, onTouch: scrolledLyrics,
                             onToggleControls: toggleControls)
-                    .transition(.opacity)
+                    .transition(Self.linesTransition)
             }
-            topBar
-            lyricsHeader
+            topLine
+            smallCover
             titleBlock
-                .opacity(lyricsOpen ? 0 : 1)
-            addButton
+            songActions
             Group {
-                ProgressScrubber(player: player)
+                ProgressScrubber(player: player, highlight: highlight.bright.color)
                 transportRow
                 bottomRow
             }
@@ -203,10 +207,21 @@ struct NowPlayingScreen: View {
         if controlsShown { controlsTouch += 1 }
     }
 
+    /// Name, artist, star and dots move as one piece with this spring.
+    private var slide: Animation {
+        .spring(response: L.Motion.slideResponse, dampingFraction: L.Motion.slideDamping)
+    }
+
+    /// The lyrics come in after a short wait and leave first.
+    private static let linesTransition = AnyTransition.asymmetric(
+        insertion: AnyTransition.opacity.animation(.easeOut(duration: LyricsValues.Motion.linesIn)
+            .delay(LyricsValues.Motion.linesDelay)),
+        removal: AnyTransition.opacity.animation(.easeOut(duration: LyricsValues.Motion.linesOut)))
+
     private func toggleLyrics() {
         controlsShown = true
         controlsTouch += 1
-        withAnimation(.timingCurve(0.25, 0.1, 0.25, 1, duration: L.openDuration)) { lyricsOpen.toggle() }
+        withAnimation(slide) { lyricsOpen.toggle() }
         lyrics.viewOpen = lyricsOpen
     }
 
@@ -224,47 +239,29 @@ struct NowPlayingScreen: View {
     private func reopenLyricsIfNeeded() {
         guard lyrics.viewOpen, !lyricsOpen else { return }
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(L.openDuration))
+            try? await Task.sleep(for: .seconds(L.Motion.reopenDelay))
             guard visible, lyrics.viewOpen, !lyricsOpen else { return }
             controlsShown = true
             controlsTouch += 1
-            withAnimation(.timingCurve(0.25, 0.1, 0.25, 1, duration: L.openDuration)) { lyricsOpen = true }
+            withAnimation(slide) { lyricsOpen = true }
         }
     }
 
-    /// Thumbnail, title and artist at the top while lyrics are open.
-    private var lyricsHeader: some View {
-        Group {
-            ZStack {
-                V.Colours.screenBase
-                if let cover {
-                    Image(uiImage: cover).resizable().scaledToFill()
-                }
+    /// The small cover of the lyrics header: fades in place, never moves or grows.
+    private var smallCover: some View {
+        ZStack {
+            V.Colours.screenBase
+            if let cover {
+                Image(uiImage: cover).resizable().scaledToFill()
             }
-            .frame(width: L.Thumbnail.size, height: L.Thumbnail.size)
-            .clipShape(.rect(cornerRadius: L.Thumbnail.cornerRadius))
-            .scaleEffect(lyricsOpen ? 1 : L.Thumbnail.closedScale, anchor: .topLeading)
-            .offset(x: L.Thumbnail.x, y: L.Thumbnail.y)
-            .accessibilityHidden(true)
-
-            Text(title)
-                .font(.system(size: V.SongTitle.fontSize, weight: V.SongTitle.fontWeight))
-                .foregroundStyle(V.Colours.textMain)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: L.Header.width, height: V.SongTitle.lineHeight, alignment: .leading)
-                .offset(x: L.Header.x, y: L.Header.titleY)
-
-            Text(artist)
-                .font(.system(size: V.ArtistRow.fontSize, weight: V.ArtistRow.fontWeight))
-                .foregroundStyle(V.Colours.textSecondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: L.Header.width, height: V.ArtistRow.lineHeight, alignment: .leading)
-                .offset(x: L.Header.x, y: L.Header.artistY)
         }
+        .frame(width: L.Thumbnail.size, height: L.Thumbnail.size)
+        .clipShape(.rect(cornerRadius: L.Thumbnail.cornerRadius))
         .opacity(lyricsOpen ? 1 : 0)
+        .animation(.easeInOut(duration: L.Motion.thumbnailFade), value: lyricsOpen)
+        .offset(x: L.Thumbnail.x, y: L.Thumbnail.y)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// Debug readout: the exact values the drift gate uses.
@@ -294,10 +291,21 @@ struct NowPlayingScreen: View {
             }
         }
         .frame(width: V.Cover.width, height: V.Cover.height)
+        .overlay {
+            // Lyrics open: blurred and darkened into the background. The blurred picture is made
+            // once per song (`CoverSoftener`), so opening only fades it in.
+            if let softCover {
+                Image(uiImage: softCover)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+                    .colorMultiply(Color(white: L.Cover.brightness))
+                    .opacity(lyricsOpen ? 1 : 0)
+                    .animation(lyricsOpen ? .linear(duration: L.Motion.blurIn) : .easeInOut(duration: L.Motion.blurOut),
+                               value: lyricsOpen)
+            }
+        }
         .clipped()
-        // Lyrics open: blurred and darkened into the background (CSS blur(18px) brightness(.55)).
-        .blur(radius: lyricsOpen ? L.Cover.blur : 0)
-        .colorMultiply(Color(white: lyricsOpen ? L.Cover.brightness : 1))
         .mask {
             LinearGradient(stops: [.init(color: .black, location: V.Cover.fadeStart),
                                    .init(color: .clear, location: V.Cover.fadeEnd)],
@@ -311,6 +319,7 @@ struct NowPlayingScreen: View {
     private func loadCover() async {
         guard let song = player.nowPlaying, let url = song.artworkURL else {
             cover = nil
+            softCover = nil
             palette = .fallback
             return
         }
@@ -318,14 +327,18 @@ struct NowPlayingScreen: View {
               !Task.isCancelled else {
             if !Task.isCancelled {
                 cover = nil
+                softCover = nil
                 palette = .fallback
                 metrics.recordQueueEvent("Cover art \(song.videoID): failed to load, fallback colours")
             }
             return
         }
-        let analysis = await Task.detached(priority: .userInitiated) { CoverColourExtractor.analyse(image) }.value
+        let (analysis, soft) = await Task.detached(priority: .userInitiated) {
+            (CoverColourExtractor.analyse(image), CoverSoftener.soften(image, blurShare: LyricsValues.Cover.blurShare))
+        }.value
         guard !Task.isCancelled else { return }
         cover = image
+        softCover = soft
         palette = analysis.palette
 
         // Cover test (debug log): delivered size, original size, letterbox rows, colours.
@@ -343,53 +356,35 @@ struct NowPlayingScreen: View {
         metrics.recordQueueEvent("Cover art \(song.videoID): got \(delivered) px (asked 1620), original \(originalText), \(bars), \(colours), \(share), host \(url.host ?? "?")")
     }
 
-    // MARK: Top bar
+    // MARK: Top line
 
-    /// 0.14.3: the queue's context name, the same string as the Queue sheet's "Playing <context>"
-    /// line (restored with the queue after relaunch).
-    private var contextTitle: String {
-        guard player.currentEntry != nil, let context = player.context else { return "" }
-        return QueueStrings.contextName(context.name)
-    }
-
-    private var topBar: some View {
-        Group {
-            GlassCircleButton(icon: V.Icon.chevronDown, iconSize: V.Close.iconSize, label: "Close player") {
-                dismiss()
-            }
-            .offset(x: V.Close.x, y: V.Close.y)
-
-            Text(contextTitle)
-                .font(.system(size: V.ContextTitle.fontSize, weight: V.ContextTitle.fontWeight))
-                .foregroundStyle(V.Colours.textMain)
-                .lineLimit(1)
-                .frame(width: V.ContextTitle.width, height: V.ContextTitle.height)
-                .offset(x: V.ContextTitle.x, y: V.ContextTitle.y)
-
-            GlassMenuButton(label: "More options") {
-                if let song = player.nowPlaying {
-                    SongMenu(song: song, context: "Now Playing", place: .nowPlaying, services: services)
-                }
-            } icon: {
-                IconImage(name: V.Icon.more, width: V.More.iconSize, height: V.More.iconSize)
-                    .foregroundStyle(V.Colours.textMain)
-            }
-            .disabled(player.nowPlaying == nil)
-            .offset(x: V.More.x, y: V.More.y)
+    /// In place of the close button (0.35.0): a tap closes the player, also with lyrics open.
+    private var topLine: some View {
+        let t = V.TopLine.self
+        return Button { dismiss() } label: {
+            Capsule()
+                .fill(V.Colours.topLine)
+                .frame(width: t.width, height: t.height)
+                .frame(width: t.hitWidth, height: t.hitHeight)
+                .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "nowPlaying.close", defaultValue: "Close player"))
+        .offset(x: t.centreX - t.hitWidth / 2, y: t.centreY - t.hitHeight / 2)
     }
 
-    // MARK: Title, artist, add
+    // MARK: Title, artist, star, dots
 
+    /// One block that slides between its place on the player and the lyrics header (0.35.0).
     private var titleBlock: some View {
-        Group {
+        ZStack(alignment: .topLeading) {
             Text(title)
                 .font(.system(size: V.SongTitle.fontSize, weight: V.SongTitle.fontWeight))
                 .foregroundStyle(V.Colours.textMain)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(width: V.SongTitle.width, height: V.SongTitle.lineHeight, alignment: .leading)
-                .offset(x: V.SongTitle.x, y: V.SongTitle.y)
+                .scaleEffect(lyricsOpen ? L.Header.titleScale : 1, anchor: .topLeading)
 
             HStack(spacing: V.ArtistRow.badgeGap) {
                 if player.nowPlaying?.isExplicit == true {
@@ -403,41 +398,67 @@ struct NowPlayingScreen: View {
                 // 0.18.0: tapping the name opens the artist page (Now Playing closes).
                 Text(artist)
                     .font(.system(size: V.ArtistRow.fontSize, weight: V.ArtistRow.fontWeight))
-                    .foregroundStyle(V.Colours.textSecondary)
+                    .foregroundStyle(highlight.bright.color.opacity(V.ArtistRow.opacity))
+                    .animation(.easeInOut(duration: V.Motion.highlightFade), value: highlight)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .contentShape(.rect)
                     .onTapGesture { goToArtist() }
                     .accessibilityAddTraits(.isButton)
             }
-            .frame(width: V.ArtistRow.width, height: V.ArtistRow.lineHeight, alignment: .leading)
-            .offset(x: V.ArtistRow.x, y: V.ArtistRow.y)
+            .frame(width: lyricsOpen ? L.Header.artistWidth : V.ArtistRow.width, height: V.ArtistRow.lineHeight,
+                   alignment: .leading)
+            .offset(y: lyricsOpen ? L.Header.artistDY : V.ArtistRow.y - V.SongTitle.y)
         }
+        .offset(x: lyricsOpen ? L.Header.x : V.SongTitle.x, y: lyricsOpen ? L.Header.titleY : V.SongTitle.y)
+        .animation(reduceMotion ? nil : slide, value: lyricsOpen)
     }
 
-    private var addButton: some View {
+    private var songActions: some View {
+        let a = V.Actions.self
         let song = player.nowPlaying
-        let added = song.map { likes.isLiked($0.videoID) } ?? false
-        return Button {
-            if let song { services.like(song) }
-        } label: {
-            Group {
-                if added {
-                    IconImage(name: V.Icon.added, width: V.AddButton.iconSize, height: V.AddButton.iconSize)
-                        .foregroundStyle(AppAccent.color)
-                } else {
-                    IconImage(name: V.Icon.add, width: V.AddButton.iconSize, height: V.AddButton.iconSize)
-                        .foregroundStyle(V.Colours.addIcon)
-                }
+        let liked = song.map { likes.isLiked($0.videoID) } ?? false
+        return ZStack(alignment: .topLeading) {
+            Button {
+                if let song { services.like(song) }
+            } label: {
+                LikeStar(liked: liked, width: a.starWidth, colour: V.Colours.transportIcons,
+                         likedColour: V.Colours.transportIcons)
+                    // A new song brings its own star, without the pop.
+                    .id(song?.videoID)
+                    .transition(.identity)
+                    .frame(width: a.hitSize, height: a.hitSize)
+                    .contentShape(.rect)
             }
-            .frame(width: V.AddButton.hitSize, height: V.AddButton.hitSize)
-            .contentShape(.rect)
+            .buttonStyle(.plain)
+            .disabled(song == nil) // the test-song placeholder can't be liked
+            .accessibilityLabel(liked ? String(localized: "nowPlaying.unlike", defaultValue: "Remove from Liked songs")
+                                      : String(localized: "nowPlaying.like", defaultValue: "Add to Liked songs"))
+            .offset(x: a.starX - a.hitSize / 2)
+
+            // The dots are drawn under the menu, so they slide exactly with the star.
+            SymbolIcon(name: AppSymbol.more, width: a.dotsWidth)
+                .foregroundStyle(V.Colours.transportIcons)
+                .frame(width: a.hitSize, height: a.hitSize)
+                .overlay {
+                    Menu {
+                        if let song {
+                            SongMenu(song: song, context: "Now Playing", place: .nowPlaying, services: services)
+                        }
+                    } label: {
+                        Color.clear
+                            .frame(width: a.hitSize, height: a.hitSize)
+                            .contentShape(.rect)
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .disabled(song == nil)
+                    .accessibilityLabel("More options")
+                }
+                .offset(x: a.dotsX - a.hitSize / 2)
         }
-        .buttonStyle(.plain)
-        .disabled(song == nil) // the test-song placeholder can't be liked
-        .accessibilityLabel(added ? String(localized: "nowPlaying.unlike", defaultValue: "Remove from Liked songs")
-                                  : String(localized: "nowPlaying.like", defaultValue: "Add to Liked songs"))
-        .offset(x: V.AddButton.x, y: lyricsOpen ? L.Like.openY : V.AddButton.y)
+        .offset(y: (lyricsOpen ? L.Header.actionsY : a.centreY) - a.hitSize / 2)
+        .animation(reduceMotion ? nil : slide, value: lyricsOpen)
     }
 
     // MARK: Transport
@@ -452,12 +473,13 @@ struct NowPlayingScreen: View {
                     Image(systemName: "arrow.clockwise")
                         .font(.system(size: t.retryIconSize, weight: .medium))
                 } else {
-                    IconImage(name: V.Icon.play, width: t.playIconSize, height: t.playIconSize)
+                    SymbolIcon(name: AppSymbol.play, width: t.playWidth)
+                        .offset(x: t.playShift)
                         .opacity(t.offOpacity)
                 }
             }
             .foregroundStyle(V.Colours.transportIcons)
-            .frame(width: t.playPauseWidth, height: t.playPauseHeight)
+            .frame(width: t.hitWidth, height: t.hitHeight)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -467,54 +489,36 @@ struct NowPlayingScreen: View {
 
     private var transportRow: some View {
         let t = V.Transport.self
+        let y = t.centreY - t.hitHeight / 2
         return Group {
-            IconButton(icon: V.Icon.shuffle, width: t.shuffleIconWidth, height: t.shuffleIconHeight,
-                       hitWidth: t.buttonSize, hitHeight: t.buttonSize,
-                       colour: player.shuffle ? AppAccent.color : V.Colours.transportIcons,
-                       label: QueueStrings.shuffle(on: player.shuffle)) { player.toggleShuffle() }
-                .offset(x: t.shuffleX, y: t.y)
-
-            IconButton(icon: V.Icon.previous, width: t.previousIconSize, height: t.previousIconSize,
-                       hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
-                       label: QueueStrings.previous) { player.previous() }
-                .offset(x: t.previousX, y: t.y)
+            PlayerControlButton(label: QueueStrings.previous, dips: true) { player.previous() } icon: {
+                SymbolIcon(name: AppSymbol.previous, width: t.skipWidth)
+            }
+            .offset(x: t.previousX - t.hitWidth / 2, y: y)
 
             Group {
                 if player.problem != nil {
                     retryButton
-                } else if showsPause {
-                    IconButton(icon: V.Icon.pause, width: t.pauseIconSize, height: t.pauseIconSize,
-                               hitWidth: t.playPauseWidth, hitHeight: t.playPauseHeight,
-                               colour: V.Colours.transportIcons, label: "Pause") { player.playPauseTapped() }
                 } else {
-                    IconButton(icon: V.Icon.play, width: t.playIconSize, height: t.playIconSize,
-                               hitWidth: t.playPauseWidth, hitHeight: t.playPauseHeight,
-                               colour: V.Colours.transportIcons, label: "Play") { player.playPauseTapped() }
-                }
-            }
-            .offset(x: t.playPauseX, y: t.playPauseY)
-
-            IconButton(icon: V.Icon.next, width: t.nextIconSize, height: t.nextIconSize,
-                       hitWidth: t.buttonSize, hitHeight: t.buttonSize, colour: V.Colours.transportIcons,
-                       label: QueueStrings.next) { player.next() }
-                .offset(x: t.nextX, y: t.y)
-
-            IconButton(icon: V.Icon.repeat, width: t.repeatIconSize, height: t.repeatIconSize,
-                       hitWidth: t.buttonSize, hitHeight: t.buttonSize,
-                       colour: player.repeatMode == .off ? V.Colours.transportIcons : AppAccent.color,
-                       label: QueueStrings.repeatLabel(player.repeatMode)) { player.cycleRepeat() }
-                .overlay {
-                    if player.repeatMode == .one {
-                        let r = QueueValues.RepeatOne.self
-                        RepeatOneMark()
-                            .stroke(AppAccent.color,
-                                    style: StrokeStyle(lineWidth: r.line * t.repeatIconSize / r.grid,
-                                                       lineCap: .round, lineJoin: .round))
-                            .frame(width: t.repeatIconSize, height: t.repeatIconSize)
-                            .allowsHitTesting(false)
+                    PlayerControlButton(label: showsPause ? QueueStrings.pause : QueueStrings.play) {
+                        player.playPauseTapped()
+                    } icon: {
+                        ZStack {
+                            SymbolIcon(name: AppSymbol.pause, width: t.pauseWidth)
+                                .swapped(in: showsPause)
+                            SymbolIcon(name: AppSymbol.play, width: t.playWidth)
+                                .offset(x: t.playShift)
+                                .swapped(in: !showsPause)
+                        }
                     }
                 }
-                .offset(x: t.repeatX, y: t.y)
+            }
+            .offset(x: t.playPauseX - t.hitWidth / 2, y: y)
+
+            PlayerControlButton(label: QueueStrings.next, dips: true) { player.next() } icon: {
+                SymbolIcon(name: AppSymbol.next, width: t.skipWidth)
+            }
+            .offset(x: t.nextX - t.hitWidth / 2, y: y)
         }
     }
 
@@ -543,18 +547,24 @@ struct NowPlayingScreen: View {
 
     private var bottomRow: some View {
         let b = V.BottomRow.self
+        let y = b.centreY - b.hitSize / 2
         return Group {
             Button(action: toggleLyrics) {
-                Group {
-                    if lyricsOpen {
-                        // Filled, full white (LyricsDemo); the asset keeps its own colours.
-                        Image(V.Icon.lyricsOn).resizable().frame(width: b.lyricsIconSize, height: b.lyricsIconSize)
-                    } else {
-                        IconImage(name: V.Icon.lyrics, width: b.lyricsIconSize, height: b.lyricsIconSize)
-                            .foregroundStyle(V.Colours.lyricsIcon)
-                            .opacity(noLyrics ? b.noLyricsOpacity : 1)
-                    }
+                ZStack {
+                    // Lit while lyrics are open: a circle in the highlight colour, dark icon.
+                    Circle()
+                        .fill(highlight.bright.color)
+                        .frame(width: b.litSize, height: b.litSize)
+                        .opacity(lyricsOpen ? 1 : 0)
+                    SymbolIcon(name: AppSymbol.lyrics, width: b.lyricsWidth)
+                        .foregroundStyle(V.Colours.bottomIcons)
+                        .opacity(lyricsOpen ? 0 : noLyrics ? b.noLyricsOpacity : 1)
+                    SymbolIcon(name: AppSymbol.lyrics, width: b.lyricsWidth)
+                        .foregroundStyle(highlight.ink.color)
+                        .opacity(lyricsOpen ? 1 : 0)
                 }
+                .animation(.easeInOut(duration: b.litFade), value: lyricsOpen)
+                .animation(.easeInOut(duration: V.Motion.highlightFade), value: highlight)
                 .frame(width: b.hitSize, height: b.hitSize)
                 .contentShape(.rect)
             }
@@ -563,21 +573,26 @@ struct NowPlayingScreen: View {
             .disabled(noLyrics && !lyricsOpen)
             .accessibilityLabel(String(localized: "nowPlaying.lyrics", defaultValue: "Lyrics"))
             .accessibilityAddTraits(lyricsOpen ? .isSelected : [])
-            .offset(x: b.lyricsX, y: b.y)
+            .offset(x: b.lyricsX - b.hitSize / 2, y: y)
 
-            IconImage(name: V.Icon.outputDevice, width: b.outputIconWidth, height: b.outputIconHeight)
+            SymbolIcon(name: AppSymbol.device, width: b.outputWidth)
                 .foregroundStyle(V.Colours.bottomIcons)
                 .frame(width: b.hitSize, height: b.hitSize)
                 .overlay { RoutePicker() } // the system's output picker, invisible, takes the tap
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Output device")
                 .accessibilityAddTraits(.isButton)
-                .offset(x: b.outputX, y: b.y)
+                .offset(x: b.outputX - b.hitSize / 2, y: y)
 
-            IconButton(icon: V.Icon.queue, width: b.queueIconSize, height: b.queueIconSize,
-                       hitWidth: b.hitSize, hitHeight: b.hitSize, colour: V.Colours.bottomIcons,
-                       label: "Queue") { showQueue = true }
-                .offset(x: b.queueX, y: b.y)
+            Button { showQueue = true } label: {
+                SymbolIcon(name: AppSymbol.queue, width: b.queueWidth)
+                    .foregroundStyle(V.Colours.bottomIcons)
+                    .frame(width: b.hitSize, height: b.hitSize)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Queue")
+            .offset(x: b.queueX - b.hitSize / 2, y: y)
         }
     }
 }
@@ -599,7 +614,6 @@ struct IconImage: View {
     }
 }
 
-/// A transparent button with an icon centred in its hit area.
 /// The "1" drawn inside the repeat icon for Repeat One, in the icon's 24 x 24 grid.
 struct RepeatOneMark: Shape {
     func path(in rect: CGRect) -> Path {
@@ -610,50 +624,6 @@ struct RepeatOneMark: Shape {
         p.addLine(to: CGPoint(x: rect.minX + r.stemX * sx, y: rect.minY + r.stemTop * sy))
         p.addLine(to: CGPoint(x: rect.minX + r.stemX * sx, y: rect.minY + r.stemBottom * sy))
         return p
-    }
-}
-
-struct IconButton: View {
-    let icon: String
-    let width: CGFloat
-    let height: CGFloat
-    let hitWidth: CGFloat
-    let hitHeight: CGFloat
-    let colour: Color
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            IconImage(name: icon, width: width, height: height)
-                .foregroundStyle(colour)
-                .frame(width: hitWidth, height: hitHeight)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-}
-
-/// 44 x 44 glass circle (Liquid Glass, Nikola's choice) with an icon.
-struct GlassCircleButton: View {
-    let icon: String
-    let iconSize: CGFloat
-    let label: String
-    let action: () -> Void
-
-    private typealias V = NowPlayingValues
-
-    var body: some View {
-        Button(action: action) {
-            IconImage(name: icon, width: iconSize, height: iconSize)
-                .foregroundStyle(V.Colours.textMain)
-                .frame(width: V.Close.size, height: V.Close.size)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
-        .accessibilityLabel(label)
     }
 }
 
@@ -675,6 +645,8 @@ struct RoutePicker: UIViewRepresentable {
 /// no knob, seeks on release. Polls the player twice a second, only while on screen.
 struct ProgressScrubber: View {
     let player: Player
+    /// Fill and times, from the cover (0.35.0).
+    let highlight: Color
 
     private typealias P = NowPlayingValues.Progress
     private typealias T = NowPlayingValues.Times
@@ -701,7 +673,7 @@ struct ProgressScrubber: View {
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: radius).fill(C.progressTrack)
                     // Slides out from the left inside the bar: round at both ends from the first second.
-                    RoundedRectangle(cornerRadius: radius).fill(C.progressFill)
+                    RoundedRectangle(cornerRadius: radius).fill(highlight)
                         .offset(x: P.width * (fraction - 1))
                 }
                 .frame(width: P.width, height: height)
@@ -732,11 +704,12 @@ struct ProgressScrubber: View {
                     }
                 }
                 .font(.system(size: T.fontSize, weight: T.fontWeight))
-                .foregroundStyle(C.textSecondary)
+                .foregroundStyle(highlight.opacity(T.opacity))
                 .frame(width: NowPlayingValues.canvasWidth - T.leftX - T.rightInset, height: T.lineHeight)
                 .offset(x: T.leftX, y: T.y)
                 .allowsHitTesting(false)
             }
+            .animation(.easeInOut(duration: NowPlayingValues.Motion.highlightFade), value: highlight)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Song position")
             .accessibilityValue(problem.map(PlaybackStrings.sentence) ?? "\(formatLength(shownSeconds)) of \(formatLength(duration))")

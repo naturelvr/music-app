@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreImage
 import Foundation
 import ImageIO
 import SwiftUI
@@ -68,6 +69,37 @@ struct CoverPalette: Equatable, Sendable {
 
     static func mix(_ a: CoverPalette, _ b: CoverPalette, _ t: Double) -> CoverPalette {
         CoverPalette(c1: .mix(a.c1, b.c1, t), c2: .mix(a.c2, b.c2, t), c3: .mix(a.c3, b.c3, t))
+    }
+}
+
+/// The player's highlight and the dark colour for icons on it (`HighlightColour`, 0.35.0).
+struct CoverHighlight: Equatable, Sendable {
+    let bright: RGB
+    let ink: RGB
+}
+
+extension CoverPalette {
+    var highlight: CoverHighlight {
+        let main = c1.hsb
+        let bright = HighlightColour.bright(hue: main.h, saturation: main.s)
+        let ink = HighlightColour.ink(hue: main.h, saturation: main.s)
+        return CoverHighlight(bright: RGB(h: bright.h, s: bright.s, v: bright.v), ink: RGB(h: ink.h, s: ink.s, v: ink.v))
+    }
+}
+
+/// The cover behind open lyrics, blurred once per song in a small picture (0.35.0). Edges are
+/// continued outwards, so the blur doesn't fade out at the sides.
+enum CoverSoftener {
+    private static let side: CGFloat = 108
+
+    static func soften(_ image: UIImage, blurShare: CGFloat) -> UIImage? {
+        guard let full = image.cgImage else { return nil }
+        let scale = side / CGFloat(min(full.width, full.height))
+        let small = CIImage(cgImage: full).transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        let area = small.extent.integral
+        let blurred = small.clampedToExtent().applyingGaussianBlur(sigma: Double(side * blurShare)).cropped(to: area)
+        guard let result = CIContext().createCGImage(blurred, from: area) else { return nil }
+        return UIImage(cgImage: result)
     }
 }
 

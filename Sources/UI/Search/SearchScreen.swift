@@ -437,17 +437,8 @@ private struct SearchRow: View {
         typealias L = V.LikeCircle
         let centreX = isRecent ? V.Recent.likeCentreX : L.centreX
         return Button(action: onLike) {
-            Group {
-                if liked {
-                    AccentCheckCircle(size: L.size)
-                } else {
-                    Image(V.Icon.add)
-                        .renderingMode(.template)
-                        .resizable()
-                        .foregroundStyle(H.Colours.textMain.opacity(L.plusOpacity))
-                }
-            }
-            .frame(width: L.size, height: L.size)
+            LikeStar(liked: liked, width: L.starWidth, colour: H.Colours.textMain.opacity(L.plusOpacity),
+                     likedColour: AppAccent.color)
             .frame(width: L.hitSize, height: L.hitSize)
             .contentShape(.rect)
         }

@@ -12,15 +12,6 @@ enum MyPlaylistShapes {
         }
     }
 
-    /// PlaylistEmpty play triangle: polygon 6,4.2 19.5,12 6,19.8 (filled and stroked).
-    struct PlayTriangle: Shape {
-        func path(in rect: CGRect) -> Path {
-            grid(rect) { p, pt in
-                p.move(to: pt(6, 4.2)); p.addLine(to: pt(19.5, 12)); p.addLine(to: pt(6, 19.8)); p.closeSubpath()
-            }
-        }
-    }
-
     /// "+ Add to this playlist" plus, 14 grid: M7 1.5v11 M1.5 7h11.
     struct SmallPlus: Shape {
         func path(in rect: CGRect) -> Path {

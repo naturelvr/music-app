@@ -169,10 +169,7 @@ struct LikedSongsScreen: View {
 
             Button { playAll(shuffled: false) } label: {
                 HStack(spacing: A.playGap) {
-                    Image(V.Icon.play)
-                        .renderingMode(.template)
-                        .resizable()
-                        .frame(width: A.playIconSize, height: A.playIconSize)
+                    PlayGlyph(box: A.playIconSize)
                     Text(PlaylistStrings.play)
                         .font(.system(size: A.playTextSize, weight: A.playTextWeight))
                 }

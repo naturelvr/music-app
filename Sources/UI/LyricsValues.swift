@@ -5,35 +5,48 @@ import SwiftUI
 /// Nikola on 20 Dec 2026. Positions from the screen's top-left (402 x 874), as in Now Playing.
 /// Timing rules (gaps, blur steps, word fill and lift) are in `LyricsTiming`.
 enum LyricsValues {
-    /// Open and close: cover blur, header, like button, lyrics fade (CSS `.45s ease`).
-    static let openDuration: Double = 0.45
+    /// Opening and closing (0.35.0), measured from Nikola's recording of Apple Music (22 Dec).
+    enum Motion {
+        /// Name, artist, star and dots slide as one piece, both ways.
+        static let slideResponse: Double = 0.32
+        static let slideDamping: Double = 0.95
+        /// The small cover fades in place; the big one blurs fast and clears slowly.
+        static let thumbnailFade: Double = 0.3
+        static let blurIn: Double = 0.12
+        static let blurOut: Double = 0.3
+        /// The lyrics come in after a short wait and leave first.
+        static let linesDelay: Double = 0.13
+        static let linesIn: Double = 0.2
+        static let linesOut: Double = 0.13
+        /// Player opened while lyrics were left open: how long the big cover shows first.
+        static let reopenDelay: Double = 0.45
+    }
 
     enum Cover {
-        /// CSS `blur(18px) brightness(.55)`.
-        static let blur: CGFloat = 18
-        static let brightness: Double = 0.55
+        /// 60 pt on the 540 pt cover: strong enough that a bright spot doesn't glow behind the text.
+        static let blurShare: CGFloat = 60.0 / 540
+        static let brightness: Double = 0.6
     }
 
     enum Thumbnail {
-        static let x: CGFloat = 24
-        static let y: CGFloat = 119
-        static let size: CGFloat = 70
-        static let cornerRadius: CGFloat = 6
-        /// Grows from 0.9 (top-left anchor) while it fades in.
-        static let closedScale: CGFloat = 0.9
+        static let x: CGFloat = 25
+        static let y: CGFloat = 86.5
+        static let size: CGFloat = 73
+        static let cornerRadius: CGFloat = 8
     }
 
+    /// Where the player's title block goes while lyrics are open.
     enum Header {
-        static let x: CGFloat = 113
-        static let titleY: CGFloat = 124
-        static let width: CGFloat = 209
-        /// Title line 34 + 2 below it (the demo's layout).
-        static let artistY: CGFloat = 160
-    }
-
-    enum Like {
-        /// The like button's top while lyrics are open (closed: 584).
-        static let openY: CGFloat = 132
+        static let x: CGFloat = 111
+        static let titleY: CGFloat = 103
+        /// 28 -> 17 pt, from the title's top left.
+        static let titleScale: CGFloat = 0.607
+        /// The artist's top, from the title's top.
+        static let artistDY: CGFloat = 21
+        /// Up to the star.
+        static let artistWidth: CGFloat = 172
+        /// Centre of the star and the dots.
+        static let actionsY: CGFloat = 123
     }
 
     enum Lines {
@@ -45,9 +58,9 @@ enum LyricsValues {
         /// Space below every line (and below the dots).
         static let gap: CGFloat = 29
         /// Top of the current line on screen.
-        static let currentTop: CGFloat = 330
+        static let currentTop: CGFloat = 297
         /// Top of the first line before anything is sung (scroll offset 0).
-        static let firstTop: CGFloat = 410
+        static let firstTop: CGFloat = 377
         static let dim = Color(hex: 0xF4F6F7, opacity: 0.35)
         static let sung = Color.white
         /// Plain text (no timing).
@@ -86,18 +99,18 @@ enum LyricsValues {
         static let breathePeriod: Double = 1.6
     }
 
-    /// The lyrics scroll view starts at y 236 (0.17.2): above it a drag closes Now Playing. Its
+    /// The lyrics scroll view starts at y 203 (0.35.0; 236 before): above it a drag closes Now Playing. Its
     /// rows still draw above that edge (no clipping), where the mask fades them out.
     enum Scroll {
-        static let top: CGFloat = 236
+        static let top: CGFloat = 203
         /// After a tap on a word, the tapped row stays held this long while the player seeks.
         static let tapHold: Double = 1.5
     }
 
     enum Mask {
-        /// Lines fade out above the header: clear until 196, opaque from 236.
-        static let topClear: CGFloat = 196
-        static let topOpaque: CGFloat = 236
+        /// Lines fade out above the header: clear until 163, opaque from 203.
+        static let topClear: CGFloat = 163
+        static let topOpaque: CGFloat = 203
         /// Bottom edge: above the controls (600), or near the bottom while they are hidden (830).
         static let bottomShown: CGFloat = 600
         static let bottomHidden: CGFloat = 830
@@ -119,7 +132,7 @@ enum LyricsValues {
     }
 
     enum Empty {
-        static let y: CGFloat = 330
+        static let y: CGFloat = 297
         static let fontSize: CGFloat = 20
         static let fontWeight: Font.Weight = .semibold
         static let colour = Color(hex: 0xF4F6F7, opacity: 0.7)
