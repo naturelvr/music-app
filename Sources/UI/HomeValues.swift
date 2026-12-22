@@ -72,65 +72,45 @@ enum HomeValues {
         // The "N" profile button moved to Library (Nikola, 15 Dec): see LibraryValues.Profile.
     }
 
-    enum SectionTitle {
-        static let fontSize: CGFloat = 20
-        static let fontWeight: Font.Weight = .semibold // 600
-        static let marginTop: CGFloat = 26
-        static let marginBottom: CGFloat = 12
-    }
-
-    /// 0.21.0 Home shelves, from `design/phase5/HomeDemo.html` (direction A, approved 20 Dec).
+    /// 0.34.0 Home, from the mockup "A, Three calm rows" (chosen by Nikola 22 Dec).
     enum Shelf {
-        /// The small caps line above a title ("THE HITS OF 2026"): 11 semibold, tracking .6, 55 %.
-        static let straplineSize: CGFloat = 11
-        static let straplineTracking: CGFloat = 0.6
-        static let straplineOpacity: Double = 0.55
-        static let straplineLineHeight: CGFloat = 14
         static let titleSize: CGFloat = 20
         static let titleLineHeight: CGFloat = 24
-        /// Above the strapline, or above the title when there is none.
-        static let titleTop: CGFloat = 26
-        static let titleBelowStrapline: CGFloat = 2
-        static let titleBelow: CGFloat = 12
+        static let titleTracking: CGFloat = -0.2
+        /// Above a section title: the first one, On repeat and New releases below another.
+        static let firstTop: CGFloat = 22
+        static let onRepeatTop: CGFloat = 38
+        static let releasesTop: CGFloat = 34
+        static let titleBelow: CGFloat = 14
+        static let onRepeatBelow: CGFloat = 6
+        static let subtitleOpacity: Double = 0.62
 
-        // Covers: 150 square, radius 12 (artists round), 14 apart.
-        static let cardSize: CGFloat = 150
-        static let cardRadius: CGFloat = 12
-        static let cardGap: CGFloat = 14
-        /// CSS box-shadow 0 8px 12px rgba(0,0,0,.35): SwiftUI radius about half the blur.
-        static let shadowY: CGFloat = 8
-        static let shadowRadius: CGFloat = 6
-        static let shadowOpacity: Double = 0.35
+        // Covers: 156 square, radius 10, 16 apart.
+        static let cardSize: CGFloat = 156
+        static let cardRadius: CGFloat = 10
+        static let cardGap: CGFloat = 16
         static let cardTitleSize: CGFloat = 15
-        static let cardTitleLineHeight: CGFloat = 18
-        static let cardTitleTop: CGFloat = 8
+        static let cardTitleLineHeight: CGFloat = 19
+        static let cardTitleTop: CGFloat = 10
         static let cardSubtitleSize: CGFloat = 13
-        static let cardSubtitleLineHeight: CGFloat = 16
+        static let cardSubtitleLineHeight: CGFloat = 17
         static let cardSubtitleTop: CGFloat = 1
 
-        // Song shelves: pages of 4 rows, 338 wide, 16 apart.
-        static let songPageWidth: CGFloat = 338
-        static let songPageGap: CGFloat = 16
-        static let songRowHeight: CGFloat = 56
+        // On repeat: 4 rows.
+        static let songRowHeight: CGFloat = 64
         static let songCoverSize: CGFloat = 48
-        static let songCoverRadius: CGFloat = 4
-        static let songCoverGap: CGFloat = 12
-        static let songTitleSize: CGFloat = 15
-        static let songTitleLineHeight: CGFloat = 19
-        static let songSubtitleSize: CGFloat = 13
-        static let songSubtitleLineHeight: CGFloat = 16
-        static let songSubtitleTop: CGFloat = 2
-        static let songSubtitleOpacity: Double = 0.62
-        static let dotsWidth: CGFloat = 32
-        static let dotsHeight: CGFloat = 44
-        static let dotsOpacity: Double = 0.6
+        static let songCoverRadius: CGFloat = 6
+        static let songCoverGap: CGFloat = 14
+        static let songTitleSize: CGFloat = 16
+        static let songTitleLineHeight: CGFloat = 20
 
-        // Grey shelves while loading: white 8 %, pulsing 55 % <-> 100 % over 1.6 s.
-        static let skeletonShelves = 3
+        /// Songs in Recently played.
+        static let recentShown = 12
+
+        // Grey covers while New releases loads: white 8 %, pulsing 55 % <-> 100 % over 1.6 s.
         static let skeletonFill: Double = 0.08
         static let skeletonDimOpacity: Double = 0.55
         static let skeletonPulse: Double = 1.6
-        static let skeletonTitleHeight: CGFloat = 20
 
         // Failure (nothing cached): text block from y 330, white Retry pill.
         static let failureTop: CGFloat = 330

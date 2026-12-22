@@ -3,7 +3,7 @@ import Observation
 
 /// The app's own play history, kept on the phone (JSON in Application Support).
 /// A play counts when a song makes its first sound (failed songs don't count).
-/// Shown in the debug screen's Recently played (0.21.0; was Home's Recently played and Quick picks).
+/// Shown on Home (Recently played, On repeat) and in Settings > Your listening.
 @MainActor
 @Observable
 final class PlayHistory {

@@ -36,6 +36,12 @@ enum ListeningStats {
         }.prefix(limit))
     }
 
+    /// Home's "On repeat": the most played of the songs played lately, each at least twice.
+    static func onRepeat(_ songs: [Song], now: Date, days: Int = 30, limit: Int = 4) -> [Song] {
+        let since = now.addingTimeInterval(-Double(days) * 24 * 60 * 60)
+        return mostPlayed(songs.filter { $0.playCount >= 2 && $0.lastPlayed >= since }, limit: limit)
+    }
+
     /// Artists by the sum of their songs' plays; ties: the latest played first. The name is
     /// matched trimmed and case-insensitively ("Arctic Monkeys" = "arctic monkeys "); a song
     /// credited "A, B" counts for one artist named "A, B" (the history keeps names only).

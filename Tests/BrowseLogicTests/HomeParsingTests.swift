@@ -102,10 +102,34 @@ struct HomeParsingTests {
         #expect(back == shelves)
     }
 
-    @Test("Song pages of 4")
-    func pages() {
-        #expect(HomeLayout.pages(Array(1 ... 10)) == [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10]])
-        #expect(HomeLayout.pages([Int]()).isEmpty)
-        #expect(HomeLayout.pages([1, 2, 3, 4]) == [[1, 2, 3, 4]])
+    @Test("New releases: the albums only, nil when the shelf isn't there")
+    func newReleases() throws {
+        let more = try BrowseParser.homeMore(fixture("home-more")).shelves
+        let releases = try #require(HomeLayout.newReleases(in: more))
+        #expect(releases.first?.id == "MPREb_xQBJ8esoHp9")
+        #expect(releases.allSatisfy { $0.kind == .album })
+        #expect(HomeLayout.newReleases(in: try BrowseParser.home(fixture("home")).shelves) == nil)
+        #expect(HomeLayout.newReleases(in: []) == nil)
+    }
+
+    @Test("Release subtitle without its kind")
+    func releaseArtist() {
+        #expect(HomeLayout.artist(of: "Album • Ariana Grande") == "Ariana Grande")
+        #expect(HomeLayout.artist(of: "Single • A • B") == "A • B")
+        #expect(HomeLayout.artist(of: "Ariana Grande") == "Ariana Grande")
+    }
+
+    @Test("Titles without guests and remaster notes", arguments: [
+        ("Let The Light In (feat. Father John Misty)", "Let The Light In"),
+        ("Cowboys and Angels (2010 Remastered Version)", "Cowboys and Angels"),
+        ("Song [ft. Someone] (Remastered 2011)", "Song"),
+        ("Song (Live / Remastered)", "Song (Live / Remastered)"),
+        ("Song (feat. A) (Remix)", "Song (Remix)"),
+        ("(What's the Story) Morning Glory?", "(What's the Story) Morning Glory?"),
+        ("Aircraft (Gift)", "Aircraft (Gift)"),
+        ("(feat. Nobody)", "(feat. Nobody)"),
+    ])
+    func shortTitle(title: String, short: String) {
+        #expect(HomeLayout.shortTitle(title) == short)
     }
 }

@@ -16,7 +16,7 @@ struct RootView: View {
     /// Artist and album pages (0.18.0).
     let browse: BrowseStore
     let collections: SavedCollections
-    /// Home's YouTube Music shelves (0.21.0).
+    /// Home's New releases (0.34.0).
     let home: HomeFeedStore
 
     @State private var tab: AppTab = .home
@@ -107,7 +107,7 @@ struct RootView: View {
     private var homeScreen: some View {
         PageNavigation(
             path: $homePath,
-            root: AnyView(HomeScreen(player: player, feed: home, services: services, onOpen: { open($0) })),
+            root: AnyView(HomeScreen(player: player, history: history, feed: home, services: services, onOpen: { open($0) })),
             page: { page($0) })
         .ignoresSafeArea()
     }

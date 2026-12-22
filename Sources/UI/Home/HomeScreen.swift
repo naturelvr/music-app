@@ -1,40 +1,43 @@
 import SwiftUI
 import UIKit
 
-/// Home (0.21.0, direction A, `design/phase5/HomeDemo.html`, approved by Nikola 20 Dec): YouTube
-/// Music's home shelves in YouTube's order. Cover shelves are sideways rows of 150 pt covers that
-/// open our playlist / album / artist pages; song shelves are pages of 4 rows (tap = the song,
-/// then its radio). Static background, the bottom fade; the root draws the dock over it.
+/// Home (0.34.0, mockup "A, Three calm rows", chosen by Nikola 22 Dec): Recently played and On
+/// repeat from the play history, then YouTube Music's New releases. Tapping a song plays it, then
+/// its radio; touch and hold opens the menus (no dots). A section with nothing in it is left out.
 struct HomeScreen: View {
     let player: Player
+    let history: PlayHistory
     let feed: HomeFeedStore
     let services: PageServices
     let onOpen: (AppRoute) -> Void
 
+    /// Taken when Home comes on screen, so the covers don't move under the finger after a tap.
+    @State private var recent: [PlayHistory.Entry] = []
+    @State private var onRepeat: [PlayHistory.Entry] = []
+
     private typealias V = HomeValues
     private typealias S = HomeValues.Shelf
+
+    private var hasFailed: Bool {
+        if case .failed = feed.status { recent.isEmpty } else { false }
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             HomeBackground()
 
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     header
-                    switch feed.status {
-                    case .loading:
-                        ForEach(0 ..< S.skeletonShelves, id: \.self) { _ in SkeletonShelf() }
-                    case .failed:
-                        EmptyView()
-                    case .ready:
-                        ForEach(Array(feed.shelves.enumerated()), id: \.offset) { _, shelf in
-                            shelfView(shelf)
-                        }
-                        if feed.hasMore {
-                            SkeletonShelf()
-                                .onAppear { feed.loadMore() }
-                        }
+                    if !recent.isEmpty {
+                        title(HomeStrings.recentlyPlayed, top: S.firstTop, below: S.titleBelow)
+                        coverRow { ForEach(recent, id: \.videoID) { recentCover($0) } }
                     }
+                    if !onRepeat.isEmpty {
+                        title(HomeStrings.onRepeat, top: S.onRepeatTop, below: S.onRepeatBelow)
+                        ForEach(onRepeat, id: \.videoID) { repeatRow($0) }
+                    }
+                    newReleases
                 }
                 .padding(.top, V.Content.paddingTop)
                 .padding(.bottom, V.Content.paddingBottom)
@@ -43,7 +46,7 @@ struct HomeScreen: View {
             .scrollIndicators(.hidden)
             .ignoresSafeArea() // positions are from the screen top (mockup), not the safe area
 
-            if case .failed = feed.status {
+            if hasFailed {
                 failure
             }
 
@@ -55,6 +58,21 @@ struct HomeScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .foregroundStyle(V.Colours.textMain)
+        .onAppear { takeSongs() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            takeSongs()
+        }
+        .onChange(of: history.entries.isEmpty) { takeSongs() } // the very first song
+    }
+
+    private func takeSongs() {
+        let entries = history.entries
+        recent = Array(entries.prefix(S.recentShown)) // newest first
+        let byID = Dictionary(entries.map { ($0.videoID, $0) }, uniquingKeysWith: { first, _ in first })
+        let songs = entries.map {
+            ListeningStats.Song(id: $0.videoID, artist: $0.artist, playCount: $0.playCount, lastPlayed: $0.lastPlayed)
+        }
+        onRepeat = ListeningStats.onRepeat(songs, now: Date()).compactMap { byID[$0.id] }
     }
 
     // MARK: - Header
@@ -72,82 +90,77 @@ struct HomeScreen: View {
         .padding(.horizontal, V.Content.sidePadding)
     }
 
-    // MARK: - Shelf
+    // MARK: - Sections
 
-    private func shelfView(_ shelf: HomeShelf) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let strapline = shelf.strapline {
-                Text(strapline.uppercased())
-                    .font(.system(size: S.straplineSize, weight: .semibold))
-                    .tracking(S.straplineTracking)
-                    .foregroundStyle(V.Colours.textMain.opacity(S.straplineOpacity))
-                    .lineLimit(1)
-                    .frame(height: S.straplineLineHeight)
-                    .padding(.top, S.titleTop)
-                    .padding(.horizontal, V.Content.sidePadding)
-            }
-            Text(shelf.title)
-                .font(.system(size: S.titleSize, weight: .semibold))
-                .lineLimit(1)
-                .frame(height: S.titleLineHeight)
-                .padding(.top, shelf.strapline == nil ? S.titleTop : S.titleBelowStrapline)
-                .padding(.bottom, S.titleBelow)
-                .padding(.horizontal, V.Content.sidePadding)
-                .accessibilityAddTraits(.isHeader)
-            if shelf.isSongs {
-                songPages(shelf)
-            } else {
-                cardRow(shelf)
-            }
-        }
+    private func title(_ text: String, top: CGFloat, below: CGFloat) -> some View {
+        Text(text)
+            .font(.system(size: S.titleSize, weight: .semibold))
+            .tracking(S.titleTracking)
+            .lineLimit(1)
+            .frame(height: S.titleLineHeight)
+            .padding(.top, top)
+            .padding(.bottom, below)
+            .padding(.horizontal, V.Content.sidePadding)
+            .accessibilityAddTraits(.isHeader)
     }
 
-    private func cardRow(_ shelf: HomeShelf) -> some View {
+    private func coverRow<Covers: View>(@ViewBuilder _ covers: @escaping () -> Covers) -> some View {
         ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: S.cardGap) {
-                ForEach(Array(shelf.cards.enumerated()), id: \.offset) { _, card in
-                    Button { open(card) } label: { HomeCardView(card: card) }
-                        .buttonStyle(PressScaleStyle())
-                        .holdMenu(tile: PageMenu(subject: card.menuSubject, services: services))
-                }
-            }
-            .scrollTargetLayout()
+            LazyHStack(alignment: .top, spacing: S.cardGap) { covers() }
+                .scrollTargetLayout()
         }
         .contentMargins(.horizontal, V.Content.sidePadding, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
         .scrollIndicators(.hidden)
-        .scrollClipDisabled() // the cover shadows reach past the row
     }
 
-    private func songPages(_ shelf: HomeShelf) -> some View {
-        let currentID = player.currentEntry?.videoID
-        return ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: S.songPageGap) {
-                ForEach(Array(HomeLayout.pages(shelf.songs).enumerated()), id: \.offset) { _, page in
-                    VStack(spacing: 0) {
-                        ForEach(Array(page.enumerated()), id: \.offset) { _, track in
-                            let song = Song(track)
-                            HomeSongRow(track: track, isCurrent: track.videoID == currentID,
-                                        onPlay: { player.playSingle(song, context: shelf.title) },
-                                        menu: SongMenu(song: song, context: shelf.title, services: services))
-                        }
+    private func recentCover(_ entry: PlayHistory.Entry) -> some View {
+        Button { play(entry, from: HomeStrings.recentlyPlayed) } label: {
+            HomeCover(artworkURL: entry.artworkURL, title: entry.title, subtitle: entry.artist,
+                      isCurrent: isCurrent(entry))
+        }
+        .buttonStyle(PressScaleStyle())
+        .holdMenu(tile: SongMenu(song: entry.song, context: HomeStrings.recentlyPlayed, services: services))
+        .linkAhead(entry.videoID)
+    }
+
+    private func repeatRow(_ entry: PlayHistory.Entry) -> some View {
+        Button { play(entry, from: HomeStrings.onRepeat) } label: {
+            HomeSongRow(entry: entry, isCurrent: isCurrent(entry))
+        }
+        .buttonStyle(PressScaleStyle())
+        .holdMenu(SongMenu(song: entry.song, context: HomeStrings.onRepeat, services: services))
+        .linkAhead(entry.videoID)
+        .padding(.horizontal, V.Content.sidePadding)
+    }
+
+    @ViewBuilder
+    private var newReleases: some View {
+        let top = recent.isEmpty ? S.firstTop : S.releasesTop
+        if !feed.releases.isEmpty {
+            title(HomeStrings.newReleases, top: top, below: S.titleBelow)
+            coverRow {
+                ForEach(feed.releases) { card in
+                    Button { onOpen(.album(AlbumRef(id: card.id, title: card.title))) } label: {
+                        HomeCover(artworkURL: card.artworkURL.flatMap(URL.init(string:)), title: card.title,
+                                  subtitle: HomeLayout.artist(of: card.subtitle), isCurrent: false)
                     }
-                    .frame(width: S.songPageWidth, alignment: .top)
+                    .buttonStyle(PressScaleStyle())
+                    .holdMenu(tile: PageMenu(subject: card.menuSubject, services: services))
                 }
             }
-            .scrollTargetLayout()
+        } else if feed.status == .loading {
+            title(HomeStrings.newReleases, top: top, below: S.titleBelow)
+            GreyCovers()
         }
-        .contentMargins(.horizontal, V.Content.sidePadding, for: .scrollContent)
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-        .scrollIndicators(.hidden)
     }
 
-    private func open(_ card: HomeCard) {
-        switch card.kind {
-        case .playlist: onOpen(.ytPlaylist(YTPlaylistRef(id: card.id, title: card.title)))
-        case .album: onOpen(.album(AlbumRef(id: card.id, title: card.title)))
-        case .artist: onOpen(.artist(ArtistRef(id: card.id, name: card.title)))
-        }
+    private func isCurrent(_ entry: PlayHistory.Entry) -> Bool {
+        entry.videoID == player.currentEntry?.videoID
+    }
+
+    private func play(_ entry: PlayHistory.Entry, from section: String) {
+        player.playSingle(entry.song, context: section)
     }
 
     // MARK: - Failure
@@ -179,107 +192,91 @@ struct HomeScreen: View {
     }
 }
 
-/// A playlist, album or artist cover with its title and two lines of subtitle.
-private struct HomeCardView: View {
-    let card: HomeCard
+/// A cover with its title and artist, one line each.
+private struct HomeCover: View {
+    let artworkURL: URL?
+    let title: String
+    let subtitle: String
+    /// The song in the player: its title is in the accent colour.
+    let isCurrent: Bool
     private typealias S = HomeValues.Shelf
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CoverArt(url: card.artworkURL.flatMap(URL.init(string:)), size: S.cardSize)
-                .clipShape(card.kind == .artist ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: S.cardRadius)))
-                .shadow(color: .black.opacity(S.shadowOpacity), radius: S.shadowRadius, x: 0, y: S.shadowY)
-            Text(card.title)
-                .font(.system(size: S.cardTitleSize, weight: .semibold))
+            CoverArt(url: artworkURL, size: S.cardSize)
+                .clipShape(.rect(cornerRadius: S.cardRadius))
+            Text(HomeLayout.shortTitle(title))
+                .font(.system(size: S.cardTitleSize, weight: .medium))
+                .foregroundStyle(isCurrent ? AppAccent.color : HomeValues.Colours.textMain)
                 .lineLimit(1)
                 .frame(height: S.cardTitleLineHeight)
                 .padding(.top, S.cardTitleTop)
-            Text(card.subtitle)
-                .font(.system(size: S.cardSubtitleSize))
-                .foregroundStyle(HomeValues.Colours.textSecondary)
-                .lineLimit(2)
-                .lineSpacing(S.cardSubtitleLineHeight - UIFont.systemFont(ofSize: S.cardSubtitleSize).lineHeight)
-                .padding(.top, S.cardSubtitleTop)
+            HomeSubtitle(text: subtitle)
         }
         .frame(width: S.cardSize, alignment: .leading)
-        .multilineTextAlignment(.leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A song row of a song shelf: cover, title (accent while playing), "artist • plays", dots.
+/// An On repeat row: cover, title, artist.
 private struct HomeSongRow: View {
-    let track: BrowseTrack
+    let entry: PlayHistory.Entry
     let isCurrent: Bool
-    let onPlay: () -> Void
-    /// Behind the dots and on touch and hold.
-    let menu: SongMenu
     private typealias S = HomeValues.Shelf
 
-    private var subtitle: String {
-        [track.artist, track.plays ?? ""].filter { !$0.isEmpty }.joined(separator: " • ")
-    }
-
     var body: some View {
-        HStack(spacing: 0) {
-            Button(action: onPlay) {
-                HStack(spacing: S.songCoverGap) {
-                    CoverArt(url: track.artworkURL.flatMap(URL.init(string:)), size: S.songCoverSize)
-                        .clipShape(.rect(cornerRadius: S.songCoverRadius))
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(track.title)
-                            .font(.system(size: S.songTitleSize))
-                            .foregroundStyle(isCurrent ? AppAccent.color : HomeValues.Colours.textMain)
-                            .lineLimit(1)
-                            .frame(height: S.songTitleLineHeight)
-                        Text(subtitle)
-                            .font(.system(size: S.songSubtitleSize))
-                            .foregroundStyle(HomeValues.Colours.textMain.opacity(S.songSubtitleOpacity))
-                            .lineLimit(1)
-                            .frame(height: S.songSubtitleLineHeight)
-                            .padding(.top, S.songSubtitleTop)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(height: S.songRowHeight)
-                .contentShape(.rect)
+        HStack(spacing: S.songCoverGap) {
+            CoverArt(url: entry.artworkURL, size: S.songCoverSize)
+                .clipShape(.rect(cornerRadius: S.songCoverRadius))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(HomeLayout.shortTitle(entry.title))
+                    .font(.system(size: S.songTitleSize))
+                    .foregroundStyle(isCurrent ? AppAccent.color : HomeValues.Colours.textMain)
+                    .lineLimit(1)
+                    .frame(height: S.songTitleLineHeight)
+                HomeSubtitle(text: entry.artist)
             }
-            .buttonStyle(PressScaleStyle())
-            .accessibilityElement(children: .combine)
-            .holdMenu(menu)
-
-            SongDotsMenu(menu: menu, colour: HomeValues.Colours.textMain.opacity(S.dotsOpacity), width: S.dotsWidth,
-                         height: S.dotsHeight)
+            Spacer(minLength: 0)
         }
         .frame(height: S.songRowHeight)
-        .linkAhead(track.videoID)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// Grey shelf while a piece of Home loads: title bar and three covers, pulsing.
-private struct SkeletonShelf: View {
+private struct HomeSubtitle: View {
+    let text: String
+    private typealias S = HomeValues.Shelf
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: S.cardSubtitleSize))
+            .foregroundStyle(HomeValues.Colours.textMain.opacity(S.subtitleOpacity))
+            .lineLimit(1)
+            .frame(height: S.cardSubtitleLineHeight)
+            .padding(.top, S.cardSubtitleTop)
+    }
+}
+
+/// Grey covers while New releases loads, pulsing.
+private struct GreyCovers: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lit = false
     private typealias S = HomeValues.Shelf
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            bar(width: S.cardSize, height: S.skeletonTitleHeight, radius: 6)
-                .padding(.top, S.titleTop)
-                .padding(.bottom, S.titleBelow)
-            HStack(alignment: .top, spacing: S.cardGap) {
-                ForEach(0 ..< 3, id: \.self) { _ in
-                    VStack(alignment: .leading, spacing: 0) {
-                        bar(width: S.cardSize, height: S.cardSize, radius: S.cardRadius)
-                        bar(width: 110, height: 12, radius: 4).padding(.top, 10)
-                        bar(width: 80, height: 10, radius: 4).padding(.top, 7)
-                    }
+        HStack(alignment: .top, spacing: S.cardGap) {
+            ForEach(0 ..< 3, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: 0) {
+                    bar(width: S.cardSize, height: S.cardSize, radius: S.cardRadius)
+                    bar(width: 110, height: 12, radius: 4).padding(.top, 14)
+                    bar(width: 80, height: 10, radius: 4).padding(.top, 8)
                 }
             }
-            .frame(width: HomeValues.canvasWidth - HomeValues.Content.sidePadding, alignment: .leading)
-            .clipped()
         }
+        .frame(width: HomeValues.canvasWidth - HomeValues.Content.sidePadding, alignment: .leading)
+        .clipped()
         .padding(.leading, HomeValues.Content.sidePadding)
         .opacity(reduceMotion ? 0.8 : (lit ? 1 : S.skeletonDimOpacity))
         .onAppear {

@@ -46,4 +46,17 @@ struct ListeningStatsTests {
         #expect(ListeningStats.topArtists(tied, limit: 2).map(\.name) == ["New", "Old"])
         #expect(ListeningStats.topArtists(tied, limit: 1).count == 1)
     }
+
+    @Test func onRepeatTakesRecentSongsPlayedAtLeastTwice() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func played(_ id: String, _ plays: Int, daysAgo: Double) -> ListeningStats.Song {
+            .init(id: id, artist: "A", playCount: plays, lastPlayed: now.addingTimeInterval(-daysAgo * 86400))
+        }
+        let list = [played("old", 50, daysAgo: 31), played("once", 1, daysAgo: 0), played("edge", 2, daysAgo: 30),
+                    played("a", 3, daysAgo: 2), played("b", 9, daysAgo: 5), played("c", 4, daysAgo: 1),
+                    played("d", 3, daysAgo: 1)]
+        #expect(ListeningStats.onRepeat(list, now: now).map(\.id) == ["b", "c", "d", "a"])
+        #expect(ListeningStats.onRepeat(list, now: now, limit: 9).map(\.id) == ["b", "c", "d", "a", "edge"])
+        #expect(ListeningStats.onRepeat([], now: now).isEmpty)
+    }
 }

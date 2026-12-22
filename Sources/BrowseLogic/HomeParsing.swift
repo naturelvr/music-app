@@ -39,14 +39,27 @@ struct HomeFeedPage: Equatable, Sendable {
     var visitorData: String?
 }
 
+/// What Home (0.34.0) takes from the feed, and how it writes it.
 enum HomeLayout {
-    /// Song shelves show 4 rows per sideways page.
-    static let songsPerPage = 4
+    /// The albums of YouTube's "New releases" shelf (its playlists are left out); nil when it isn't here.
+    static func newReleases(in shelves: [HomeShelf]) -> [HomeCard]? {
+        let shelf = shelves.first { $0.title.caseInsensitiveCompare("New releases") == .orderedSame }
+        guard let albums = shelf?.cards.filter({ $0.kind == .album }), !albums.isEmpty else { return nil }
+        return albums
+    }
 
-    /// The songs split into pages of `size` (the last may be shorter).
-    static func pages<T>(_ items: [T], size: Int = songsPerPage) -> [[T]] {
-        guard size > 0 else { return [items] }
-        return stride(from: 0, to: items.count, by: size).map { Array(items[$0 ..< min($0 + size, items.count)]) }
+    /// "Album • Ariana Grande" -> "Ariana Grande".
+    static func artist(of subtitle: String) -> String {
+        guard let dot = subtitle.range(of: " • ") else { return subtitle }
+        return String(subtitle[dot.upperBound...])
+    }
+
+    /// The title without "(feat. ...)" and "(Remastered ...)". Other versions ("Live", "Remix") stay.
+    static func shortTitle(_ title: String) -> String {
+        let extra = #"\s*[(\[](?![^()\[\]]*\b(?:live|acoustic|remix|mix|demo)\b)[^()\[\]]*\b(?:feat|ft|featuring|remaster|remastered)\b[^()\[\]]*[)\]]"#
+        let short = title.replacingOccurrences(of: extra, with: "", options: [.regularExpression, .caseInsensitive])
+            .trimmingCharacters(in: .whitespaces)
+        return short.isEmpty ? title : short
     }
 }
 

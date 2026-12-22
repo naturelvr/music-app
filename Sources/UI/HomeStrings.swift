@@ -3,8 +3,11 @@ import Foundation
 /// Every UI string of the Home screen and the dock, in one place. English only.
 enum HomeStrings {
     static let homeTitle = String(localized: "home.title", defaultValue: "Home")
+    static let recentlyPlayed = String(localized: "home.recentlyPlayed", defaultValue: "Recently played")
+    static let onRepeat = String(localized: "home.onRepeat", defaultValue: "On repeat")
+    static let newReleases = String(localized: "home.newReleases", defaultValue: "New releases")
 
-    /// 0.21.0: nothing cached and Home couldn't load.
+    /// No plays yet, nothing cached and Home couldn't load.
     static let loadFailed = String(localized: "home.loadFailed", defaultValue: "Couldn't load Home")
     static let loadFailedDetail = String(localized: "home.loadFailedDetail",
                                          defaultValue: "Check your connection and try again.")

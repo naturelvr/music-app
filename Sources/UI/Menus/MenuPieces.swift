@@ -154,6 +154,12 @@ extension View {
         }
     }
 
+    /// Touch and hold on a song's tile (cover with its texts): the tile itself lifts.
+    func holdMenu(tile menu: SongMenu) -> some View {
+        contentShape(.contextMenuPreview, .rect(cornerRadius: 12))
+            .contextMenu { menu }
+    }
+
     /// Touch and hold on a tile (cover with its texts): the tile itself lifts. nil: no menu.
     func holdMenu(tile menu: PageMenu?) -> some View {
         contentShape(.contextMenuPreview, .rect(cornerRadius: 12))

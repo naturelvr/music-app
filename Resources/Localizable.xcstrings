@@ -1011,6 +1011,36 @@
         }
       }
     },
+    "home.newReleases" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New releases"
+          }
+        }
+      }
+    },
+    "home.onRepeat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On repeat"
+          }
+        }
+      }
+    },
+    "home.recentlyPlayed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently played"
+          }
+        }
+      }
+    },
     "home.retry" : {
       "localizations" : {
         "en" : {
