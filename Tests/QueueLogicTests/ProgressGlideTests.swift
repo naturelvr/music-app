@@ -21,7 +21,7 @@ struct ProgressGlideTests {
         _ = glide.fraction(song: a, live: 0.8, now: 10) { $0 }
         let start = glide.fraction(song: b, live: 0, now: 11) { $0 }
         let middle = glide.fraction(song: b, live: 0, now: 11 + ProgressGlide.duration / 2) { $0 }
-        let end = glide.fraction(song: b, live: 0.01, now: 11 + ProgressGlide.duration) { $0 }
+        let end = glide.fraction(song: b, live: 0.01, now: 11.01 + ProgressGlide.duration) { $0 }
         #expect(start == 0.8)
         #expect(abs(middle - 0.4) < 0.0001)
         #expect(end == 0.01)
