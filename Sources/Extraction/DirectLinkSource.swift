@@ -17,6 +17,19 @@ actor DirectLinkSource {
         var isGood: Bool?
     }
 
+    /// YouTube's answer about a song, and the connection it came over.
+    private struct Reply: Sendable {
+        let answer: DirectLink.Answer
+        let session: URLSession
+        /// "HTTP/3", or "HTTP/3 after a bot check".
+        var route: String
+
+        var isBotCheck: Bool {
+            if case .botCheck = answer { return true }
+            return false
+        }
+    }
+
     private struct RequestFailed: LocalizedError {
         let errorDescription: String?
     }
@@ -28,7 +41,7 @@ actor DirectLinkSource {
     static var isOn: Bool { !UserDefaults.standard.bool(forKey: oldPlaybackKey) }
     /// Checks a visitor ID when no song is in the queue yet.
     private static let checkSong = "5HMBniu9Evg"
-    /// A bot check with an ID younger than this isn't the ID's fault: a new one won't help.
+    /// After bot checks on every connection, an ID older than this is replaced for the next song.
     private static let visitorTrust: TimeInterval = 60 * 60
     private static let visitorKey = "youtubeVisitor"
     private static let visitorLife: TimeInterval = 24 * 60 * 60
@@ -38,15 +51,21 @@ actor DirectLinkSource {
     private static let warmUpSpacing: TimeInterval = 60
     private static let host = "https://www.youtube.com"
 
+    /// A replaced session closes after this, when no request can still be about to start on it.
+    private static let oldSessionLife: Duration = .seconds(30)
+
+    /// Requests on one session share a connection, so a new session means a new connection.
+    private var session = DirectLinkSource.makeSession()
+
     /// No cookies: YouTubeKit's requests leave cookies of another visitor in the shared session.
-    private let session: URLSession = {
+    private static func makeSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.urlCache = nil
         configuration.timeoutIntervalForRequest = DirectLinkSource.requestTimeout
         configuration.timeoutIntervalForResource = DirectLinkSource.requestTimeout
         return URLSession(configuration: configuration)
-    }()
+    }
 
     private var gate = DirectLinkGate()
     private var visitor: Visitor?
@@ -73,7 +92,7 @@ actor DirectLinkSource {
             if freshVisitor?.isGood != true {
                 _ = try await currentVisitor(checkedWith: song ?? Self.checkSong)
             } else if let url = URL(string: Self.host + "/generate_204") {
-                _ = try await session.data(from: url)
+                _ = try await session.data(for: Self.request(url))
             }
         } catch {
             // Offline or slow: the first song does this itself.
@@ -88,23 +107,18 @@ actor DirectLinkSource {
         let start = clock.now
         let before = MemoryProbe.read()
         do {
-            var visitor = try await currentVisitor(checkedWith: videoID)
-            var answer = try await ask(videoID, as: visitor)
-            if case .botCheck = answer, Date().timeIntervalSince(visitor.at) > Self.visitorTrust {
-                // The visitor ID may be too old or from another network: once more with a new one.
-                forget(visitor)
-                visitor = try await currentVisitor(checkedWith: videoID)
-                answer = try await ask(videoID, as: visitor)
-            }
-            switch answer {
+            let visitor = try await currentVisitor(checkedWith: videoID)
+            let reply = try await ask(videoID, as: visitor)
+            switch reply.answer {
             case let .audio(audio):
-                return .stream(Self.resolved(audio, ms: (clock.now - start).milliseconds, before: before))
+                return .stream(Self.resolved(audio, route: reply.route, ms: (clock.now - start).milliseconds, before: before))
             case let .notPlayable(reason):
                 // The song's fault, not the direct way's. YouTubeKit asks more clients and names the reason.
                 return .unavailable(reason)
             case let .botCheck(reason):
                 gate.failed(at: Date())
-                return .unavailable(reason)
+                if Date().timeIntervalSince(visitor.at) > Self.visitorTrust { forget(visitor) }
+                return .unavailable("\(reason), \(reply.route)")
             case let .noLink(reason):
                 gate.failed(at: Date())
                 return .unavailable(reason)
@@ -131,9 +145,48 @@ actor DirectLinkSource {
 
     // MARK: Requests
 
-    private func ask(_ videoID: String, as visitor: Visitor) async throws -> DirectLink.Answer {
-        let data = try await post("player", body: DirectLink.playerBody(videoID: videoID), visitorID: visitor.id)
-        return DirectLink.answer(from: data, videoID: videoID)
+    /// Asks for a song's link. YouTube sends the bot check to some connections whatever they ask
+    /// (22 Dec 2026), so after one the same question goes out over new connections. The one that
+    /// gets through is kept for the next songs.
+    private func ask(_ videoID: String, as visitor: Visitor) async throws -> Reply {
+        let body = try DirectLink.playerBody(videoID: videoID)
+        let first = try await Self.ask(videoID, body: body, visitorID: visitor.id, over: session)
+        guard first.isBotCheck else { return first }
+
+        let start = ContinuousClock.now
+        let sessions = (0..<ConnectionRace.total).map { _ in Self.makeSession() }
+        let winner = await ConnectionRace.first { number in
+            try? await Self.ask(videoID, body: body, visitorID: visitor.id, over: sessions[number])
+        } isAccepted: { !$0.isBotCheck }
+        // Every request of the race has ended here.
+        for session in sessions where session !== winner?.answer.session { session.invalidateAndCancel() }
+        guard let winner else {
+            try Task.checkCancellation()
+            notes.append("Bot check over \(first.route), also on \(ConnectionRace.total) new connections")
+            return Reply(answer: first.answer, session: first.session,
+                         route: "\(first.route), also on \(ConnectionRace.total) new connections")
+        }
+        replaceSession(with: winner.answer.session)
+        notes.append(String(format: "Bot check over %@, a new connection got through over %@ (%d tried, %.0f ms)",
+                            first.route, winner.answer.route, winner.tried, (ContinuousClock.now - start).milliseconds))
+        var reply = winner.answer
+        reply.route += " after a bot check"
+        return reply
+    }
+
+    private static func ask(_ videoID: String, body: Data, visitorID: String, over session: URLSession) async throws -> Reply {
+        let (data, connection) = try await post("player", body: body, visitorID: visitorID, over: session)
+        return Reply(answer: DirectLink.answer(from: data, videoID: videoID), session: session, route: connection)
+    }
+
+    private func replaceSession(with new: URLSession) {
+        let old = session
+        session = new
+        Task {
+            // Starting a request on a closed session crashes, and another song may be about to.
+            try? await Task.sleep(for: Self.oldSessionLife)
+            old.finishTasksAndInvalidate()
+        }
     }
 
     private var freshVisitor: Visitor? {
@@ -175,7 +228,7 @@ actor DirectLinkSource {
     }
 
     private func newVisitor() async throws -> Visitor {
-        let data = try await post("visitor_id", body: DirectLink.visitorBody(), visitorID: nil)
+        let (data, _) = try await Self.post("visitor_id", body: DirectLink.visitorBody(), visitorID: nil, over: session)
         guard let id = DirectLink.visitorID(from: data) else {
             throw RequestFailed(errorDescription: "no visitor ID in the answer")
         }
@@ -184,7 +237,7 @@ actor DirectLinkSource {
 
     /// Asks for the last two bytes of a song with a link made for `visitor`.
     private func check(_ visitor: Visitor, videoID: String) async throws -> VisitorCheck.Kind {
-        guard case let .audio(audio) = try await ask(videoID, as: visitor),
+        guard case let .audio(audio) = try await ask(videoID, as: visitor).answer,
               let range = VisitorCheck.range(fileLength: YouTubeKitResolver.queryValue("clen", in: audio.url).flatMap(Int.init))
         else { return .unknown }
         var request = URLRequest(url: audio.url, timeoutInterval: Self.checkTimeout)
@@ -206,27 +259,38 @@ actor DirectLinkSource {
         UserDefaults.standard.removeObject(forKey: Self.visitorKey)
     }
 
-    private func post(_ endpoint: String, body: Data, visitorID: String?) async throws -> Data {
-        guard let url = URL(string: "\(Self.host)/youtubei/v1/\(endpoint)?prettyPrint=false") else {
+    /// YouTube hasn't been seen sending the bot check over HTTP/3 (0 of 570 connections on mobile
+    /// data, against about 3 in 100 for older kinds). iOS may still pick an older kind.
+    private static func request(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.assumesHTTP3Capable = true
+        return request
+    }
+
+    /// The answer, and the kind of connection it came over.
+    private static func post(_ endpoint: String, body: Data, visitorID: String?,
+                             over session: URLSession) async throws -> (Data, String) {
+        guard let url = URL(string: "\(host)/youtubei/v1/\(endpoint)?prettyPrint=false") else {
             throw URLError(.badURL)
         }
-        var request = URLRequest(url: url)
+        var request = Self.request(url)
         request.httpMethod = "POST"
         request.httpBody = body
         for (name, value) in DirectLink.headers { request.setValue(value, forHTTPHeaderField: name) }
         if let visitorID { request.setValue(visitorID, forHTTPHeaderField: "X-Goog-Visitor-Id") }
-        let (data, response) = try await session.data(for: request)
+        let probe = ConnectionProbe()
+        let (data, response) = try await session.data(for: request, delegate: probe)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw RequestFailed(errorDescription: "\(endpoint): HTTP \(status)") }
-        return data
+        return (data, ConnectionRace.name(of: probe.networkProtocol))
     }
 
-    private static func resolved(_ audio: DirectLink.Audio, ms: Double, before: MemoryProbe.Reading?) -> ResolvedStream {
+    private static func resolved(_ audio: DirectLink.Audio, route: String, ms: Double, before: MemoryProbe.Reading?) -> ResolvedStream {
         let after = MemoryProbe.read()
         let timing = ExtractTiming(
             fetchMs: ms, waitMs: 0, beforeFetch: before, afterFetch: after, afterWait: after,
             chosenItag: audio.itag, chosenSource: sourceName, chosenAdWait: nil,
-            clients: ["direct request as visionOS: OK"]
+            clients: ["direct request as visionOS: OK over \(route)"]
         )
         return ResolvedStream(
             url: audio.url,
