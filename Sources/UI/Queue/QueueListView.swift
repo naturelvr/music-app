@@ -83,7 +83,8 @@ struct QueueListView: UIViewRepresentable {
             let container = QueueListContainer(collectionView: view)
             self.container = container
 
-            let cells = UICollectionView.CellRegistration<UICollectionViewListCell, UUID> { [weak self] cell, _, id in
+            let cells = UICollectionView.CellRegistration<QueueCell, UUID> { [weak self, headerID] cell, _, id in
+                cell.height = id == headerID ? QueueValues.Header.height : R.pitch
                 self?.configure(cell, id: id)
             }
             let source = UICollectionViewDiffableDataSource<Int, UUID>(collectionView: view) { view, indexPath, id in
@@ -156,7 +157,7 @@ struct QueueListView: UIViewRepresentable {
             cell.layer.zPosition = 0
             cell.layer.shadowOpacity = 0
             if id == headerID, let look = rep?.look {
-                cell.contentConfiguration = UIHostingConfiguration { QueueHeader(look: look) }
+                cell.contentConfiguration = UIHostingConfiguration { QueueHeader(look: look).fromCellTop() }
                     .margins(.all, 0)
                     .minSize(width: 0, height: 0)
                 return
@@ -167,7 +168,7 @@ struct QueueListView: UIViewRepresentable {
             }
             drawn[id] = entry.song
             cell.contentConfiguration = UIHostingConfiguration {
-                QueueRow(entry: entry, look: rep.look)
+                QueueRow(entry: entry, look: rep.look).fromCellTop()
             }
             .margins(.all, 0)
             .minSize(width: 0, height: 0)
@@ -317,6 +318,30 @@ struct QueueListView: UIViewRepresentable {
             guard let to = order.firstIndex(of: id) else { return }
             rep?.onMove(id, to)
         }
+    }
+}
+
+/// A cell that knows its height (0.37.1). Measured by iOS, a row that touches the home bar's area at
+/// the screen's bottom grew by the part inside it. With its lower edge right on that line every new
+/// height was as good as the last one: iOS measured the row again and again, shrinking it by a pixel
+/// each time, and stopped the app after about 85 rounds.
+private final class QueueCell: UICollectionViewListCell {
+    var height: CGFloat = 0
+
+    override func preferredLayoutAttributesFitting(
+        _ layoutAttributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
+        guard let fixed = layoutAttributes.copy() as? UICollectionViewLayoutAttributes else { return layoutAttributes }
+        // Whole pixels, as the layout rounds it: the answer never differs from what it has.
+        let scale = max(traitCollection.displayScale, 1)
+        fixed.size.height = (height * scale).rounded(.up) / scale
+        return fixed
+    }
+}
+
+private extension View {
+    /// Placed from the cell's top, also where the cell is over the home bar's area.
+    func fromCellTop() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).ignoresSafeArea()
     }
 }
 
