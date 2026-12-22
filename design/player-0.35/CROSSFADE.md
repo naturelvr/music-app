@@ -64,7 +64,10 @@ Nikola tests:
 
 **0.38.0, finished.** First a mockup of both parts, then the build:
 - Fourth button in the queue. All four become 77.7 wide with the same gap of 13.7. Icon 19.6 wide, our own drawing: a light falling line and a strong rising one.
-- Settings, below Autoplay: Crossfade on / off and its length, 1 to 12 s as in Apple Music. The button is the same switch. Default: off, 6 s.
+- Settings opens with three rows and no switches: Playback ("Autoplay, crossfade"), Appearance, Storage. The new Playback page holds Autoplay and Crossfade, each in its own box with a line of text below: "Similar songs when your music ends." and "Songs fade into each other. Not over AirPlay."
+- Crossfade on: a Length row opens in the same box, slider 1 to 12 s as in Apple Music. The queue button is the same switch. Default: off, 6 s.
+- Switches are in the accent colour instead of green, and so is the slider. Same for every switch added later.
+- Mockup: `build/mockups/crossfade-demo.html`. **Approved by Nikola on 23 Dec**; build it after the test of 0.37.1 b91.
 
 ## Not checked
 - Whether Apple's Crossfade also skips the fade inside albums. Apple's Mac guide says so only for AutoMix.
