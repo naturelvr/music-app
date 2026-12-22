@@ -22,7 +22,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.27.0"
+    MARKETING_VERSION: "0.28.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -44,11 +44,12 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.naturelvr.musicapp
-        ASSETCATALOG_COMPILER_APPICON_NAME: "" # no app icon yet; the catalog only holds icons
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon # the Blue ribbon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AudioRibbon # picked in Settings > Appearance
         PRODUCT_NAME: MusicApp
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Music App
+        INFOPLIST_KEY_CFBundleDisplayName: Vela
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App icon ideas</title>
+<meta name="claude:search" content="Six app icon ideas for a music player under three names, Vela, Lumen and Umbra, on an iPhone Home Screen at true size. Tap an icon to see it large and small, and switch between light, dark and tinted. The other apps on the screen are made up.">
+<style>
+:root{color-scheme:dark;--ink:#f4f6f7;--dim:#a9adb1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0c0d;color:var(--ink);font:16px/1.5 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+main{display:flex;gap:56px;justify-content:center;align-items:flex-start;padding:28px 16px 40px;max-width:1040px;margin:auto}
+.side{flex:1;max-width:480px}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0 0 18px}
+h2{font-size:22px;line-height:1.2;margin:0}
+p{margin:6px 0 0;color:var(--dim);font-size:15px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid #7fa8e0;outline-offset:3px;border-radius:8px}
+.w{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.w button{min-height:44px;border:1px solid #2c3033;background:#17191b;border-radius:22px;padding:0 16px;font-size:15px}
+.w button[aria-pressed=true]{background:#f4f6f7;color:#0b0c0d;border-color:#f4f6f7}
+.big{display:flex;gap:22px;align-items:flex-end}.big small{display:block;color:var(--dim);font-size:13px;margin-top:6px;text-align:center}
+.pick{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:26px 0 0}
+.pick button{padding:6px;border-radius:18px;text-align:center;font-size:13px;line-height:1.3;color:var(--dim)}.pick button[aria-pressed=true]{background:#24282b;color:var(--ink)}
+.i{position:relative;display:block;isolation:isolate}.i svg{display:block;width:100%;height:100%}
+.tint .i svg{filter:grayscale(1) contrast(1.1) brightness(1.15)}.tint .i::after{content:"";position:absolute;inset:0;background:#8fb4ff;mix-blend-mode:multiply;clip-path:var(--sq)}
+.fit{width:402px;height:874px;border-radius:52px;overflow:hidden;flex:none}
+.ph{position:relative;width:402px;height:874px;transform-origin:0 0;overflow:hidden;line-height:1.2;background:linear-gradient(165deg,#e9c9b4,#b9a6c9 45%,#5f7fb0)}
+.dark .ph{background:linear-gradient(165deg,#4a3440,#2a2742 45%,#0c1830)}.tint .ph{background:linear-gradient(165deg,#28324a,#182036 45%,#090e1a)}
+.bar{position:absolute;top:19px;left:0;right:0;padding:0 34px 0 52px;display:flex;justify-content:space-between;font-size:17px;font-weight:600;color:#fff}
+.gr{position:absolute;left:27px;right:27px;top:84px;display:grid;grid-template-columns:repeat(4,64px);justify-content:space-between;row-gap:26px}
+.gr>*{width:64px;text-align:center;font-size:12px;font-weight:500;color:#fff;white-space:nowrap}.gr .i{width:64px;height:64px;margin-bottom:6px}
+.dk{position:absolute;left:14px;right:14px;bottom:14px;height:92px;border-radius:38px;background:rgba(255,255,255,.22);display:flex;justify-content:space-between;align-items:center;padding:0 14px}.dk .i{width:64px;height:64px}
+@media(max-width:860px){main{flex-direction:column;align-items:center;gap:28px;padding:24px 0}.side{padding:0 16px;width:100%;max-width:520px}.fit{width:min(402px,100vw);height:calc(min(402px,100vw)*874/402)}}
+@media(max-width:460px){.pick{grid-template-columns:repeat(3,1fr);max-width:300px}}
+</style></head><body><main id="m" class="dark">
+<div class="side"><h1>Six icons, three names</h1>
+<div class="big" id="big"></div>
+<div style="margin-top:18px;min-height:112px" aria-live="polite"><h2 id="nm"></h2><p id="tx"></p></div>
+<div class="pick" id="pick"></div>
+<div class="w" id="mode" role="group" aria-label="Icon style"></div>
+<div class="w" style="margin-top:8px"><button id="solo" aria-pressed="false">Show only this one</button></div>
+<p style="margin-top:16px">The other apps on the phone are made up. iOS draws the final tint and glass edge itself, so the tinted version here is close, not exact.</p></div>
+<div class="fit"><div class="ph" id="ph"></div></div>
+</main><script>{
+const $=i=>document.getElementById(i);
+// iOS-like continuous corner: superellipse
+const sq=(()=>{let p=[];for(let k=0;k<96;k++){const t=k/96*2*Math.PI,c=Math.cos(t),s=Math.sin(t),e=2/5;p.push([50+50*Math.sign(c)*Math.abs(c)**e,50+50*Math.sign(s)*Math.abs(s)**e])}return p})();
+const SQ='M'+sq.map(a=>a.map(v=>v.toFixed(2)).join(' ')).join('L')+'Z';
+document.documentElement.style.setProperty('--sq','polygon('+sq.map(a=>a.map(v=>v.toFixed(2)+'%').join(' ')).join(',')+')');
+let n=0;
+const lin=(id,a,b,v='0 0 0 1')=>{const[x1,y1,x2,y2]=v.split(' ');return`<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`};
+const wrap=(bg,f)=>{const u='g'+n++;return`<span class="i"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${u}c"><path d="${SQ}"/></clipPath>${lin(u+'b',bg[0],bg[1])}</defs><g clip-path="url(#${u}c)"><rect width="100" height="100" fill="url(#${u}b)"/>${f(u)}</g></svg></span>`};
+const star=(x,y,r,c)=>`<path d="M${x} ${y-r}Q${x+r*.14} ${y-r*.14} ${x+r} ${y}Q${x+r*.14} ${y+r*.14} ${x} ${y+r}Q${x-r*.14} ${y+r*.14} ${x-r} ${y}Q${x-r*.14} ${y-r*.14} ${x} ${y-r}Z" fill="${c}"/>`;
+// each: name, label, text, draw(light?)
+const IC=[
+['Vela','Sail','A sail shaped like a play button, with a smaller one behind it. It stays clear at the smallest size. Some people will see a boat before they see music.',L=>wrap(L?['#7fb0f2','#2f62bd']:['#17305a','#050a14'],u=>`<defs>${lin(u+'s','#ffffff',L?'#dbe8fb':'#7fa8e0','0 0 .6 1')}</defs><path d="M41 19Q75 32 84 56Q61 60 41 80Z" fill="url(#${u}s)" stroke="url(#${u}s)" stroke-width="3" stroke-linejoin="round"/><path d="M32 32Q20 46 15 62Q24 62 32 72Z" fill="${L?'#ffffff':'#a9c6ee'}" opacity=".62" stroke="${L?'#fff':'#a9c6ee'}" stroke-width="3" stroke-linejoin="round"/>`)],
+['Vela','Stars','Joined stars that form a V. It has the most to do with the constellation, but the thin lines get weak when the icon is small.',L=>wrap(L?['#5d6fc4','#25306f']:['#141a38','#04050c'],()=>`<path d="M20 26L36 52L50 77L65 47L80 24" fill="none" stroke="#fff" stroke-width="2.600" stroke-linejoin="round" opacity=".5"/><circle cx="20" cy="26" r="5" fill="#fff"/><circle cx="36" cy="52" r="3.600" fill="#c9d8ff"/><circle cx="65" cy="47" r="3.600" fill="#c9d8ff"/><circle cx="80" cy="24" r="6" fill="#ffe2b0"/>${star(50,77,15,'#fff')}<circle cx="50" cy="20" r="1.300" fill="#fff" opacity=".6"/><circle cx="85" cy="70" r="1.500" fill="#fff" opacity=".5"/><circle cx="17" cy="72" r="1.300" fill="#fff" opacity=".5"/>`)],
+['Lumen','Beam','One lamp and its light. Warm, and the only gold icon in the set. It can also be read as a torch or a stage light.',L=>wrap(L?['#ffb43d','#e87722']:['#2a1a0a','#070402'],u=>`<defs>${lin(u+'k',L?'#fffbe8':'#ffd07a',L?'rgba(255,240,190,.12)':'rgba(255,150,50,0)')}<radialGradient id="${u}h"><stop stop-color="#fff2cf" stop-opacity=".8"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs><path d="M46 27L12 100H88L54 27Z" fill="url(#${u}k)"/><circle cx="50" cy="25" r="24" fill="url(#${u}h)"/><circle cx="50" cy="25" r="9.500" fill="#fffaf0"/>`)],
+['Lumen','Letter','An L made of light: a bright bar and its glow on the floor. Simple and modern, but a letter says little about music.',L=>wrap(L?['#fbf6ec','#ecdcc0']:['#1b1815','#050403'],u=>`<defs>${lin(u+'v',L?'#ff9d2e':'#fff6e0',L?'#f07a1c':'#ffc46b')}${lin(u+'w',L?'#f07a1c':'#ffc46b',L?'rgba(240,122,28,.08)':'rgba(255,170,70,.06)','0 0 1 0')}<radialGradient id="${u}h"><stop stop-color="#ffb04d" stop-opacity=".45"/><stop offset="1" stop-color="#ffb04d" stop-opacity="0"/></radialGradient></defs><ellipse cx="38" cy="66" rx="42" ry="36" fill="url(#${u}h)"/><rect x="38" y="64" width="46" height="13" rx="3" fill="url(#${u}w)"/><rect x="28" y="20" width="13" height="57" rx="6.500" fill="url(#${u}v)"/>`)],
+['Umbra','Eclipse','The edge of light around a dark moon. It suits the black app best, and the bright point keeps it alive when small.',L=>wrap(L?['#a9c3ea','#5c7fb8']:['#0d1220','#000000'],u=>`<defs><radialGradient id="${u}h"><stop offset=".55" stop-color="${L?'#fff':'#7fa8e0'}" stop-opacity=".75"/><stop offset="1" stop-color="${L?'#fff':'#7fa8e0'}" stop-opacity="0"/></radialGradient>${lin(u+'r','#ffffff',L?'#e4eeff':'#5f86bf','1 0 0 1')}<radialGradient id="${u}p"><stop stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#${u}h)"/><circle cx="51.500" cy="48.500" r="30.500" fill="url(#${u}r)"/><circle cx="49" cy="51" r="28.500" fill="${L?'#0f1a30':'#000'}"/><circle cx="72" cy="28" r="15" fill="url(#${u}p)"/>`)],
+['Umbra','Overlap','Two circles with their shadow in the middle. Bold and easy to spot, but it looks more like a brand logo than an eclipse.',L=>wrap(L?['#ffffff','#e6eaf1']:['#15181d','#050607'],()=>`<circle cx="36.500" cy="50" r="26" fill="#7fa8e0"/><circle cx="63.500" cy="50" r="26" fill="#f0a868"/><path d="M50 27.780A26 26 0 0 1 50 72.220A26 26 0 0 1 50 27.780Z" fill="${L?'#10151f':'#000'}"/>`)]];
+// made-up neighbours
+const F=[['Notes',['#ffe08a','#f5b82e'],'<path d="M30 34H70M30 50H70M30 66H54" stroke="#5a3c00" stroke-width="6" stroke-linecap="round"/>'],['Weather',['#6fc0f7','#2b7fd6'],'<circle cx="40" cy="42" r="15" fill="#ffd95e"/><path d="M36 70a13 13 0 0 1 3-25a17 17 0 0 1 31 4a11 11 0 0 1 0 21z" fill="#fff"/>'],['Clock',['#33363c','#0e0f11'],'<circle cx="50" cy="50" r="30" fill="#fff"/><path d="M50 32V50L62 58" stroke="#111" stroke-width="5" fill="none" stroke-linecap="round"/>'],['Maps',['#a8e09a','#4fae5f'],'<path d="M50 22a20 20 0 0 1 20 20c0 15-20 36-20 36S30 57 30 42a20 20 0 0 1 20-20z" fill="#fff"/><circle cx="50" cy="42" r="8" fill="#3b9a4c"/>'],['Photos',['#ffffff','#e9e9ee'],'<circle cx="50" cy="35" r="14" fill="#f36b6b" opacity=".85"/><circle cx="64" cy="58" r="14" fill="#5aa8f0" opacity=".85"/><circle cx="36" cy="58" r="14" fill="#f5bd42" opacity=".85"/>'],['Books',['#ff9f4a','#ee6a1f'],'<path d="M50 34Q38 26 24 31V68Q38 63 50 71Q62 63 76 68V31Q62 26 50 34Z" fill="#fff"/>'],['Bank',['#3e4f8f','#1d2650'],'<path d="M24 42L50 26L76 42ZM30 48V66M43 48V66M57 48V66M70 48V66M24 73H76" fill="#fff" stroke="#fff" stroke-width="5"/>'],['Travel',['#ef7d8d','#c33d5e'],'<path d="M24 54L76 28L62 74L48 58Z" fill="#fff"/>'],['Fitness',['#23262b','#0a0b0c'],'<circle cx="50" cy="50" r="26" fill="none" stroke="#b7f04a" stroke-width="9" stroke-dasharray="118 60" stroke-linecap="round"/>'],['Files',['#ffffff','#e6ebf2'],'<path d="M22 34a5 5 0 0 1 5-5h15l6 7h25a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5z" fill="#4aa3ee"/>'],['Phone',['#6fe07c','#2db84a'],'<path d="M34 26l9 14-6 7c4 8 9 13 17 17l7-6 13 9c-2 9-8 12-15 10C40 72 27 57 24 41c-1-7 3-13 10-15z" fill="#fff"/>'],['Mail',['#5fb4ff','#1f74e8'],'<rect x="22" y="31" width="56" height="39" rx="6" fill="#fff"/><path d="M25 35L50 54L75 35" fill="none" stroke="#2a7fea" stroke-width="4"/>'],['Web',['#ffffff','#e5eaf2'],'<circle cx="50" cy="50" r="28" fill="#2f86ee"/><path d="M64 36L45 45L36 64L55 55Z" fill="#fff"/>'],['Camera',['#d9dbe0','#a8abb3'],'<path d="M24 38h13l5-8h16l5 8h13v32H24z" fill="#26282c"/><circle cx="50" cy="53" r="10" fill="#d9dbe0"/>']];
+const fill=(i,m)=>{const[,b,g]=F[i],d=m!=='light';return wrap(d&&b[0]==='#ffffff'?['#2c2f34','#121316']:b,()=>g)};
+let sel=0,mode='dark',solo=false;
+const draw=()=>{
+ $('m').className=mode;const L=mode==='light',me=k=>IC[k][3](L);
+ const sz=[[132,''],[64,'Home Screen'],[40,'Search'],[29,'Settings']];
+ $('big').innerHTML=sz.map(([s,t])=>`<div><div style="width:${s}px;height:${s}px;margin:auto">${me(sel).replace('class="i"','class="i" style="height:100%"')}</div><small>${t||'Large'}</small></div>`).join('');
+ $('nm').textContent=IC[sel][0]+', '+IC[sel][1];$('tx').textContent=IC[sel][2];
+ $('pick').innerHTML=IC.map((c,k)=>`<button data-k="${k}" aria-pressed="${k===sel}"><span style="display:block;max-width:60px;margin:0 auto 6px">${me(k)}</span>${c[0]}<br>${c[1]}</button>`).join('');
+ const f=k=>`<div>${fill(k,mode)}${F[k][0]}</div>`,mine=k=>`<button data-k="${k}">${me(k)}${IC[k][0]}</button>`;
+ const grid=solo?[f(0),f(1),f(2),f(3),f(4),mine(sel),f(5),f(6),f(7),f(8),f(9)]:[f(0),f(1),f(2),f(3),f(4),mine(0),mine(1),f(5),f(6),mine(2),mine(3),f(7),f(8),mine(4),mine(5),f(9)];
+ $('ph').innerHTML=`<div class="bar"><span>9:41</span><span style="font-size:14px">100%</span></div><div class="gr">${grid.join('')}</div><div class="dk">${[10,11,12,13].map(k=>fill(k,mode)).join('')}</div>`;
+ $('mode').innerHTML=[['light','Light'],['dark','Dark'],['tint','Tinted']].map(([k,t])=>`<button data-m="${k}" aria-pressed="${k===mode}">${t}</button>`).join('');
+ $('solo').setAttribute('aria-pressed',solo);
+};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{k,m}=b.dataset,box=b.parentElement.id;if(k)sel=+k;else if(m)mode=m;else if(b.id==='solo')solo=!solo;draw();if(box)document.querySelector(`#${box} [${k?'data-k':'data-m'}="${k||m}"]`)?.focus({preventScroll:true})});
+const fit=()=>{$('ph').style.transform=`scale(${document.querySelector('.fit').clientWidth/402})`};addEventListener('resize',fit);draw();fit();
+}</script></body></html>

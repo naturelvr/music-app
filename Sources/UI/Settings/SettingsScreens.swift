@@ -78,7 +78,7 @@ struct SettingsScreen: View {
                                    isOn: $autoplay)
                 SettingsDivider()
                 SettingsCategoryCell(glyph: .brush, title: SettingsStrings.appearance,
-                                     subtitle: SettingsStrings.accentColour) {
+                                     subtitle: SettingsStrings.appearanceSub) {
                     onOpen(.settingsAppearance)
                 }
                 SettingsDivider()
@@ -298,6 +298,8 @@ struct AppearanceSettingsScreen: View {
                 .padding(.horizontal, S.Swatch.side)
             }
             SettingsFoot(text: SettingsStrings.accentFoot)
+            AppIconPicker()
+                .padding(.top, S.IconPicker.gapAbove)
         }
     }
 
