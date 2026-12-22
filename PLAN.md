@@ -6,6 +6,11 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 ## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. 0.29.0 b72 = faster song start. **Tested by Nikola 22 Dec: worse than 0.28.0, use 0.28.0 until it is fixed.** Not approved yet: 0.30.0 = recently played songs and the next song kept on the phone. Not decided: sync and Linux)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
+**0.30.1 b75 (22 Dec, CI run 50972181285, 220 tests in 45 suites passed, no Swift warnings): fast links on mobile data.** Not tested by Nikola yet.
+- Fast link requests ask iOS for HTTP/3 (`assumesHTTP3Capable`); iOS may still pick an older kind.
+- After a bot check the same request goes out over two new connections at once, then two more (`ConnectionRace`). The one that gets through is kept for the next songs. YouTubeKit takes over only when all four are blocked or fail, and only then does the bot check count towards the 10 minute pause.
+- Debug report: "OK over HTTP/3" per fast link; the Queue log says what happened after each bot check.
+
 **0.30.0 b74 (22 Dec, CI run 50962671498, 214 tests in 44 suites passed, no Swift warnings): fast song links with a checked visitor ID.** Listening test by Nikola 22 Dec: Wi-Fi good, mobile data not.
 - Wi-Fi, 13 songs: all played from the first link, 0 refused, 0 hung. Median 1.09 s for a new link (12 songs, 0.67-2.1 s), was 2.3 s in b73. 0.55 s with the link ready (1 song).
 - Mobile data, 14 songs: all 3 direct requests got the bot check, then the 10 minute pause, so every song came through YouTubeKit. Median 2.7 s (13 songs, 1.5-8.6 s). 6 of 14 YouTubeKit visionOS links refused; for the 4 that were the tapped song, 5.5-8.6 s because the backup link waits for its ad period.
@@ -18,7 +23,6 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Asking again on a new connection worked 13 of 13 times, 0.22-0.44 s.
   - On blocked connections nothing in the request helped: another ID, an ID from its own watch page, the signature timestamp (33 of 33 still blocked), the watch page's cookies (10 of 10).
   - Not proven: that YouTubeKit got through on the phone because `URLSession.shared` remembers HTTP/3 while the direct way's private session starts over TCP. The phone also had far more bot checks (17 of 23) than the laptop on the same mobile data (about 2-6%); why is not known.
-- Proposed 0.30.1, not approved: ask for HTTP/3 (`assumesHTTP3Capable`), on a bot check ask again at once on new connections before YouTubeKit, pause the direct way only when that fails too, log the protocol used.
 - At app start and return, the visitor ID is checked by asking for the last two bytes of a song; a limited ID is replaced (up to 6 tries). The check was right for all 69 IDs tried on the laptop; 20 were limited, to exactly 1 MB. With the first count: 30 of 129.
 - Direct links are on again, played by AVPlayer itself. Refused: new ID and new direct link, then YouTubeKit. No byte at all after 3 s (then 6 s): another link. The general limit stays 15 s.
 - A link replaced before a resumed song makes sound keeps the position.
