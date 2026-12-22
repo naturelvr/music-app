@@ -392,6 +392,7 @@ private struct SearchRow: View {
             if isRecent { removeButton }
         }
         .frame(width: H.canvasWidth, height: R.height, alignment: .topLeading)
+        .linkAhead(song.videoID)
     }
 
     private var subtitle: some View {

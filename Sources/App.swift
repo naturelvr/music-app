@@ -62,6 +62,7 @@ final class AppModel {
         let player = Player(resolver: YouTubeKitResolver(), metrics: metrics)
         let history = PlayHistory()
         player.history = history
+        LinksAhead.shared.player = player
         self.player = player
         self.history = history
         search = SearchModel(catalog: YTMusicSearch(), metrics: metrics)
@@ -82,6 +83,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
         window.overrideUserInterfaceStyle = .dark
         window.rootViewController = RootHostingController(rootView: AppRoot(model: .shared))
+        window.addGestureRecognizer(TouchWatcher.make())
         window.makeKeyAndVisible()
         self.window = window
     }

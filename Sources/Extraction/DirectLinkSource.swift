@@ -111,7 +111,7 @@ actor DirectLinkSource {
         do {
             var visitor = try await currentVisitor(checkedWith: videoID)
             var reply = try await ask(videoID, as: visitor)
-            var index = try await self.index(of: reply.answer)
+            var (index, took) = try await self.index(of: reply.answer)
             if index == .refused || index == .silent {
                 notes.append("\(videoID): audio server \(index == .refused ? "refused the link" : "silent"), getting another link")
                 if index == .refused {
@@ -119,11 +119,11 @@ actor DirectLinkSource {
                     visitor = try await currentVisitor(checkedWith: videoID)
                 }
                 reply = try await ask(videoID, as: visitor)
-                index = try await self.index(of: reply.answer)
+                (index, took) = try await self.index(of: reply.answer, overHTTP3: false)
             }
             switch reply.answer {
             case let .audio(audio):
-                return .stream(Self.resolved(audio, index: index, route: reply.route,
+                return .stream(Self.resolved(audio, index: index, route: reply.route + took,
                                              ms: (clock.now - start).milliseconds, before: before))
             case let .notPlayable(reason):
                 // The song's fault, not the direct way's. YouTubeKit asks more clients and names the reason.
@@ -141,6 +141,35 @@ actor DirectLinkSource {
             if let error = error as? URLError, error.code == .notConnectedToInternet { throw error }
             gate.failed(at: Date())
             return .unavailable(error.localizedDescription)
+        }
+    }
+
+    enum Ahead: Sendable {
+        case stream(ResolvedStream)
+        case botCheck
+        case nothing(String)
+    }
+
+    /// A link for a song that isn't tapped yet. One careful try: no new connections after a bot
+    /// check, and a failure doesn't count against the direct way.
+    func streamAhead(for videoID: String) async -> Ahead {
+        guard gate.isOpen(at: Date()) else { return .nothing("the direct way is paused") }
+        let start = ContinuousClock.now
+        let before = MemoryProbe.read()
+        do {
+            let visitor = try await currentVisitor(checkedWith: videoID)
+            let reply = try await Self.ask(videoID, body: DirectLink.playerBody(videoID: videoID), visitorID: visitor.id, over: session)
+            switch reply.answer {
+            case let .audio(audio):
+                let (index, took) = try await self.index(of: reply.answer)
+                guard index != .refused, index != .silent else { return .nothing(index.text) }
+                return .stream(Self.resolved(audio, index: index, route: reply.route + took,
+                                             ms: (ContinuousClock.now - start).milliseconds, before: before))
+            case .botCheck: return .botCheck
+            case let .notPlayable(reason), let .noLink(reason): return .nothing(reason)
+            }
+        } catch {
+            return .nothing(error.localizedDescription)
         }
     }
 
@@ -284,24 +313,31 @@ actor DirectLinkSource {
     }
 
     /// Reads the index of the song's pieces, which also shows that its server answers.
-    private func index(of answer: DirectLink.Answer) async throws -> FileIndex {
+    /// HTTP/3 saves a round trip on the new connection this needs (measured 22 Dec 2026: about a third).
+    /// Also says how long it took.
+    private func index(of answer: DirectLink.Answer, overHTTP3: Bool = true) async throws -> (FileIndex, String) {
         guard case let .audio(audio) = answer, let end = audio.indexEnd,
-              let length = YouTubeKitResolver.queryValue("clen", in: audio.url).flatMap(Int.init) else { return .unusable }
+              let length = YouTubeKitResolver.queryValue("clen", in: audio.url).flatMap(Int.init) else { return (.unusable, "") }
         var request = URLRequest(url: audio.url, timeoutInterval: Self.indexTimeout)
+        request.assumesHTTP3Capable = overHTTP3
         request.setValue("bytes=0-\(end)", forHTTPHeaderField: "Range")
         request.setValue(DirectLink.userAgent, forHTTPHeaderField: "User-Agent")
+        let probe = ConnectionProbe()
+        let start = ContinuousClock.now
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await session.data(for: request, delegate: probe)
+            let took = String(format: ", index %.0f ms over %@", (ContinuousClock.now - start).milliseconds,
+                              ConnectionRace.name(of: probe.networkProtocol))
             switch (response as? HTTPURLResponse)?.statusCode {
             case 206:
-                guard let list = PieceList(start: data, fileLength: length) else { return .unusable }
-                return .pieces(list)
-            case 403: return .refused
-            default: return .unusable
+                guard let list = PieceList(start: data, fileLength: length) else { return (.unusable, took) }
+                return (.pieces(list), took)
+            case 403: return (.refused, took)
+            default: return (.unusable, took)
             }
         } catch {
             try Task.checkCancellation()
-            return (error as? URLError)?.code == .timedOut ? .silent : .unusable
+            return ((error as? URLError)?.code == .timedOut ? .silent : .unusable, "")
         }
     }
 

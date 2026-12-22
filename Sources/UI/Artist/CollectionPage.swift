@@ -372,6 +372,7 @@ private struct CollectionRow: View {
                 .offset(x: R.lineInset, y: R.pitch - R.lineHeight)
         }
         .frame(width: H.canvasWidth, height: R.pitch, alignment: .topLeading)
+        .linkAhead(song.videoID)
     }
 }
 

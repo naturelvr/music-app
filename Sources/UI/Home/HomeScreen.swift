@@ -253,6 +253,7 @@ private struct HomeSongRow: View {
                          height: S.dotsHeight)
         }
         .frame(height: S.songRowHeight)
+        .linkAhead(track.videoID)
     }
 }
 

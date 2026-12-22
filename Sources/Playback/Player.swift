@@ -142,6 +142,7 @@ final class Player {
     private(set) var queueDebugLine = "Queue: empty"
     private(set) var autoplayDebugLine = "Autoplay: 0 ready, 0 urls prepared"
     private(set) var savedDebugLine = "Saved songs: not counted yet"
+    private(set) var aheadDebugLine = "Links on screen: none yet"
     /// The current song's stream.
     private(set) var stream: ResolvedStream?
     /// The current song's real length in seconds, if known.
@@ -209,6 +210,15 @@ final class Player {
     /// Links per queue entry that never sent a byte.
     @ObservationIgnored private var silentLinks: [UUID: Int] = [:]
     @ObservationIgnored private var loadRest: Task<Void, Never>?
+    /// Links for songs on screen (0.33.0): what is wanted, what is being fetched, what didn't work.
+    @ObservationIgnored private var aheadWanted: [LinksAheadRules.Row] = []
+    @ObservationIgnored private var aheadTask: Task<Void, Never>?
+    /// Requests since the list last came to a stop.
+    @ObservationIgnored private var aheadAsked = 0
+    @ObservationIgnored private var aheadRunning: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var aheadFailed: Set<String> = []
+    @ObservationIgnored private var aheadAllowance = LinksAheadAllowance()
+    @ObservationIgnored private var aheadFetched = 0
     /// Waits until the current song has been listened to long enough to keep it.
     @ObservationIgnored private var saveWait: Task<Void, Never>?
     @ObservationIgnored private let metrics: Metrics
@@ -947,6 +957,8 @@ final class Player {
             }
         }
         Task { await self.tidySavedSongs() }
+        aheadFailed = []
+        LinksAhead.shared.check()
         updateBackgroundMarker()
         if let end = sleepEndsAt, end <= Date() {
             // The timer's task didn't run (app suspended while paused): nothing to pause.
@@ -1728,6 +1740,9 @@ final class Player {
             metrics.recordSolve(videoID: entry.videoID, ms: 0, background: isInBackground, timing: nil, note: "saved on the phone")
             return stream
         }
+        // Its link is already on the way: asking again wouldn't be faster.
+        await aheadRunning[entry.videoID]?.value
+        try Task.checkCancellation()
         let network = await Connectivity.signature()
         if let cached = cachedLink(entry.videoID, network: network) {
             return try await useCached(cached, for: entry)
@@ -1813,6 +1828,88 @@ final class Player {
             }
             return nil
         }
+    }
+
+    // MARK: Links for songs on screen (0.33.0)
+
+    /// The list is still: fetch links for the first songs on screen, one at a time.
+    func prepareLinks(_ rows: [LinksAheadRules.Row]) {
+        aheadWanted = rows
+        aheadAsked = 0
+        guard aheadTask == nil else { return }
+        aheadTask = Task {
+            let network = await Connectivity.signature()
+            // Picked anew each time: the list may have moved on.
+            while !self.isInBackground, self.aheadAsked < LinksAheadRules.songs, let id = self.nextAhead(network: network) {
+                // The song being played goes first.
+                await self.loadTask?.value
+                guard self.nextAhead(network: network) == id else { continue }
+                self.aheadAsked += 1
+                guard await self.fetchAhead(id, touched: false) else { break }
+            }
+            self.aheadTask = nil
+        }
+    }
+
+    /// A finger rests on a song: fetch its link now.
+    func prepareTouched(_ videoID: String) {
+        guard needsLinkAhead(videoID, network: nil) else { return }
+        Task { _ = await self.fetchAhead(videoID, touched: true) }
+    }
+
+    private func nextAhead(network: String) -> String? {
+        LinksAheadRules.pick(aheadWanted) { needsLinkAhead($0, network: network) }.first
+    }
+
+    private func needsLinkAhead(_ videoID: String, network: String?) -> Bool {
+        guard DirectLinkSource.isOn, !backoff.isActive(), aheadRunning[videoID] == nil, !aheadFailed.contains(videoID),
+              !needsFullExtraction.contains(videoID), currentEntry?.videoID != videoID else { return false }
+        guard hasFreshLink(videoID) else { return true }
+        guard let network, !SavedSongs.shared.has(videoID), let origin = linkOrigin[videoID] else { return false }
+        return origin.network != network
+    }
+
+    /// False when no more requests may go out for now.
+    private func fetchAhead(_ videoID: String, touched: Bool) async -> Bool {
+        guard aheadAllowance.take(at: Date(), touched: touched) else {
+            updateAheadLine()
+            return false
+        }
+        let directLinks = self.directLinks
+        let task = Task {
+            let network = await Connectivity.signature()
+            let start = ContinuousClock.now
+            let result = try? await withTimeout(Self.directTimeout, what: "Link ahead") { await directLinks.streamAhead(for: videoID) }
+            switch result {
+            case let .stream(stream):
+                self.streamCache[videoID] = stream
+                self.linkOrigin[videoID] = (Date(), network)
+                self.aheadFetched += 1
+                self.metrics.recordSolve(videoID: videoID, ms: (ContinuousClock.now - start).milliseconds,
+                                         background: self.isInBackground, timing: stream.timing,
+                                         note: touched ? "ahead, touched" : "ahead, on screen")
+            case .botCheck:
+                self.aheadAllowance.botCheck(at: Date())
+                self.metrics.recordQueueEvent("Links on screen: bot check for \(videoID), stopped for an hour")
+            case let .nothing(reason):
+                self.aheadFailed.insert(videoID)
+                self.metrics.recordQueueEvent("Links on screen: none for \(videoID) (\(reason))")
+            case nil:
+                self.aheadFailed.insert(videoID)
+                self.metrics.recordQueueEvent("Links on screen: none for \(videoID) (took too long)")
+            }
+        }
+        aheadRunning[videoID] = task
+        await task.value
+        aheadRunning[videoID] = nil
+        updateAheadLine()
+        return !aheadAllowance.isStopped(at: Date())
+    }
+
+    private func updateAheadLine() {
+        let now = Date()
+        aheadDebugLine = "Links on screen: \(aheadFetched) fetched, \(aheadAllowance.used.count) requests lately, \(aheadFailed.count) failed"
+            + (aheadAllowance.isStopped(at: now) ? ", stopped after a bot check" : "")
     }
 
     private func logDirectNotes() async {

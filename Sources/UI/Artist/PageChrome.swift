@@ -318,6 +318,7 @@ struct BrowseSongRow: View {
                 .padding(.trailing, R.dotsRight)
         }
         .frame(width: H.canvasWidth, height: R.pitch)
+        .linkAhead(song.videoID)
     }
 }
 

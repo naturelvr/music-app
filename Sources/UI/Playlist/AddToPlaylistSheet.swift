@@ -370,6 +370,7 @@ struct AddableSongRow: View {
             .offset(x: R.plusX - (R.hitSize - R.plusSize) / 2, y: R.plusTop - (R.hitSize - R.plusSize) / 2)
         }
         .frame(width: HomeValues.canvasWidth, height: R.height, alignment: .topLeading)
+        .linkAhead(song.videoID)
     }
 }
 

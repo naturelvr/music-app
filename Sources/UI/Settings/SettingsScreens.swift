@@ -599,6 +599,7 @@ struct SettingsSongRow: View {
         }
         .buttonStyle(.plain)
         .holdMenu(SongMenu(song: entry.song, context: SettingsStrings.listening, services: services))
+        .linkAhead(entry.song.videoID)
     }
 }
 

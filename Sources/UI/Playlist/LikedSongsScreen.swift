@@ -284,6 +284,7 @@ struct LikedRow: View {
             SongDotsMenu(menu: menu, colour: C.dots)
                 .offset(x: R.dotsX + R.dotsWidth / 2 - 22, y: R.dotsY + R.dotsHeight / 2 - 22)
         }
+        .linkAhead(song.videoID)
     }
 
     private var subtitle: some View {
