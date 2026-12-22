@@ -65,6 +65,32 @@ final class PlayLog: Sendable {
         }
     }
 
+    /// Backup (0.27.0): the whole file, after the writes made so far.
+    func text() async -> String {
+        let url = fileURL
+        return await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: (try? String(contentsOf: url, encoding: .utf8)) ?? "") }
+        }
+    }
+
+    /// Backup import: appends the lines this phone doesn't have.
+    func addMissing(_ backup: String) async {
+        let url = fileURL
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queue.async {
+                defer { continuation.resume() }
+                var text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+                // The file is there but can't be read: leave it alone.
+                if text.isEmpty, let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0 { return }
+                let lines = BackupMerge.missingLines(in: text, from: backup)
+                guard !lines.isEmpty else { return }
+                if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
+                text += lines.joined(separator: "\n") + "\n"
+                try? Data(text.utf8).write(to: url, options: .atomic)
+            }
+        }
+    }
+
     /// Debug screen: how many plays are logged (read off the main thread).
     func count() async -> Int {
         let url = fileURL

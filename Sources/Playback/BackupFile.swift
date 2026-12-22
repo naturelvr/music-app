@@ -1,0 +1,75 @@
+import Foundation
+
+/// The backup (0.27.0): one JSON file with everything Nikola made or chose in the app. Songs are a
+/// list, no audio. Covers of songs, Home and lyrics are fetched again, so they are not in it.
+struct BackupFile: Codable, Sendable {
+    static let formatName = "music-app-backup"
+    static let currentVersion = 1
+
+    var format = BackupFile.formatName
+    var version = BackupFile.currentVersion
+    var createdAt = Date()
+    var playlists: [Playlist]
+    /// Picked playlist photos (JPEG) by playlist id.
+    var covers: [String: Data]
+    var liked: [LikedSongs.Entry]
+    var artists: [SavedArtist]
+    var albums: [SavedAlbum]
+    var savedPlaylists: [SavedPlaylist]
+    var history: [PlayHistory.Entry]
+    /// `play-log.jsonl` as it is.
+    var playLog: String
+    var settings: BackupSettings
+
+    /// Read first, so a file from a newer app says so instead of "not a backup".
+    private struct Header: Decodable {
+        var format: String
+        var version: Int
+    }
+
+    enum ReadError: Error { case notABackup, newerVersion }
+
+    static func decode(_ data: Data) throws -> BackupFile {
+        guard let header = try? JSONDecoder().decode(Header.self, from: data), header.format == formatName else {
+            throw ReadError.notABackup
+        }
+        guard header.version <= currentVersion else { throw ReadError.newerVersion }
+        guard let file = try? JSONDecoder().decode(BackupFile.self, from: data) else { throw ReadError.notABackup }
+        return file
+    }
+}
+
+/// The settings a person chose; nil or missing: still the default.
+struct BackupSettings: Codable, Sendable {
+    var autoplay: Bool?
+    /// Accent colour, Library's list or grid, and the sort of each list, by UserDefaults key.
+    var values: [String: String]
+
+    @MainActor
+    private static func isKnown(_ key: String) -> Bool {
+        key == AppAccent.defaultsKey || key == LibraryValues.layoutKey || key.hasPrefix(PlaylistSort.storageKey(""))
+    }
+
+    @MainActor
+    static func current() -> BackupSettings {
+        let stored = UserDefaults.standard.dictionaryRepresentation()
+        return BackupSettings(autoplay: stored[PlaybackSettings.autoplayKey] as? Bool,
+                              values: stored.filter { isKnown($0.key) }.compactMapValues { $0 as? String })
+    }
+
+    /// Only settings that were never changed on this phone.
+    @MainActor
+    func addMissing() {
+        let defaults = UserDefaults.standard
+        if let autoplay, defaults.object(forKey: PlaybackSettings.autoplayKey) == nil {
+            defaults.set(autoplay, forKey: PlaybackSettings.autoplayKey)
+        }
+        for (key, value) in values where Self.isKnown(key) && defaults.object(forKey: key) == nil {
+            if key == AppAccent.defaultsKey {
+                AppAccent.shared.set(hex: value)
+            } else {
+                defaults.set(value, forKey: key)
+            }
+        }
+    }
+}

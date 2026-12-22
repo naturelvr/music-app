@@ -64,6 +64,16 @@ final class LikedSongs {
         save()
     }
 
+    /// Backup import (0.27.0): the likes that are missing. Returns how many.
+    func addMissing(_ backup: [Entry]) -> Int {
+        let result = BackupMerge.merged(entries, with: backup, key: \.videoID)
+        guard result.added > 0 else { return 0 }
+        entries = result.list.sorted { $0.likedAt > $1.likedAt }
+        ids = Set(entries.map(\.videoID))
+        save()
+        return result.added
+    }
+
     private func save() {
         let snapshot = entries
         let url = fileURL

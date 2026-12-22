@@ -185,6 +185,57 @@ final class Playlists {
         save()
     }
 
+    // MARK: Backup (0.27.0)
+
+    /// The picked photos' files by playlist id.
+    var coverURLs: [String: URL] {
+        var urls: [String: URL] = [:]
+        for playlist in all {
+            if let file = playlist.coverFile { urls[playlist.id.uuidString] = coversFolder.appending(path: file) }
+        }
+        return urls
+    }
+
+    /// Import: missing playlists come back with their photo; one that is already here only gets the
+    /// songs it lacks, at the end. Returns how many of each were added.
+    func addMissing(_ backup: [Playlist], covers photos: [String: Data]) -> (playlists: Int, songs: Int) {
+        var songs = 0
+        let here = Set(all.map(\.id))
+        let result = BackupMerge.merged(all, with: backup, key: \.id.uuidString) { mine, other in
+            let merged = BackupMerge.merged(mine.songs, with: other.songs, key: \.videoId)
+            songs += merged.added
+            var playlist = mine
+            playlist.songs = merged.list
+            return playlist
+        }
+        guard result.added > 0 || songs > 0 else { return (0, 0) }
+        all = result.list.map { playlist in
+            guard !here.contains(playlist.id) else { return playlist }
+            var fresh = playlist
+            fresh.songs = PlaylistEditing.deduplicated(playlist.songs, key: \.videoId)
+            fresh.coverFile = photos[playlist.id.uuidString].flatMap { storeCover($0, for: playlist.id) }
+            return fresh
+        }
+        .sorted { $0.createdAt > $1.createdAt }
+        save()
+        return (result.added, songs)
+    }
+
+    /// Writes a photo from a backup; nil if it isn't a picture or can't be written.
+    private func storeCover(_ data: Data, for id: UUID) -> String? {
+        guard let image = UIImage(data: data) else { return nil }
+        let file = "\(id.uuidString)-\(Int(Date().timeIntervalSince1970)).jpg"
+        do {
+            try FileManager.default.createDirectory(at: coversFolder, withIntermediateDirectories: true)
+            try data.write(to: coversFolder.appending(path: file), options: .atomic)
+        } catch {
+            loadNote = "cover not saved: \(error.localizedDescription)"
+            return nil
+        }
+        covers[id] = image
+        return file
+    }
+
     /// The picked photo, if the playlist has one.
     func coverImage(_ id: UUID) -> UIImage? { covers[id] }
 

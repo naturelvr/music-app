@@ -74,6 +74,8 @@ enum SettingsValues {
         static let side: CGFloat = 16
         static let radius: CGFloat = 22
         static let cellHeight: CGFloat = 52
+        /// Export backup: title and "Last backup" line.
+        static let tallCellHeight: CGFloat = 60
         static let padding: CGFloat = 16
         static let gap: CGFloat = 12
         static let icon: CGFloat = 30

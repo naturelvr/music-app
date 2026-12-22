@@ -61,6 +61,23 @@ final class PlayHistory {
         save()
     }
 
+    /// Backup import (0.27.0): missing songs, and the higher play count and later date for songs
+    /// in both (so importing twice doesn't count plays twice). Returns how many songs were added.
+    func addMissing(_ backup: [Entry]) -> Int {
+        let result = BackupMerge.merged(entries, with: backup, key: \.videoID) { mine, other in
+            var entry = mine
+            entry.playCount = max(mine.playCount, other.playCount)
+            entry.lastPlayed = max(mine.lastPlayed, other.lastPlayed)
+            return entry
+        }
+        let list = Array(result.list.sorted { $0.lastPlayed > $1.lastPlayed }.prefix(HomeValues.History.maxStoredSongs))
+        guard list != entries else { return 0 }
+        let before = Set(entries.map(\.videoID))
+        entries = list
+        save()
+        return list.filter { !before.contains($0.videoID) }.count
+    }
+
     private func save() {
         let snapshot = entries
         let url = fileURL

@@ -271,13 +271,7 @@ struct AppearanceSettingsScreen: View {
         let current = AppAccent.shared.hex
         let custom = !S.Swatch.hexes.contains(current)
         SettingsPage(title: SettingsStrings.appearance, onBack: onBack) {
-            Text(SettingsStrings.accentColour)
-                .font(.system(size: S.GroupLabel.size, weight: .semibold))
-                .textCase(.uppercase)
-                .tracking(0.5)
-                .foregroundStyle(C.secondary)
-                .padding(.horizontal, S.GroupLabel.side)
-                .padding(.bottom, S.GroupLabel.gapBelow)
+            SettingsGroupLabel(text: SettingsStrings.accentColour)
             SettingsGroup {
                 HStack(spacing: S.Swatch.gap) {
                     ForEach(S.Swatch.hexes, id: \.self) { hex in
@@ -337,10 +331,12 @@ struct AppearanceSettingsScreen: View {
 // MARK: - Storage
 
 struct StorageSettingsScreen: View {
+    let backup: Backup
     let onBack: () -> Void
     private var cache: AppCache.Usage { .shared }
     @State private var confirmClear = false
     @State private var toast: String?
+    @State private var toastTask: Task<Void, Never>?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -368,6 +364,8 @@ struct StorageSettingsScreen: View {
                     .buttonStyle(.plain)
                 }
                 SettingsFoot(text: SettingsStrings.storageFoot)
+                BackupSection(backup: backup, showToast: show)
+                    .padding(.top, S.Group.gapAbove)
             }
             PageToast(text: toast)
         }
@@ -379,14 +377,22 @@ struct StorageSettingsScreen: View {
             Button(SettingsStrings.clear, role: .destructive) {
                 Task {
                     await cache.clear()
-                    withAnimation { toast = SettingsStrings.cleared }
-                    try? await Task.sleep(for: .seconds(1.6))
-                    withAnimation { toast = nil }
+                    show(SettingsStrings.cleared)
                 }
             }
             Button(SettingsStrings.cancel, role: .cancel) {}
         } message: {
             Text(SettingsStrings.clearMessage)
+        }
+    }
+
+    private func show(_ text: String) {
+        toastTask?.cancel()
+        withAnimation { toast = text }
+        toastTask = Task {
+            try? await Task.sleep(for: .seconds(1.8))
+            guard !Task.isCancelled else { return }
+            withAnimation { toast = nil }
         }
     }
 }
@@ -404,6 +410,21 @@ struct SettingsGroup<Content: View>: View {
             .overlay { RoundedRectangle(cornerRadius: S.Group.radius).strokeBorder(C.groupBorder, lineWidth: 1) }
             .clipShape(.rect(cornerRadius: S.Group.radius))
             .padding(.horizontal, S.Group.side)
+    }
+}
+
+/// A group's small label ("ACCENT COLOUR", "BACKUP").
+struct SettingsGroupLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: S.GroupLabel.size, weight: .semibold))
+            .textCase(.uppercase)
+            .tracking(0.5)
+            .foregroundStyle(C.secondary)
+            .padding(.horizontal, S.GroupLabel.side)
+            .padding(.bottom, S.GroupLabel.gapBelow)
     }
 }
 

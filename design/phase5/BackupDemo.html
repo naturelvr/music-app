@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backup demo</title>
+<meta name="claude:search" content="Interactive demo of the Storage page of a music player app, on one iPhone screen at true size, 402 by 874 points. Tap Export backup or Import backup and follow the steps to the confirmation. Dark screen, made-up numbers.">
+<style>
+:root{color-scheme:dark;--acc:#7fa8e0;--ink:#f4f6f7;--dim:#a9adb1}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0c0d;color:var(--ink);font:16px/1.5 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+main{display:flex;gap:48px;justify-content:center;align-items:flex-start;padding:28px 16px 40px;max-width:1000px;margin:auto}
+.side{flex:1;max-width:420px;min-width:0}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:17px;margin:22px 0 8px}
+p{margin:8px 0 0;color:var(--dim);font-size:15px}
+.side button{font:inherit;font-size:15px;color:inherit;cursor:pointer;min-height:44px;border:1px solid #2c3033;background:#17191b;border-radius:22px;padding:0 15px}
+.side button[aria-pressed=true]{background:var(--acc);color:#0b0c0d;border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.w{display:flex;flex-wrap:wrap;gap:8px}
+#say{min-height:44px;margin:12px 0 0;text-align:center;font-size:15px;color:var(--dim)}
+.fit{width:402px;height:874px;overflow:hidden;border-radius:48px;flex:none}
+@media(max-width:860px){main{flex-direction:column;align-items:center;gap:20px;padding:20px 0}.side{padding:0 16px;max-width:600px;width:100%}.fit{width:min(402px,100vw);height:calc(min(402px,100vw)*874/402)}}
+.ph{position:relative;width:402px;height:874px;background:#000;overflow:hidden;transform-origin:0 0;line-height:normal;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.ph div{position:absolute}
+.scr{inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.scr::-webkit-scrollbar{display:none}
+.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.o{display:flex;align-items:center;justify-content:center}
+[data-do]{cursor:pointer}
+.g{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
+#toast{left:14px;right:14px;top:660px;height:48px;border-radius:12px;background:#f4f6f7;color:#121416;font-size:14px;font-weight:500;display:flex;align-items:center;padding:0 16px;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none}#toast.on{opacity:1;transform:none}
+
+.ph button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.grp{left:16px;width:370px;border-radius:22px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);overflow:hidden}
+.ph .c{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:7px 16px;font-size:16px}
+.ph .c:active{background:rgba(255,255,255,.08)}
+.c small{display:block;font-size:13px;margin-top:2px;color:rgba(244,246,247,.55)}
+.ln{height:1px;margin-left:16px;background:rgba(255,255,255,.1)}.ph .ln{position:static}
+.ft{left:36px;width:330px;font-size:12.5px;line-height:15px;color:rgba(244,246,247,.5)}
+#dim{inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s}#dim.on{opacity:1;pointer-events:auto}
+#sheet{left:0;right:0;top:64px;bottom:0;border-radius:38px 38px 0 0;background:#1c1c1e;transform:translateY(105%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.9,.3,1),visibility .35s}#sheet.on{transform:none;visibility:visible}
+#alert{left:51px;width:300px;top:330px;border-radius:34px;background:#2c2c2e;padding:22px 16px 16px;opacity:0;visibility:hidden;transform:scale(1.08);transition:all .2s}#alert.on{opacity:1;visibility:visible;transform:none}
+#alert b{display:block;font-size:17px;padding:0 6px}#alert p{font-size:14px;line-height:19px;margin:6px 0 18px;padding:0 6px;color:#ebebf5cc}
+#alert span{display:flex;gap:8px}#alert button{flex:1;height:48px;border-radius:24px;background:#48484a;text-align:center;font-size:17px;font-weight:500}#alert #yes{background:#0a84ff}
+.ph .f{left:20px;width:362px;height:60px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #38383a;font-size:16px}
+.f small{display:block;font-size:13px;color:#98989f}.pill{border-radius:22px;height:44px;padding:0 18px!important;background:#3a3a3c!important;font-size:16px}
+@media(prefers-reduced-motion:reduce){#sheet,#alert,#dim,#toast{transition:none}}
+@media(max-width:860px){main>div:last-child{order:-1}}
+</style></head><body><main>
+<div class="side"><h1>Backup in Storage</h1>
+<p>Tap Export backup or Import backup on the phone. The numbers are made up.</p>
+<h2>What is in the file</h2>
+<p>Your playlists with their photos and descriptions, Liked songs, saved albums, artists and playlists, listening history, and your settings. Songs are saved as a list; the file holds no audio.</p>
+<h2>Export</h2>
+<p>The Files screen is iOS's own, drawn here roughly. You choose the place. iCloud Drive also survives a lost phone; On My iPhone doesn't.</p>
+<h2>Import</h2>
+<p>It only adds what's missing. Nothing on the phone is removed or replaced, so importing twice is safe. A playlist you deleted after the backup comes back.</p>
+<h2>Not automatic</h2>
+<p>The app makes a backup only when you tap Export. "Last backup" shows how old it is.</p>
+<div class="w" style="margin-top:18px"><button id="again">Start over</button></div></div>
+<div><div class="fit"><div class="ph" id="ph">
+<div class="o g" style="left:16px;top:62px;width:44px;height:44px;border-radius:22px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></div>
+<div class="o" style="left:70px;top:62px;width:262px;height:44px;font-size:17px;font-weight:600">Storage</div>
+<div class="grp" style="top:122px"><button class="c" id="cache" tabindex="-1" style="cursor:default">Cache<span style="font-size:15px;color:rgba(244,246,247,.55)">84 MB</span></button><div class="ln"></div><button class="c" tabindex="-1" style="color:#ff6b6b;cursor:default">Clear cache</button></div>
+<div class="ft" style="top:235px">Covers, Home and lyrics. Playlists, likes and history are never cleared.</div>
+<div style="left:36px;top:290px;font-size:13px;font-weight:600;letter-spacing:.5px;color:rgba(244,246,247,.55)">BACKUP</div>
+<div class="grp" style="top:314px"><button class="c" id="ex" style="min-height:60px"><span>Export backup<small id="last">Last backup: never</small></span></button><div class="ln"></div><button class="c" id="im">Import backup</button></div>
+<div class="ft" style="top:435px">Playlists, Liked songs, saved albums, history and settings in one file. Importing only adds what's missing.</div>
+<div id="toast" role="status"></div>
+<div id="dim"></div>
+<div id="sheet" role="dialog" aria-label="Files"></div>
+<div id="alert" role="alertdialog" aria-labelledby="at"><b id="at">Import this backup?</b><p>From 22 Dec 2026: 8 playlists, 214 liked songs, 12 saved albums and artists. Only what's missing is added.</p><span><button id="no">Cancel</button><button id="yes">Import</button></span></div>
+</div></div></div>
+</main><script>{
+const $=i=>document.getElementById(i),on=(i,v)=>$(i).classList.toggle('on',v);
+const fit=()=>{const f=document.querySelector('.fit');$('ph').style.transform=`scale(${f.clientWidth/402})`};addEventListener('resize',fit);fit();
+let tm;const toast=t=>{$('toast').textContent=t;on('toast',true);clearTimeout(tm);tm=setTimeout(()=>on('toast',false),2000)};
+const close=()=>{on('sheet',false);on('dim',false);on('alert',false)};
+const folder='<svg width="34" height="28" viewBox="0 0 34 28"><path d="M2 5a3 3 0 0 1 3-3h8l3 4h13a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="#5ab0f5"/></svg>',file='<svg width="34" height="36" viewBox="0 0 34 36"><path d="M6 2h15l8 8v24H6z" fill="#e5e5ea"/><path d="M21 2v8h8z" fill="#aeaeb2"/></svg>';
+const NAME='Music backup 2026-12-22';
+const sheet=(title,btn,rows)=>{$('sheet').innerHTML=`<button class="pill" id="x" style="position:absolute;left:16px;top:16px">Cancel</button><div class="o" style="left:110px;right:110px;top:16px;height:44px;font-size:17px;font-weight:600">${title}</div>${btn}${rows}`;$('x').onclick=close;on('dim',true);on('sheet',true)};
+const row=(y,ic,t,s,id='')=>`<button class="f" ${id&&`id="${id}"`} style="position:absolute;top:${y}px">${ic}<span>${t}<small>${s}</small></span></button>`;
+$('ex').onclick=()=>{sheet('iCloud Drive','<button class="pill" id="save" style="position:absolute;right:16px;top:16px;background:#0a84ff!important">Save</button>',row(84,file,NAME,'412 KB')+row(152,folder,'Documents','14 items')+row(212,folder,'Downloads','3 items'));$('save').onclick=()=>{close();$('last').textContent='Last backup: today, 14:32';toast('Backup saved')}};
+$('im').onclick=()=>{sheet('iCloud Drive','',row(84,file,NAME,'22 Dec 2026, 412 KB','pick')+row(152,folder,'Documents','14 items')+row(212,folder,'Downloads','3 items'));$('pick').onclick=()=>{on('sheet',false);on('alert',true);$('yes').focus({preventScroll:true})}};
+$('no').onclick=close;$('yes').onclick=()=>{close();toast('Added 2 playlists and 31 liked songs')};
+$('again').onclick=()=>{close();on('toast',false);$('last').textContent='Last backup: never'};
+}</script></body></html>

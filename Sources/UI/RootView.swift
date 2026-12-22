@@ -188,7 +188,8 @@ struct RootView: View {
         case .settingsAppearance:
             AnyView(AppearanceSettingsScreen(onBack: goBack))
         case .settingsStorage:
-            AnyView(StorageSettingsScreen(onBack: goBack))
+            AnyView(StorageSettingsScreen(backup: Backup(playlists: playlists, likes: likes, collections: collections, history: history),
+                                          onBack: goBack))
         }
     }
 

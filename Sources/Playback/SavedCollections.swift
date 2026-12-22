@@ -122,6 +122,21 @@ final class SavedCollections {
         return true
     }
 
+    /// Backup import (0.27.0): what is missing. Returns how many.
+    func addMissing(artists otherArtists: [SavedArtist], albums otherAlbums: [SavedAlbum],
+                    playlists otherPlaylists: [SavedPlaylist]) -> Int {
+        let newArtists = BackupMerge.merged(artists, with: otherArtists, key: \.id)
+        let newAlbums = BackupMerge.merged(albums, with: otherAlbums, key: \.id)
+        let newPlaylists = BackupMerge.merged(playlists, with: otherPlaylists, key: \.id)
+        let added = newArtists.added + newAlbums.added + newPlaylists.added
+        guard added > 0 else { return 0 }
+        artists = newArtists.list.sorted { $0.savedAt > $1.savedAt }
+        albums = newAlbums.list.sorted { $0.savedAt > $1.savedAt }
+        playlists = newPlaylists.list.sorted { $0.savedAt > $1.savedAt }
+        save()
+        return added
+    }
+
     private func load() {
         guard let data = try? Data(contentsOf: fileURL) else {
             loadNote = "no file yet"
