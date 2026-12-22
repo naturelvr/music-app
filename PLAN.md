@@ -6,11 +6,17 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 ## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. 0.29.0 b72 = faster song start. **Tested by Nikola 22 Dec: worse than 0.28.0, use 0.28.0 until it is fixed.** Not approved yet: 0.30.0 = recently played songs and the next song kept on the phone. Not decided: sync and Linux)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
-**0.29.1 b73 (22 Dec, CI run 50958637899, 210 tests in 43 suites passed, no Swift warnings): link test, step 1 of the fast start plan.** Listening test by Nikola 22 Dec; no link test result yet.
+**0.29.1 b73 (22 Dec, CI run 50958637899, 210 tests in 43 suites passed, no Swift warnings): link test, step 1 of the fast start plan.** Listening test and link test by Nikola 22 Dec.
+- Link test, Wi-Fi then mobile data, no tunnel interface, no IPv6 on either network ("no route"). So neither IPv4/IPv6 nor a VPN is needed for refusals.
+  - New direct link given straight to AVPlayer: 0 of 13 played (12 refused, 1 no answer in 8 s).
+  - The same 12 refused links, right after, through the app's own request (`FamilyHTTP`: NWConnection, TCP, HTTP/1.1, Safari user agent): 12 of 12 worked. The silent one timed out there too, so that hang is not only AVPlayer (one case).
+  - Links first used by the app's own request: 9 of 9 worked, for 64 KB and 2 MB ranges and again after that. Then in AVPlayer: 4 of 4 played.
+  - Why AVPlayer is refused on first use is not known (its kind of request, the link's age, or the first request preparing the link). `URLSession` was not tested for audio.
+  - Bot checks on direct link requests: Wi-Fi 0 of 10 through `URLSession` and 4 of 10 through `FamilyHTTP`; mobile data 7 of 10 each. The YouTubeKit way had none in 26 extractions in the listening test. The test itself makes many requests, which may add to it.
 - Listening test, 16 songs, all Wi-Fi, no tunnel interface, direct links off: new link that worked 1.8-3.5 s, median 2.3 (10 taps); first after launch 4.5 s; hung for 15 s, then played from another link or after a new tap (5 songs); refused, then fallback 7.9 s (1).
 - The early start was not the cause of the hangs: it is gone and they still happen. With direct links off, b73 loads songs the same way as b71.
 - Hangs so far: 10 of 32 taps on Wi-Fi in b72 and b73, 0 of 13 on mobile data in b71, 0 of 3 on Wi-Fi in b71 (too few to tell). So "worse than 0.28.0" may have been Wi-Fi against mobile data. In a hang AVPlayer logs 0 requests and no error; both visionOS and tvSamsung links hang. Cause not known.
-- IPv4/IPv6 now looks unlikely, at least on this Wi-Fi: all 23 links were made for IPv4, and the 15 that played did so over IPv4. For refused and hung links AVPlayer logs no address.
+- Links in the listening test: all 23 links were made for IPv4, and the 15 that played did so over IPv4. For refused and hung links AVPlayer logs no address.
 - Early start removed. Direct links off, with a switch on the debug screen (`debug.directLinks`), so songs load the 0.28.0 way.
 - Debug screen > Test links: 10 songs, each link tried over IPv4 and IPv6, in small and large pieces, and in the iPhone's player. The link log shows which kind each link was made for and which the player used.
 - What it should prove: links are refused when the player uses another kind of address (IPv4 or IPv6) than the link request. A likely cause, not proven on the phone. Source: the code comments of github.com/AbinGanlary/yt-music.
