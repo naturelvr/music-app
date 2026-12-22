@@ -17,7 +17,8 @@ struct TopBlur: View {
     var fallback: Color = HomeValues.Colours.appBackground
 
     private static let clock: CGFloat = 62
-    private static let header: CGFloat = 118
+    /// The pages that show it at rest (Settings, Releases) start at 122.
+    private static let header: CGFloat = 122
 
     var body: some View {
         EdgeBlur(fallback: UIColor(fallback))
@@ -66,13 +67,31 @@ private struct EdgeBlur: UIViewRepresentable {
     func updateUIView(_ view: EdgeBlurView, context: Context) { view.fallback = fallback }
 }
 
-/// Full blur at the top, none at the bottom edge. iOS has this blur (`variableBlur`) but doesn't offer
+/// Strong at the top, lighter all the way down, none at the bottom edge: the blur of Nikola's option A
+/// (`TopGlassDemo.html`, 0.34.5). iOS has this blur (`variableBlur`) but doesn't offer
 /// it to apps; without it this is a plain fade in the page's colour. Never put `.opacity` on it or
 /// around it: iOS then stops blurring.
 private final class EdgeBlurView: UIVisualEffectView {
-    private static let radius: CGFloat = 14
-    /// Fully blurred down to here, then easing out to the bottom edge.
-    private static let solidTo: Double = 0.55
+    /// Option A's five blurs on top of each other: radius, full down to, gone at (parts of its height).
+    private static let layers: [(radius: Double, solidTo: Double, end: Double)] = [
+        (radius: 1, solidTo: 0.72, end: 1), (radius: 2, solidTo: 0.56, end: 0.84),
+        (radius: 4, solidTo: 0.38, end: 0.68), (radius: 8, solidTo: 0.18, end: 0.52),
+        (radius: 14, solidTo: 0, end: 0.34),
+    ]
+    /// The demo's blur ran 14 to 16 pt lower, into the titles: this view ends at 85% of it.
+    private static let shownPart: Double = 0.85
+
+    /// The five as one blur radius, `y` from 0 (top) to 1 (bottom edge). Blurs add up by their squares.
+    private static func radius(at y: Double) -> Double {
+        let t = y * shownPart
+        var sum: Double = 0
+        for layer in layers {
+            let share = min(max((layer.end - t) / (layer.end - layer.solidTo), 0), 1)
+            sum += share * layer.radius * layer.radius
+        }
+        let easeOut = min((1 - y) / 0.1, 1) // nothing left at the edge itself
+        return sum.squareRoot() * easeOut
+    }
 
     var fallback: UIColor = .black {
         didSet { fade.colors = Self.stops.map { fallback.withAlphaComponent($0.alpha).cgColor } }
@@ -129,34 +148,35 @@ private final class EdgeBlurView: UIVisualEffectView {
         guard let image = maskImage, let type = NSClassFromString("CAFilter") as? NSObject.Type, type.responds(to: make),
               let filter = type.perform(make, with: "variableBlur")?.takeUnretainedValue() as? NSObject
         else { return nil }
-        filter.setValue(radius, forKey: "inputRadius")
+        filter.setValue(radius(at: 0), forKey: "inputRadius")
         filter.setValue(image, forKey: "inputMaskImage")
         filter.setValue(true, forKey: "inputNormalizeEdges")
         return filter
     }
 
-    /// Smoothstep from `solidTo` to the bottom edge.
+    /// The plain fade: solid to 55%, then a smoothstep to the bottom edge.
     private static let stops: [(location: Double, alpha: CGFloat)] = {
         var list: [(location: Double, alpha: CGFloat)] = [(location: 0, alpha: 1)]
         for step in 0...8 {
             let t = Double(step) / 8
             let eased = t * t * (3 - 2 * t)
-            list.append((location: solidTo + (1 - solidTo) * t, alpha: CGFloat(1 - eased)))
+            list.append((location: 0.55 + 0.45 * t, alpha: CGFloat(1 - eased)))
         }
         return list
     }()
 
-    /// Where it is opaque, the blur is full. Stretched over the view.
+    /// The more opaque, the more blur (`radius(at:)`). Stretched over the view.
     private static let maskImage: CGImage? = {
         let size = CGSize(width: 8, height: 256)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = false
         return UIGraphicsImageRenderer(size: size, format: format).image { context in
-            let colours = stops.map { UIColor.black.withAlphaComponent($0.alpha).cgColor } as CFArray
-            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colours,
-                                            locations: stops.map { CGFloat($0.location) }) else { return }
-            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+            for row in 0..<Int(size.height) {
+                let share = radius(at: (Double(row) + 0.5) / Double(size.height)) / radius(at: 0)
+                UIColor.black.withAlphaComponent(CGFloat(share)).setFill()
+                context.fill(CGRect(x: 0, y: CGFloat(row), width: size.width, height: 1))
+            }
         }.cgImage
     }()
 }
