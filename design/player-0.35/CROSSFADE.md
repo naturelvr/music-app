@@ -68,6 +68,12 @@ Nikola tests:
 - Crossfade on: a Length row opens in the same box, slider 1 to 12 s as in Apple Music. The queue button is the same switch. Default: off, 6 s.
 - Switches are in the accent colour instead of green, and so is the slider. Same for every switch added later.
 - The grey accent becomes #A0A0A5 everywhere instead of #E0E0E0, which looked like white (Nikola, 23 Dec). A saved #E0E0E0, also from a backup, becomes the new grey by itself.
+- The rainbow circle in Appearance (own colour) doesn't work (Nikola, 23 Dec); go-ahead "Add it":
+  - Likely cause, not proven: the real `ColorPicker` lies over the drawn wheel at opacity 0.02 and never gets the tap. First repeat it in the simulator (tap; does the sheet open, does the colour change), then fix it, then run the same test on the new button.
+  - New: the wheel is a normal button that opens Apple's colour sheet (`UIColorPickerViewController`, no opacity). The accent changes while choosing.
+  - The chosen colour shows in the middle of the wheel (18 wide, 2 dark ring around it). It is remembered: after a swatch, the sheet opens on the last own colour.
+  - Very dark and very light own colours are nudged just enough to stay readable on black and next to white; the hue stays. All others stay exactly as picked. The rule goes into `AccentHex`, with tests.
+  - Mockup: `build/mockups/custom-colour.png`.
 - Mockup: `build/mockups/crossfade-demo.html`. **Approved by Nikola on 23 Dec**; build it after the test of 0.37.1 b91.
 
 ## Not checked
