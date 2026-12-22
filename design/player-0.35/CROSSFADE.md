@@ -16,7 +16,6 @@ Goal: near the end of a song it fades out while the next one fades in. With Cros
 **No fade at all:**
 - Repeat one, or Repeat all with one song; last song of the queue
 - Sleep timer "End of track"
-- Songs of one album played in order (shuffle off), because they often run into each other
 - Songs under 30 s, or without a known length
 - Sound going to AirPlay (see Risks)
 
@@ -56,7 +55,7 @@ Nikola tests:
 3. Pause, Next, Previous and seeking during a fade
 4. A call or alarm during a fade
 5. The sleep timer running out near a song change
-6. An album in order: no fade
+6. An album in order
 7. Crossfade off: everything as before
 
 **Stop rule:** if locked-screen fades aren't reliable after one fix, the engine comes out again and the queue keeps three buttons.
@@ -70,7 +69,9 @@ Nikola tests:
 - When Apple Music changes the title during a crossfade.
 
 ## Agreed
-Two builds; no fade between songs of one album played in order; title and cover change when the fade starts.
+Two builds; title and cover change when the fade starts.
+
+**After the test of 0.37.0 b90 (Nikola, 22 Dec): "everything works".** The fade also plays between songs of one album in order: "everywhere should be crossfade". For the finished version, Now Playing changes smoothly from one song to the next instead of at once (demo first).
 
 ## Sources
 - [Apple: turn AutoMix or Crossfade on or off](https://support.apple.com/en-gb/105067): where the setting is; 1 to 12 s comes from the description of its screenshot.

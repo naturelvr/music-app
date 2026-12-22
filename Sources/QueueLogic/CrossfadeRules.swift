@@ -24,8 +24,6 @@ enum CrossfadeRules {
         var nextIsReady = true
         var length: Double?
         var nextLength: Double?
-        /// Two songs of one album, played in order.
-        var staysOnAlbum = false
         var isOnAirPlay = false
     }
 
@@ -36,16 +34,10 @@ enum CrossfadeRules {
         if s.stopsAfterSong { return "playback stops after this song" }
         if !s.hasNext { return "no next song" }
         if s.isOnAirPlay { return "AirPlay" }
-        if s.staysOnAlbum { return "same album in order" }
         guard let length = s.length, let next = s.nextLength else { return "unknown length" }
         if length < shortestSong || next < shortestSong { return "short song" }
         if !s.nextIsReady { return "next song not ready" }
         return nil
-    }
-
-    static func sameAlbum(_ a: String?, _ b: String?) -> Bool {
-        guard let a, let b, !a.isEmpty else { return false }
-        return a == b
     }
 
     enum Step: Equatable {

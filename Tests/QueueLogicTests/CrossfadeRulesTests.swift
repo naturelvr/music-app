@@ -26,16 +26,7 @@ struct CrossfadeRulesTests {
         #expect(obstacle { $0.nextLength = nil } != nil)
         #expect(obstacle { $0.length = 20 } != nil)
         #expect(obstacle { $0.nextLength = 29 } != nil)
-        #expect(obstacle { $0.staysOnAlbum = true } != nil)
         #expect(obstacle { $0.isOnAirPlay = true } != nil)
-    }
-
-    @Test("Same album needs two known names")
-    func album() {
-        #expect(CrossfadeRules.sameAlbum("Blue", "Blue"))
-        #expect(!CrossfadeRules.sameAlbum("Blue", "Red"))
-        #expect(!CrossfadeRules.sameAlbum(nil, nil))
-        #expect(!CrossfadeRules.sameAlbum("", ""))
     }
 
     @Test("Starts at 6 s left, later if the next song loads slowly, never under 3 s")

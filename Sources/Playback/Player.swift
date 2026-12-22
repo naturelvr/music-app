@@ -3064,7 +3064,6 @@ extension Player {
             s.nextIsReady = next.status == .ready && queuedID == next.id && entryStream[next.id] != nil
                 && staleLinks[next.id] == nil && resumeAt[next.id] == nil
             s.nextLength = entryDuration[next.id]?.seconds ?? next.song?.durationSeconds
-            s.staysOnAlbum = !shuffle && CrossfadeRules.sameAlbum(queue[current].song?.album, next.song?.album)
         }
         return (next, CrossfadeRules.obstacle(s))
     }

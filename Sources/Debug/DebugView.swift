@@ -64,7 +64,7 @@ struct DebugView: View {
                 Section {
                     Toggle("Crossfade (test)", isOn: $crossfade)
                 } header: { Text("Crossfade") } footer: {
-                    Text("Songs that end by themselves fade into the next one over 6 seconds. Not between songs of one album in order, not over AirPlay. Every fade is in the queue log; Copy all includes it.")
+                    Text("Songs that end by themselves fade into the next one over 6 seconds. Not over AirPlay. Every fade is in the queue log; Copy all includes it.")
                 }
 
                 Section {
