@@ -3,7 +3,7 @@
 Name is not decided. Working repo name: `music-app` (confirm with Nikola).
 GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 
-## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. Next: build 3 (player, queue, rest), demo `design/phase5/PlayerDemo.html` waiting for Nikola)
+## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Waiting for Nikola's phone test)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
 **Where we are (20 Dec).** Build 5B (0.16.0 b43) is tested by Nikola (20 Dec): all 10 phone-checklist items passed, the find-bar jump is gone. **Cleanup 0.16.1 (b45) tested by Nikola 20 Dec: all good, except one open bug (keyboard pushes the find bar off screen).** **Phase 5, build 1 (0.17.0) = lyrics + the find-bar keyboard fix** (Nikola, 20 Dec; Build 6 skipped): built as b48 (CI run 50649156339); then **lyrics v2 (0.17.1)** from Nikola's Spotify / Spicy Lyrics recording and demo v2 (approved 20 Dec): built as b49 (CI run 50653176769, 128 tests in 25 suites passed, no Swift warnings), then Nikola's b49 test found bugs; **fixes = 0.17.2**, built as b51 (CI run 50656526131, 131 tests in 25 suites passed; b50 compiled but one test still expected an end bracket to stay in the line), Nikola's b51 recording: background vocals still wrong, a blank screen after a fling; **fixes = 0.17.3**, built as b52 (CI run 50661611374, 131 tests in 25 suites passed); Nikola confirmed the background vocals fixed on b52 (20 Dec). Details: "Phase 5, build 1" below. The Phase 1 open items stay open.
@@ -226,6 +226,13 @@ A new chat should be able to continue from this file alone. Read this section, t
 - **Build 3, player, queue and the rest (10):** loading sign, plain error message with Retry, E badge, greyed lyrics button without lyrics; swipe to remove in the Queue instead of the edit mode; Search loading state; untick to remove in the picker; tappable top artists; the Autoplay switch directly in Settings.
 - **English only (Nikola, 22 Dec):** no other languages. Replaces every earlier "Macedonian" line in this file.
 - Phase 1 tests still open: the 30-minute pause and the battery test.
+
+**0.26.0: audit build 3 of 3, player, queue and the rest (Nikola's "Use the moving bar", 22 Dec). Status: built = b69 (`MusicApp-0.26.0-b69.ipa`, CI run 50934545329, runner `xcode-27`, no Swift warnings, 193 logic tests in 40 suites). Not yet tested on the phone.** Demo: `design/phase5/PlayerDemo.html`.
+- Loading: after 0.4 s a light runs along the progress bar (`LoadingSweep`); in the mini player and the Queue the pause icon pulses (`loadingPulse`). `Player.showsLoading`.
+- Errors: `Player.problem` (`PlaybackProblem`, texts in `PlaybackStrings`): one sentence under the progress bar, 2-3 words in the mini player, Retry in play's place; dimmed play where trying again can't help. The error sheet is gone; the raw text is on the debug screen ("Last playback error"). Offline: "Plays when you're back online."
+- Now Playing: E badge; lyrics button grey and off when the song has no lyrics.
+- Queue: iOS swipe action removes a song (the list is now a list layout with list cells); edit mode, Move up and their values removed.
+- Search: placeholder rows on the first search. Picker: tapping a tick takes the songs out (only the ones just added, if the playlist had some before). Settings: Autoplay switch on the first page, Playback page removed. Your listening: a top artist opens the artist page.
 
 **0.25.0: audit build 2 of 3, menus (Nikola's "Add icons and build", 22 Dec). Status: built = b68 (`MusicApp-0.25.0-b68.ipa`, CI run 50931557706, runner `xcode-27`, iOS 27.2 SDK, compiled first time; 193 logic tests in 39 suites passed on Ubuntu; no Swift warnings). Tested by Nikola 22 Dec: "it works perfectly".** Demo: `design/phase5/MenusDemo.html`.
 - One iOS menu for every "..." (`Sources/UI/Menus/`: `SongMenu`, `PageMenu`, `MenuActions`; contents and order in `SongMenuLogic` / `PageMenuLogic`), an icon on every action. The bottom cards, popovers and the Sort sheet are removed.
