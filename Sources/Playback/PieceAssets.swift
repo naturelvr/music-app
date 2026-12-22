@@ -3,7 +3,7 @@ import Synchronization
 
 /// Gives AVPlayer the playlist of a song's pieces. AVPlayer asks for the playlist at a made-up address,
 /// answered here; the pieces themselves come straight from YouTube.
-final class PieceAssets: NSObject, AVAssetResourceLoaderDelegate {
+final class PieceAssets: NSObject, AVAssetResourceLoaderDelegate, Sendable {
     static let shared = PieceAssets()
 
     private struct Song: Sendable {
