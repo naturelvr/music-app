@@ -72,6 +72,8 @@ struct LinkTransfer: Sendable {
     var requests: Int = 0
     /// Last error AVPlayer logged, e.g. "HTTP 403 (…)"; nil if none.
     var lastError: String?
+    /// The kind of address AVPlayer downloaded from, if it logged one.
+    var serverFamily: IPFamily?
     /// AVPlayer's observed throughput, weighted by the bytes of each log event.
     /// (Its `transferDuration` stays 0 for progressive files; it is only filled for HLS.)
     private var weightedBits: Double = 0
@@ -96,6 +98,8 @@ struct LinkTransfer: Sendable {
             if let comment = error.errorComment, !comment.isEmpty { text += " (\(comment))" }
             result.lastError = text
         }
+        let address = item.accessLog()?.events.last?.serverAddress ?? item.errorLog()?.events.last?.serverAddress
+        result.serverFamily = address.flatMap(IPFamily.init(address:))
         return result
     }
 }

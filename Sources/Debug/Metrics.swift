@@ -191,6 +191,7 @@ final class Metrics {
             parts.append("\(transfer.bytes / 1024) KB, no speed logged")
         }
         parts.append("\(transfer.requests) requests")
+        parts.append("link for \(IPFamily(link: url)?.rawValue ?? "?"), player over \(transfer.serverFamily?.rawValue ?? "?")")
         let errors = [transfer.lastError, error].compactMap { $0 }
         parts.append("error " + (errors.isEmpty ? "none" : errors.joined(separator: " / ")))
         parts.append("fallback \(fellBackTo ?? "none")")

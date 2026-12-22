@@ -200,8 +200,6 @@ final class Player {
     @ObservationIgnored private let directLinks = DirectLinkSource()
     /// Songs whose direct link failed: `resolver` gets their links for the rest of the session.
     @ObservationIgnored private var needsFullExtraction: Set<String> = []
-    /// Starts a fresh song once enough of it is buffered.
-    @ObservationIgnored private var earlyStart: AnyCancellable?
     @ObservationIgnored private let metrics: Metrics
     /// Replaced only when iOS resets its audio system.
     @ObservationIgnored private var player = AVQueuePlayer()
@@ -927,7 +925,7 @@ final class Player {
 
     func appBecameActive() {
         isInBackground = false
-        Task { await directLinks.warmUp() }
+        if DirectLinkSource.isOn { Task { await directLinks.warmUp() } }
         updateBackgroundMarker()
         if let end = sleepEndsAt, end <= Date() {
             // The timer's task didn't run (app suspended while paused): nothing to pause.
@@ -1084,30 +1082,7 @@ final class Player {
         activateSession()
         player.play()
         state = .buffering
-        startEarly(item)
         startWatchdog()
-    }
-
-    /// Plays `item` once a few seconds of it are buffered; AVPlayer by itself waits until it expects
-    /// to reach the end without stopping. If the buffer runs dry later, it waits as usual.
-    private func startEarly(_ item: AVPlayerItem) {
-        earlyStart = item.publisher(for: \.loadedTimeRanges).map { _ in () }
-            .merge(with: item.publisher(for: \.status).map { _ in () })
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self, weak item] in
-                MainActor.assumeIsolated {
-                    guard let self, let item, self.player.currentItem === item, item.status == .readyToPlay,
-                          self.state == .buffering, self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate
-                    else { return }
-                    let now = item.currentTime()
-                    let ahead = item.loadedTimeRanges.map(\.timeRangeValue).first { $0.containsTime(now) }
-                        .map { ($0.end - now).seconds } ?? 0
-                    guard ahead >= QueueValues.Engine.earlyStartBuffer else { return }
-                    self.earlyStart = nil
-                    self.trace?.mark(String(format: "started early (%.1f s buffered)", ahead))
-                    self.player.playImmediately(atRate: 1)
-                }
-            }
     }
 
     /// The current song couldn't be resolved (nothing is playing).
@@ -1355,7 +1330,7 @@ final class Player {
     }
 
     /// YouTube refused the link (HTTP 403, CoreMedia -12660), wherever it sits in the error chain.
-    private static func isRefusedLink(_ error: any Error) -> Bool {
+    static func isRefusedLink(_ error: any Error) -> Bool {
         var current: NSError? = error as NSError
         while let e = current {
             if e.domain == "CoreMediaErrorDomain" && e.code == -12660 { return true }
@@ -1580,7 +1555,6 @@ final class Player {
         switch status {
         case .playing:
             watchdog?.cancel()
-            earlyStart = nil
             let sound = ContinuousClock.now
             if soundStartedAt == nil {
                 // A new song makes its first sound.
@@ -1767,7 +1741,7 @@ final class Player {
     /// A link from the direct way, or nil if this song needs `resolver`.
     private func directStream(for entry: QueueEntry, network: String) async throws -> ResolvedStream? {
         let id = entry.videoID
-        guard !needsFullExtraction.contains(id) else { return nil }
+        guard DirectLinkSource.isOn, !needsFullExtraction.contains(id) else { return nil }
         let background = isInBackground
         let start = ContinuousClock.now
         let directLinks = self.directLinks
@@ -1908,7 +1882,6 @@ final class Player {
         loadTask?.cancel()
         prepareTask?.cancel()
         watchdog?.cancel()
-        earlyStart = nil
         startNextWhenReady = false
         needsPrepareNext = false
         pendingTiming = nil

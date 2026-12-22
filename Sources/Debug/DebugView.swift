@@ -12,6 +12,7 @@ struct DebugView: View {
     @State private var videoID = ""
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
+    @AppStorage(DirectLinkSource.isOnKey) private var directLinks = false
     @State private var playLogCount: Int?
     @Environment(\.dismiss) private var dismiss
     @State private var confirmClear = false
@@ -57,6 +58,17 @@ struct DebugView: View {
                     Toggle("Show drift diagnostics on Now Playing", isOn: $showDriftDiagnostics)
                 } header: { Text("Now Playing") } footer: {
                     Text("A live readout over the Now Playing screen: each condition that gates the background animation, and how many frames were drawn in the last second.")
+                }
+
+                Section {
+                    Button(linkTest.isRunning ? "Testing… \(linkTest.progress)" : "Test links") { linkTest.start() }
+                        .disabled(linkTest.isRunning || player.state == .playing || player.state == .buffering)
+                    ForEach(Array(linkTest.lines.enumerated()), id: \.offset) { _, line in
+                        Text(line).font(.caption.monospaced())
+                    }
+                    Toggle("Use direct links", isOn: $directLinks)
+                } header: { Text("Link test") } footer: {
+                    Text("Pause first and keep this screen open. Tries 10 songs over IPv4 and IPv6 and in the iPhone's player, without sound. Takes about 1 to 2 minutes and up to about 50 MB. Copy all includes the result. Direct links are off unless you switch them on.")
                 }
 
                 Section {
@@ -308,11 +320,15 @@ struct DebugView: View {
         return lines
     }
 
+    private var linkTest: LinkTest { .shared }
+
     private var report: String {
         var lines: [String] = []
         let info = Bundle.main.infoDictionary
         lines.append("Build \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))")
         lines.append("Launch: \(metrics.launchMs.map(Self.ms) ?? "–")\(metrics.launchWasPrewarmed ? " (prewarmed)" : "")")
+        lines.append("Direct links: \(directLinks ? "on" : "off")")
+        lines.append(contentsOf: linkTest.lines)
         lines.append(contentsOf: metrics.tapToSoundMedians)
         for entry in metrics.tapToSound.reversed() {
             lines.append("Tap to sound \(entry.videoID): \(Self.ms(entry.totalMs))")

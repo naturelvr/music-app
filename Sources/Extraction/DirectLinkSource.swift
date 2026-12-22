@@ -21,6 +21,9 @@ actor DirectLinkSource {
 
     /// `ResolvedStream.source` of these links.
     static let sourceName = "direct"
+    /// Off since 0.29.1: the phone's player was refused these links. Switch on the debug screen.
+    static let isOnKey = "debug.directLinks"
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: isOnKey) }
     private static let visitorKey = "youtubeVisitor"
     private static let visitorLife: TimeInterval = 24 * 60 * 60
     private static let requestTimeout: TimeInterval = 4
