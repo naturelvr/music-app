@@ -31,6 +31,8 @@ enum QueueValues {
         static let linksAhead = 3
         /// A resolved stream link older than this is resolved again before use.
         static let maxLinkAge: TimeInterval = 30 * 60
+        /// A fresh song starts once this many seconds of it are buffered.
+        static let earlyStartBuffer: Double = 2
         /// Previous restarts the song after this many seconds of playing.
         static let previousRestartAfter: Double = 3
         /// The current position is saved this often while playing.

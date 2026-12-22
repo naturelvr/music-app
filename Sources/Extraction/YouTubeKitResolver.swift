@@ -135,12 +135,12 @@ struct YouTubeKitResolver: StreamResolver {
         return line
     }
 
-    private static func expiry(of url: URL) -> Date? {
+    static func expiry(of url: URL) -> Date? {
         guard let seconds = queryValue("expire", in: url).flatMap(TimeInterval.init) else { return nil }
         return Date(timeIntervalSince1970: seconds)
     }
 
-    private static func queryValue(_ name: String, in url: URL) -> String? {
+    static func queryValue(_ name: String, in url: URL) -> String? {
         URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == name }?.value
     }
 }

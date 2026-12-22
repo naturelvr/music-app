@@ -18,6 +18,8 @@ final class Metrics {
         /// Attempts from the tap to sound, counting failed links and retries; the timings above include them all.
         let attempts: Int
         var totalMs: Double { resolveMs + bufferMs }
+        /// The link was there before the tap; `extract` then describes that earlier fetch.
+        var wasPrepared: Bool { resolveMs < 50 }
     }
 
     struct BatteryTest {
@@ -98,6 +100,22 @@ final class Metrics {
         )
         tapToSound.insert(entry, at: 0)
         if tapToSound.count > 20 { tapToSound.removeLast() }
+    }
+
+    /// Median tap-to-sound per way of getting the link, to compare the direct way with YouTubeKit.
+    var tapToSoundMedians: [String] {
+        let groups = Dictionary(grouping: tapToSound) { entry in
+            if entry.wasPrepared { return "link already there" }
+            return entry.extract?.chosenSource == DirectLinkSource.sourceName ? "new direct link" : "new YouTubeKit link"
+        }
+        return groups.sorted { $0.key < $1.key }.map { name, entries in
+            func median(_ value: (TapToSound) -> Double) -> Double {
+                let sorted = entries.map(value).sorted()
+                return sorted[sorted.count / 2]
+            }
+            return String(format: "Median, %@ (%ld): %.0f ms = link %.0f + buffer %.0f", name, entries.count,
+                          median(\.totalMs), median(\.resolveMs), median(\.bufferMs))
+        }
     }
 
     func recordEnd(videoID: String, itemSeconds: Double, avDuration: Double, realDuration: Double?, realSource: String?, wallSeconds: Double?) {

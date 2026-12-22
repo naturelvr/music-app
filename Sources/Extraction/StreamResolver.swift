@@ -23,6 +23,8 @@ struct ResolvedStream: Sendable, Equatable {
     /// Used if this link fails to start or download.
     let fallbacks: [ResolvedStream]
 
+    var isDirect: Bool { source == DirectLinkSource.sourceName }
+
     /// This stream with other fallbacks, e.g. when it is promoted from a fallback.
     func withFallbacks(_ fallbacks: [ResolvedStream]) -> ResolvedStream {
         ResolvedStream(url: url, codec: codec, bitrate: bitrate, expiresAt: expiresAt, duration: duration,

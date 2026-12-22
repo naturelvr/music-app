@@ -180,6 +180,8 @@ final class Player {
     }
 
     private static let resolveTimeout: Double = 20
+    /// The direct way, its setup and a second try included; after this `resolver` takes over.
+    private static let directTimeout: Double = 5
     private static let bufferTimeout: Double = 15
     private static let prepareRetryDelay: Duration = .seconds(15)
     private static let networkRetryDelays: [Duration] = [.seconds(5), .seconds(15), .seconds(30), .seconds(60)]
@@ -194,6 +196,12 @@ final class Player {
     private enum StopReason { case botCheck, skipLimit(String) }
 
     @ObservationIgnored private let resolver: any StreamResolver
+    /// Tried before `resolver`: much faster, but not for every song (0.29.0).
+    @ObservationIgnored private let directLinks = DirectLinkSource()
+    /// Songs whose direct link failed: `resolver` gets their links for the rest of the session.
+    @ObservationIgnored private var needsFullExtraction: Set<String> = []
+    /// Starts a fresh song once enough of it is buffered.
+    @ObservationIgnored private var earlyStart: AnyCancellable?
     @ObservationIgnored private let metrics: Metrics
     /// Replaced only when iOS resets its audio system.
     @ObservationIgnored private var player = AVQueuePlayer()
@@ -919,6 +927,7 @@ final class Player {
 
     func appBecameActive() {
         isInBackground = false
+        Task { await directLinks.warmUp() }
         updateBackgroundMarker()
         if let end = sleepEndsAt, end <= Date() {
             // The timer's task didn't run (app suspended while paused): nothing to pause.
@@ -1075,7 +1084,30 @@ final class Player {
         activateSession()
         player.play()
         state = .buffering
+        startEarly(item)
         startWatchdog()
+    }
+
+    /// Plays `item` once a few seconds of it are buffered; AVPlayer by itself waits until it expects
+    /// to reach the end without stopping. If the buffer runs dry later, it waits as usual.
+    private func startEarly(_ item: AVPlayerItem) {
+        earlyStart = item.publisher(for: \.loadedTimeRanges).map { _ in () }
+            .merge(with: item.publisher(for: \.status).map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak item] in
+                MainActor.assumeIsolated {
+                    guard let self, let item, self.player.currentItem === item, item.status == .readyToPlay,
+                          self.state == .buffering, self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                    else { return }
+                    let now = item.currentTime()
+                    let ahead = item.loadedTimeRanges.map(\.timeRangeValue).first { $0.containsTime(now) }
+                        .map { ($0.end - now).seconds } ?? 0
+                    guard ahead >= QueueValues.Engine.earlyStartBuffer else { return }
+                    self.earlyStart = nil
+                    self.trace?.mark(String(format: "started early (%.1f s buffered)", ahead))
+                    self.player.playImmediately(atRate: 1)
+                }
+            }
     }
 
     /// The current song couldn't be resolved (nothing is playing).
@@ -1548,11 +1580,13 @@ final class Player {
         switch status {
         case .playing:
             watchdog?.cancel()
+            earlyStart = nil
             let sound = ContinuousClock.now
             if soundStartedAt == nil {
                 // A new song makes its first sound.
                 soundStartedAt = sound
                 skipsInARow = 0
+                if stream?.isDirect == true { Task { await directLinks.linkPlayed() } }
                 if let entry = currentEntry {
                     if entry.id == historyRecordedEntry {
                         metrics.recordQueueEvent("History: not recorded \(entry.videoID) at first sound: already recorded")
@@ -1683,6 +1717,8 @@ final class Player {
         if backoff.isActive() && !bypassBackoffOnce {
             throw ResolverError.backingOff(until: backoff.until ?? Date())
         }
+        // Light enough to run beside an extraction, so a tapped song never waits in that line.
+        if let direct = try await directStream(for: entry, network: network) { return direct }
         await acquireExtraction(urgent: urgent)
         defer { releaseExtraction() }
         try Task.checkCancellation()
@@ -1707,21 +1743,7 @@ final class Player {
             let resolved = try await withTimeout(Self.resolveTimeout, what: "Extraction") {
                 try await resolver.audioStream(for: id)
             }
-            streamCache[id] = resolved
-            entryStream[entry.id] = resolved
-            linkOrigin[id] = (Date(), network)
-            networkAttempts[entry.id] = nil
-            lastExtractionFailure = nil
-            if backoff.level > 0 {
-                backoff.succeeded()
-                backoff.save()
-            }
-            metrics.recordResolveOutcome(unavailable: false)
-            let expiry = resolved.expiresAt.map { "link expires in \(Int($0.timeIntervalSinceNow / 60)) min" } ?? "no expiry in link"
-            metrics.recordSolve(videoID: id, ms: (ContinuousClock.now - start).milliseconds,
-                                background: background || isInBackground, timing: resolved.timing,
-                                note: "\(expiry), network [\(network)]")
-            refreshDebugLines()
+            keep(resolved, for: entry, network: network, since: start, background: background)
             return resolved
         } catch {
             if error is CancellationError { throw error }
@@ -1740,6 +1762,58 @@ final class Player {
             }
             throw error
         }
+    }
+
+    /// A link from the direct way, or nil if this song needs `resolver`.
+    private func directStream(for entry: QueueEntry, network: String) async throws -> ResolvedStream? {
+        let id = entry.videoID
+        guard !needsFullExtraction.contains(id) else { return nil }
+        let background = isInBackground
+        let start = ContinuousClock.now
+        let directLinks = self.directLinks
+        let outcome: DirectLinkSource.Outcome
+        do {
+            outcome = try await withTimeout(Self.directTimeout, what: "Direct link") {
+                try await directLinks.stream(for: id)
+            }
+        } catch let error as TimeoutError {
+            await directLinks.linkFailed()
+            outcome = .unavailable(error.localizedDescription)
+        }
+        switch outcome {
+        case let .stream(resolved):
+            try Task.checkCancellation()
+            bypassBackoffOnce = false
+            keep(resolved, for: entry, network: network, since: start, background: background)
+            return resolved
+        case let .unavailable(reason):
+            if let reason {
+                metrics.recordQueueEvent(String(format: "No direct link for %@ after %.0f ms (%@): using YouTubeKit",
+                                                id, (ContinuousClock.now - start).milliseconds, reason))
+            }
+            return nil
+        }
+    }
+
+    /// Caches and logs a new link.
+    private func keep(_ resolved: ResolvedStream, for entry: QueueEntry, network: String,
+                      since start: ContinuousClock.Instant, background: Bool) {
+        let id = entry.videoID
+        streamCache[id] = resolved
+        entryStream[entry.id] = resolved
+        linkOrigin[id] = (Date(), network)
+        networkAttempts[entry.id] = nil
+        lastExtractionFailure = nil
+        if backoff.level > 0 {
+            backoff.succeeded()
+            backoff.save()
+        }
+        metrics.recordResolveOutcome(unavailable: false)
+        let expiry = resolved.expiresAt.map { "link expires in \(Int($0.timeIntervalSinceNow / 60)) min" } ?? "no expiry in link"
+        metrics.recordSolve(videoID: id, ms: (ContinuousClock.now - start).milliseconds,
+                            background: background || isInBackground, timing: resolved.timing,
+                            note: "\(expiry), network [\(network)]")
+        refreshDebugLines()
     }
 
     private static func describeForLog(_ entry: QueueEntry) -> String {
@@ -1834,6 +1908,7 @@ final class Player {
         loadTask?.cancel()
         prepareTask?.cancel()
         watchdog?.cancel()
+        earlyStart = nil
         startNextWhenReady = false
         needsPrepareNext = false
         pendingTiming = nil
@@ -1863,9 +1938,16 @@ final class Player {
     // MARK: Fallback links
 
     /// Puts the next unexpired fallback link of `entry`'s failed link in the cache, so the next
-    /// resolve uses it instead of extracting again. Returns its client, or nil if none is left.
+    /// resolve uses it instead of extracting again. A direct link has none: the next resolve then
+    /// goes to `resolver`. Returns where the next link comes from, or nil if nothing is left.
     private func fallBack(from entry: QueueEntry, reason: String) -> String? {
         guard let failed = entryStream[entry.id] else { return nil }
+        if failed.isDirect, needsFullExtraction.insert(entry.videoID).inserted {
+            streamCache[entry.videoID] = nil
+            Task { await directLinks.linkFailed() }
+            metrics.recordQueueEvent("\(entry.videoID): direct link failed (\(reason)); using YouTubeKit")
+            return "YouTubeKit"
+        }
         var rest = failed.fallbacks
         while !rest.isEmpty {
             let next = rest.removeFirst()

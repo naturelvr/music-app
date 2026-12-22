@@ -79,6 +79,9 @@ struct DebugView: View {
                     if metrics.tapToSound.isEmpty {
                         Text("No plays yet").foregroundStyle(.secondary)
                     }
+                    ForEach(metrics.tapToSoundMedians, id: \.self) { line in
+                        Text(line).font(.caption.monospacedDigit())
+                    }
                     ForEach(metrics.tapToSound) { entry in
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(Self.ms(entry.totalMs))  \(entry.videoID)")
@@ -89,7 +92,7 @@ struct DebugView: View {
                         }
                     }
                 } header: { Text("Tap to sound (newest first)") } footer: {
-                    Text("Fetch: YouTubeKit's stream fetch (pages, player responses, signature solving). Wait: waitUntilAvailable (preroll ad period). Buffer: URL ready until AVPlayer plays. Memory is now / peak since launch; a peak that rises between two points happened in between.")
+                    Text("Link: from the tap until the link is ready. Buffer: from then until AVPlayer plays. Fetch: the request that got the link, direct or with YouTubeKit (pages, player responses, signature solving). Wait: waitUntilAvailable (preroll ad period). Memory is now / peak since launch; a peak that rises between two points happened in between.")
                 }
 
                 Section {
@@ -280,16 +283,15 @@ struct DebugView: View {
         if entry.attempts > 1 {
             lines.append("\(entry.attempts) attempts (\(entry.attempts - 1) failed); the total counts from the first tap, the lines below are the last attempt")
         }
+        lines.append("link \(ms(entry.resolveMs))\(entry.wasPrepared ? " (already there)" : "") · buffer \(ms(entry.bufferMs))")
         if let extract = entry.extract {
             lines += [
-                "fetch \(ms(extract.fetchMs)) · wait \(ms(extract.waitMs)) · buffer \(ms(entry.bufferMs))",
+                "\(entry.wasPrepared ? "earlier " : "")fetch \(ms(extract.fetchMs)) · wait \(ms(extract.waitMs))",
                 Metrics.chosenLine(extract),
                 "mem before fetch \(reading(extract.beforeFetch))",
                 "mem after fetch \(reading(extract.afterFetch))",
                 "mem after wait \(reading(extract.afterWait))",
             ] + extract.clients.map { "  " + $0 }
-        } else {
-            lines += ["extract \(ms(entry.resolveMs)) · buffer \(ms(entry.bufferMs))"]
         }
         if let buffer = entry.buffer {
             lines.append("network \(buffer.network)")
@@ -311,6 +313,7 @@ struct DebugView: View {
         let info = Bundle.main.infoDictionary
         lines.append("Build \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))")
         lines.append("Launch: \(metrics.launchMs.map(Self.ms) ?? "–")\(metrics.launchWasPrewarmed ? " (prewarmed)" : "")")
+        lines.append(contentsOf: metrics.tapToSoundMedians)
         for entry in metrics.tapToSound.reversed() {
             lines.append("Tap to sound \(entry.videoID): \(Self.ms(entry.totalMs))")
             lines.append(contentsOf: Self.detailLines(entry).map { "  " + $0 })
