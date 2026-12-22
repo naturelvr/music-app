@@ -140,6 +140,7 @@ struct DebugView: View {
                 Section {
                     Text(player.queueDebugLine).font(.caption.monospaced())
                     Text(player.autoplayDebugLine).font(.caption.monospaced())
+                    Text(player.savedDebugLine).font(.caption.monospaced())
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         Text(player.sleepDebugLine(at: context.date)).font(.caption.monospaced())
                     }
@@ -356,6 +357,7 @@ struct DebugView: View {
         lines.append("Last playback error: \(player.lastErrorText ?? "none")")
         lines.append(player.queueDebugLine)
         lines.append(player.autoplayDebugLine)
+        lines.append(player.savedDebugLine)
         lines.append(player.sleepDebugLine(at: Date()))
         lines.append("Accent: #\(AppAccent.shared.hex)")
         lines.append("Playlists: \(playlists.all.count) (\(playlists.loadNote)); last seeds \(recommendations.lastSeeds.joined(separator: ", ")); last fetch \(recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–"), \(recommendations.lastCount) songs; fallback \(recommendations.lastFallback ?? "not used"); \(recommendations.lastNote)")

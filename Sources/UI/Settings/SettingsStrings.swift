@@ -51,7 +51,7 @@ enum SettingsStrings {
     static let clearCache = String(localized: "settings.clearCache", defaultValue: "Clear cache")
     static let clearTitle = String(localized: "settings.clearTitle", defaultValue: "Clear cache?")
     static let clearMessage = String(localized: "settings.clearMessage",
-                                     defaultValue: "Covers, Home and lyrics are fetched again. Your playlists, likes and history stay.")
+                                     defaultValue: "Saved songs, covers, Home and lyrics are removed and fetched again when needed. Your playlists, likes and history stay.")
     static let clear = String(localized: "settings.clear", defaultValue: "Clear")
     static let cancel = String(localized: "settings.cancel", defaultValue: "Cancel")
     static let cleared = String(localized: "settings.cleared", defaultValue: "Cache cleared")

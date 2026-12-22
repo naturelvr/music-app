@@ -2168,7 +2168,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Covers, Home and lyrics are fetched again. Your playlists, likes and history stay."
+            "value" : "Saved songs, covers, Home and lyrics are removed and fetched again when needed. Your playlists, likes and history stay."
           }
         }
       }

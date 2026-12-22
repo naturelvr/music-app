@@ -141,6 +141,7 @@ final class Player {
     /// Debug screen: "Queue: …" and "Autoplay: …".
     private(set) var queueDebugLine = "Queue: empty"
     private(set) var autoplayDebugLine = "Autoplay: 0 ready, 0 urls prepared"
+    private(set) var savedDebugLine = "Saved songs: not counted yet"
     /// The current song's stream.
     private(set) var stream: ResolvedStream?
     /// The current song's real length in seconds, if known.
@@ -208,6 +209,8 @@ final class Player {
     /// Links per queue entry that never sent a byte.
     @ObservationIgnored private var silentLinks: [UUID: Int] = [:]
     @ObservationIgnored private var loadRest: Task<Void, Never>?
+    /// Waits until the current song has been listened to long enough to keep it.
+    @ObservationIgnored private var saveWait: Task<Void, Never>?
     @ObservationIgnored private let metrics: Metrics
     /// Replaced only when iOS resets its audio system.
     @ObservationIgnored private var player = Player.makePlayer()
@@ -704,6 +707,7 @@ final class Player {
     /// Why `entry`'s link shouldn't be used any more, or nil if it's fine.
     private func staleReason(for entry: QueueEntry, network: String) -> String? {
         if let reason = staleLinks[entry.id] { return reason }
+        if entryStream[entry.id]?.isSaved == true { return nil }
         if let expires = entryStream[entry.id]?.expiresAt, expires.timeIntervalSinceNow < Self.cacheMargin {
             let minutes = Int((expires.timeIntervalSinceNow / 60).rounded())
             return minutes > 0 ? "link expires in \(minutes) min" : "link expired \(-minutes) min ago"
@@ -942,6 +946,7 @@ final class Player {
                 await self.logDirectNotes()
             }
         }
+        Task { await self.tidySavedSongs() }
         updateBackgroundMarker()
         if let end = sleepEndsAt, end <= Date() {
             // The timer's task didn't run (app suspended while paused): nothing to pause.
@@ -1513,10 +1518,12 @@ final class Player {
         // Each fallback is used at most once per song, before the existing retries.
         let isCurrent = player.currentItem === item
         // AVPlayer wraps a 403 in NSURLErrorDomain -1, which would look like a network error.
-        let kind = Self.isRefusedLink(failure) ? FailureKind.other : Self.kind(of: failure)
+        // A saved song never fails because of the network.
+        let kind = Self.isRefusedLink(failure) || entryStream[entryID]?.isSaved == true ? FailureKind.other : Self.kind(of: failure)
         let mayFallBack = kind != .network && !(isCurrent && state == .paused)
             && (isCurrent ? playbackRetries[entryID] == nil : prepareAttempts[entryID] == nil)
         let errorText = Self.errorDetail(failure)
+        if entryStream[entryID]?.isSaved == true { SavedSongs.shared.remove(entry.videoID) }
         let fellBackTo = mayFallBack ? fallBack(from: entry, reason: errorText, refused: Self.isRefusedLink(failure)) : nil
         recordLink(item, entryID: entryID, outcome: isCurrent ? "failed (\(state))" : "failed while prepared",
                    failed: true, fellBackTo: fellBackTo, error: errorText)
@@ -1582,6 +1589,7 @@ final class Player {
                 continueAt = nil
                 skipsInARow = 0
                 loadRestLater()
+                saveLater()
                 if stream?.isDirect == true {
                     if let id = lastVideoID { directRetried.remove(id) }
                     Task { await directLinks.linkPlayed() }
@@ -1607,7 +1615,8 @@ final class Player {
                 let buffer = trace?.finish(item: player.currentItem)
                 trace = nil
                 metrics.recordTapToSound(videoID: lastVideoID ?? "?", tap: timing.tap, resolved: timing.resolved,
-                                         sound: sound, extract: stream?.timing, buffer: buffer, attempts: timing.attempts)
+                                         sound: sound, extract: stream?.timing, buffer: buffer, attempts: timing.attempts,
+                                         isSaved: stream?.isSaved == true)
                 tapStart = nil
                 pendingTiming = nil
             }
@@ -1668,6 +1677,7 @@ final class Player {
 
     /// Whether `videoID` has a usable link ready (debug count and links ahead). Doesn't drop anything.
     private func hasFreshLink(_ videoID: String) -> Bool {
+        if SavedSongs.shared.has(videoID) { return true }
         guard let cached = streamCache[videoID], let expires = cached.expiresAt,
               expires.timeIntervalSinceNow > Self.cacheMargin else { return false }
         guard let origin = linkOrigin[videoID] else { return true }
@@ -1710,6 +1720,14 @@ final class Player {
 
     /// Returns a cached stream if it is fresh, otherwise resolves one (one extraction at a time).
     private func resolve(_ entry: QueueEntry, urgent: Bool = false) async throws -> ResolvedStream {
+        if let saved = await SavedSongs.shared.song(entry.videoID) {
+            try Task.checkCancellation()
+            let stream = ResolvedStream(url: saved.url, codec: "mp4a", bitrate: nil, expiresAt: nil, duration: saved.seconds,
+                                        timing: nil, source: "phone", availableAt: .distantPast, fallbacks: [])
+            entryStream[entry.id] = stream
+            metrics.recordSolve(videoID: entry.videoID, ms: 0, background: isInBackground, timing: nil, note: "saved on the phone")
+            return stream
+        }
         let network = await Connectivity.signature()
         if let cached = cachedLink(entry.videoID, network: network) {
             return try await useCached(cached, for: entry)
@@ -1869,6 +1887,52 @@ final class Player {
         }
     }
 
+    /// Keeps the current song on the phone once it has been listened to for a while. AVPlayer doesn't
+    /// give out what it loaded, so this downloads the song again, after AVPlayer has enough.
+    private func saveLater() {
+        saveWait?.cancel()
+        guard let stream, let item = player.currentItem, let entry = currentEntry else { return }
+        let songs = SavedSongs.shared
+        if stream.isSaved {
+            Task { await songs.played(entry.videoID) }
+            return
+        }
+        saveWait = Task {
+            let step = 5.0
+            var heard = 0.0
+            while true {
+                try? await Task.sleep(for: .seconds(step))
+                guard !Task.isCancelled, self.player.currentItem === item else { return }
+                if self.player.timeControlStatus == .playing { heard += step }
+                guard heard >= SavedSongRules.listenedFor, self.isLoadedEnough(item) else { continue }
+                break
+            }
+            // Goes on when the next song starts.
+            Task {
+                guard let line = await songs.save(entry.videoID, from: stream.url,
+                                                  userAgent: stream.isDirect ? DirectLink.userAgent : nil) else { return }
+                self.metrics.recordQueueEvent(line)
+                await self.tidySavedSongs()
+            }
+        }
+    }
+
+    private func isLoadedEnough(_ item: AVPlayerItem) -> Bool {
+        let now = item.currentTime()
+        guard let length = currentDuration,
+              let range = item.loadedTimeRanges.map(\.timeRangeValue).first(where: { $0.containsTime(now) }) else { return false }
+        return SavedSongRules.isLoadedEnough(position: now.seconds, loadedUntil: range.end.seconds, length: length)
+    }
+
+    private func tidySavedSongs() async {
+        let loaded = player.items().compactMap { itemEntry[ObjectIdentifier($0)] }.compactMap { index(of: $0) }
+        let result = await SavedSongs.shared.tidy(inUse: Set(loaded.map { queue[$0].videoID }))
+        if !result.removed.isEmpty {
+            metrics.recordQueueEvent("Saved songs removed (not played for 60 days, or over the limit): \(result.removed.joined(separator: ", "))")
+        }
+        savedDebugLine = "Saved songs: \(result.summary)"
+    }
+
     private func makeItem(_ stream: ResolvedStream, for entry: QueueEntry) -> AVPlayerItem {
         let asset = stream.pieces.flatMap { PieceAssets.shared.asset(for: stream.url, pieces: $0) }
         let item = asset.map { AVPlayerItem(asset: $0) } ?? AVPlayerItem(url: stream.url)
@@ -1989,6 +2053,11 @@ final class Player {
     /// link comes from, or nil if nothing is left.
     private func fallBack(from entry: QueueEntry, reason: String, refused: Bool = false) -> String? {
         guard let failed = entryStream[entry.id] else { return nil }
+        if failed.isSaved {
+            SavedSongs.shared.remove(entry.videoID)
+            metrics.recordQueueEvent("\(entry.videoID): the saved song failed (\(reason)) and was removed; streaming it")
+            return "streaming"
+        }
         if failed.isDirect, DirectLinkSource.isOn, directRetried.insert(entry.videoID).inserted {
             streamCache[entry.videoID] = nil
             directFailure = Task { await directLinks.linkFailed(refused: refused) }

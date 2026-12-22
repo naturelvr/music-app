@@ -51,6 +51,7 @@ enum NetworkProbe {
 enum StreamURLInfo {
     /// What the stream URL says about itself: client, itag, size, duration, PO token.
     static func describe(_ url: URL) -> String {
+        if url.isFileURL { return "saved on the phone" }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
         var parts: [String] = []

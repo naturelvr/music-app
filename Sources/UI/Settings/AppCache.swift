@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Settings > Storage (0.23.0): what "Cache" counts and "Clear cache" removes: covers (disk),
-/// the saved Home and the lyrics. Never playlists, likes, history, the play log or the queue
+/// the saved Home, the lyrics and saved songs (0.32.0). Never playlists, likes, history, the play log or the queue
 /// (those live in Application Support, not here).
 enum AppCache {
     /// Bytes on disk, measured off the main thread.
@@ -10,12 +10,14 @@ enum AppCache {
         let covers = ArtworkLoader.shared.diskBytes
         let files = await Task.detached(priority: .utility) {
             fileBytes(HomeFeedStore.cacheURL) + folderBytes(LyricsCache.cacheFolder)
+                + folderBytes(SavedSongs.folder)
         }.value
         return covers + files
     }
 
     static func clear() async {
         ArtworkLoader.shared.clear()
+        await SavedSongs.shared.clear()
         await Task.detached(priority: .utility) {
             let manager = FileManager.default
             try? manager.removeItem(at: HomeFeedStore.cacheURL)

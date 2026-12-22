@@ -25,6 +25,9 @@ struct ResolvedStream: Sendable, Equatable {
     /// The pieces of the file, for a quick start. Nil: AVPlayer gets the whole file.
     var pieces: PieceList?
 
+    /// Saved on the phone (`SavedSongs`): no link, no network.
+    var isSaved: Bool { url.isFileURL }
+
     var isDirect: Bool { source == DirectLinkSource.sourceName }
 
     /// This stream with other fallbacks, e.g. when it is promoted from a fallback.

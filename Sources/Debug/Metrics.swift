@@ -17,6 +17,7 @@ final class Metrics {
         let buffer: BufferSummary?
         /// Attempts from the tap to sound, counting failed links and retries; the timings above include them all.
         let attempts: Int
+        let isSaved: Bool
         var totalMs: Double { resolveMs + bufferMs }
         /// The link was there before the tap; `extract` then describes that earlier fetch.
         var wasPrepared: Bool { resolveMs < 50 }
@@ -88,7 +89,8 @@ final class Metrics {
         sound: ContinuousClock.Instant,
         extract: ExtractTiming?,
         buffer: BufferSummary?,
-        attempts: Int = 1
+        attempts: Int = 1,
+        isSaved: Bool = false
     ) {
         let entry = TapToSound(
             videoID: videoID,
@@ -96,7 +98,8 @@ final class Metrics {
             bufferMs: (sound - resolved).milliseconds,
             extract: extract,
             buffer: buffer,
-            attempts: attempts
+            attempts: attempts,
+            isSaved: isSaved
         )
         tapToSound.insert(entry, at: 0)
         if tapToSound.count > 20 { tapToSound.removeLast() }
@@ -105,6 +108,7 @@ final class Metrics {
     /// Median tap-to-sound per way of getting the link, to compare the direct way with YouTubeKit.
     var tapToSoundMedians: [String] {
         let groups = Dictionary(grouping: tapToSound) { entry in
+            if entry.isSaved { return "saved on the phone" }
             if entry.wasPrepared { return "link already there" }
             return entry.extract?.chosenSource == DirectLinkSource.sourceName ? "new direct link" : "new YouTubeKit link"
         }
