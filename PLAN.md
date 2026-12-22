@@ -6,7 +6,13 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 ## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. 0.29.0 b72 = faster song start. **Tested by Nikola 22 Dec: worse than 0.28.0, use 0.28.0 until it is fixed.** Not approved yet: 0.30.0 = recently played songs and the next song kept on the phone. Not decided: sync and Linux)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
-**0.30.1 b75 (22 Dec, CI run 50972181285, 220 tests in 45 suites passed, no Swift warnings): fast links on mobile data.** Not tested by Nikola yet.
+**0.30.1 b75 (22 Dec, CI run 50972181285, 220 tests in 45 suites passed, no Swift warnings): fast links on mobile data.** Listening test by Nikola 22 Dec: works on both networks.
+- Mobile data, 23 songs: 0 refused, 0 bot checks, 0 hung. New link median 0.68 s (16 songs, was 2.7 s in b74), link already there 0.45 s (4), slowest 1.28 s of the 20 with timings.
+- Wi-Fi, 17 songs: 0 refused, 0 bot checks, 0 hung. New link median 0.78 s (16 songs, was 1.09 s in b74), link already there 0.33 s (1), slowest 1.61 s.
+- All 56 fast link requests went over HTTP/3, so the retry over new connections has not been needed on the phone yet.
+- What is left of a start: about 0.15 s for the link, 0.5-0.65 s for the player to load.
+- The player loads nearly the whole song at once (about 4 MB), also when it plays for one second.
+- Not reported yet: seek, long pause, lock screen, position after a restart.
 - Fast link requests ask iOS for HTTP/3 (`assumesHTTP3Capable`); iOS may still pick an older kind.
 - After a bot check the same request goes out over two new connections at once, then two more (`ConnectionRace`). The one that gets through is kept for the next songs. YouTubeKit takes over only when all four are blocked or fail, and only then does the bot check count towards the 10 minute pause.
 - Debug report: "OK over HTTP/3" per fast link; the Queue log says what happened after each bot check.
