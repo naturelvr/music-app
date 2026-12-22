@@ -13,6 +13,7 @@ struct DebugView: View {
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
     @AppStorage(DirectLinkSource.oldPlaybackKey) private var oldPlayback = false
+    @AppStorage(PlaybackSettings.crossfadeKey) private var crossfade = false
     @State private var playLogCount: Int?
     @Environment(\.dismiss) private var dismiss
     @State private var confirmClear = false
@@ -58,6 +59,12 @@ struct DebugView: View {
                     Toggle("Show drift diagnostics on Now Playing", isOn: $showDriftDiagnostics)
                 } header: { Text("Now Playing") } footer: {
                     Text("A live readout over the Now Playing screen: each condition that gates the background animation, and how many frames were drawn in the last second.")
+                }
+
+                Section {
+                    Toggle("Crossfade (test)", isOn: $crossfade)
+                } header: { Text("Crossfade") } footer: {
+                    Text("Songs that end by themselves fade into the next one over 6 seconds. Not between songs of one album in order, not over AirPlay. Every fade is in the queue log; Copy all includes it.")
                 }
 
                 Section {

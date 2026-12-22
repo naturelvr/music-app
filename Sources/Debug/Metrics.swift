@@ -61,7 +61,7 @@ final class Metrics {
     private(set) var links: [String] = []
     /// The same links as numbers, for the per-client summary.
     private(set) var linkRecords: [LinkRecord] = []
-    /// Queue events, newest first, at most 30: gaps between songs, skips, retries.
+    /// Queue events, newest first, at most 200: gaps between songs, skips, retries.
     private(set) var queueEvents: [String] = []
     /// Songs YouTube called not available, newest first, at most 30, with where they came from.
     private(set) var unavailable: [String] = []
@@ -226,7 +226,7 @@ final class Metrics {
     }
 
     func recordQueueEvent(_ line: String) {
-        Self.push(line, to: &queueEvents, limit: 60)
+        Self.push(line, to: &queueEvents, limit: 200)
     }
 
     /// Find bar (0.16.0): on focus on/off and keyboard open/close, page y, bar y, offset and

@@ -8,4 +8,9 @@ enum PlaybackSettings {
     static var autoplay: Bool {
         UserDefaults.standard.object(forKey: autoplayKey) as? Bool ?? true
     }
+
+    /// Crossfade (0.37.0): only a switch on the debug screen for now. Default off.
+    static let crossfadeKey = "playback.crossfade"
+
+    static var crossfade: Bool { UserDefaults.standard.bool(forKey: crossfadeKey) }
 }

@@ -1,0 +1,79 @@
+# Crossfade: plan
+
+Status: go-ahead from Nikola on 22 Dec 2026 for the test build (0.37.0). 0.37.1 needs a mockup and its own go-ahead.
+
+Goal: near the end of a song it fades out while the next one fades in. With Crossfade off, playback stays exactly as in 0.36.0.
+
+## What you would notice
+| Moment | Behaviour |
+|---|---|
+| Song ends by itself | Fades over 6 s. Title, cover, progress and lock screen change when the fade starts, so the progress bar never reaches the end of the old song |
+| Next, Previous, tapping a song | Instant, as now. During a fade, the old song stops at once |
+| Seeking during a fade | Moves the new song; the old one stops |
+| Pause, phone call, headphones out during a fade | Everything stops. Play goes on with the new song alone |
+| Next song not ready in time (slow network) | No fade: the song plays to its end and the next one follows, as now |
+
+**No fade at all:**
+- Repeat one, or Repeat all with one song; last song of the queue
+- Sleep timer "End of track"
+- Songs of one album played in order (shuffle off), because they often run into each other
+- Songs under 30 s, or without a known length
+- Sound going to AirPlay (see Risks)
+
+## How it works
+Today one `AVQueuePlayer` holds the current song and the prepared next one. That stays. A second player exists only around a fade.
+
+1. **Up to 10 s before the fade:** the second player gets its own copy of the next song, made from the link we already have. No new link is requested. The normal copy stays queued in the first player as the safety net.
+2. **At length minus 6 s:** if the second player is ready, it becomes `player` and starts. The first one becomes the "tail": it loses its queued copy, and only fades out and empties itself. If the second player isn't ready, it is thrown away and nothing else changes.
+3. **After the switch:** all existing code (lock screen, history, lyrics, retries, saving songs, links ahead) keeps talking to one `player`. It never needs to know about the tail.
+
+Details for the build:
+- **Volume in small steps, no `AVAudioMix`.** Apple's documentation says audio mixes don't support HTTP Live Streaming, and direct links play through an HLS playlist (`PieceAssets`). The sleep timer's fade already works in steps.
+- **Curve:** equal power (cosine / sine), so the middle doesn't sound quieter.
+- **One place sets the volume:** fade curve times sleep timer fade. Today the sleep timer writes `player.volume` itself and would fight with the crossfade.
+- **Switch before `play()`:** `observePlayer()` delivers the play status before the current item. Switching to a player that already runs would leave the state stuck on "buffering".
+- **The tail's item is unregistered** at the switch, after its end is logged, so its end or failure can't move the queue.
+- **The second player's item is registered only at the switch.** If it fails earlier it is dropped quietly; the queued copy has the normal recovery.
+- **Drop the second player** when the queue order, repeat, shuffle, sleep timer, setting or audio output changes before the fade, and on pause and on a reset of iOS's audio system.
+- `tidySavedSongs` must count the tail's song as in use.
+- Pure rules (when to fade, when to prepare, the curve) go to `Sources/QueueLogic/CrossfadeRules.swift`, with tests on Ubuntu.
+
+## Risks
+| Risk | Answer |
+|---|---|
+| iOS doesn't start the second player with the screen locked | The main thing the test build checks. If it fails, we stop |
+| AirPlay 2 | A developer reported sound stopping with two players on AirPlay 2 speakers (Apple's forum, 2018, no answer from Apple). Off there from the start |
+| The new song stalls in the middle of a fade | The old song still fades out, then there is a short silence. The existing recovery takes over |
+| More data | The start of each next song loads twice |
+| Song change gets worse in general | Only with Crossfade on. Off never creates a second player |
+
+## Builds
+**0.37.0, test build.** The engine and its tests, with a switch on the debug screen only. No button yet. Every fade writes its times to the debug log.
+
+Nikola tests:
+1. Five songs in a row with the screen locked
+2. The sound of the fade itself, with headphones and the speaker
+3. Pause, Next, Previous and seeking during a fade
+4. A call or alarm during a fade
+5. The sleep timer running out near a song change
+6. An album in order: no fade
+7. Crossfade off: everything as before
+
+**Stop rule:** if locked-screen fades aren't reliable after one fix, the engine comes out again and the queue keeps three buttons.
+
+**0.37.1, finished.** First a mockup of both parts, then the build:
+- Fourth button in the queue. All four become 77.7 wide with the same gap of 13.7. Icon 19.6 wide, our own drawing: a light falling line and a strong rising one.
+- Settings, below Autoplay: Crossfade on / off and its length, 1 to 12 s as in Apple Music. The button is the same switch. Default: off, 6 s.
+
+## Not checked
+- Whether Apple's Crossfade also skips the fade inside albums. Apple's Mac guide says so only for AutoMix.
+- When Apple Music changes the title during a crossfade.
+
+## Agreed
+Two builds; no fade between songs of one album played in order; title and cover change when the fade starts.
+
+## Sources
+- [Apple: turn AutoMix or Crossfade on or off](https://support.apple.com/en-gb/105067): where the setting is; 1 to 12 s comes from the description of its screenshot.
+- [Apple: Music guide for Mac](https://support.apple.com/guide/music/muse5e9ec085/mac): albums play without transitions in AutoMix.
+- [Apple: AVPlayerItem.audioMix](https://developer.apple.com/documentation/avfoundation/avplayeritem/audiomix): no HLS. Read through a search result; the page itself didn't load.
+- [Apple developer forum 107836](https://developer.apple.com/forums/thread/107836): two players and AirPlay 2.

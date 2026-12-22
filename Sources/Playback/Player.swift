@@ -105,7 +105,7 @@ enum RepeatMode: String, Codable {
 ///
 /// Queue (0.13.0): `queue` is the play order (shuffled when shuffle is on); `originalOrder` keeps
 /// the order without shuffle. Single queues (Search, Home) get autoplay songs from the song's radio;
-/// lists never do. The queue is saved to `queue.json` and restored paused at launch.
+/// lists get them near their end (0.36.0). The queue is saved to `queue.json` and restored paused at launch.
 @MainActor
 @Observable
 final class Player {
@@ -127,6 +127,8 @@ final class Player {
                 if state != .failed && state != .idle { pausedOnPurpose = false }
             }
             if state != .resolving && state != .buffering { endResumeTask() }
+            // Paused, failed or stopped: the old song of a crossfade doesn't play on alone.
+            if state == .paused || state == .failed || state == .idle { stopCrossfade() }
             updateLoadingSign()
             updateBackgroundMarker()
             updateNowPlaying()
@@ -331,6 +333,22 @@ final class Player {
     private(set) var sleepEndsAt: Date?
     @ObservationIgnored private var sleepTask: Task<Void, Never>?
     @ObservationIgnored private var fadeTask: Task<Void, Never>?
+    /// The sleep timer's part of the volume (1 = full).
+    @ObservationIgnored private var sleepLevel: Float = 1
+
+    // Crossfade (0.37.0)
+    /// The next song, loading in a second player shortly before the fade. Its item isn't registered
+    /// yet: if it fails, the copy queued in `player` follows as without a fade.
+    @ObservationIgnored private var standby: (player: AVQueuePlayer, item: AVPlayerItem, entryID: UUID, after: UUID)?
+    @ObservationIgnored private var standbyTask: Task<Void, Never>?
+    /// The old song while it fades out. `player` is already the new song's.
+    @ObservationIgnored private var tail: (player: AVQueuePlayer, videoID: String, level: Float)?
+    @ObservationIgnored private var tailTask: Task<Void, Never>?
+    /// The crossfade's part of the volume of `player`.
+    @ObservationIgnored private var fadeInLevel: Float = 1
+    /// The song and reason last logged for "No crossfade".
+    @ObservationIgnored private var crossfadeNote: String?
+
     /// Why nothing is loaded while paused (the sleep timer stopped before the next song), for the resume log.
     @ObservationIgnored private var unloadedReason: String?
 
@@ -386,9 +404,12 @@ final class Player {
         restore()
     }
 
-    private func observePlayer() {
+    /// `initial`: also report the player's state as it is now. Not for a crossfade, which puts the new
+    /// song in place itself: a late "paused" from before its start would stop it.
+    private func observePlayer(initial: Bool = true) {
+        let options: NSKeyValueObservingOptions = initial ? [.initial, .new] : [.new]
         playerObservers = []
-        player.publisher(for: \.timeControlStatus)
+        player.publisher(for: \.timeControlStatus, options: options)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] status in
                 MainActor.assumeIsolated { self?.timeControlChanged(status) }
@@ -402,7 +423,7 @@ final class Player {
         }
         timeObserver = (player, token)
 
-        player.publisher(for: \.currentItem)
+        player.publisher(for: \.currentItem, options: options)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] item in
                 MainActor.assumeIsolated { self?.currentItemChanged(item) }
@@ -587,6 +608,7 @@ final class Player {
     /// The next song in play order (also with repeat one: only a natural end repeats).
     func next() {
         guard let index = currentIndex, let next = nextPlayableIndex(after: index) else { return }
+        stopCrossfade()
         if next != index, queue[next].status == .ready, player.items().count > 1 {
             previousEnded = nil
             queue[index].status = .played
@@ -641,6 +663,7 @@ final class Player {
             savePosition()
             return true
         }
+        stopCrossfade()
         var target = max(seconds, 0)
         if let duration = currentDuration { target = min(target, max(duration - 0.5, 0)) }
         player.seek(to: CMTime(seconds: target, preferredTimescale: 1000)) { [weak self] _ in
@@ -2046,7 +2069,9 @@ final class Player {
 
     private func tidySavedSongs() async {
         let loaded = player.items().compactMap { itemEntry[ObjectIdentifier($0)] }.compactMap { index(of: $0) }
-        let result = await SavedSongs.shared.tidy(inUse: Set(loaded.map { queue[$0].videoID }))
+        var inUse = Set(loaded.map { queue[$0].videoID })
+        if let tail { inUse.insert(tail.videoID) }
+        let result = await SavedSongs.shared.tidy(inUse: inUse)
         if !result.removed.isEmpty {
             metrics.recordQueueEvent("Saved songs removed (not played for 60 days, or over the limit): \(result.removed.joined(separator: ", "))")
         }
@@ -2136,6 +2161,7 @@ final class Player {
     }
 
     private func clearPlayer() {
+        stopCrossfade()
         recordCurrentLink(outcome: "stopped")
         loadTask?.cancel()
         prepareTask?.cancel()
@@ -2683,6 +2709,7 @@ extension Player {
     fileprivate func periodicTick() {
         guard state == .playing else { return }
         savePosition()
+        prepareCrossfade()
         // A restored list may already be near its end.
         if radioSeed == nil { checkAutoplayRefill() }
         if radioRetryPending, let seed = radioSeed, currentEntry?.videoID == seed,
@@ -2951,19 +2978,20 @@ extension Player {
         case .playing, .buffering:
             cancelSleepFade()
             let steps = QueueValues.SleepTimer.fadeSteps
-            let start = player.volume
             fadeTask = Task { [weak self] in
                 for step in 1...steps {
                     try? await Task.sleep(for: .seconds(QueueValues.SleepTimer.fadeSeconds / Double(steps)))
                     guard let self, !Task.isCancelled else { return }
-                    self.player.volume = start * Float(steps - step) / Float(steps)
+                    self.sleepLevel = Float(steps - step) / Float(steps)
+                    self.applyVolume()
                 }
                 guard let self, !Task.isCancelled else { return }
                 if self.state == .playing || self.state == .buffering {
                     self.togglePause()
                     self.metrics.recordQueueEvent("Sleep timer: paused after the fade-out")
                 }
-                self.player.volume = 1
+                self.sleepLevel = 1
+                self.applyVolume()
                 self.fadeTask = nil
             }
         case .resolving:
@@ -2983,7 +3011,8 @@ extension Player {
         guard fadeTask != nil else { return }
         fadeTask?.cancel()
         fadeTask = nil
-        player.volume = 1
+        sleepLevel = 1
+        applyVolume()
     }
 
     /// "End of track": the current song ended; pause instead of moving on, also with repeat one or
@@ -3013,5 +3042,182 @@ extension Player {
             metrics.recordQueueEvent("Sleep timer: \(queue[index].videoID) ended, paused on it at 0 s")
         }
         queueChanged()
+    }
+}
+
+// MARK: - Crossfade (0.37.0, design/player-0.35/CROSSFADE.md)
+
+extension Player {
+    /// What stands in the way of a fade after the current song; the next song if nothing does.
+    private func crossfadeTarget() -> (next: QueueEntry?, obstacle: String?) {
+        guard let current = currentIndex else { return (nil, "nothing playing") }
+        let next = nextPlayableIndex(after: current).flatMap { $0 == current ? nil : queue[$0] }
+        let queuedID = player.items().first { $0 !== player.currentItem }.flatMap { itemEntry[ObjectIdentifier($0)] }
+        var s = CrossfadeRules.Situation()
+        s.isOn = PlaybackSettings.crossfade
+        s.repeatsOne = repeatMode == .one
+        s.stopsAfterSong = stopAfterCurrent != nil || sleepChoice == .endOfTrack
+        s.hasNext = next != nil
+        s.length = currentDuration
+        s.isOnAirPlay = AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .airPlay }
+        if let next {
+            s.nextIsReady = next.status == .ready && queuedID == next.id && entryStream[next.id] != nil
+                && staleLinks[next.id] == nil && resumeAt[next.id] == nil
+            s.nextLength = entryDuration[next.id]?.seconds ?? next.song?.durationSeconds
+            s.staysOnAlbum = !shuffle && CrossfadeRules.sameAlbum(queue[current].song?.album, next.song?.album)
+        }
+        return (next, CrossfadeRules.obstacle(s))
+    }
+
+    /// Every 5 s while playing: near the song's end, loads the next song into a second player.
+    /// With crossfade off nothing happens here, and there never is a second player.
+    fileprivate func prepareCrossfade() {
+        guard PlaybackSettings.crossfade, standby == nil, tail == nil, let current = currentEntry,
+              let length = currentDuration else { return }
+        let left = length - elapsedSeconds
+        guard left <= CrossfadeRules.prepareWithin, left > CrossfadeRules.shortest else { return }
+        let target = crossfadeTarget()
+        guard target.obstacle == nil, let next = target.next, let stream = entryStream[next.id] else {
+            let note = "No crossfade after \(current.videoID): \(target.obstacle ?? "no link")"
+            if note != crossfadeNote { metrics.recordQueueEvent(note) }
+            crossfadeNote = note
+            return
+        }
+        // A copy from the same link; the one queued in `player` stays as the way without a fade.
+        let item = makeItem(stream, for: next)
+        let second = Self.makePlayer()
+        second.volume = 0
+        second.actionAtItemEnd = .pause
+        second.insert(item, after: nil)
+        standby = (second, item, next.id, current.id)
+        metrics.recordQueueEvent(String(format: "Crossfade: loading %@, %.1f s before the end of %@", next.videoID, left, current.videoID))
+        standbyTask = Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled, let self, self.checkStandby() else { return }
+            }
+        }
+    }
+
+    /// False once there is nothing more to wait for: the fade started, or won't happen.
+    private func checkStandby() -> Bool {
+        guard let standby else { return false }
+        let target = crossfadeTarget()
+        guard state == .playing, currentEntry?.id == standby.after, target.obstacle == nil,
+              target.next?.id == standby.entryID, let length = currentDuration else {
+            dropStandby(because: target.obstacle ?? "playback changed")
+            return false
+        }
+        let loaded = standby.item.status == .readyToPlay && standby.item.isPlaybackLikelyToKeepUp
+        switch CrossfadeRules.step(left: length - elapsedSeconds, loaded: loaded) {
+        case .wait:
+            return true
+        case .giveUp:
+            dropStandby(because: loaded ? "moved away from the end" : "the next song didn't load in time")
+            return false
+        case let .fade(seconds):
+            startCrossfade(over: seconds)
+            return false
+        }
+    }
+
+    private func dropStandby(because reason: String?) {
+        guard let dropped = standby else { return }
+        standbyTask?.cancel()
+        standbyTask = nil
+        standby = nil
+        dropped.player.removeAllItems()
+        if let reason { metrics.recordQueueEvent("Crossfade: not now (\(reason))") }
+    }
+
+    /// The second player becomes `player` and starts; the old one only fades out from here. Everything
+    /// else (lock screen, history, retries, the next song) goes on with `player` as always.
+    private func startCrossfade(over seconds: Double) {
+        guard let new = standby, let oldItem = player.currentItem,
+              let oldID = itemEntry[ObjectIdentifier(oldItem)], let index = index(of: oldID) else {
+            dropStandby(because: "no current song")
+            return
+        }
+        standby = nil
+        standbyTask = nil
+        let old = player
+        let oldVideoID = queue[index].videoID
+        recordLink(oldItem, entryID: oldID, outcome: "ended (crossfade)", failed: false)
+        // The old song's end or failure must not move the queue any more, and nothing follows it there.
+        for item in old.items() {
+            unregister(item)
+            if item !== oldItem { old.remove(item) }
+        }
+        old.actionAtItemEnd = .pause
+        queue[index].status = .played
+        watchdog?.cancel()
+        previousEnded = nil
+        tail = (old, oldVideoID, 1)
+        fadeInLevel = 0
+
+        // Before play(): the player's first events must find the new song in place.
+        player = new.player
+        register(new.item, for: new.entryID)
+        observePlayer(initial: false)
+        currentItemChanged(new.item)
+        applyVolume()
+        player.play()
+        let place = isInBackground ? "in the background" : "app open"
+        metrics.recordQueueEvent(String(format: "Crossfade %@ -> %@: started, %.1f s, %@", oldVideoID, lastVideoID ?? "?", seconds, place))
+
+        let started = ContinuousClock.now
+        tailTask = Task { [weak self] in
+            var fadeFrom: ContinuousClock.Instant?
+            while true {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard !Task.isCancelled, let self, self.tail != nil else { return }
+                let now = ContinuousClock.now
+                let waited = (now - started).milliseconds / 1000
+                if fadeFrom == nil {
+                    let sounds = self.player.timeControlStatus == .playing
+                    guard sounds || waited >= CrossfadeRules.soundWait else { continue }
+                    fadeFrom = now
+                    self.metrics.recordQueueEvent(String(format: "Crossfade: new song %@ after %.0f ms",
+                                                         sounds ? "sounds" : "still silent", waited * 1000))
+                }
+                guard let from = fadeFrom else { continue }
+                // Until the old song's end, also when the new one came late.
+                let span = max(seconds - (from - started).milliseconds / 1000, 1)
+                let progress = (now - from).milliseconds / 1000 / span
+                let levels = CrossfadeRules.levels(progress)
+                self.tail?.level = levels.old
+                self.fadeInLevel = levels.new
+                self.applyVolume()
+                if progress >= 1 {
+                    self.metrics.recordQueueEvent(String(format: "Crossfade: done after %.1f s", waited))
+                    self.endTail()
+                    return
+                }
+            }
+        }
+    }
+
+    private func endTail() {
+        tailTask?.cancel()
+        tailTask = nil
+        tail?.player.pause()
+        tail?.player.removeAllItems()
+        tail = nil
+        fadeInLevel = 1
+        applyVolume()
+    }
+
+    /// The user or iOS did something else: the old song stops at once and the new one is at full volume.
+    fileprivate func stopCrossfade() {
+        dropStandby(because: nil)
+        guard tail != nil else { return }
+        metrics.recordQueueEvent("Crossfade: cut short")
+        endTail()
+    }
+
+    /// The only place that sets the volume: the sleep timer's fade and the crossfade together.
+    fileprivate func applyVolume() {
+        player.volume = sleepLevel * fadeInLevel
+        if let tail { tail.player.volume = sleepLevel * tail.level }
     }
 }
