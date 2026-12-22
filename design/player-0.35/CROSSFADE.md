@@ -60,7 +60,9 @@ Nikola tests:
 
 **Stop rule:** if locked-screen fades aren't reliable after one fix, the engine comes out again and the queue keeps three buttons.
 
-**0.37.1, finished.** First a mockup of both parts, then the build:
+**0.37.1:** the queue bug, fades inside albums, the smooth song change. The switch stays on the debug screen.
+
+**0.38.0, finished.** First a mockup of both parts, then the build:
 - Fourth button in the queue. All four become 77.7 wide with the same gap of 13.7. Icon 19.6 wide, our own drawing: a light falling line and a strong rising one.
 - Settings, below Autoplay: Crossfade on / off and its length, 1 to 12 s as in Apple Music. The button is the same switch. Default: off, 6 s.
 
