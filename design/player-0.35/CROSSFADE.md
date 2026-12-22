@@ -67,6 +67,7 @@ Nikola tests:
 - Settings opens with three rows and no switches: Playback ("Autoplay, crossfade"), Appearance, Storage. The new Playback page holds Autoplay and Crossfade, each in its own box with a line of text below: "Similar songs when your music ends." and "Songs fade into each other. Not over AirPlay."
 - Crossfade on: a Length row opens in the same box, slider 1 to 12 s as in Apple Music. The queue button is the same switch. Default: off, 6 s.
 - Switches are in the accent colour instead of green, and so is the slider. Same for every switch added later.
+- The grey accent becomes #A0A0A5 everywhere instead of #E0E0E0, which looked like white (Nikola, 23 Dec). A saved #E0E0E0, also from a backup, becomes the new grey by itself.
 - Mockup: `build/mockups/crossfade-demo.html`. **Approved by Nikola on 23 Dec**; build it after the test of 0.37.1 b91.
 
 ## Not checked
