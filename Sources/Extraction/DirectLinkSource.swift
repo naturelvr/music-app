@@ -47,6 +47,8 @@ actor DirectLinkSource {
     private static let visitorLife: TimeInterval = 24 * 60 * 60
     private static let requestTimeout: TimeInterval = 4
     private static let checkTimeout: TimeInterval = 1.5
+    /// A server that takes longer for the first few hundred bytes gets replaced. A slow VPN needs about 0.5 s.
+    private static let indexTimeout: TimeInterval = 2
     /// Coming back to the app within this time doesn't open the connection again.
     private static let warmUpSpacing: TimeInterval = 60
     private static let host = "https://www.youtube.com"
@@ -107,11 +109,22 @@ actor DirectLinkSource {
         let start = clock.now
         let before = MemoryProbe.read()
         do {
-            let visitor = try await currentVisitor(checkedWith: videoID)
-            let reply = try await ask(videoID, as: visitor)
+            var visitor = try await currentVisitor(checkedWith: videoID)
+            var reply = try await ask(videoID, as: visitor)
+            var index = try await self.index(of: reply.answer)
+            if index == .refused || index == .silent {
+                notes.append("\(videoID): audio server \(index == .refused ? "refused the link" : "silent"), getting another link")
+                if index == .refused {
+                    forget(visitor)
+                    visitor = try await currentVisitor(checkedWith: videoID)
+                }
+                reply = try await ask(videoID, as: visitor)
+                index = try await self.index(of: reply.answer)
+            }
             switch reply.answer {
             case let .audio(audio):
-                return .stream(Self.resolved(audio, route: reply.route, ms: (clock.now - start).milliseconds, before: before))
+                return .stream(Self.resolved(audio, index: index, route: reply.route,
+                                             ms: (clock.now - start).milliseconds, before: before))
             case let .notPlayable(reason):
                 // The song's fault, not the direct way's. YouTubeKit asks more clients and names the reason.
                 return .unavailable(reason)
@@ -252,6 +265,46 @@ actor DirectLinkSource {
         }
     }
 
+    private enum FileIndex: Equatable {
+        case pieces(PieceList)
+        /// The server didn't answer in time.
+        case silent
+        case refused
+        /// No index, or one that can't be read: AVPlayer gets the whole file.
+        case unusable
+
+        var text: String {
+            switch self {
+            case let .pieces(list): "\(list.pieces.count) pieces"
+            case .silent: "whole file, server silent"
+            case .refused: "whole file, index refused"
+            case .unusable: "whole file, no index"
+            }
+        }
+    }
+
+    /// Reads the index of the song's pieces, which also shows that its server answers.
+    private func index(of answer: DirectLink.Answer) async throws -> FileIndex {
+        guard case let .audio(audio) = answer, let end = audio.indexEnd,
+              let length = YouTubeKitResolver.queryValue("clen", in: audio.url).flatMap(Int.init) else { return .unusable }
+        var request = URLRequest(url: audio.url, timeoutInterval: Self.indexTimeout)
+        request.setValue("bytes=0-\(end)", forHTTPHeaderField: "Range")
+        request.setValue(DirectLink.userAgent, forHTTPHeaderField: "User-Agent")
+        do {
+            let (data, response) = try await session.data(for: request)
+            switch (response as? HTTPURLResponse)?.statusCode {
+            case 206:
+                guard let list = PieceList(start: data, fileLength: length) else { return .unusable }
+                return .pieces(list)
+            case 403: return .refused
+            default: return .unusable
+            }
+        } catch {
+            try Task.checkCancellation()
+            return (error as? URLError)?.code == .timedOut ? .silent : .unusable
+        }
+    }
+
     /// Only if it is still the kept one: another song may have replaced it already.
     private func forget(_ old: Visitor) {
         guard visitor?.id == old.id else { return }
@@ -285,12 +338,15 @@ actor DirectLinkSource {
         return (data, ConnectionRace.name(of: probe.networkProtocol))
     }
 
-    private static func resolved(_ audio: DirectLink.Audio, route: String, ms: Double, before: MemoryProbe.Reading?) -> ResolvedStream {
+    private static func resolved(_ audio: DirectLink.Audio, index: FileIndex, route: String, ms: Double,
+                                 before: MemoryProbe.Reading?) -> ResolvedStream {
+        var pieces: PieceList?
+        if case let .pieces(list) = index { pieces = list }
         let after = MemoryProbe.read()
         let timing = ExtractTiming(
             fetchMs: ms, waitMs: 0, beforeFetch: before, afterFetch: after, afterWait: after,
             chosenItag: audio.itag, chosenSource: sourceName, chosenAdWait: nil,
-            clients: ["direct request as visionOS: OK over \(route)"]
+            clients: ["direct request as visionOS: OK over \(route), \(index.text)"]
         )
         return ResolvedStream(
             url: audio.url,
@@ -301,7 +357,8 @@ actor DirectLinkSource {
             timing: timing,
             source: sourceName,
             availableAt: Date(),
-            fallbacks: []
+            fallbacks: [],
+            pieces: pieces
         )
     }
 }

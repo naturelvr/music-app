@@ -19,8 +19,8 @@ struct VisitorCheckTests {
     }
 
     @Test func silentLinksGetMoreTimeThenTheGeneralLimit() {
-        #expect(SilentLink.limit(tries: 0) == 3)
-        #expect(SilentLink.limit(tries: 1) == 6)
+        #expect(SilentLink.limit(tries: 0) == 6)
+        #expect(SilentLink.limit(tries: 1) == 8)
         #expect(SilentLink.limit(tries: 2) == nil)
     }
 }

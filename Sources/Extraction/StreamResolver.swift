@@ -22,13 +22,15 @@ struct ResolvedStream: Sendable, Equatable {
     /// Links from other clients of the same extraction, best first, not yet waited for.
     /// Used if this link fails to start or download.
     let fallbacks: [ResolvedStream]
+    /// The pieces of the file, for a quick start. Nil: AVPlayer gets the whole file.
+    var pieces: PieceList?
 
     var isDirect: Bool { source == DirectLinkSource.sourceName }
 
     /// This stream with other fallbacks, e.g. when it is promoted from a fallback.
     func withFallbacks(_ fallbacks: [ResolvedStream]) -> ResolvedStream {
         ResolvedStream(url: url, codec: codec, bitrate: bitrate, expiresAt: expiresAt, duration: duration,
-                       timing: timing, source: source, availableAt: availableAt, fallbacks: fallbacks)
+                       timing: timing, source: source, availableAt: availableAt, fallbacks: fallbacks, pieces: pieces)
     }
 }
 

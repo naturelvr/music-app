@@ -181,8 +181,9 @@ final class Player {
 
     private static let resolveTimeout: Double = 20
     /// The direct way, its setup and a second try included; after this `resolver` takes over.
-    private static let directTimeout: Double = 5
+    private static let directTimeout: Double = 6
     private static let bufferTimeout: Double = 15
+    private static let loadRestDelay: Duration = .seconds(10)
     private static let prepareRetryDelay: Duration = .seconds(15)
     private static let networkRetryDelays: [Duration] = [.seconds(5), .seconds(15), .seconds(30), .seconds(60)]
     private static let maxNetworkAttempts = 6
@@ -206,9 +207,10 @@ final class Player {
     @ObservationIgnored private var directRetried: Set<String> = []
     /// Links per queue entry that never sent a byte.
     @ObservationIgnored private var silentLinks: [UUID: Int] = [:]
+    @ObservationIgnored private var loadRest: Task<Void, Never>?
     @ObservationIgnored private let metrics: Metrics
     /// Replaced only when iOS resets its audio system.
-    @ObservationIgnored private var player = AVQueuePlayer()
+    @ObservationIgnored private var player = Player.makePlayer()
     @ObservationIgnored private var playerObservers: Set<AnyCancellable> = []
     @ObservationIgnored private var itemObservers: [ObjectIdentifier: Set<AnyCancellable>] = [:]
     /// Which queue entry each AVPlayerItem belongs to.
@@ -837,7 +839,7 @@ final class Player {
             metrics.audioSessionError = "setCategory after reset: \(error.localizedDescription)"
         }
         clearPlayer()
-        player = AVQueuePlayer()
+        player = Self.makePlayer()
         observePlayer()
         for i in queue.indices where i != currentIndex {
             switch queue[i].status {
@@ -1344,11 +1346,13 @@ final class Player {
         return true
     }
 
+    private static let refusedCode = -12660
+
     /// YouTube refused the link (HTTP 403, CoreMedia -12660), wherever it sits in the error chain.
     static func isRefusedLink(_ error: any Error) -> Bool {
         var current: NSError? = error as NSError
         while let e = current {
-            if e.domain == "CoreMediaErrorDomain" && e.code == -12660 { return true }
+            if e.domain == "CoreMediaErrorDomain" && e.code == refusedCode { return true }
             current = e.userInfo[NSUnderlyingErrorKey] as? NSError
         }
         return false
@@ -1577,6 +1581,7 @@ final class Player {
                 soundStartedAt = sound
                 continueAt = nil
                 skipsInARow = 0
+                loadRestLater()
                 if stream?.isDirect == true {
                     if let id = lastVideoID { directRetried.remove(id) }
                     Task { await directLinks.linkPlayed() }
@@ -1626,6 +1631,7 @@ final class Player {
                 state = .buffering
                 startWatchdog()
             }
+            if let item = player.currentItem { replaceIfRefused(item) }
         case .paused:
             stopHearing(write: true)
             // iOS paused us (call, Siri, headphones unplugged): show it.
@@ -1844,8 +1850,28 @@ final class Player {
         return nil
     }
 
+    private static func makePlayer() -> AVQueuePlayer {
+        let player = AVQueuePlayer()
+        // Another device can't open the made-up address of a song's pieces. Sound over AirPlay isn't affected.
+        player.allowsExternalPlayback = false
+        return player
+    }
+
+    /// In pieces, AVPlayer loads only a little ahead. Once a song is really being listened to, load
+    /// the rest, so it survives a tunnel; a song that is only tried out doesn't use the data.
+    private func loadRestLater() {
+        loadRest?.cancel()
+        guard stream?.pieces != nil, let item = player.currentItem, let seconds = currentDuration else { return }
+        loadRest = Task {
+            try? await Task.sleep(for: Self.loadRestDelay)
+            guard !Task.isCancelled, self.player.currentItem === item else { return }
+            item.preferredForwardBufferDuration = seconds
+        }
+    }
+
     private func makeItem(_ stream: ResolvedStream, for entry: QueueEntry) -> AVPlayerItem {
-        let item = AVPlayerItem(url: stream.url)
+        let asset = stream.pieces.flatMap { PieceAssets.shared.asset(for: stream.url, pieces: $0) }
+        let item = asset.map { AVPlayerItem(asset: $0) } ?? AVPlayerItem(url: stream.url)
         entryStream[entry.id] = stream
         staleLinks[entry.id] = nil
         if let real = Self.realDuration(stream, song: entry.song) {
@@ -1894,7 +1920,29 @@ final class Player {
             }
             .store(in: &observers)
 
+        NotificationCenter.default.publisher(for: AVPlayerItem.newErrorLogEntryNotification, object: item)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak item] _ in
+                MainActor.assumeIsolated {
+                    guard let item else { return }
+                    self?.replaceIfRefused(item)
+                }
+            }
+            .store(in: &observers)
+
         itemObservers[key] = observers
+    }
+
+    /// When YouTube refuses a song's pieces, AVPlayer only logs it and keeps waiting (seen on a Mac,
+    /// 22 Dec 2026), so this makes it a failure. Music that is still loaded plays on until it runs out.
+    private func replaceIfRefused(_ item: AVPlayerItem) {
+        guard let entryID = itemEntry[ObjectIdentifier(item)], entryStream[entryID]?.pieces != nil,
+              player.currentItem !== item || state == .buffering,
+              let last = item.errorLog()?.events.last,
+              last.errorStatusCode == Self.refusedCode || last.errorComment?.contains("HTTP 403") == true else { return }
+        let error = NSError(domain: "CoreMediaErrorDomain", code: Self.refusedCode,
+                            userInfo: [NSLocalizedDescriptionKey: "HTTP 403 for a piece of the song"])
+        itemFailed(item, title: "Playback failed", error: error)
     }
 
     private func unregister(_ item: AVPlayerItem) {
@@ -1997,8 +2045,10 @@ final class Player {
     /// Starts the current song again with another link if its link hasn't sent anything at all.
     private func replaceSilentLink(after limit: Double) -> Bool {
         guard let item = player.currentItem, item.status == .unknown, item.loadedTimeRanges.isEmpty,
-              LinkTransfer.read(item).bytes == 0,
               let entryID = itemEntry[ObjectIdentifier(item)], let index = index(of: entryID) else { return false }
+        // The few hundred bytes before the first piece don't count.
+        let header = entryStream[entryID]?.pieces?.headerLength ?? 0
+        guard LinkTransfer.read(item).bytes <= Int64(header) else { return false }
         let entry = queue[index]
         let reason = "silent for \(Int(limit)) s"
         silentLinks[entryID, default: 0] += 1

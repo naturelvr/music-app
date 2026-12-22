@@ -45,6 +45,13 @@ struct DirectLinkTests {
         #expect(audio.itag == 140)
         #expect(audio.codec == "mp4a.40.2")
         #expect(audio.bitrate == 129_000)
+        #expect(audio.indexEnd == nil)
+    }
+
+    @Test func readsWhereTheIndexEnds() throws {
+        let result = try answer([format(extra: ["indexRange": ["start": "632", "end": "991"]])])
+        guard case let .audio(audio) = result else { Issue.record("no audio: \(result)"); return }
+        #expect(audio.indexEnd == 991)
     }
 
     @Test func prefersNormalVolumeRangeAndOriginalLanguage() throws {

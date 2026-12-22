@@ -31,9 +31,10 @@ enum VisitorCheck {
 }
 
 /// How long a song may stay without a single byte before it gets another link. YouTube's servers
-/// sometimes never answer; a link that works answers within about 2 seconds.
+/// sometimes never answer. Over a slow VPN a working link needed up to 5 seconds (22 Dec 2026), so 3
+/// seconds was too strict. A direct link's server has already answered for the index by then.
 enum SilentLink {
-    private static let limits: [Double] = [3, 6]
+    private static let limits: [Double] = [6, 8]
 
     /// Seconds to wait after `tries` earlier silent links of this song; nil: only the general limit counts.
     static func limit(tries: Int) -> Double? {

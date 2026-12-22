@@ -10,6 +10,8 @@ enum DirectLink {
         let itag: Int
         /// Bits per second, if known.
         let bitrate: Int?
+        /// Last byte of the index of the song's pieces, near the start of the file.
+        let indexEnd: Int?
     }
 
     enum Answer: Equatable, Sendable {
@@ -107,8 +109,10 @@ enum DirectLink {
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
               !items.contains(where: { $0.name == "n" }) else { return nil }
         let codec = mime.split(separator: "\"").dropFirst().first.map(String.init) ?? "mp4a"
+        // YouTube writes byte positions as text.
+        let indexEnd = ((format["indexRange"] as? [String: Any])?["end"] as? String).flatMap(Int.init)
         return Audio(url: url, codec: codec, itag: itag,
-                     bitrate: format["averageBitrate"] as? Int ?? format["bitrate"] as? Int)
+                     bitrate: format["averageBitrate"] as? Int ?? format["bitrate"] as? Int, indexEnd: indexEnd)
     }
 
     /// False for dubbed audio tracks.
