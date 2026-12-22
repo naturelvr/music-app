@@ -36,10 +36,7 @@ enum SettingsValues {
 
     /// Centred page title: 17 semibold, 44 high at y 62, 70 pt clear of each side.
     enum Title {
-        static let y: CGFloat = 62
-        static let height: CGFloat = 44
         static let side: CGFloat = 70
-        static let size: CGFloat = 17
     }
 
     /// "N" glass circle 72 (letter 30 semibold), "On this iPhone" 13 pt 8 below.

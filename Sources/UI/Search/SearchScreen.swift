@@ -57,7 +57,7 @@ struct SearchScreen: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.immediately) // it hides half the results (0.34.1)
             .scrollIndicators(.hidden)
-            .softTopEdge()
+            .hidesSystemTopBlur()
             .ignoresSafeArea()
             .onScrollGeometryChange(for: ListGeometry.self) {
                 ListGeometry(offset: $0.contentOffset.y + $0.contentInsets.top, height: $0.containerSize.height)
@@ -74,6 +74,8 @@ struct SearchScreen: View {
                 }
                 .offset(y: V.Field.y)
                 .ignoresSafeArea(.keyboard)
+
+            TopBlur()
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()

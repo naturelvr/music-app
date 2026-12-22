@@ -100,7 +100,7 @@ struct MyPlaylistScreen: View {
                        alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
-            .softTopEdge()
+            .hidesSystemTopBlur()
             .scrollDismissesKeyboard(.interactively)
             .scrollPosition($scrollPosition)
             .scrollTargetBehavior(RevealSnap(reveal: zone, gesture: gesture))
@@ -404,8 +404,7 @@ struct MyPlaylistScreen: View {
     private func headerBand(_ playlist: Playlist, opacity: Double, empty: Bool) -> some View {
         typealias Hd = V.Header
         return ZStack(alignment: .topLeading) {
-            TopBlur(title: playlist.name, isOn: opacity > 0, titleOpacity: opacity, fontSize: V.Filled.smallTitleSize,
-                    centreY: V.Filled.smallTitleTop + V.Filled.smallTitleLineHeight / 2, inset: 76, showsTitle: !empty)
+            ScrolledHeader(title: playlist.name, reach: opacity, titleOpacity: empty ? 0 : opacity, inset: 76)
             if empty {
                 Text(playlist.name)
                     .font(.system(size: V.Empty.namePillTextSize, weight: .bold))

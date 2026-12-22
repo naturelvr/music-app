@@ -70,7 +70,7 @@ struct LikedSongsScreen: View {
                        alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
-            .softTopEdge()
+            .hidesSystemTopBlur()
             .scrollDismissesKeyboard(.interactively)
             .scrollPosition($scrollPosition)
             .scrollTargetBehavior(RevealSnap(reveal: Self.zone, gesture: gesture))
@@ -82,7 +82,7 @@ struct LikedSongsScreen: View {
                 if phase == .interacting { gesture.start = Double(offset) }
             }
 
-            TopBlur(title: PlaylistStrings.likedTitle, isOn: headerOpacity > 0, titleOpacity: headerOpacity)
+            ScrolledHeader(title: PlaylistStrings.likedTitle, reach: headerOpacity, titleOpacity: headerOpacity)
             // Above the header band: it sits at 115, just under the band's line (0.16.1).
             FindField(placeholder: PlaylistStrings.findLiked, query: $find.query, focused: $findFocused,
                       onMeasure: { find.measuredY = $0 })

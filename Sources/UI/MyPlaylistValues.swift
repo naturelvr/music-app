@@ -174,10 +174,6 @@ enum MyPlaylistValues {
         static let descriptionSize: CGFloat = 13
         static let descriptionLineHeight: CGFloat = 16
         static let descriptionShift: CGFloat = 20
-        /// Small title in the band: top 73, 17 bold, line 21.
-        static let smallTitleTop: CGFloat = 73
-        static let smallTitleSize: CGFloat = 17
-        static let smallTitleLineHeight: CGFloat = 21
         /// Claude's choice (no board): "Recommended songs" heading 24 below the last song row's
         /// 16 pt gap, i.e. 40 below its bottom; its rows 48 below the heading, as on the empty page.
         static let recommendedGap: CGFloat = 40

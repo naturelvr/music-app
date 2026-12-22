@@ -26,10 +26,9 @@ struct SettingsPage<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
-            .softTopEdge()
+            .hidesSystemTopBlur()
             .ignoresSafeArea()
-            TopBlur(title: title, isOn: true, fontSize: S.Title.size, weight: .semibold,
-                    centreY: S.Title.y + S.Title.height / 2, inset: S.Title.side)
+            ScrolledHeader(title: title, reach: 1, weight: .semibold, inset: S.Title.side)
             PageBackButton(action: onBack)
         }
         .frame(width: HomeValues.canvasWidth, height: HomeValues.canvasHeight, alignment: .topLeading)

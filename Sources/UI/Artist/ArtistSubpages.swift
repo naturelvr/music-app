@@ -24,7 +24,7 @@ struct ReleasesScreen: View {
             } else {
                 PageStatus(message: nil, retry: {})
             }
-            PageHeaderBand(title: ArtistStrings.releases, opacity: 1, isOn: page != nil)
+            PageHeaderBand(title: ArtistStrings.releases, opacity: 1)
             PageBackButton(action: services.back)
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
@@ -75,7 +75,7 @@ struct ReleasesScreen: View {
             .frame(width: H.canvasWidth, alignment: .leading)
         }
         .scrollIndicators(.hidden)
-        .softTopEdge()
+        .hidesSystemTopBlur()
         .ignoresSafeArea()
     }
 
@@ -167,7 +167,7 @@ struct ArtistAboutScreen: View {
                     .frame(width: H.canvasWidth, alignment: .leading)
                 }
                 .scrollIndicators(.hidden)
-                .softTopEdge()
+                .hidesSystemTopBlur()
                 .ignoresSafeArea()
                 .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
                     offset = new
@@ -229,7 +229,7 @@ struct ArtistLikedScreen: View {
                 .frame(width: H.canvasWidth, alignment: .leading)
             }
             .scrollIndicators(.hidden)
-            .softTopEdge()
+            .hidesSystemTopBlur()
             .ignoresSafeArea()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
                 offset = new

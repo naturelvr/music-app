@@ -64,15 +64,13 @@ private struct PageChevron: Shape {
     }
 }
 
-/// The artist pages' scrolled header: the small title with the blur behind it. `isOn` off: no list
-/// yet to blur.
+/// The artist pages' scrolled header: the small title with the blur behind it.
 struct PageHeaderBand: View {
     let title: String
     let opacity: Double
-    var isOn = true
 
     var body: some View {
-        TopBlur(title: title, isOn: isOn && opacity > 0, titleOpacity: opacity)
+        ScrolledHeader(title: title, reach: opacity, titleOpacity: opacity, fallback: A.Colours.screen)
     }
 }
 

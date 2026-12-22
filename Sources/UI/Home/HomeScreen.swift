@@ -49,13 +49,14 @@ struct HomeScreen: View {
             }
             .scrollPosition($scrollPosition)
             .scrollIndicators(.hidden)
-            .softTopEdge()
+            .hidesSystemTopBlur()
             .ignoresSafeArea() // positions are from the screen top (mockup), not the safe area
 
             if hasFailed {
                 failure
             }
 
+            TopBlur()
         }
         .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .topLeading)
         .clipped()

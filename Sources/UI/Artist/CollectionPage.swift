@@ -80,7 +80,7 @@ struct CollectionPage: View {
                            alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
-            .softTopEdge()
+            .hidesSystemTopBlur()
             .scrollDismissesKeyboard(.interactively)
             .scrollPosition($scrollPosition)
             .scrollTargetBehavior(RevealSnap(reveal: zone, gesture: gesture))
@@ -284,11 +284,11 @@ struct CollectionPage: View {
         }
     }
 
-    /// The top blur, from 150 above the title; the small title comes in later.
+    /// The top blur, reaching down from 150 above the title; the small title comes in later.
     private var band: some View {
         let small = min(max((offset - (V.titleTop - V.smallTitleLead)) / V.smallTitleFade, 0), 1)
-        return TopBlur(title: title, isOn: offset > V.titleTop - V.bandLead, titleOpacity: small,
-                       inset: V.bandTitleInset)
+        return ScrolledHeader(title: title, reach: (offset - (V.titleTop - V.bandLead)) / V.bandFade, titleOpacity: small,
+                              inset: V.bandTitleInset, fallback: pageColour)
     }
 }
 
@@ -404,8 +404,9 @@ enum CollectionValues {
     static let footerSize: CGFloat = 13
     static let footerOpacity: Double = 0.55
 
-    /// Blur: from 150 above the title; the small title fades in over 30 pt from 60 above.
+    /// Blur: reaches down over 40 pt from 150 above the title; the small title fades in over 30 pt from 60 above.
     static let bandLead: CGFloat = 150
+    static let bandFade: CGFloat = 40
     static let smallTitleLead: CGFloat = 60
     static let smallTitleFade: CGFloat = 30
     static let bandTitleInset: CGFloat = 70
