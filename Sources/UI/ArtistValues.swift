@@ -108,14 +108,14 @@ enum ArtistValues {
         static let showMoreTop: CGFloat = 8
     }
 
-    /// Carousels: 150 cards, 14 apart, 16 at the sides; cover radius 6; title 14 (2 lines),
+    /// Carousels: 150 cards, 14 apart, 16 at the sides; cover radius 10 (as Home and Library, 0.34.1); title 14 (2 lines),
     /// subtitle 13. Artists: 140 circles, name 14 semibold and "Artist", centred.
     enum Carousel {
         static let cardWidth: CGFloat = 150
         static let artistWidth: CGFloat = 140
         static let gap: CGFloat = 14
         static let sidePadding: CGFloat = 16
-        static let coverRadius: CGFloat = 6
+        static let coverRadius: CGFloat = 10
         static let titleTop: CGFloat = 8
         static let titleSize: CGFloat = 14
         static let subtitleSize: CGFloat = 13

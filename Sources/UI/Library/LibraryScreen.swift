@@ -16,6 +16,8 @@ struct LibraryScreen: View {
     let onOpenSettings: () -> Void
     /// Tapping "Liked songs" opens its page (0.12.0).
     var onOpen: (LibraryItem) -> Void = { _ in }
+    /// Bumped when the Library tab is tapped while Library shows: back to the top (0.34.1).
+    var topRequest = 0
     /// "+": the Create sheet (0.15.0).
     var onCreate: () -> Void = {}
 
@@ -23,6 +25,8 @@ struct LibraryScreen: View {
     @AppStorage(LibraryValues.layoutKey) private var layout: Layout = .list
     /// Recently added or Title (0.25.0).
     @AppStorage(PlaylistSort.libraryKey) private var sortRaw = PlaylistSort.recentlyAdded.rawValue
+
+    @State private var scrollPosition = ScrollPosition(edge: .top)
 
     private typealias V = LibraryValues
     private typealias H = HomeValues
@@ -85,6 +89,7 @@ struct LibraryScreen: View {
                 .padding(.bottom, V.Content.paddingBottom)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollPosition($scrollPosition)
             .scrollIndicators(.hidden)
             .ignoresSafeArea()
 
@@ -96,6 +101,7 @@ struct LibraryScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .foregroundStyle(H.Colours.textMain)
+        .onChange(of: topRequest) { withAnimation { scrollPosition.scrollTo(edge: .top) } }
     }
 
     // MARK: Header
@@ -226,31 +232,32 @@ struct LibraryScreen: View {
         typealias L = V.List
         return LazyVStack(alignment: .leading, spacing: L.rowGap) {
             ForEach(items) { item in
-                // Tapping opens the item's page (Liked songs; playlists come in Phase 4).
-                HStack(spacing: L.coverGap) {
-                    LibraryCover(item: item, size: L.coverSize, radius: L.coverRadius)
-                    ZStack(alignment: .topLeading) {
-                        Color.clear
-                        Text(item.title)
-                            .font(.system(size: L.titleSize))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .frame(height: L.titleLineHeight)
-                            .offset(y: L.titleTop)
-                        LibrarySubtitle(item: item)
-                            .frame(height: L.subtitleLineHeight)
-                            .offset(y: L.subtitleTop)
+                // Tapping opens the item's page.
+                Button { onOpen(item) } label: {
+                    HStack(spacing: L.coverGap) {
+                        LibraryCover(item: item, size: L.coverSize, radius: L.coverRadius)
+                        ZStack(alignment: .topLeading) {
+                            Color.clear
+                            Text(item.title)
+                                .font(.system(size: L.titleSize))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(height: L.titleLineHeight)
+                                .offset(y: L.titleTop)
+                            LibrarySubtitle(item: item)
+                                .frame(height: L.subtitleLineHeight)
+                                .offset(y: L.subtitleTop)
+                        }
+                        .frame(height: L.rowHeight)
                     }
+                    .padding(.leading, L.paddingLeft)
                     .frame(height: L.rowHeight)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
                 }
-                .padding(.leading, L.paddingLeft)
-                .frame(height: L.rowHeight)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-                .onTapGesture { onOpen(item) }
+                .buttonStyle(PressScaleStyle())
                 .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
                 .contextMenu { menu(item) } preview: {
                     HeldRowPreview(title: item.title, subtitle: item.heldSubtitle) {
                         LibraryCover(item: item, size: 48, radius: 4)
@@ -269,23 +276,24 @@ struct LibraryScreen: View {
                             count: G.columns)
         return LazyVGrid(columns: columns, alignment: .leading, spacing: G.gap) {
             ForEach(items) { item in
-                VStack(alignment: .leading, spacing: 0) {
-                    LibraryCover(item: item, size: G.cellWidth, radius: G.coverRadius)
-                    Text(item.title)
-                        .font(.system(size: G.titleSize))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(height: G.titleLineHeight)
-                        .padding(.top, G.titleTop)
-                    LibrarySubtitle(item: item)
-                        .frame(height: G.subtitleLineHeight)
-                        .padding(.top, G.subtitleTop)
+                Button { onOpen(item) } label: {
+                    VStack(alignment: .leading, spacing: 0) {
+                        LibraryCover(item: item, size: G.cellWidth, radius: G.coverRadius)
+                        Text(item.title)
+                            .font(.system(size: G.titleSize))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(height: G.titleLineHeight)
+                            .padding(.top, G.titleTop)
+                        LibrarySubtitle(item: item)
+                            .frame(height: G.subtitleLineHeight)
+                            .padding(.top, G.subtitleTop)
+                    }
+                    .frame(width: G.cellWidth, alignment: .leading)
+                    .contentShape(.rect)
                 }
-                .frame(width: G.cellWidth, alignment: .leading)
-                .contentShape(.rect)
-                .onTapGesture { onOpen(item) }
+                .buttonStyle(PressScaleStyle())
                 .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
                 .contentShape(.contextMenuPreview, .rect(cornerRadius: 12))
                 .contextMenu { menu(item) }
             }

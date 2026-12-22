@@ -127,6 +127,7 @@ struct HomeParsingTests {
         ("Song (feat. A) (Remix)", "Song (Remix)"),
         ("(What's the Story) Morning Glory?", "(What's the Story) Morning Glory?"),
         ("Aircraft (Gift)", "Aircraft (Gift)"),
+        ("505", "505"),
         ("(feat. Nobody)", "(feat. Nobody)"),
     ])
     func shortTitle(title: String, short: String) {

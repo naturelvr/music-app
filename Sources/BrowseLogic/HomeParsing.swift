@@ -56,6 +56,7 @@ enum HomeLayout {
 
     /// The title without "(feat. ...)" and "(Remastered ...)". Other versions ("Live", "Remix") stay.
     static func shortTitle(_ title: String) -> String {
+        guard title.contains(where: { $0 == "(" || $0 == "[" }) else { return title }
         let extra = #"\s*[(\[](?![^()\[\]]*\b(?:live|acoustic|remix|mix|demo)\b)[^()\[\]]*\b(?:feat|ft|featuring|remaster|remastered)\b[^()\[\]]*[)\]]"#
         let short = title.replacingOccurrences(of: extra, with: "", options: [.regularExpression, .caseInsensitive])
             .trimmingCharacters(in: .whitespaces)

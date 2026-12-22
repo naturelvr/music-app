@@ -22,6 +22,9 @@ struct RootView: View {
     @State private var tab: AppTab = .home
     /// Bumped when the Search tab is tapped while already selected: the field takes focus.
     @State private var searchFocusRequest = 0
+    /// Bumped when the Home / Library tab is tapped while its root shows: back to the top (0.34.1).
+    @State private var homeTopRequest = 0
+    @State private var libraryTopRequest = 0
     /// Each tab's page stack (0.18.0: artist and album pages open in the tab they came from).
     @State private var homePath: [AppRoute] = []
     @State private var searchPath: [AppRoute] = []
@@ -107,7 +110,8 @@ struct RootView: View {
     private var homeScreen: some View {
         PageNavigation(
             path: $homePath,
-            root: AnyView(HomeScreen(player: player, history: history, feed: home, services: services, onOpen: { open($0) })),
+            root: AnyView(HomeScreen(player: player, history: history, feed: home, services: services, onOpen: { open($0) },
+                                     topRequest: homeTopRequest)),
             page: { page($0) })
         .ignoresSafeArea()
     }
@@ -152,6 +156,7 @@ struct RootView: View {
                                                 }
                                             }
                                         },
+                                        topRequest: libraryTopRequest,
                                         onCreate: { showCreate = true })),
             page: { page($0) })
         .ignoresSafeArea()
@@ -343,12 +348,12 @@ struct RootView: View {
     // MARK: Behaviour
 
     /// A tap on the tab already selected: a pushed page goes back to the tab's root (pop to root,
-    /// as in iOS); on Search's root the field takes focus.
+    /// as in iOS); on the root Home and Library scroll to the top, and Search's field takes focus.
     private func reselected(_ value: AppTab) {
         switch value {
-        case .home: if !homePath.isEmpty { homePath.removeAll() }
+        case .home: if homePath.isEmpty { homeTopRequest += 1 } else { homePath.removeAll() }
         case .search: if searchPath.isEmpty { searchFocusRequest += 1 } else { searchPath.removeAll() }
-        case .library: if !libraryPath.isEmpty { libraryPath.removeAll() }
+        case .library: if libraryPath.isEmpty { libraryTopRequest += 1 } else { libraryPath.removeAll() }
         }
     }
 

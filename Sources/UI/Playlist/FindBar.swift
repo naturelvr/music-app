@@ -74,6 +74,19 @@ struct FindField: View {
     }
 }
 
+/// In the rows' place when Find matches nothing (0.34.1).
+struct FindNoResults: View {
+    private typealias M = SearchValues.Message
+
+    var body: some View {
+        Text(SearchStrings.noResultsAll)
+            .font(.system(size: M.fontSize))
+            .foregroundStyle(HomeValues.Colours.textSecondary)
+            .padding(.horizontal, M.sidePadding)
+            .padding(.top, M.marginTop)
+    }
+}
+
 /// Places and shows / hides the bar from `ScrollCollapse.bar`. Animatable in the pin blend only,
 /// so the 0.2 s unpin fade is an animation of the function's input, never of layout.
 struct CollapsingFindBar: ViewModifier, Animatable {

@@ -42,6 +42,7 @@ enum QueueStrings {
         switch name {
         case QueueContext.likedSongs: String(localized: "queue.context.liked", defaultValue: "Liked Songs")
         case QueueContext.recentSearches: String(localized: "queue.context.recentSearches", defaultValue: "Recent searches")
+        case QueueContext.search: String(localized: "queue.context.search", defaultValue: "Search")
         case QueueContext.recentlyPlayed: String(localized: "queue.context.recentlyPlayed", defaultValue: "Recently played")
         case QueueContext.quickPicks: String(localized: "queue.context.quickPicks", defaultValue: "Quick picks")
         case QueueContext.debug: String(localized: "queue.context.debug", defaultValue: "Debug")

@@ -23,8 +23,6 @@ enum MyPlaylistValues {
         static let badgeInk = Color(hex: 0x1C1C1E)
         /// Circled "+" ring: #F4F6F7.
         static let ring = Color(hex: 0xF4F6F7)
-        /// Scrolled header band: black 62% over the blur (0.22.0, 2d; was rgba(18,20,22,0.62)).
-        static let headerTint = Color.black.opacity(0.62)
         /// Shimmer placeholder rows.
         static let shimmer = Color.white.opacity(0.08)
         static let shimmerHighlight = Color.white.opacity(0.16)
@@ -106,7 +104,6 @@ enum MyPlaylistValues {
     /// Liked songs) once the big title's bottom passes the band's bottom.
     enum Header {
         static let height: CGFloat = 120
-        static let maskSolidTo: Double = 0.72
         static let fadeDuration: Double = 0.2
     }
 

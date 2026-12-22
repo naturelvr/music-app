@@ -44,16 +44,10 @@ enum HomeValues {
         static let saturation: Double = 1.6
     }
 
-    /// Top edge of Home, Search, Library, Liked songs and My playlist, under the status bar; no
-    /// touches. 0.22.0 (2d): a soft blur + black that both fade out downwards (was a solid
-    /// #121416 95% -> 0 gradient, Nikola 15 Dec).
+    /// Top edge of the pages, under the status bar (`TopFade`): solid, then the last 18 pt fade out.
     enum TopFade {
         static let height: CGFloat = 62
-        static let colour = Color.black
-        /// Black over the blur at the top.
-        static let topOpacity: Double = 0.45
-        /// The band is full strength down to this fraction, then fades to nothing.
-        static let solidTo: CGFloat = 0.45
+        static let fade: CGFloat = 18
     }
 
     // MARK: - Scrolling content
@@ -134,8 +128,6 @@ enum HomeValues {
         static let gap: CGFloat = 10
         static let coverSize: CGFloat = 34
         static let inlineCoverSize: CGFloat = 28
-        /// Square with rounded corners, not a circle.
-        static let coverRadius: CGFloat = 6
         static let skipSize: CGFloat = 17
         static let paddingLeft: CGFloat = 8
         static let paddingRight: CGFloat = 4

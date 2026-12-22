@@ -62,6 +62,7 @@ struct LikedSongsScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     top
                     rows(songs)
+                    if songs.isEmpty, !find.trimmedQuery.isEmpty { FindNoResults() }
                 }
                 .padding(.top, Self.zone)
                 .padding(.bottom, max(V.Content.paddingBottom, keyboardHeight))
@@ -200,12 +201,11 @@ struct LikedSongsScreen: View {
 
     // MARK: Pinned header and back button
 
-    /// LikedScrolled: blurred band (120, fading out from 72%) with the small title.
+    /// LikedScrolled: black band (120) with the small title.
     private var scrolledHeader: some View {
         typealias Hd = V.Header
         return ZStack(alignment: .topLeading) {
-            Rectangle().fill(.ultraThinMaterial)
-            V.Colours.headerTint
+            TopFade(height: Hd.height)
             Text(PlaylistStrings.likedTitle)
                 .font(.system(size: Hd.titleSize, weight: Hd.titleWeight))
                 .lineLimit(1)
@@ -213,12 +213,6 @@ struct LikedSongsScreen: View {
                 .offset(y: Hd.titleTop)
         }
         .frame(width: H.canvasWidth, height: Hd.height)
-        .mask {
-            LinearGradient(stops: [.init(color: .black, location: 0),
-                                   .init(color: .black, location: Hd.maskSolidTo),
-                                   .init(color: .clear, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-        }
         .opacity(headerOpacity)
         .allowsHitTesting(false)
         .accessibilityHidden(headerOpacity < 0.5)

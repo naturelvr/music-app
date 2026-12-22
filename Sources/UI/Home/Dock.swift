@@ -57,7 +57,7 @@ struct DockPlayPauseButton: View {
     }
 }
 
-/// The mini player in the native tab bar's accessory (0.22.0, 2d, after Apple Music): square
+/// The mini player in the native tab bar's accessory (0.22.0, 2d, after Apple Music): round
 /// cover, title and artist, play / pause and skip. Inline (bar minimised): smaller cover, title
 /// only, play / pause only. Tapping it zooms Now Playing out of it.
 struct NativeMiniPlayer: View {
@@ -74,9 +74,9 @@ struct NativeMiniPlayer: View {
         let inline = placement == .inline
         HStack(spacing: A.gap) {
             CoverArt(url: player.nowPlaying?.artworkURL, size: inline ? A.inlineCoverSize : A.coverSize)
-                .clipShape(.rect(cornerRadius: A.coverRadius))
+                .clipShape(.circle) // 0.34.1, Nikola
             VStack(alignment: .leading, spacing: 0) {
-                Text(player.nowPlaying?.title ?? player.currentEntry?.title ?? "")
+                Text(HomeLayout.shortTitle(player.nowPlaying?.title ?? player.currentEntry?.title ?? ""))
                     .font(.system(size: M.titleSize, weight: M.titleWeight))
                     .lineLimit(1)
                 if !inline {

@@ -56,6 +56,8 @@ enum SearchValues {
         static let textX: CGFloat = 76
         /// HTML: margin-right 76 -> 402 - 76 - 76.
         static let textWidth: CGFloat = 250
+        /// Songs: 16 clear before the dots (x 327.7) (0.34.1, Nikola).
+        static let songTextWidth: CGFloat = 235
 
         static let titleSize: CGFloat = 16
         static let titleLineHeight: CGFloat = 17
@@ -107,7 +109,8 @@ enum SearchValues {
         static let borderOpacity: Double = 0.75
         static let onBorderOpacity: Double = 0.35
         static let onTextOpacity: Double = 0.85
-        static let textWidth: CGFloat = 402 - 76 - 110
+        /// About 16 clear before "Following", the wider pill (0.34.1).
+        static let textWidth: CGFloat = 192
     }
 
     /// Like / liked circle. HTML: right 16.8, top 15.7, 16.5 x 16.5 -> centre x 377.
@@ -132,8 +135,8 @@ enum SearchValues {
         static let titleMarginTop: CGFloat = 4
         /// List starts 12 pt under the title; rows keep the 16 gap (64 pitch).
         static let listMarginTop: CGFloat = 12
-        /// HTML: margin-right 84 -> 402 - 76 - 84.
-        static let textWidth: CGFloat = 242
+        /// 16 clear before the like circle (left edge 321.4) (0.34.1, Nikola; was 242, 3 clear).
+        static let textWidth: CGFloat = 229
         /// Like circle (16.5 pt, same top 15.7 as results), centre x 329.7 (Nikola).
         static let likeCentreX: CGFloat = 329.7
         /// X: 12 x 12, lines (1,1)-(11,11) and (11,1)-(1,11), stroke 1.7, round caps, 85% white.

@@ -55,6 +55,7 @@ struct SearchScreen: View {
             .scrollPosition($scrollPosition)
             // Content that fits on screen does not scroll or bounce (empty list: nothing moves).
             .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.immediately) // it hides half the results (0.34.1)
             .scrollIndicators(.hidden)
             .ignoresSafeArea()
             .onScrollGeometryChange(for: ListGeometry.self) {
@@ -231,9 +232,10 @@ struct SearchScreen: View {
         switch item {
         case let .song(track):
             let song = Song(track)
-            SearchRow(song: song, liked: likes.isLiked(song.videoID), style: .result,
-                      onPlay: { play(song) }, onLike: { services.like(song) },
-                      menu: SongMenu(song: song, context: QueueContext.recentSearches, services: services))
+            SearchRow(song: song, liked: likes.isLiked(song.videoID),
+                      style: .result(isCurrent: song.videoID == player.nowPlaying?.videoID),
+                      onPlay: { play(song, context: QueueContext.search) }, onLike: { services.like(song) },
+                      menu: SongMenu(song: song, context: QueueContext.search, services: services))
         case let .artist(artist):
             let following = collections.follows(artist.id)
             CatalogRow(title: artist.name, kindWord: ArtistStrings.artist, detail: nil, isExplicit: false,
@@ -279,11 +281,12 @@ struct SearchScreen: View {
                 .padding(.top, R.titleMarginTop)
                 .accessibilityAddTraits(.isHeader)
             LazyVStack(alignment: .leading, spacing: V.Results.gap) {
-                ForEach(recents.songs) { song in
+                ForEach(recents.groups(isLiked: { likes.isLiked($0) }), id: \.shown.videoID) { group in
+                    let song = group.shown.song
                     SearchRow(song: song, liked: likes.isLiked(song.videoID),
-                              style: .recent(isCurrent: song.videoID == currentID),
-                              onPlay: { play(song) }, onLike: { services.like(song) },
-                              onRemove: { recents.remove(song.videoID) },
+                              style: .recent(isCurrent: group.copies.contains { $0.videoID == currentID }),
+                              onPlay: { play(song, context: QueueContext.recentSearches) }, onLike: { services.like(song) },
+                              onRemove: { recents.remove(group.copies.map(\.videoID)) },
                               menu: SongMenu(song: song, context: QueueContext.recentSearches, services: services))
                 }
             }
@@ -307,12 +310,12 @@ struct SearchScreen: View {
         .padding(.top, M.marginTop)
     }
 
-    /// Single song with autoplay (0.13.0). The keyboard closes. The song goes to the top of the
-    /// recent searches and into the play history at the tap (Nikola, after b27).
-    private func play(_ song: Song) {
+    /// Single song with autoplay (0.13.0). The keyboard closes. The song goes into the
+    /// recent searches (a new one to the top) and into the play history at the tap (Nikola, after b27).
+    private func play(_ song: Song, context: String) {
         fieldFocused = false
-        recents.add(song)
-        player.playSingle(song, context: QueueContext.recentSearches, recordAtTap: true)
+        recents.add(song, isLiked: { likes.isLiked($0) })
+        player.playSingle(song, context: context, recordAtTap: true)
     }
 }
 
@@ -334,7 +337,7 @@ private struct PageGeometry: Equatable {
 /// searches, narrower text, and the current song's title in blue (Search2.dc.html).
 private struct SearchRow: View {
     enum Style: Equatable {
-        case result
+        case result(isCurrent: Bool)
         case recent(isCurrent: Bool)
     }
 
@@ -351,10 +354,14 @@ private struct SearchRow: View {
     private typealias R = SearchValues.Row
     private typealias H = HomeValues
 
-    private var isRecent: Bool { style != .result }
-    private var textWidth: CGFloat { isRecent ? V.Recent.textWidth : R.textWidth }
+    private var isRecent: Bool {
+        if case .recent = style { true } else { false }
+    }
+    private var textWidth: CGFloat { isRecent ? V.Recent.textWidth : R.songTextWidth }
     private var titleColour: Color {
-        style == .recent(isCurrent: true) ? AppAccent.color : H.Colours.textMain
+        switch style {
+        case let .result(isCurrent), let .recent(isCurrent): isCurrent ? AppAccent.color : H.Colours.textMain
+        }
     }
 
     var body: some View {
@@ -365,7 +372,8 @@ private struct SearchRow: View {
                     CoverArt(url: song.artworkURL, size: R.coverSize)
                         .clipShape(.rect(cornerRadius: R.coverRadius))
                         .offset(x: R.paddingLeft)
-                    Text(song.title)
+                    // Results keep the whole title, to tell versions apart.
+                    Text(isRecent ? HomeLayout.shortTitle(song.title) : song.title)
                         .font(.system(size: R.titleSize))
                         .foregroundStyle(titleColour)
                         .lineLimit(1)

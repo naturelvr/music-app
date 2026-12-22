@@ -121,7 +121,9 @@ struct MyPlaylistScreen: View {
                 scrollPosition.scrollTo(point: CGPoint(x: 0, y: max(0, rawOffset - oldZone) + newZone))
             }
 
-            TopFade()
+            // Only once the empty page's title nears the clock: at rest nothing may cover its
+            // backdrop. With songs the header band comes in before the title gets there.
+            if empty { TopFade().opacity(min(max(Double(offset - 60) / 40, 0), 1)) }
             headerBand(playlist, opacity: headerOpacity, empty: empty)
             if let reveal = kind.revealDistance {
                 // Above the header band: it sits at 115, just under the band's line (0.16.1).
@@ -261,8 +263,12 @@ struct MyPlaylistScreen: View {
                 }
             }
 
-            recommendedBlock(playlist)
-                .padding(.top, F.recommendedGap)
+            if find.trimmedQuery.isEmpty {
+                recommendedBlock(playlist)
+                    .padding(.top, F.recommendedGap)
+            } else if shownSongs(playlist).isEmpty {
+                FindNoResults()
+            }
         }
     }
 
@@ -409,21 +415,11 @@ struct MyPlaylistScreen: View {
 
     // MARK: Header, back, menu
 
-    /// The 120 pt blurred band; empty: the name in a glass pill; with songs: the small title.
+    /// The 120 pt black band; empty: the name in a glass pill; with songs: the small title.
     private func headerBand(_ playlist: Playlist, opacity: Double, empty: Bool) -> some View {
         typealias Hd = V.Header
         return ZStack(alignment: .topLeading) {
-            ZStack {
-                Rectangle().fill(.ultraThinMaterial)
-                C.headerTint
-            }
-            .frame(width: H.canvasWidth, height: Hd.height)
-            .mask {
-                LinearGradient(stops: [.init(color: .black, location: 0),
-                                       .init(color: .black, location: Hd.maskSolidTo),
-                                       .init(color: .clear, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            }
+            TopFade(height: Hd.height)
             if empty {
                 Text(playlist.name)
                     .font(.system(size: V.Empty.namePillTextSize, weight: .bold))

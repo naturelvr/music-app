@@ -1663,6 +1663,16 @@
         }
       }
     },
+    "queue.context.search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
     "queue.context.recentlyPlayed" : {
       "localizations" : {
         "en" : {

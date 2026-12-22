@@ -84,7 +84,7 @@ enum LibraryValues {
         static let marginTop: CGFloat = 6
         /// (402 - 2 x 16 - 2 x 16) / 3.
         static let cellWidth: CGFloat = (402 - 2 * 16 - 2 * 16) / 3
-        static let coverRadius: CGFloat = 8
+        static let coverRadius: CGFloat = 10
         static let titleSize: CGFloat = 16
         static let titleTop: CGFloat = 8
         static let titleLineHeight: CGFloat = 18

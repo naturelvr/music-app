@@ -62,6 +62,8 @@ struct QueueContext: Codable, Equatable {
 
     static let likedSongs = "Liked Songs"
     static let recentSearches = "Recent searches"
+    /// Search's results (0.34.1).
+    static let search = "Search"
     static let recentlyPlayed = "Recently played"
     static let quickPicks = "Quick picks"
     static let debug = "Debug"

@@ -144,6 +144,7 @@ struct CollectionPage: View {
 
     private var content: some View {
         let currentID = services.player.nowPlaying?.videoID
+        let shown = shownSongs
         let seconds = ArtistLogic.totalSeconds(songs.map(\.duration))
         return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
@@ -159,7 +160,7 @@ struct CollectionPage: View {
             }
             .frame(width: H.canvasWidth, height: V.rowsTop, alignment: .topLeading)
             VStack(spacing: 0) {
-                ForEach(shownSongs) { entry in
+                ForEach(shown) { entry in
                     CollectionRow(song: entry.song, showsCover: isPlaylist, isCurrent: entry.song.videoID == currentID,
                                   isLiked: services.likes.isLiked(entry.song.videoID),
                                   onPlay: {
@@ -170,11 +171,15 @@ struct CollectionPage: View {
                                                  place: isPlaylist ? .other : .album, services: services))
                 }
             }
-            Text(ArtistStrings.songsAndLengthDot(songs.count, seconds: seconds))
-                .font(.system(size: V.footerSize))
-                .foregroundStyle(A.Colours.text.opacity(V.footerOpacity))
-                .padding(.leading, V.sidePadding)
-                .padding(.top, V.footerTop)
+            if shown.isEmpty, !find.trimmedQuery.isEmpty {
+                FindNoResults()
+            } else {
+                Text(ArtistStrings.songsAndLengthDot(songs.count, seconds: seconds))
+                    .font(.system(size: V.footerSize))
+                    .foregroundStyle(A.Colours.text.opacity(V.footerOpacity))
+                    .padding(.leading, V.sidePadding)
+                    .padding(.top, V.footerTop)
+            }
         }
         .frame(width: H.canvasWidth, alignment: .leading)
     }

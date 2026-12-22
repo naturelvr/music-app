@@ -11,9 +11,13 @@ struct HomeScreen: View {
     let services: PageServices
     let onOpen: (AppRoute) -> Void
 
+    /// Bumped when the Home tab is tapped while Home shows: back to the top.
+    let topRequest: Int
+
     /// Taken when Home comes on screen, so the covers don't move under the finger after a tap.
-    @State private var recent: [PlayHistory.Entry] = []
-    @State private var onRepeat: [PlayHistory.Entry] = []
+    @State private var recent: [HomeSong] = []
+    @State private var onRepeat: [HomeSong] = []
+    @State private var scrollPosition = ScrollPosition(edge: .top)
 
     private typealias V = HomeValues
     private typealias S = HomeValues.Shelf
@@ -31,11 +35,11 @@ struct HomeScreen: View {
                     header
                     if !recent.isEmpty {
                         title(HomeStrings.recentlyPlayed, top: S.firstTop, below: S.titleBelow)
-                        coverRow { ForEach(recent, id: \.videoID) { recentCover($0) } }
+                        coverRow { ForEach(recent) { recentCover($0) } }
                     }
                     if !onRepeat.isEmpty {
                         title(HomeStrings.onRepeat, top: S.onRepeatTop, below: S.onRepeatBelow)
-                        ForEach(onRepeat, id: \.videoID) { repeatRow($0) }
+                        ForEach(onRepeat) { repeatRow($0) }
                     }
                     newReleases
                 }
@@ -43,6 +47,7 @@ struct HomeScreen: View {
                 .padding(.bottom, V.Content.paddingBottom)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollPosition($scrollPosition)
             .scrollIndicators(.hidden)
             .ignoresSafeArea() // positions are from the screen top (mockup), not the safe area
 
@@ -59,6 +64,7 @@ struct HomeScreen: View {
         .ignoresSafeArea()
         .foregroundStyle(V.Colours.textMain)
         .onAppear { takeSongs() }
+        .onChange(of: topRequest) { withAnimation { scrollPosition.scrollTo(edge: .top) } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             takeSongs()
         }
@@ -66,11 +72,14 @@ struct HomeScreen: View {
     }
 
     private func takeSongs() {
-        let entries = history.entries
-        recent = Array(entries.prefix(S.recentShown)) // newest first
-        let byID = Dictionary(entries.map { ($0.videoID, $0) }, uniquingKeysWith: { first, _ in first })
-        let songs = entries.map {
-            ListeningStats.Song(id: $0.videoID, artist: $0.artist, playCount: $0.playCount, lastPlayed: $0.lastPlayed)
+        // One per song, newest first.
+        let all = SameSong.groups(history.entries, key: { SameSong.key(title: $0.title, artist: $0.artist, album: $0.album) },
+                                  isLiked: { services.likes.isLiked($0.videoID) })
+            .map { HomeSong(entry: $0.shown, copies: $0.copies) }
+        recent = Array(all.prefix(S.recentShown))
+        let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let songs = all.map {
+            ListeningStats.Song(id: $0.id, artist: $0.entry.artist, playCount: $0.playCount, lastPlayed: $0.lastPlayed)
         }
         onRepeat = ListeningStats.onRepeat(songs, now: Date()).compactMap { byID[$0.id] }
     }
@@ -114,19 +123,21 @@ struct HomeScreen: View {
         .scrollIndicators(.hidden)
     }
 
-    private func recentCover(_ entry: PlayHistory.Entry) -> some View {
-        Button { play(entry, from: HomeStrings.recentlyPlayed) } label: {
+    private func recentCover(_ song: HomeSong) -> some View {
+        let entry = song.entry
+        return Button { play(entry, from: HomeStrings.recentlyPlayed) } label: {
             HomeCover(artworkURL: entry.artworkURL, title: entry.title, subtitle: entry.artist,
-                      isCurrent: isCurrent(entry))
+                      isCurrent: isCurrent(song))
         }
         .buttonStyle(PressScaleStyle())
         .holdMenu(tile: SongMenu(song: entry.song, context: HomeStrings.recentlyPlayed, services: services))
         .linkAhead(entry.videoID)
     }
 
-    private func repeatRow(_ entry: PlayHistory.Entry) -> some View {
-        Button { play(entry, from: HomeStrings.onRepeat) } label: {
-            HomeSongRow(entry: entry, isCurrent: isCurrent(entry))
+    private func repeatRow(_ song: HomeSong) -> some View {
+        let entry = song.entry
+        return Button { play(entry, from: HomeStrings.onRepeat) } label: {
+            HomeSongRow(entry: entry, isCurrent: isCurrent(song))
         }
         .buttonStyle(PressScaleStyle())
         .holdMenu(SongMenu(song: entry.song, context: HomeStrings.onRepeat, services: services))
@@ -155,8 +166,9 @@ struct HomeScreen: View {
         }
     }
 
-    private func isCurrent(_ entry: PlayHistory.Entry) -> Bool {
-        entry.videoID == player.currentEntry?.videoID
+    private func isCurrent(_ song: HomeSong) -> Bool {
+        guard let id = player.currentEntry?.videoID else { return false }
+        return song.copyIDs.contains(id)
     }
 
     private func play(_ entry: PlayHistory.Entry, from section: String) {
@@ -189,6 +201,23 @@ struct HomeScreen: View {
         .padding(.horizontal, S.failureSidePadding)
         .frame(width: V.canvasWidth)
         .offset(y: S.failureTop)
+    }
+}
+
+/// A song on Home: the copy that is shown and played, with the plays of all its copies (`SameSong`).
+private struct HomeSong: Identifiable {
+    let entry: PlayHistory.Entry
+    let copyIDs: Set<String>
+    let playCount: Int
+    let lastPlayed: Date
+
+    var id: String { entry.videoID }
+
+    init(entry: PlayHistory.Entry, copies: [PlayHistory.Entry]) {
+        self.entry = entry
+        copyIDs = Set(copies.map(\.videoID))
+        playCount = copies.reduce(0) { $0 + $1.playCount }
+        lastPlayed = copies.map(\.lastPlayed).max() ?? entry.lastPlayed
     }
 }
 
@@ -292,7 +321,7 @@ private struct GreyCovers: View {
 }
 
 /// Cards and rows shrink a little while pressed (demo: scale .96).
-private struct PressScaleStyle: ButtonStyle {
+struct PressScaleStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
@@ -300,28 +329,22 @@ private struct PressScaleStyle: ButtonStyle {
     }
 }
 
-/// Top edge (0.22.0, 2d): content passing under the status bar is blurred and darkened softly,
-/// like iOS's scroll edge effect, instead of the old solid fade. A frosted band whose blur and
-/// black both fade out downwards.
+/// Top edge: the page's colour, solid behind the status bar, then fading out, so content passing
+/// under the clock disappears. No blur (0.34.1, Nikola): over black iOS draws it as a grey glow.
+/// Also the scrolled headers' background.
 struct TopFade: View {
     private typealias F = HomeValues.TopFade
-    /// 62 under the status bar; Settings uses a taller band behind its back button and title.
     var height: CGFloat = HomeValues.TopFade.height
+    var colour: Color = HomeValues.Colours.appBackground
 
     var body: some View {
-        ZStack {
-            Rectangle().fill(.ultraThinMaterial)
-            F.colour.opacity(F.topOpacity)
-        }
-        .mask {
-            LinearGradient(stops: [.init(color: .black, location: 0),
-                                   .init(color: .black, location: F.solidTo),
-                                   .init(color: .clear, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-        }
-        .frame(width: HomeValues.canvasWidth, height: height)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        LinearGradient(stops: [.init(color: colour, location: 0),
+                               .init(color: colour, location: 1 - F.fade / height),
+                               .init(color: colour.opacity(0), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(width: HomeValues.canvasWidth, height: height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

@@ -64,7 +64,7 @@ private struct PageChevron: Shape {
     }
 }
 
-/// The playlist pages' scrolled header: blurred band 120 high (fading out from 72%) with the
+/// The playlist pages' scrolled header: band in the page's colour, 120 high, with the
 /// small title at 73.
 struct PageHeaderBand: View {
     let title: String
@@ -73,8 +73,7 @@ struct PageHeaderBand: View {
     var body: some View {
         typealias Hd = P.Header
         return ZStack(alignment: .topLeading) {
-            Rectangle().fill(.ultraThinMaterial)
-            P.Colours.headerTint
+            TopFade(height: Hd.height, colour: A.Colours.screen)
             Text(title)
                 .font(.system(size: Hd.titleSize, weight: Hd.titleWeight))
                 .lineLimit(1)
@@ -83,12 +82,6 @@ struct PageHeaderBand: View {
                 .offset(y: Hd.titleTop)
         }
         .frame(width: H.canvasWidth, height: Hd.height)
-        .mask {
-            LinearGradient(stops: [.init(color: .black, location: 0),
-                                   .init(color: .black, location: Hd.maskSolidTo),
-                                   .init(color: .clear, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-        }
         .opacity(opacity)
         .allowsHitTesting(false)
         .accessibilityHidden(opacity < 0.5)
