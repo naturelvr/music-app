@@ -1,7 +1,7 @@
 # Every icon in Vela (22 Dec 2026)
 
 68 icons, from the code. Picture: `build/mockups/icons-status.png` (laptop only).
-Group 1 is decided. **Groups 2 and 3 are Claude's sorting; Nikola decides later, when we get to it.** Nothing here is built yet.
+Group 1 is decided. **Groups 2 and 3 are parked (22 Dec): Nikola wants to go through them later, one icon at a time. Do not build or change them before that.** Nothing here is built yet.
 SF Symbol names are to be checked on the Mac runner before use.
 
 ## 1. Changed: decided by Nikola (23)
@@ -71,3 +71,16 @@ The small tick for an added song or a chosen row (Add sheet, playlist picker, ti
 ## Clean-up to do with it
 - Unused: `MyPlaylistShapes.ChipAdd / ChipVideo / ChipVideoPlay / ChipEdit / ChipSort / ChipDetails`. After group 1: the old player image files.
 - VoiceOver says "Removed from your Library" on a saved album before it is tapped (`ArtistStrings.removedFromLibrary`).
+
+## Checked against Apple Music (22 Dec 2026), for when we go one by one
+Sources: Apple's App Store screenshots and iPhone guide for iOS 27. Picture: `build/mockups/icons-vs-apple-music.png` (laptop only). Suggestions here replace the ones in group 3 where they differ.
+- **Same sign in Apple Music (15):** back (2), three dots (3), Search, Find, Close, New playlist, Add song, drag handle (2), Settings arrow, Save album as `plus`, Autoplay as `infinity`.
+- **Different (7):**
+  - Change cover: a camera (`camera.fill` in a circle), not a pencil.
+  - Remove while editing: a filled red circle with a minus (`minus.circle.fill`).
+  - Home: a solid house with a tiny chimney, almost Vela's. Suggestion: keep Vela's.
+  - Pinned: no pin, big covers at the top. Suggestion: keep a pin.
+  - Sort, List, Grid: no separate buttons seen; Grid is in the three dots menu (iOS 26 video).
+- **Not found in Apple's material (9):** Follow, Followed / saved, Remove recent, Clear text, Edit playlist, Name & details, Remove from Library, Settings: Appearance, Storage.
+- **Library in the bottom bar:** Apple uses a stack with a note. Suggestion: keep Vela's.
+- **List in Library:** Nikola picked the three shrinking lines (`line.3.horizontal.decrease`). In Apple's Photos that is "Sort and Filter", so Claude suggests it as one button for Grid, List and the order. Not decided.
