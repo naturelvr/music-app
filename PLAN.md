@@ -6,7 +6,7 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 ## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. 0.29.0 b72 = faster song start. **Tested by Nikola 22 Dec: worse than 0.28.0, use 0.28.0 until it is fixed.** Not approved yet: 0.30.0 = recently played songs and the next song kept on the phone. Not decided: sync and Linux)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
-**0.31.0 b77 (22 Dec, CI run 50981178604, 225 tests in 46 suites passed, no Swift warnings): songs load in pieces, for a quick start on slow networks (VPN).** Not tested by Nikola yet. b76 failed to compile, no IPA.
+**0.31.0 b77 (22 Dec, CI run 50981178604, 225 tests in 46 suites passed, no Swift warnings): songs load in pieces, for a quick start on slow networks (VPN).** Start times tested by Nikola 22 Dec on the VPN and Wi-Fi; mobile data skipped, the basics not reported yet. b76 failed to compile, no IPA.
 - `PieceList` reads the index at the start of YouTube's file and writes an HLS playlist of its roughly 10 s pieces; `PieceAssets` gives it to AVPlayer. The pieces come straight from YouTube. No readable index: the whole file as before. Only direct links; YouTubeKit links still load whole.
 - `DirectLinkSource` fetches the index right after the link. No answer in 2 s or a 403: one more link before the player starts.
 - Silent link limit 6 s, then 8 s (was 3 s, 6 s). After 10 s of listening the rest of the song loads (`preferredForwardBufferDuration`).
@@ -14,6 +14,10 @@ A new chat should be able to continue from this file alone. Read this section, t
 - `allowsExternalPlayback` is off: another device couldn't open the playlist's address. AirPlay sound should still work; not tested.
 - Proof before building: branch `test/player-start` (test only, workflow `player-start.yml`), real AVPlayer against a local server slowed to 1.2 MB/s and 100 ms, with a made song shaped like YouTube's files. Mac: whole file 14-15 s, pieces 1.1-1.6 s and 166 KB. iOS simulator: whole file not within 20 s, pieces 1.8 s (6.8 s on the first run). The whole file is slower there than on the phone, so only the direction counts. Next song after 1-11 ms, resume at a position works, loading the rest causes no stalls.
 - Real YouTube files were not tried in pieces: the laptop's VPN is blocked by YouTube.
+- VPN, 11 songs: all played, median 2.3 s (0.9-3.9); b75 was 6.6 s (2.9-8.9). Wi-Fi, 10 songs: all played, median 0.47 s (0.17-1.74); b75 was 0.74 s. No failed links, no restarts, every song in pieces, right length.
+- Getting a link got slower: VPN 0.22 to 1.2 s, Wi-Fi 0.10 to 0.29 s (medians of all link fetches). The new part is the index request, which needs a new connection to the audio server; AVPlayer then opens its own. The index time isn't logged separately, so this is a conclusion, not a measurement.
+- On Wi-Fi AVPlayer still loads the whole song within seconds, so skipping through songs saves data only on slow networks.
+- One Wi-Fi link took 1.6 s and one VPN song buffered for 2.7 s, causes unknown. Memory peak 153 MB on the VPN run, 71 MB on Wi-Fi, cause unknown.
 - Keeping played songs on the phone moves to 0.32.0 or later, not approved.
 
 **0.30.1 b75 (22 Dec, CI run 50972181285, 220 tests in 45 suites passed, no Swift warnings): fast links on mobile data.** Listening test by Nikola 22 Dec: works on both networks.
