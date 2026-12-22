@@ -21,22 +21,17 @@ enum QueueStrings {
         }
     }
 
-    // MARK: Build B (0.14.0): Queue sheet, edit mode, sleep timer, Liked songs menu
+    // MARK: Build B (0.14.0): Queue sheet, sleep timer, Liked songs menu
 
     static let title = String(localized: "queue.title", defaultValue: "Queue")
     static let playing = String(localized: "queue.playing", defaultValue: "Playing")
-    static let edit = String(localized: "queue.edit", defaultValue: "Edit")
-    static let editTitle = String(localized: "queue.editTitle", defaultValue: "Edit Queue")
-    static let closeEdit = String(localized: "queue.closeEdit", defaultValue: "Done editing")
     static let nextInQueue = String(localized: "queue.nextInQueue", defaultValue: "Next in queue")
     static let recommended = String(localized: "queue.recommended", defaultValue: "Next up: Recommended tracks")
     static let shuffleButton = String(localized: "queue.shuffleButton", defaultValue: "Shuffle")
     static let repeatButton = String(localized: "queue.repeatButton", defaultValue: "Repeat")
     static let repeatOneButton = String(localized: "queue.repeatOneButton", defaultValue: "Repeat One")
     static let timerButton = String(localized: "queue.timerButton", defaultValue: "Timer")
-    static let moveUp = String(localized: "queue.moveUp", defaultValue: "Move up")
     static let remove = String(localized: "queue.remove", defaultValue: "Remove")
-    static let clearSelection = String(localized: "queue.clearSelection", defaultValue: "Clear selection")
     static let video = String(localized: "queue.video", defaultValue: "Video")
     static let dragHandle = String(localized: "queue.dragHandle", defaultValue: "Reorder")
     static let play = String(localized: "queue.play", defaultValue: "Play")

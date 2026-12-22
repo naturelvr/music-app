@@ -173,6 +173,9 @@ enum HomeValues {
     enum PlayPauseIcon {
         static let playBox: CGFloat = 28 // dock-play.svg
         static let pauseBox: CGFloat = 24 // dock-pause.svg
+        /// Retry (SF Symbol), and play dimmed where trying again can't help (0.26.0).
+        static let retrySize: CGFloat = 20
+        static let offOpacity: Double = 0.3
     }
 
     // MARK: - Icons (asset names = SVG file names in design/icons/)

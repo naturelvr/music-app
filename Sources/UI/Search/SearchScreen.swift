@@ -208,6 +208,9 @@ struct SearchScreen: View {
             results
         } else if search.isEmpty && search.status == .loaded {
             messageLine(SearchStrings.noResultsAll, retry: false)
+        } else if search.isEmpty && search.status == .loading {
+            // The first search; later ones keep the old results until the new ones arrive.
+            SearchPlaceholder()
         } else {
             results
         }

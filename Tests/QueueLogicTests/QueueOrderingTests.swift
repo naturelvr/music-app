@@ -93,25 +93,6 @@ struct EditTests {
         #expect(QueueOrdering.move(L[4], to: 0, order: L, current: 4, wrap: false) == nil)
     }
 
-    @Test("Move up: selected songs right after the playing song, in their order")
-    func moveUp() {
-        let order = QueueOrdering.moveUp([L[9], L[7]], order: L, current: 4, wrap: false)
-        #expect(QueueOrdering.shown(order: order, current: 4, wrap: false) == [L[7], L[9], L[5], L[6], L[8]])
-    }
-
-    @Test("Move up with repeat all takes songs from the wrapped part too")
-    func moveUpWrap() {
-        let order = QueueOrdering.moveUp([L[1]], order: L, current: 4, wrap: true)
-        #expect(order[4] == L[4])
-        #expect(QueueOrdering.shown(order: order, current: 4, wrap: true).first == L[1])
-    }
-
-    @Test("Move up ignores the playing song")
-    func moveUpPlaying() {
-        let order = QueueOrdering.moveUp([L[4]], order: L, current: 4, wrap: false)
-        #expect(order == L)
-    }
-
     @Test("Remove: songs leave, the playing song's index follows")
     func remove() {
         let result = QueueOrdering.remove([L[1], L[6]], order: L, current: 4)

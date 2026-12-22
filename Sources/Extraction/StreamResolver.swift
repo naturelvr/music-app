@@ -105,17 +105,8 @@ enum ResolverError: LocalizedError {
         }
     }
 
-    /// Plain words for permanent per-song reasons. Nil: not permanent, or handled elsewhere.
-    var plainMessage: String? {
-        switch refusal {
-        case .ageRestricted:
-            "This song is age-restricted on YouTube, so it can only be played when signed in. This app doesn't sign in, so it can't play it."
-        case .unavailable:
-            "YouTube says this song isn't available. It may not be licensed where you are."
-        default:
-            nil
-        }
-    }
+    /// Permanent for this song: trying again can't help.
+    var isPermanent: Bool { refusal == .ageRestricted || refusal == .unavailable }
 
     /// A few words for the bar and the queue.
     var shortLabel: String? {

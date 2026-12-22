@@ -280,6 +280,13 @@ struct SongMenuPickerTests {
         #expect(back.list == entries("b", "a", "c"))
     }
 
+    @Test("Untick: songs added just now leave; a playlist ticked before loses all picked songs")
+    func untick() {
+        #expect(PickerLogic.removedByUntick(songIDs: ["a", "b", "c"], addedNow: ["b", "c"]) == ["b", "c"])
+        #expect(PickerLogic.removedByUntick(songIDs: ["a", "b"], addedNow: nil) == ["a", "b"])
+        #expect(PickerLogic.removedByUntick(songIDs: ["a"], addedNow: ["a"]) == ["a"])
+    }
+
     @Test("Picker adds several songs at the top in order, skipping duplicates")
     func addingAll() {
         let r = PlaylistEditing.addingAll(entries("x", "a", "y", "x"), to: entries("a", "b"), key: entryKey)

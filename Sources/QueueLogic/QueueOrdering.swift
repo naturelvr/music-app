@@ -59,15 +59,6 @@ enum QueueOrdering {
         return rebuild(order: order, current: current, wrap: wrap, newShown: list)
     }
 
-    /// Move up: the selected songs go to the top of the shown list (right after the playing song),
-    /// keeping the order they had in it. The playing song is never moved.
-    static func moveUp(_ selected: Set<UUID>, order: [UUID], current: Int, wrap: Bool) -> [UUID] {
-        let list = shown(order: order, current: current, wrap: wrap)
-        let picked = list.filter { selected.contains($0) }
-        let rest = list.filter { !selected.contains($0) }
-        return rebuild(order: order, current: current, wrap: wrap, newShown: picked + rest)
-    }
-
     /// Remove: the selected songs leave the order. The playing song is never removed.
     /// Returns the new order and the playing song's new index.
     static func remove(_ selected: Set<UUID>, order: [UUID], current: Int) -> (order: [UUID], current: Int) {

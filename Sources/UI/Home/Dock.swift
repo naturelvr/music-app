@@ -22,7 +22,7 @@ extension View {
     }
 }
 
-/// Play/pause: dock-play.svg (28 box) or dock-pause.svg (24 box), white, in a 44 x 44 touch area.
+/// Play/pause (Retry when the song failed, 0.26.0): dock-play.svg (28 box) or dock-pause.svg (24 box), white, in a 44 x 44 touch area.
 struct DockPlayPauseButton: View {
     let player: Player
 
@@ -32,10 +32,18 @@ struct DockPlayPauseButton: View {
     private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.state) }
 
     var body: some View {
-        Button { player.togglePause() } label: {
+        let problem = player.problem
+        return Button { player.playPauseTapped() } label: {
             Group {
-                if showsPause {
+                if problem != nil, player.canRetry {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: I.retrySize, weight: .semibold))
+                } else if problem != nil {
+                    IconImage(name: HomeValues.Icon.dockPlay, width: I.playBox, height: I.playBox)
+                        .opacity(HomeValues.PlayPauseIcon.offOpacity)
+                } else if showsPause {
                     IconImage(name: HomeValues.Icon.dockPause, width: I.pauseBox, height: I.pauseBox)
+                        .loadingPulse(player.showsLoading)
                 } else {
                     IconImage(name: HomeValues.Icon.dockPlay, width: I.playBox, height: I.playBox)
                 }
@@ -45,7 +53,7 @@ struct DockPlayPauseButton: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(showsPause ? HomeStrings.pause : HomeStrings.play)
+        .accessibilityLabel(problem != nil ? PlaybackStrings.retry : showsPause ? HomeStrings.pause : HomeStrings.play)
     }
 }
 
@@ -72,9 +80,9 @@ struct NativeMiniPlayer: View {
                     .font(.system(size: M.titleSize, weight: M.titleWeight))
                     .lineLimit(1)
                 if !inline {
-                    Text(player.nowPlaying?.artist ?? "")
+                    Text(player.problem.map(PlaybackStrings.short) ?? player.nowPlaying?.artist ?? "")
                         .font(.system(size: M.artistSize, weight: M.artistWeight))
-                        .foregroundStyle(HomeValues.Colours.textSecondary)
+                        .foregroundStyle(player.problem == nil ? HomeValues.Colours.textSecondary : HomeValues.Colours.textMain)
                         .lineLimit(1)
                 }
             }

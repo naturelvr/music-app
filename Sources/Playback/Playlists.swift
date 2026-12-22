@@ -127,6 +127,19 @@ final class Playlists {
         return true
     }
 
+    /// Several songs at once (picker, untick); written once. Returns how many left.
+    @discardableResult
+    func removeAll(_ videoIDs: [String], from id: UUID) -> Int {
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return 0 }
+        let gone = Set(videoIDs)
+        let kept = all[index].songs.filter { !gone.contains($0.videoId) }
+        let removed = all[index].songs.count - kept.count
+        guard removed > 0 else { return 0 }
+        all[index].songs = kept
+        save()
+        return removed
+    }
+
     /// Edit playlist's Save: `order` (the sheet's list) replaces the songs the sheet opened with
     /// (`original`); a song added meanwhile (from Now Playing's picker) stays at the top.
     func applyEdit(original: [String], order: [String], to id: UUID) {

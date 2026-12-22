@@ -22,7 +22,6 @@ enum AppRoute: Hashable {
     case settings
     case settingsListening
     case settingsRecent
-    case settingsPlayback
     case settingsAppearance
     case settingsStorage
 }

@@ -243,6 +243,10 @@ enum NowPlayingValues {
         static let draggingHeight: CGFloat = 12
         /// Nikola: fully round while dragging (12 / 2).
         static let draggingCornerRadius: CGFloat = 6
+        /// Loading sign (0.26.0, PlayerDemo "Moving bar"): a light 120 wide, 1.3 s from end to end.
+        static let sweepWidth: CGFloat = 120
+        static let sweepDuration: Double = 1.3
+        static let sweepOpacity: Double = 0.75
     }
 
     enum Times {
@@ -276,6 +280,9 @@ enum NowPlayingValues {
         static let playPauseHeight: CGFloat = 70
         static let pauseIconSize: CGFloat = 38
         static let playIconSize: CGFloat = 48
+        /// Retry (SF Symbol), and play dimmed where trying again can't help (0.26.0).
+        static let retryIconSize: CGFloat = 34
+        static let offOpacity: Double = 0.3
 
         static let nextX: CGFloat = 261
         static let nextIconSize: CGFloat = 50
@@ -293,6 +300,8 @@ enum NowPlayingValues {
 
         static let lyricsX: CGFloat = 54
         static let lyricsIconSize: CGFloat = 30
+        /// No lyrics for this song (0.26.0); on top of the icon's own 70%.
+        static let noLyricsOpacity: Double = 0.36
 
         static let outputX: CGFloat = 175
         static let outputIconWidth: CGFloat = 28

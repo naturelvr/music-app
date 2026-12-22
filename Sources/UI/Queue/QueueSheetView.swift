@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Queue sheet inside Now Playing (0.14.0), from the boards Queue, QueueShuffleRepeat,
-/// QueueEdit and QueueEditSelected. Liquid Glass over Now Playing's moving background (Nikola,
+/// The Queue sheet inside Now Playing (0.14.0), from the boards Queue and QueueShuffleRepeat (0.26.0:
+/// a swipe removes a song, no edit mode). Liquid Glass over Now Playing's moving background (Nikola,
 /// 16 Dec): no fixed colour, so the panel takes the current song's colours through the glass.
 ///
 /// Shows: the playing song, then the songs after it in the order they will play
@@ -17,8 +17,6 @@ struct QueueSheetView: View {
     private typealias Hd = QueueValues.Header
     private typealias N = QueueValues.NowRow
 
-    @State private var editing = false
-    @State private var selected: Set<UUID> = []
     @State private var window = QueueValues.List.window
     /// The topmost visible row (the pinned label follows its section).
     @State private var topRow: UUID?
@@ -30,14 +28,13 @@ struct QueueSheetView: View {
         let shown = Array(upcoming.prefix(window))
         let entries = Dictionary(uniqueKeysWithValues: shown.map { ($0.id, $0) })
         let sections = makeSections(shown.map(\.id), entries: entries)
-        // Pinned label (0.14.1): shown when any section has one (not in edit mode); its text follows
+        // Pinned label (0.14.1): shown when any section has one; its text follows
         // the section of the topmost visible row. A section without a label (the list after added
         // songs) fades the text out; the divider stays.
-        let hasLabel = !editing && sections.contains { $0.label != nil }
+        let hasLabel = sections.contains { $0.label != nil }
         let label = (sections.first { section in topRow.map { section.ids.contains($0) } ?? false } ?? sections.first)?.label
-        let listTop = editing ? QueueValues.List.topEdit
-            : (hasLabel ? QueueValues.List.scrollTopLabel : QueueValues.List.scrollTopNoLabel)
-        let listBottom = editing ? QueueValues.List.bottomEdit : QueueValues.List.scrollBottom
+        let listTop = hasLabel ? QueueValues.List.scrollTopLabel : QueueValues.List.scrollTopNoLabel
+        let listBottom = QueueValues.List.scrollBottom
 
         ZStack(alignment: .topLeading) {
             Color.white.opacity(S.fillOpacity)
@@ -46,13 +43,18 @@ struct QueueSheetView: View {
             nowRow
             if hasLabel { pinnedLabel(label) }
             QueueListView(
-                sections: sections, entries: entries, editing: editing, selected: selected,
-                onTap: tapped, onMove: { id, to in player.moveUpcoming(id, to: to) },
+                sections: sections, entries: entries,
+                onTap: { player.playFromQueue($0) },
+                onRemove: { id in
+                    player.remove([id])
+                    Haptics.light()
+                },
+                onMove: { id, to in player.moveUpcoming(id, to: to) },
                 onNearEnd: { if window < upcoming.count { window += QueueValues.List.window } },
                 onTopRow: { id in if topRow != id { topRow = id } })
                 .frame(width: S.width, height: listBottom - listTop)
                 .offset(y: listTop)
-            if editing { editBar } else { buttons }
+            buttons
         }
         .frame(width: S.width, height: S.height, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: S.radius))
@@ -63,14 +65,6 @@ struct QueueSheetView: View {
                 .allowsHitTesting(false)
         }
         .foregroundStyle(HomeValues.Colours.textMain)
-        .onChange(of: upcoming.map(\.id)) { _, ids in
-            // Songs that left the list (played, removed) can't stay selected.
-            let present = Set(ids)
-            if !selected.isSubset(of: present) { selected = selected.intersection(present) }
-        }
-        .onChange(of: player.repeatMode) { _, mode in
-            if mode == .off && editing { editing = false; selected = [] }
-        }
     }
 
     /// Divider at 142.4 and the label at 154: pinned, never scroll. Cross-fades when it changes.
@@ -99,7 +93,6 @@ struct QueueSheetView: View {
     }
 
     private func makeSections(_ ids: [UUID], entries: [UUID: QueueEntry]) -> [QueueListView.Section] {
-        if editing { return ids.isEmpty ? [] : [.init(id: 2, label: nil, ids: ids)] }
         let parts = QueueOrdering.split(shown: ids) { entries[$0]?.source == .userAdded }
         var sections: [QueueListView.Section] = []
         if !parts.added.isEmpty {
@@ -111,14 +104,6 @@ struct QueueSheetView: View {
             sections.append(.init(id: 1, label: label, ids: parts.rest))
         }
         return sections
-    }
-
-    private func tapped(_ id: UUID) {
-        if editing {
-            if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
-        } else {
-            player.playFromQueue(id)
-        }
     }
 
     // MARK: Top
@@ -135,14 +120,9 @@ struct QueueSheetView: View {
     private var header: some View {
         Group {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(editing ? QueueStrings.editTitle : QueueStrings.title)
+                Text(QueueStrings.title)
                     .font(.system(size: Hd.titleSize, weight: .bold))
                     .tracking(Hd.titleTracking)
-                if editing && !selected.isEmpty {
-                    Text("(\(selected.count))")
-                        .font(.system(size: Hd.countSize, weight: .semibold))
-                        .foregroundStyle(AppAccent.color)
-                }
             }
             .lineLimit(1)
             .frame(height: Hd.titleLineHeight)
@@ -150,7 +130,7 @@ struct QueueSheetView: View {
             .allowsHitTesting(false)
             .accessibilityAddTraits(.isHeader)
 
-            if !editing, let context = player.context {
+            if let context = player.context {
                 HStack(spacing: 0) {
                     Text(QueueStrings.playing + " ").foregroundStyle(HomeValues.Colours.textMain.opacity(Hd.playingDim))
                     Text(QueueStrings.contextName(context.name)).truncationMode(.tail)
@@ -162,40 +142,12 @@ struct QueueSheetView: View {
                     .allowsHitTesting(false)
             }
 
-            if editing {
-                Button {
-                    editing = false
-                    selected = []
-                } label: {
-                    CrossShape()
-                        .stroke(HomeValues.Colours.textMain, style: StrokeStyle(lineWidth: Hd.closeStroke, lineCap: .round))
-                        .frame(width: Hd.closeSize, height: Hd.closeSize)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(QueueStrings.closeEdit)
-                .offset(x: Hd.closeX - (44 - Hd.closeSize) / 2, y: Hd.closeY - (44 - Hd.closeSize) / 2)
-            } else if player.repeatMode != .off {
-                // Edit only while repeat is on (all or one), as in Nikola's Spotify screenshots.
-                Button {
-                    selected = []
-                    editing = true
-                } label: {
-                    Text(QueueStrings.edit)
-                        .font(.system(size: Hd.editSize, weight: .semibold))
-                        .frame(width: Hd.editWidth, height: Hd.editHeight)
-                        .background(Hd.editFill, in: .capsule)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .offset(x: Hd.editX, y: Hd.editY)
-            }
         }
     }
 
     private var nowRow: some View {
-        let coverY = editing ? N.coverYEdit : N.coverY
+        let coverY = N.coverY
+        let problem = player.problem
         let entry = player.currentEntry
         let textWidth = S.width - N.textX - N.textRight
         return Group {
@@ -216,9 +168,17 @@ struct QueueSheetView: View {
                 .clipped()
                 .offset(x: N.textX, y: coverY + N.subtitleDY + QueueText.rowSubtitle)
                 .allowsHitTesting(false)
-            Button(action: playPause) {
-                IconImage(name: showsPause ? NowPlayingValues.Icon.pause : NowPlayingValues.Icon.play,
-                          width: N.buttonIconSize, height: N.buttonIconSize)
+            Button { player.playPauseTapped() } label: {
+                Group {
+                    if problem != nil, player.canRetry {
+                        Image(systemName: "arrow.clockwise").font(.system(size: N.buttonIconSize, weight: .bold))
+                    } else {
+                        IconImage(name: problem == nil && showsPause ? NowPlayingValues.Icon.pause : NowPlayingValues.Icon.play,
+                                  width: N.buttonIconSize, height: N.buttonIconSize)
+                            .opacity(problem == nil ? 1 : NowPlayingValues.Transport.offOpacity)
+                            .loadingPulse(player.showsLoading && problem == nil)
+                    }
+                }
                     .foregroundStyle(N.buttonInk)
                     .frame(width: N.buttonSize, height: N.buttonSize)
                     .background(N.buttonFill, in: .circle)
@@ -226,16 +186,8 @@ struct QueueSheetView: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(showsPause ? QueueStrings.pause : QueueStrings.play)
+            .accessibilityLabel(problem != nil ? PlaybackStrings.retry : showsPause ? QueueStrings.pause : QueueStrings.play)
             .offset(x: N.buttonX - (44 - N.buttonSize) / 2, y: coverY + N.buttonDY - (44 - N.buttonSize) / 2)
-        }
-    }
-
-    private func playPause() {
-        switch player.state {
-        case .playing, .buffering, .paused: player.togglePause()
-        case .failed: player.retry()
-        case .idle, .resolving: break
         }
     }
 
@@ -302,50 +254,5 @@ struct QueueSheetView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(accessibility)
         .offset(x: x, y: B.y)
-    }
-
-    private var editBar: some View {
-        typealias E = QueueValues.EditBar
-        let active = !selected.isEmpty
-        return Group {
-            if active {
-                Button { selected = [] } label: {
-                    CrossShape()
-                        .stroke(HomeValues.Colours.textMain, style: StrokeStyle(lineWidth: E.clearStroke * E.clearIcon / 18, lineCap: .round))
-                        .frame(width: E.clearIcon, height: E.clearIcon)
-                        .frame(width: E.height, height: E.height)
-                        .background(E.activeFill, in: .circle)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(QueueStrings.clearSelection)
-                .offset(x: E.clearX, y: E.y)
-            }
-            pill(QueueStrings.moveUp, width: E.moveUpWidth, x: active ? E.moveUpXSelected : E.moveUpX, active: active) {
-                player.moveUp(selected)
-                selected = []
-            }
-            pill(QueueStrings.remove, width: E.removeWidth, x: active ? E.removeXSelected : E.removeX, active: active) {
-                player.remove(selected)
-                selected = []
-            }
-        }
-    }
-
-    private func pill(_ title: String, width: CGFloat, x: CGFloat, active: Bool, action: @escaping () -> Void) -> some View {
-        typealias E = QueueValues.EditBar
-        return Button(action: action) {
-            Text(title)
-                .font(.system(size: E.textSize, weight: .semibold))
-                .foregroundStyle(active ? HomeValues.Colours.textMain : E.dimText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(width: width, height: E.height)
-                .background(active ? E.activeFill : E.dimFill, in: .capsule)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .disabled(!active)
-        .offset(x: x, y: E.y)
     }
 }

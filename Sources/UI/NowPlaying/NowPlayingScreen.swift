@@ -187,6 +187,11 @@ struct NowPlayingScreen: View {
         return found.sync != .plain
     }
 
+    /// Looked for and not found (while loading or after a failure the button stays on).
+    private var noLyrics: Bool {
+        lyrics.videoID == player.nowPlaying?.videoID && lyrics.status == .none
+    }
+
     private func touchedLyrics() {
         controlsTouch += 1
         if !controlsShown { controlsShown = true }
@@ -387,7 +392,14 @@ struct NowPlayingScreen: View {
                 .offset(x: V.SongTitle.x, y: V.SongTitle.y)
 
             HStack(spacing: V.ArtistRow.badgeGap) {
-                // The E badge needs an explicit flag; search results don't carry one yet.
+                if player.nowPlaying?.isExplicit == true {
+                    Text(V.ExplicitBadge.letter)
+                        .font(.system(size: V.ExplicitBadge.fontSize, weight: V.ExplicitBadge.fontWeight))
+                        .foregroundStyle(V.Colours.explicitBadgeLetter)
+                        .frame(width: V.ExplicitBadge.size, height: V.ExplicitBadge.size)
+                        .background(V.Colours.explicitBadgeFill, in: .rect(cornerRadius: V.ExplicitBadge.cornerRadius))
+                        .accessibilityLabel("Explicit")
+                }
                 // 0.18.0: tapping the name opens the artist page (Now Playing closes).
                 Text(artist)
                     .font(.system(size: V.ArtistRow.fontSize, weight: V.ArtistRow.fontWeight))
@@ -430,6 +442,29 @@ struct NowPlayingScreen: View {
 
     // MARK: Transport
 
+    /// In play's place when the song failed (0.26.0). Where trying again can't help (not available,
+    /// YouTube's pause already tried once): play, dimmed and off.
+    private var retryButton: some View {
+        let t = V.Transport.self
+        return Button { player.playPauseTapped() } label: {
+            Group {
+                if player.canRetry {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: t.retryIconSize, weight: .medium))
+                } else {
+                    IconImage(name: V.Icon.play, width: t.playIconSize, height: t.playIconSize)
+                        .opacity(t.offOpacity)
+                }
+            }
+            .foregroundStyle(V.Colours.transportIcons)
+            .frame(width: t.playPauseWidth, height: t.playPauseHeight)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!player.canRetry)
+        .accessibilityLabel(PlaybackStrings.retry)
+    }
+
     private var transportRow: some View {
         let t = V.Transport.self
         return Group {
@@ -445,14 +480,16 @@ struct NowPlayingScreen: View {
                 .offset(x: t.previousX, y: t.y)
 
             Group {
-                if showsPause {
+                if player.problem != nil {
+                    retryButton
+                } else if showsPause {
                     IconButton(icon: V.Icon.pause, width: t.pauseIconSize, height: t.pauseIconSize,
                                hitWidth: t.playPauseWidth, hitHeight: t.playPauseHeight,
-                               colour: V.Colours.transportIcons, label: "Pause") { playPause() }
+                               colour: V.Colours.transportIcons, label: "Pause") { player.playPauseTapped() }
                 } else {
                     IconButton(icon: V.Icon.play, width: t.playIconSize, height: t.playIconSize,
                                hitWidth: t.playPauseWidth, hitHeight: t.playPauseHeight,
-                               colour: V.Colours.transportIcons, label: "Play") { playPause() }
+                               colour: V.Colours.transportIcons, label: "Play") { player.playPauseTapped() }
                 }
             }
             .offset(x: t.playPauseX, y: t.playPauseY)
@@ -498,16 +535,8 @@ struct NowPlayingScreen: View {
 
     /// The Queue's reorder handles (the 44 pt touch area right of the rows) never start a pull.
     private static func queueHandleArea(_ p: CGPoint) -> Bool {
-        p.y >= QueueValues.List.topEdit
+        p.y >= QueueValues.List.scrollTopNoLabel
             && p.x >= QueueValues.Rows.handleTouchMinX && p.x <= QueueValues.Rows.handleTouchMaxX
-    }
-
-    private func playPause() {
-        switch player.state {
-        case .playing, .buffering, .paused: player.togglePause()
-        case .failed: player.retry()
-        case .idle, .resolving: break
-        }
     }
 
     // MARK: Bottom row
@@ -523,12 +552,15 @@ struct NowPlayingScreen: View {
                     } else {
                         IconImage(name: V.Icon.lyrics, width: b.lyricsIconSize, height: b.lyricsIconSize)
                             .foregroundStyle(V.Colours.lyricsIcon)
+                            .opacity(noLyrics ? b.noLyricsOpacity : 1)
                     }
                 }
                 .frame(width: b.hitSize, height: b.hitSize)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            // Open stays closable: the next song may have none.
+            .disabled(noLyrics && !lyricsOpen)
             .accessibilityLabel(String(localized: "nowPlaying.lyrics", defaultValue: "Lyrics"))
             .accessibilityAddTraits(lyricsOpen ? .isSelected : [])
             .offset(x: b.lyricsX, y: b.y)
@@ -655,10 +687,12 @@ struct ProgressScrubber: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { context in
-            let duration = player.currentDuration ?? 0
+            // While the song loads: the length from the list.
+            let duration = player.currentDuration ?? player.nowPlaying?.durationSeconds ?? 0
             let elapsed = player.elapsedSeconds
             let fraction = shownFraction(elapsed: elapsed, duration: duration, now: context.date)
             let shownSeconds = duration > 0 ? fraction * duration : elapsed
+            let problem = player.problem
             let height = dragFraction == nil ? P.height : P.draggingHeight
             let radius = dragFraction == nil ? P.cornerRadius : P.draggingCornerRadius
 
@@ -674,13 +708,26 @@ struct ProgressScrubber: View {
                 .animation(.spring, value: dragFraction == nil)
                 .frame(width: P.width, height: 44) // 44 pt touch target around the bar
                 .contentShape(.rect)
-                .gesture(scrub(duration: duration))
+                .gesture(scrub(duration: player.currentDuration ?? 0))
                 .offset(x: P.x, y: P.y + P.height / 2 - 22)
 
+                if player.showsLoading, problem == nil {
+                    LoadingSweep().offset(x: P.x, y: P.y)
+                }
+
                 HStack {
-                    Text(formatLength(shownSeconds))
+                    if let problem {
+                        Text(PlaybackStrings.sentence(problem))
+                            .foregroundStyle(C.textMain)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    } else {
+                        Text(formatLength(shownSeconds))
+                    }
                     Spacer(minLength: 0)
-                    Text("-" + formatLength(max(duration - shownSeconds.rounded(.down), 0)))
+                    if problem == nil {
+                        Text("-" + formatLength(max(duration - shownSeconds.rounded(.down), 0)))
+                    }
                 }
                 .font(.system(size: T.fontSize, weight: T.fontWeight))
                 .foregroundStyle(C.textSecondary)
@@ -690,7 +737,7 @@ struct ProgressScrubber: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Song position")
-            .accessibilityValue("\(formatLength(shownSeconds)) of \(formatLength(duration))")
+            .accessibilityValue(problem.map(PlaybackStrings.sentence) ?? "\(formatLength(shownSeconds)) of \(formatLength(duration))")
         }
     }
 

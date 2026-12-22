@@ -28,7 +28,6 @@ struct RootView: View {
     @State private var libraryPath: [AppRoute] = []
     @State private var showPlayer = false
     @State private var showDebug = false
-    @State private var showError = false
     /// "Give your playlist a name" sheet (0.15.0).
     @State private var showCreate = false
     @State private var createCloseRequest = 0
@@ -77,7 +76,6 @@ struct RootView: View {
             DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations,
                       history: history)
         }
-        .sheet(isPresented: $showError) { PlaybackErrorSheet(player: player, isPresented: $showError) }
         // Delete playlist asks first (native alert; 0.20.0).
         .alert(EditStrings.deleteTitle, isPresented: deleteAlertShown, presenting: sheets.deleteRequest.flatMap { playlists.playlist($0) }) { playlist in
             Button(EditStrings.delete, role: .destructive) {
@@ -187,8 +185,6 @@ struct RootView: View {
             AnyView(ListeningScreen(history: history, player: player, services: services, onOpen: { open($0) }, onBack: goBack))
         case .settingsRecent:
             AnyView(RecentlyPlayedScreen(history: history, player: player, services: services, onBack: goBack))
-        case .settingsPlayback:
-            AnyView(PlaybackSettingsScreen(onBack: goBack))
         case .settingsAppearance:
             AnyView(AppearanceSettingsScreen(onBack: goBack))
         case .settingsStorage:
@@ -355,9 +351,9 @@ struct RootView: View {
         }
     }
 
-    /// Nikola: when playback failed, the bar opens the error sheet (Retry) instead.
+    /// Also when a song failed: Now Playing says why and has Retry (0.26.0).
     private func openPlayer() {
-        if player.state == .failed { showError = true } else { showPlayer = true }
+        showPlayer = true
     }
 }
 

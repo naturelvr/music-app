@@ -1093,6 +1093,126 @@
         }
       }
     },
+    "playback.age" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This song is age-restricted, so it can't play here."
+          }
+        }
+      }
+    },
+    "playback.connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection. Check your internet and try again."
+          }
+        }
+      }
+    },
+    "playback.offline" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection. Plays when you're back online."
+          }
+        }
+      }
+    },
+    "playback.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This song didn't load. Try again."
+          }
+        }
+      }
+    },
+    "playback.paused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube paused playback until %@."
+          }
+        }
+      }
+    },
+    "playback.retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        }
+      }
+    },
+    "playback.short.age" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age-restricted"
+          }
+        }
+      }
+    },
+    "playback.short.connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection"
+          }
+        }
+      }
+    },
+    "playback.short.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't play"
+          }
+        }
+      }
+    },
+    "playback.short.paused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused by YouTube"
+          }
+        }
+      }
+    },
+    "playback.short.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available"
+          }
+        }
+      }
+    },
+    "playback.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This song isn't available on YouTube."
+          }
+        }
+      }
+    },
     "playlist.back" : {
       "localizations" : {
         "en" : {
@@ -1149,26 +1269,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profile"
-          }
-        }
-      }
-    },
-    "queue.clearSelection" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear selection"
-          }
-        }
-      }
-    },
-    "queue.closeEdit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done editing"
           }
         }
       }
@@ -1239,36 +1339,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reorder"
-          }
-        }
-      }
-    },
-    "queue.edit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit"
-          }
-        }
-      }
-    },
-    "queue.editTitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit Queue"
-          }
-        }
-      }
-    },
-    "queue.moveUp" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move up"
           }
         }
       }
@@ -1553,6 +1623,16 @@
         }
       }
     },
+    "search.searching" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching"
+          }
+        }
+      }
+    },
     "search.separator" : {
       "localizations" : {
         "en" : {
@@ -1619,36 +1699,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autoplay"
-          }
-        }
-      }
-    },
-    "settings.autoplayFoot" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you play a single song from Search or Home, similar songs follow it."
-          }
-        }
-      }
-    },
-    "settings.autoplayOff" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autoplay off"
-          }
-        }
-      }
-    },
-    "settings.autoplayOn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autoplay on"
           }
         }
       }
@@ -1849,16 +1899,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ plays"
-          }
-        }
-      }
-    },
-    "settings.playback" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playback"
           }
         }
       }

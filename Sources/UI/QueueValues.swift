@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Values for the queue (Build A: engine numbers and the Now Playing shuffle/repeat states;
-/// Build B, 0.14.0: the Queue sheet, edit mode and sleep timer from the boards in `design/`
-/// (Queue, QueueShuffleRepeat, QueueEdit, QueueEditSelected, SleepTimer, SleepTimerActive).
+/// Build B, 0.14.0: the Queue sheet and sleep timer from the boards in `design/`
+/// (Queue, QueueShuffleRepeat, SleepTimer, SleepTimerActive). 0.26.0: no edit mode.
 /// Positions are relative to the panel's top-left unless noted.
 enum QueueValues {
     // Accent for "on" states (shuffle, repeat): AppAccent.color (0.15.0, one source).
@@ -78,33 +78,18 @@ enum QueueValues {
         static let titleSize: CGFloat = 24 * 0.83 * 0.95 // 18.924 (0.14.2: x0.95 of b36's 19.92)
         static let titleLineHeight: CGFloat = 30
         static let titleTracking: CGFloat = -0.2
-        /// "(N)" after "Edit Queue": 20 semibold, accent.
-        static let countSize: CGFloat = 20 * 0.83 * 0.95 // 15.77, same factors as the title
         static let playingY: CGFloat = 47.5
         static let playingSizeOld: CGFloat = 15
         static let playingSize: CGFloat = 15 * 0.85 * 0.95 // 12.1125 (0.14.2: x0.95 of b36's 12.75)
         static let playingLineHeight: CGFloat = 19
         /// "Playing" at 60%, the context name at 100%.
         static let playingDim: Double = 0.6
-        /// Edit pill (only while repeat is all or one).
-        static let editX: CGFloat = 308.8
-        static let editY: CGFloat = 23.4
-        static let editWidth: CGFloat = 61.5
-        static let editHeight: CGFloat = 30
-        static let editSize: CGFloat = 16
-        static let editFill = Color.white.opacity(0.14)
-        /// Edit mode X: 18 x 18 at (346, 29), stroke 2, 44 pt touch area.
-        static let closeX: CGFloat = 346
-        static let closeY: CGFloat = 29
-        static let closeSize: CGFloat = 18
-        static let closeStroke: CGFloat = 2
     }
 
     /// The playing song's row (not in the scrolling list).
     enum NowRow {
         static let coverX: CGFloat = 15.4
         static let coverY: CGFloat = 80.4
-        static let coverYEdit: CGFloat = 69.4
         /// Title and subtitle tops relative to the cover top (82.9 - 80.4, 107.4 - 80.4).
         static let titleDY: CGFloat = 2.5
         static let subtitleDY: CGFloat = 27
@@ -127,11 +112,8 @@ enum QueueValues {
         /// A cell is one pitch tall with the cover centred: (61.5 - 46) / 2.
         static let coverInCell: CGFloat = 7.75
         static let coverX: CGFloat = 15.4
-        static let coverXEdit: CGFloat = 50
         static let textX: CGFloat = 73
-        static let textXEdit: CGFloat = 107.8
         static let textRight: CGFloat = 62
-        static let textRightEdit: CGFloat = 40
         static let titleSizeOld: CGFloat = 16
         static let titleSize: CGFloat = 16 * 0.95 // 15.2
         static let titleLineHeight: CGFloat = 20
@@ -159,15 +141,6 @@ enum QueueValues {
         static let videoIconSize: CGFloat = 14 * 11.2 / 13 // 12.06, scaled like the E badge
         static let videoIconGap: CGFloat = 5
         static let dotSpacing: CGFloat = 6
-        /// Edit mode selection: ring 15.4 at x 19 (stroke 1.6, white 45%), selected 21 at x 16 with a 13 pt check.
-        static let ringX: CGFloat = 19
-        static let ringSize: CGFloat = 15.4
-        static let ringStroke: CGFloat = 1.6
-        static let ringColour = Color.white.opacity(0.45)
-        static let selectedX: CGFloat = 16
-        static let selectedSize: CGFloat = 21
-        static let checkSize: CGFloat = 13
-        static let checkStroke: CGFloat = 3.2
         /// The lifted row while dragging.
         static let liftScale: CGFloat = 1.03
         static let liftShadowOpacity: Float = 0.45
@@ -192,9 +165,6 @@ enum QueueValues {
         static let dividerY: CGFloat = 142.4
         static let labelY: CGFloat = 154
         static let labelFade: Double = 0.2
-        /// Edit mode keeps its board geometry and rule: rows from 130.5 (first cell top 122.75) to 458, no fade.
-        static let topEdit: CGFloat = 122.75
-        static let bottomEdit: CGFloat = 458
         static let labelSizeOld: CGFloat = 15
         static let labelSize: CGFloat = 15 * 0.83 * 0.97 // 12.0765 (0.14.2: x0.97 of b36's 12.45)
         static let labelLineHeight: CGFloat = 19
@@ -229,27 +199,6 @@ enum QueueValues {
         /// Timer (stopwatch) drawn from the board's SVG in a 24 grid: circle (12, 13.5) r 8, hand
         /// (12, 13.5)-(12, 9.5), crown (9.5, 2.5)-(14.5, 2.5) and (12, 2.5)-(12, 5.5), stroke 2.
         static let timerStroke: CGFloat = 2
-    }
-
-    /// Edit mode pills.
-    enum EditBar {
-        static let y: CGFloat = 449.4
-        static let height: CGFloat = 30.5
-        static let moveUpWidth: CGFloat = 80
-        static let removeWidth: CGFloat = 78
-        static let textSize: CGFloat = 15
-        /// Nothing selected: Move up at 15.4, Remove at 105, fill 7%, text 35%.
-        static let moveUpX: CGFloat = 15.4
-        static let removeX: CGFloat = 105
-        static let dimFill = Color.white.opacity(0.07)
-        static let dimText = Color.white.opacity(0.35)
-        /// With a selection: round X 30.5 at 15.4 (14 pt cross, stroke 2.2), Move up at 55.8, Remove at 145.5, fill 14%.
-        static let clearX: CGFloat = 15.4
-        static let clearIcon: CGFloat = 14
-        static let clearStroke: CGFloat = 2.2
-        static let moveUpXSelected: CGFloat = 55.8
-        static let removeXSelected: CGFloat = 145.5
-        static let activeFill = Color.white.opacity(0.14)
     }
 
     // MARK: - Sleep timer (SleepTimer, SleepTimerActive)

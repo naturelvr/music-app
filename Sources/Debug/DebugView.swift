@@ -119,6 +119,10 @@ struct DebugView: View {
                 }
 
                 Section {
+                    Text(player.lastErrorText ?? "None since launch").font(.caption.monospaced()).textSelection(.enabled)
+                } header: { Text("Last playback error") }
+
+                Section {
                     Text(player.queueDebugLine).font(.caption.monospaced())
                     Text(player.autoplayDebugLine).font(.caption.monospaced())
                     TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -330,6 +334,7 @@ struct DebugView: View {
         }
         lines.append("Not available: \(metrics.unavailableCount) of \(metrics.resolveCount) extractions")
         lines.append(contentsOf: metrics.unavailable.reversed().map { "  " + $0 })
+        lines.append("Last playback error: \(player.lastErrorText ?? "none")")
         lines.append(player.queueDebugLine)
         lines.append(player.autoplayDebugLine)
         lines.append(player.sleepDebugLine(at: Date()))

@@ -125,6 +125,7 @@ final class Player {
                 if state != .failed && state != .idle { pausedOnPurpose = false }
             }
             if state != .resolving && state != .buffering { endResumeTask() }
+            updateLoadingSign()
             updateBackgroundMarker()
             updateNowPlaying()
         }
@@ -144,16 +145,29 @@ final class Player {
     private(set) var stream: ResolvedStream?
     /// The current song's real length in seconds, if known.
     private(set) var currentDuration: Double?
-    /// Full error text, shown on screen and copyable.
-    private(set) var errorText: String?
+    /// The last failure's full text with its time, for the debug screen.
+    private(set) var lastErrorText: String?
+    /// Why the current song failed (while `state` is failed).
+    private var failure: PlaybackProblem = .other
+    /// A song has been loading for longer than `loadingSignDelay` (0.26.0): time to show it. Songs
+    /// that are ready never show the sign.
+    private(set) var showsLoading = false
+    @ObservationIgnored private var loadingSignTask: Task<Void, Never>?
+    private static let loadingSignDelay: Duration = .milliseconds(400)
     /// Short failure text for the bar. Nil means generic.
     private(set) var shortError: String?
     /// Whether Retry works right now.
     private(set) var canRetry = true
     /// When Retry becomes available (end of a bot-check back-off).
     private(set) var retryAvailableAt: Date?
-    /// Overrides the bar's subtitle, e.g. "Waiting for network…".
-    private(set) var statusNote: String?
+    /// Offline: the song starts by itself once the network is back.
+    private(set) var waitsForNetwork = false
+
+    /// Why nothing plays, in plain terms; nil while all is well.
+    var problem: PlaybackProblem? {
+        if state == .failed { return failure }
+        return waitsForNetwork && (state == .resolving || state == .buffering) ? .offline : nil
+    }
 
     var currentEntry: QueueEntry? { currentIndex.flatMap { queue.indices.contains($0) ? queue[$0] : nil } }
     var nowPlaying: Song? { currentEntry?.song }
@@ -482,6 +496,26 @@ final class Player {
             metrics.recordQueueEvent("Manual retry during bot-check back-off")
         }
         startEntry(index, userInitiated: true, fresh: true)
+    }
+
+    /// The play / pause button everywhere: with a problem it is Retry.
+    func playPauseTapped() {
+        if problem != nil { retry() } else { togglePause() }
+    }
+
+    private func updateLoadingSign() {
+        guard state == .resolving || state == .buffering else {
+            loadingSignTask?.cancel()
+            loadingSignTask = nil
+            if showsLoading { showsLoading = false }
+            return
+        }
+        guard loadingSignTask == nil else { return }
+        loadingSignTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.loadingSignDelay)
+            guard !Task.isCancelled else { return }
+            self?.showsLoading = true
+        }
     }
 
     func togglePause() {
@@ -974,11 +1008,10 @@ final class Player {
             userStartedEntry = nil
         }
         if fresh { streamCache[queue[index].videoID] = nil }
-        errorText = nil
         shortError = nil
         canRetry = true
         retryAvailableAt = nil
-        statusNote = nil
+        waitsForNetwork = false
         stream = nil
         currentDuration = nil
         unloadedReason = nil
@@ -1027,7 +1060,7 @@ final class Player {
         }
         currentIndex = index
         queue[index].status = .ready
-        statusNote = nil
+        waitsForNetwork = false
         register(item, for: entry.id)
         player.insert(item, after: nil)
         if let keptNext, let nextIndex = self.index(of: keptNext.entryID) {
@@ -1233,6 +1266,16 @@ final class Player {
         }
     }
 
+    /// The Retry button comes back by itself when YouTube's pause is over.
+    private func enableRetryAfterBackoff() {
+        guard let until = retryAvailableAt else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(until.timeIntervalSinceNow, 0)))
+            guard let self, self.state == .failed, self.retryAvailableAt == until else { return }
+            self.canRetry = true
+        }
+    }
+
     private func failForBackoff(reason: String? = nil) {
         clearPlayer()
         state = .failed
@@ -1243,11 +1286,13 @@ final class Player {
         if backoff.manualRetryAvailable {
             text += " You can try once before then with Retry."
         }
-        errorText = text
+        lastErrorText = Self.clock(Date()) + " " + text
+        failure = .paused(until: until)
         shortError = "Bot check: paused until \(until)"
         canRetry = backoff.manualRetryAvailable
         retryAvailableAt = backoff.until
-        statusNote = nil
+        enableRetryAfterBackoff()
+        waitsForNetwork = false
         updateNowPlaying()
     }
 
@@ -1267,11 +1312,11 @@ final class Player {
                 try? await Task.sleep(for: delay)
             } else {
                 self.metrics.recordQueueEvent("Offline; \(entry.videoID) waits for the network")
-                if entry.id == self.currentEntry?.id { self.statusNote = "Waiting for network…" }
+                if entry.id == self.currentEntry?.id { self.waitsForNetwork = true }
                 await Connectivity.waitUntilOnline()
             }
             guard !Task.isCancelled else { return }
-            self.statusNote = nil
+            self.waitsForNetwork = false
             action()
         }
         return true
@@ -1303,6 +1348,13 @@ final class Player {
             nsError = current.userInfo[NSUnderlyingErrorKey] as? NSError
         }
         return .other
+    }
+
+    private static func problem(of error: (any Error)?) -> PlaybackProblem {
+        guard let error else { return .other }
+        let refusal = (error as? ResolverError)?.refusal
+        return .from(ageRestricted: refusal == .ageRestricted, unavailable: refusal == .unavailable,
+                     isNetwork: !(error is TimeoutError) && !isRefusedLink(error) && kind(of: error) == .network)
     }
 
     // MARK: Player events
@@ -1871,17 +1923,16 @@ final class Player {
         pendingTiming = nil
         trace = nil
         startNextWhenReady = false
-        statusNote = nil
+        waitsForNetwork = false
         retryAvailableAt = nil
         player.pause()
+        failure = Self.problem(of: error)
+        lastErrorText = Self.clock(Date()) + " " + Self.describe(title, error)
         state = .failed
-        if let resolverError = error as? ResolverError, let plain = resolverError.plainMessage {
-            // Known, permanent reasons get plain words instead of the raw error.
-            errorText = plain
+        if let resolverError = error as? ResolverError, resolverError.isPermanent {
             shortError = resolverError.shortLabel
             canRetry = false
         } else {
-            errorText = Self.describe(title, error)
             shortError = nil
             canRetry = true
         }
@@ -2362,15 +2413,7 @@ extension Player {
                    log: "Queue: moved \(name) to place \(to + 1)")
     }
 
-    /// Edit mode, Move up: the selected songs go right after the playing song, keeping their order.
-    func moveUp(_ ids: Set<UUID>) {
-        guard let current = currentIndex, !ids.isEmpty else { return }
-        let order = QueueOrdering.moveUp(ids, order: queue.map(\.id), current: current, wrap: shownWraps)
-        applyOrder(order, byID: Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) }), syncOriginal: !shuffle,
-                   log: "Queue: moved up \(ids.count) songs")
-    }
-
-    /// Edit mode, Remove: the selected songs leave the queue (never the playing song).
+    /// Swipe in the Queue sheet: the songs leave the queue (never the playing song).
     func remove(_ ids: Set<UUID>) {
         guard let current = currentIndex, !ids.isEmpty else { return }
         let result = QueueOrdering.remove(ids, order: queue.map(\.id), current: current)

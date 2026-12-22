@@ -31,29 +31,16 @@ struct StopwatchShape: Shape {
     }
 }
 
-/// A check mark as a polyline in a 24 grid (selection: 4 12.5, 10 18.5, 20 6.5; sleep timer: 3 13, 9 19, 21 6).
+/// A check mark as a polyline in a 24 grid (sleep timer: 3 13, 9 19, 21 6).
 struct CheckShape: Shape {
     var points: [CGPoint]
 
-    static let selection = CheckShape(points: [CGPoint(x: 4, y: 12.5), CGPoint(x: 10, y: 18.5), CGPoint(x: 20, y: 6.5)])
     static let sleepTimer = CheckShape(points: [CGPoint(x: 3, y: 13), CGPoint(x: 9, y: 19), CGPoint(x: 21, y: 6)])
 
     func path(in rect: CGRect) -> Path {
         let s = rect.width / 24
         var p = Path()
         p.addLines(points.map { CGPoint(x: rect.minX + $0.x * s, y: rect.minY + $0.y * s) })
-        return p
-    }
-}
-
-/// X in an 18 grid: (2, 2)-(16, 16) and (16, 2)-(2, 16).
-struct CrossShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 18
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
-        var p = Path()
-        p.move(to: pt(2, 2)); p.addLine(to: pt(16, 16))
-        p.move(to: pt(16, 2)); p.addLine(to: pt(2, 16))
         return p
     }
 }

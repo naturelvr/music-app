@@ -7,6 +7,15 @@ enum PickerLogic {
         !songIDs.isEmpty && songIDs.allSatisfy(playlistIDs.contains)
     }
 
+    /// Untick (0.26.0): the songs that leave the playlist. `addedNow` = what a tap on this row put in
+    /// since the picker opened (nil: it was ticked already, so all picked songs leave). Songs that
+    /// were there before an album was added stay.
+    static func removedByUntick(songIDs: [String], addedNow: [String]?) -> [String] {
+        guard let addedNow else { return songIDs }
+        let added = Set(addedNow)
+        return songIDs.filter(added.contains)
+    }
+
     /// Row order, fixed when the picker opens: playlists that already hold the song(s) first
     /// ("Saved in"), then Liked Songs, then the others; each group keeps the given order.
     /// `likedChecked` = the Liked Songs row is checked at open. `showsLiked` = false leaves that row

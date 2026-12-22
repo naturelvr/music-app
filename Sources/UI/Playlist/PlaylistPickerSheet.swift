@@ -6,8 +6,8 @@ import UIKit
 ///
 /// Rows: playlists that already hold the song(s) first, then Liked Songs, then my other
 /// playlists (newest created first); the order is fixed while the picker is open.
-/// Tapping a playlist adds the song(s) at once (never twice) and shows the check; a checked row
-/// stays as it is (removing is the song menu's "Remove from this playlist"). The Liked Songs row
+/// Tapping a playlist adds the song(s) at once (never twice) and shows the check; tapping a checked
+/// row takes them out again (0.26.0, `PickerLogic.removedByUntick`). The Liked Songs row
 /// likes / unlikes the song; with several songs it is hidden (0.24.0). Changes apply at once; Done
 /// (top right, 0.24.0 the only button) closes.
 /// 0.20.0: "New playlist" opens the Create sheet; the song(s) go into the new playlist.
@@ -22,6 +22,8 @@ struct PlaylistPickerSheet: View {
     let onNewPlaylist: () -> Void
 
     @State private var order: [PickerLogic.Row]?
+    /// Per playlist: the songs a tap here put in.
+    @State private var addedNow: [UUID: [String]] = [:]
 
     private typealias P = MyPlaylistValues.Picker
     private typealias A = MyPlaylistValues.AddSheet
@@ -130,9 +132,17 @@ struct PlaylistPickerSheet: View {
         let cover = LibraryCover(item: .playlist(playlist, image: playlists.coverImage(playlist.id)),
                                  size: P.coverSize, radius: P.coverRadius)
         return row(cover: cover, name: playlist.name, count: playlist.songs.count, checked: isChecked) {
-            guard !isChecked else { return }
-            let added = playlists.addAll(songs, to: playlist.id)
             Haptics.light()
+            if isChecked {
+                let gone = PickerLogic.removedByUntick(songIDs: ids, addedNow: addedNow[playlist.id])
+                addedNow[playlist.id] = nil
+                let removed = playlists.removeAll(gone, from: playlist.id)
+                metrics.recordQueueEvent("Picker: removed \(removed) of \(songs.count) song(s) from \(playlist.name) (from \(source))")
+                return
+            }
+            let before = Set(playlist.songs.map(\.videoId))
+            addedNow[playlist.id] = ids.filter { !before.contains($0) }
+            let added = playlists.addAll(songs, to: playlist.id)
             metrics.recordQueueEvent("Picker: added \(added) of \(songs.count) song(s) to \(playlist.name) (from \(source))")
         }
     }

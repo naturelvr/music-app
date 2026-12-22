@@ -14,11 +14,8 @@ enum SettingsStrings {
                self.plays(plays), self.songs(songs))
     }
 
-    static let playback = String(localized: "settings.playback", defaultValue: "Playback")
     static let appearance = String(localized: "settings.appearance", defaultValue: "Appearance")
     static let storage = String(localized: "settings.storage", defaultValue: "Storage")
-    static let autoplayOn = String(localized: "settings.autoplayOn", defaultValue: "Autoplay on")
-    static let autoplayOff = String(localized: "settings.autoplayOff", defaultValue: "Autoplay off")
     static let accentColour = String(localized: "settings.accentColour", defaultValue: "Accent colour")
     /// "Cache 84 MB"
     static func cacheLine(_ size: String) -> String {
@@ -41,8 +38,6 @@ enum SettingsStrings {
 
     static let autoplay = String(localized: "settings.autoplay", defaultValue: "Autoplay")
     static let autoplaySub = String(localized: "settings.autoplaySub", defaultValue: "Similar songs after a single song")
-    static let autoplayFoot = String(localized: "settings.autoplayFoot",
-                                     defaultValue: "When you play a single song from Search or Home, similar songs follow it.")
 
     static let accentFoot = String(localized: "settings.accentFoot",
                                    defaultValue: "Selected tab, shuffle and repeat, checks, the playing song.")

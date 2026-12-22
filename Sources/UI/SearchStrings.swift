@@ -16,4 +16,5 @@ enum SearchStrings {
     static let recentTitle = String(localized: "search.recentTitle", defaultValue: "Recent searches")
     static let removeRecent = String(localized: "search.removeRecent", defaultValue: "Remove from recent searches")
     static let unlike = String(localized: "search.unlike", defaultValue: "Remove from Liked songs")
+    static let searching = String(localized: "search.searching", defaultValue: "Searching")
 }

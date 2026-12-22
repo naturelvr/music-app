@@ -74,10 +74,8 @@ struct SettingsScreen: View {
                 .padding(.top, S.Card.gapAbove)
 
             SettingsGroup {
-                SettingsCategoryCell(glyph: .play, title: SettingsStrings.playback,
-                                     subtitle: autoplay ? SettingsStrings.autoplayOn : SettingsStrings.autoplayOff) {
-                    onOpen(.settingsPlayback)
-                }
+                SettingsSwitchCell(glyph: .play, title: SettingsStrings.autoplay, subtitle: SettingsStrings.autoplaySub,
+                                   isOn: $autoplay)
                 SettingsDivider()
                 SettingsCategoryCell(glyph: .brush, title: SettingsStrings.appearance,
                                      subtitle: SettingsStrings.accentColour) {
@@ -222,22 +220,27 @@ struct ListeningScreen: View {
         .overlay { RoundedRectangle(cornerRadius: S.Stats.radius).strokeBorder(C.groupBorder, lineWidth: 1) }
     }
 
-    /// Not tappable: the history keeps artist names, not their pages (0.23.0).
+    /// Opens the artist's page, found from their most played song (0.26.0).
     private func artistTile(_ artist: ListeningStats.Artist) -> some View {
-        let cover = history.entries.first { $0.videoID == artist.topSongID }?.artworkURL
-        return VStack(spacing: 0) {
-            CoverArt(url: cover, size: S.ArtistTile.size)
-                .clipShape(.circle)
-            Text(artist.name)
-                .font(.system(size: S.ArtistTile.nameSize, weight: .semibold))
-                .lineLimit(1)
-                .padding(.top, S.ArtistTile.nameGap)
-            Text(SettingsStrings.plays(artist.plays))
-                .font(.system(size: S.ArtistTile.playsSize))
-                .foregroundStyle(C.muted)
+        let top = history.entries.first { $0.videoID == artist.topSongID }
+        return Button {
+            onOpen(.artist(ArtistRef(id: top?.song.artistID, name: artist.name, song: top?.song)))
+        } label: {
+            VStack(spacing: 0) {
+                CoverArt(url: top?.artworkURL, size: S.ArtistTile.size)
+                    .clipShape(.circle)
+                Text(artist.name)
+                    .font(.system(size: S.ArtistTile.nameSize, weight: .semibold))
+                    .lineLimit(1)
+                    .padding(.top, S.ArtistTile.nameGap)
+                Text(SettingsStrings.plays(artist.plays))
+                    .font(.system(size: S.ArtistTile.playsSize))
+                    .foregroundStyle(C.muted)
+            }
+            .frame(width: S.ArtistTile.size)
+            .contentShape(.rect)
         }
-        .frame(width: S.ArtistTile.size)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
     }
 }
 
@@ -255,30 +258,6 @@ struct RecentlyPlayedScreen: View {
                     SettingsSongRow(entry: entry, number: nil, player: player, services: services)
                 }
             }
-        }
-    }
-}
-
-// MARK: - Playback
-
-struct PlaybackSettingsScreen: View {
-    let onBack: () -> Void
-    @AppStorage(PlaybackSettings.autoplayKey) private var autoplay = true
-
-    var body: some View {
-        SettingsPage(title: SettingsStrings.playback, onBack: onBack) {
-            SettingsGroup {
-                HStack(spacing: S.Group.gap) {
-                    SettingsCellText(title: SettingsStrings.autoplay, subtitle: SettingsStrings.autoplaySub)
-                    Spacer(minLength: 0)
-                    Toggle(SettingsStrings.autoplay, isOn: $autoplay)
-                        .labelsHidden()
-                        .tint(Color(uiColor: .systemGreen))
-                }
-                .padding(.horizontal, S.Group.padding)
-                .frame(minHeight: S.Group.cellHeight)
-            }
-            SettingsFoot(text: SettingsStrings.autoplayFoot)
         }
     }
 }
@@ -454,6 +433,42 @@ struct SettingsCellText: View {
     }
 }
 
+/// The quiet grey icon square.
+private struct SettingsIcon: View {
+    let glyph: SettingsGlyph.Kind
+
+    var body: some View {
+        SettingsGlyph(kind: glyph)
+            .stroke(C.text, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            .frame(width: S.Group.glyph, height: S.Group.glyph)
+            .frame(width: S.Group.icon, height: S.Group.icon)
+            .background(C.iconFill, in: .rect(cornerRadius: S.Group.iconRadius))
+    }
+}
+
+/// A setting that is only a switch (Autoplay; 0.26.0, before on a page of its own).
+struct SettingsSwitchCell: View {
+    let glyph: SettingsGlyph.Kind
+    let title: String
+    let subtitle: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        HStack(spacing: S.Group.gap) {
+            SettingsIcon(glyph: glyph)
+            SettingsCellText(title: title, subtitle: subtitle)
+                .accessibilityHidden(true)
+            Spacer(minLength: 0)
+            Toggle(title, isOn: $isOn)
+                .labelsHidden()
+                .tint(Color(uiColor: .systemGreen))
+                .accessibilityHint(subtitle)
+        }
+        .padding(.horizontal, S.Group.padding)
+        .frame(minHeight: S.Group.cellHeight)
+    }
+}
+
 /// A category: quiet grey icon square, title and subtitle, chevron.
 struct SettingsCategoryCell: View {
     let glyph: SettingsGlyph.Kind
@@ -464,11 +479,7 @@ struct SettingsCategoryCell: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: S.Group.gap) {
-                SettingsGlyph(kind: glyph)
-                    .stroke(C.text, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                    .frame(width: S.Group.glyph, height: S.Group.glyph)
-                    .frame(width: S.Group.icon, height: S.Group.icon)
-                    .background(C.iconFill, in: .rect(cornerRadius: S.Group.iconRadius))
+                SettingsIcon(glyph: glyph)
                 SettingsCellText(title: title, subtitle: subtitle)
                 Spacer(minLength: 0)
                 SettingsChevron(colour: C.faint)
