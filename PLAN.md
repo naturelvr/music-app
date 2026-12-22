@@ -6,6 +6,15 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 ## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. 0.29.0 b72 = faster song start. **Tested by Nikola 22 Dec: worse than 0.28.0, use 0.28.0 until it is fixed.** Not approved yet: 0.30.0 = recently played songs and the next song kept on the phone. Not decided: sync and Linux)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
+**0.32.0 b78 (22 Dec, CI run 51037998462, 232 tests in 47 suites passed, no Swift warnings): played songs stay on the phone.** Not tested by Nikola yet.
+- Nikola's rules (22 Dec): save on Wi-Fi and mobile data, up to 5 GB, remove songs not played for 60 days. No Download button, no new screens.
+- `SavedSongs` keeps one file per song in Caches/Songs; the modification date is the last play. A song is saved after 30 s of listening, once 60 s (or the rest) is loaded ahead. AVPlayer doesn't give out what it loaded, so it is downloaded again, in 1 MB parts. Not saved with under 1 GB free. iOS may remove the files when space runs low.
+- `SavedSongRules` decides what goes (when the app opens and after each save); songs in the player stay. "Clear cache" removes them all.
+- `Player.resolve` looks for a saved song first: no link, no network. A file that isn't whole is removed; one that fails or stays silent is removed and streamed.
+- Debug report: "Saved songs" line, "saved on the phone" medians and log lines.
+- Proof before building, iOS simulator only (GitHub had no Mac free for the macOS half): saved song starts in 0.15 s (first one 1.6 s), seek 0.14 s, next saved song after 27 ms, no network used, a cut file is refused, clearing while a song plays doesn't stop it.
+- Open: the first save in the simulator took 21 s, a longer song 5 s; cause unproven, maybe the free space check, which now runs apart from song lookups. AVPlayer doesn't fail on a damaged file, it waits; the 6-15 s limits should then stream it, not tested.
+
 **0.31.0 b77 (22 Dec, CI run 50981178604, 225 tests in 46 suites passed, no Swift warnings): songs load in pieces, for a quick start on slow networks (VPN).** Start times tested by Nikola 22 Dec on the VPN and Wi-Fi; mobile data skipped. Basics work (next song while locked, resume after a pause, same position after reopening). b76 failed to compile, no IPA.
 - `PieceList` reads the index at the start of YouTube's file and writes an HLS playlist of its roughly 10 s pieces; `PieceAssets` gives it to AVPlayer. The pieces come straight from YouTube. No readable index: the whole file as before. Only direct links; YouTubeKit links still load whole.
 - `DirectLinkSource` fetches the index right after the link. No answer in 2 s or a 403: one more link before the player starts.
@@ -18,7 +27,6 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Getting a link got slower: VPN 0.22 to 1.2 s, Wi-Fi 0.10 to 0.29 s (medians of all link fetches). The new part is the index request, which needs a new connection to the audio server; AVPlayer then opens its own. The index time isn't logged separately, so this is a conclusion, not a measurement.
 - On Wi-Fi AVPlayer still loads the whole song within seconds, so skipping through songs saves data only on slow networks.
 - One Wi-Fi link took 1.6 s and one VPN song buffered for 2.7 s, causes unknown. Memory peak 153 MB on the VPN run, 71 MB on Wi-Fi, cause unknown.
-- Keeping played songs on the phone moves to 0.32.0 or later, not approved.
 
 **0.30.1 b75 (22 Dec, CI run 50972181285, 220 tests in 45 suites passed, no Swift warnings): fast links on mobile data.** Listening test by Nikola 22 Dec: works on both networks.
 - Mobile data, 23 songs: 0 refused, 0 bot checks, 0 hung. New link median 0.68 s (16 songs, was 2.7 s in b74), link already there 0.45 s (4), slowest 1.28 s of the 20 with timings.
