@@ -13,6 +13,11 @@ A new chat should be able to continue from this file alone. Read this section, t
 - What is left of a start: about 0.15 s for the link, 0.5-0.65 s for the player to load.
 - The player loads nearly the whole song at once (about 4 MB), also when it plays for one second.
 - Not reported yet: seek, long pause, lock screen, position after a restart.
+- **With a VPN on the phone (Wi-Fi), 11 songs: slow.** Median 6.6 s (2.9-8.9 s). Fast links were fine: 25 of 25 OK over HTTP/3, about 0.2 s, 0 refused.
+  - Where the time goes: the player loads up to 50-100% of the file before the first sound (estimated from its speed and the time to first data; it is an upper limit). About 0.5 s on a fast network, 2.0-5.0 s at the VPN's 1.2 MB/s. Bigger files start later: 3 MB 2.6 s, 10 MB 5.5 s. 10 s of audio is only about 160 KB.
+  - 6 of 11 songs were also dropped by our own 3 s limit for silent links and started over (3.3-4 s lost each). Loads that worked needed 2.0-5.0 s to their first data, so the limit probably hit links that were only slow. Too strict for slow networks.
+  - Idea, not proven: give AVPlayer an HLS playlist made from the file's own index (`sidx`), so it loads about 10 s pieces. No source found that shows this working for YouTube audio; needs a test with a real AVPlayer (Mac runner, slowed local server) first.
+  - A VPN address that YouTube blocks can't be fixed in the app: the laptop's VPN got 13 of 13 bot checks over HTTP/3 on 22 Dec, after 184 of 184 OK earlier that day.
 - Fast link requests ask iOS for HTTP/3 (`assumesHTTP3Capable`); iOS may still pick an older kind.
 - After a bot check the same request goes out over two new connections at once, then two more (`ConnectionRace`). The one that gets through is kept for the next songs. YouTubeKit takes over only when all four are blocked or fail, and only then does the bot check count towards the 10 minute pause.
 - Debug report: "OK over HTTP/3" per fast link; the Queue log says what happened after each bot check.
