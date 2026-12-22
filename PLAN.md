@@ -3,8 +3,19 @@
 Name: **Vela** (Nikola, 22 Dec 2026; display name only). Repo `music-app`, product `MusicApp` and bundle ID `com.naturelvr.musicapp` stay, so updates install in place.
 GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 
-## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. Ideas after it, not decided: faster fresh starts, sync and Linux)
+## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. 0.29.0 b72 = faster song start. Waiting for Nikola's test. Not approved yet: 0.30.0 = recently played songs and the next song kept on the phone. Not decided: sync and Linux)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
+
+**0.29.0 b72 (22 Dec, CI run 50948055438, 205 tests in 42 suites passed, no Swift warnings): faster song start.** Built, waiting for Nikola's test.
+- Direct link (`Sources/Extraction/DirectLinkSource.swift`, pure part with tests in `Sources/StreamLogic`): one `youtubei/v1/player` request as visionOS, no watch page, no player script. Needs a visitor ID (`youtubei/v1/visitor_id`, about 0.5 KB, kept 24 h in UserDefaults); without one YouTube answers "not a bot". Own cookie-free URLSession.
+- Laptop, 22 Dec: link about 0.13 s (first 0.32 s), visitor ID 0.18 s, first audio byte about 0.3 s. Not yet measured on the phone.
+- Fallback is YouTubeKit (fork unchanged), for: refusal, a preroll ad, no usable m4a link, over 5 s. A direct link that fails to play sends that song to YouTubeKit until the app restarts. Three failures without a played direct link in between = direct way off for 10 min.
+- Direct requests don't wait for a running extraction (one-at-a-time stays for YouTubeKit).
+- Setup and connection warm-up when the app becomes active, at most once a minute.
+- Fresh songs start once 2 s are buffered (`playImmediately`); `QueueValues.Engine.earlyStartBuffer`.
+- Debug screen: link and buffer time per tap, medians for new direct links, new YouTubeKit links and links already there; "No direct link for ..." in the queue log gives the reason.
+- Own code; nothing copied from Liner (its license).
+- To check: tap-to-sound on mobile data, early pauses on weak signal, how often direct links get a 403 at start (visionOS links did in 4 of 38 in 0.8.2-0.8.3).
 
 **0.28.0 b71 (22 Dec, CI run 50945883903, 198 tests in 41 suites passed, no Swift warnings): name and icon.** Tested by Nikola 22 Dec: everything fine.
 - Display name Vela. Default icon = Blue ribbon (`AppIcon.appiconset`), second icon = Audio Ribbon, thin version (`AudioRibbon.appiconset`); each has Light, Dark and Tinted. Sources: `design/icons/app/*.svg`. Dark and Tinted colours are ours, the shapes are redrawn from Nikola's pictures.
