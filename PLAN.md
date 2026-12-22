@@ -3,7 +3,7 @@
 Name is not decided. Working repo name: `music-app` (confirm with Nikola).
 GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 
-## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. Next: build 2 (menus), on Nikola's go)
+## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus), waiting for Nikola's test. Next: build 3 (player, queue, rest), own demo and go)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
 **Where we are (20 Dec).** Build 5B (0.16.0 b43) is tested by Nikola (20 Dec): all 10 phone-checklist items passed, the find-bar jump is gone. **Cleanup 0.16.1 (b45) tested by Nikola 20 Dec: all good, except one open bug (keyboard pushes the find bar off screen).** **Phase 5, build 1 (0.17.0) = lyrics + the find-bar keyboard fix** (Nikola, 20 Dec; Build 6 skipped): built as b48 (CI run 50649156339); then **lyrics v2 (0.17.1)** from Nikola's Spotify / Spicy Lyrics recording and demo v2 (approved 20 Dec): built as b49 (CI run 50653176769, 128 tests in 25 suites passed, no Swift warnings), then Nikola's b49 test found bugs; **fixes = 0.17.2**, built as b51 (CI run 50656526131, 131 tests in 25 suites passed; b50 compiled but one test still expected an end bracket to stay in the line), Nikola's b51 recording: background vocals still wrong, a blank screen after a fling; **fixes = 0.17.3**, built as b52 (CI run 50661611374, 131 tests in 25 suites passed); Nikola confirmed the background vocals fixed on b52 (20 Dec). Details: "Phase 5, build 1" below. The Phase 1 open items stay open.
@@ -226,6 +226,13 @@ A new chat should be able to continue from this file alone. Read this section, t
 - **Build 3, player, queue and the rest (10):** loading sign, plain error message with Retry, E badge, greyed lyrics button without lyrics; swipe to remove in the Queue instead of the edit mode; Search loading state; untick to remove in the picker; tappable top artists; the Autoplay switch directly in Settings.
 - **English only (Nikola, 22 Dec):** no other languages. Replaces every earlier "Macedonian" line in this file.
 - Phase 1 tests still open: the 30-minute pause and the battery test.
+
+**0.25.0: audit build 2 of 3, menus (Nikola's "Add icons and build", 22 Dec). Status: built = b68 (`MusicApp-0.25.0-b68.ipa`, CI run 50931557706, runner `xcode-27`, iOS 27.2 SDK, compiled first time; 193 logic tests in 39 suites passed on Ubuntu; no Swift warnings). Not tested by Nikola yet.** Demo: `design/phase5/MenusDemo.html`.
+- One iOS menu for every "..." (`Sources/UI/Menus/`: `SongMenu`, `PageMenu`, `MenuActions`; contents and order in `SongMenuLogic` / `PageMenuLogic`), an icon on every action. The bottom cards, popovers and the Sort sheet are removed.
+- Touch and hold on songs, albums, playlists and artists opens the same menu. Not on Recommended songs rows.
+- Share (YouTube Music link) for songs, albums, YouTube playlists and artists; in Now Playing instead of Add to Queue; the artist page has a Share button instead of "...". My playlists and Liked songs have no Share.
+- Sort: Liked songs (Recently added, Title, Artist, Album; also the play and queue order), Library (Recently added, Title).
+- One toast for the whole app (`Toaster`, in RootView); the same light haptic for liking, following, saving and adding (`Haptics`).
 
 **0.24.1: Search circle in the minimised bar (Nikola's "Build it", 22 Dec). Status: built = b67 (`MusicApp-0.24.1-b67.ipa`, CI run 50927685891, runner `xcode-27`, Xcode 27.2, iOS 27.2 SDK, picked up after about 5 min, compiled first time; 193 logic tests in 39 suites passed on Ubuntu; no Swift warnings). Tested by Nikola 22 Dec: "It works perfectly."**
 - Search has `role: .search` again. Wanted (Nikola's Apple Music screenshot): full bar with Home, Library and Search inside; minimised = current tab, mini player, Search circle. Lost in b63, not b66: the tab code of b65 and b66 is identical.
