@@ -530,8 +530,7 @@ private struct CatalogRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .holdMenu(menu, title: title, subtitle: [kindWord, detail ?? ""].filter { !$0.isEmpty }.joined(separator: " • "),
-                      artworkURL: artworkURL, round: round)
+            .holdMenu(menu)
 
             switch trailing {
             case let .save(saved): saveButton(saved)

@@ -258,11 +258,7 @@ struct LibraryScreen: View {
                 }
                 .buttonStyle(PressScaleStyle())
                 .accessibilityElement(children: .combine)
-                .contextMenu { menu(item) } preview: {
-                    HeldRowPreview(title: item.title, subtitle: item.heldSubtitle) {
-                        LibraryCover(item: item, size: 48, radius: 4)
-                    }
-                }
+                .holdMenu(menu(item))
             }
         }
         .padding(.top, L.marginTop)
@@ -321,17 +317,6 @@ struct LibraryItem: Identifiable {
     var releaseKind: ReleaseKind? = nil
     /// 0.20.0: my playlist's picked photo (Name & details), shown instead of the collage.
     var customImage: UIImage? = nil
-
-    /// The subtitle as one text, for the lifted row.
-    var heldSubtitle: String {
-        switch kind {
-        case .liked: LibraryStrings.typePlaylist
-        case .artist: ArtistStrings.artist
-        case .playlist: LibraryStrings.typePlaylist + " • " + MyPlaylistStrings.ownerName
-        case .ytPlaylist: LibraryStrings.typePlaylist + " • " + (owner ?? "")
-        case .album: ArtistStrings.kind(releaseKind ?? .album) + " • " + (owner ?? "")
-        }
-    }
 
     /// One of my playlists (Library, picker, Name & details).
     static func playlist(_ playlist: Playlist, image: UIImage? = nil) -> LibraryItem {

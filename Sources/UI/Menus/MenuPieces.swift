@@ -1,15 +1,21 @@
 import SwiftUI
 import UIKit
 
-/// One menu row: text and icon. iOS draws `.destructive` red. The icons are white, not the app's
-/// accent; `accent` keeps the accent colour (iOS ignores `foregroundStyle` in menus, so the
-/// symbol itself is coloured).
+/// One menu row: text and icon. The icons are white, not the app's accent; `accent` keeps the accent
+/// colour. iOS draws only the text of `.destructive` red, its icon takes the accent: that icon is
+/// red here. (iOS ignores `foregroundStyle` in menus, so the symbol itself is coloured.)
 struct MenuActionButton: View {
     let title: String
     let symbol: String
     var role: ButtonRole? = nil
     var accent = false
     let action: () -> Void
+
+    private var iconColour: UIColor? {
+        // The app is always dark.
+        if role == .destructive { return .systemRed.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)) }
+        return accent ? AppAccent.uiColor : nil
+    }
 
     var body: some View {
         if role == .destructive {
@@ -24,8 +30,8 @@ struct MenuActionButton: View {
             Label {
                 Text(title)
             } icon: {
-                if accent, let image = UIImage(systemName: symbol) {
-                    Image(uiImage: image.withTintColor(AppAccent.uiColor, renderingMode: .alwaysOriginal))
+                if let iconColour, let image = UIImage(systemName: symbol) {
+                    Image(uiImage: image.withTintColor(iconColour, renderingMode: .alwaysOriginal))
                 } else {
                     Image(systemName: symbol)
                 }
@@ -97,61 +103,32 @@ struct SongDotsMenu: View {
     }
 }
 
-/// What lifts out of a list on touch and hold: the row's cover and texts on a dark card (rows
-/// themselves have no background).
-struct HeldRowPreview<Cover: View>: View {
-    let title: String
-    let subtitle: String
-    @ViewBuilder let cover: () -> Cover
+/// What lifts out of a list on touch and hold: the row itself, without a card (0.34.2, Nikola). iOS
+/// shrinks a lifted view wider than the screen less 16 at each side, so the shape starts `inset`
+/// in and is at most that wide: the row keeps its size and place. The corners are the covers' own, so none is cut.
+struct HeldRowShape: Shape {
+    let inset: CGFloat
+    private let maxWidth: CGFloat = 402 - 2 * 16
 
-    private static var width: CGFloat { 386 }
-    private static var height: CGFloat { 64 }
+    init(inset: CGFloat = 16) { self.inset = inset }
 
-    var body: some View {
-        HStack(spacing: 12) {
-            cover()
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 16))
-                    .foregroundStyle(ArtistValues.Colours.text)
-                if !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(.system(size: 14))
-                        .foregroundStyle(ArtistValues.Colours.secondary)
-                }
-            }
-            .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 8)
-        .frame(width: Self.width, height: Self.height)
-        .background(Color(.sRGB, red: 28 / 255, green: 29 / 255, blue: 31 / 255))
+    func path(in rect: CGRect) -> Path {
+        let shown = CGRect(x: rect.minX + inset, y: rect.minY, width: min(rect.width - inset, maxWidth), height: rect.height)
+        return Path(roundedRect: shown, cornerRadius: 4)
     }
 }
 
 extension View {
-    /// Touch and hold on a song row: its "..." menu.
-    func holdMenu(_ menu: SongMenu) -> some View {
-        contextMenu {
-            menu
-        } preview: {
-            HeldRowPreview(title: menu.song.title, subtitle: menu.song.artist) {
-                CoverArt(url: menu.song.artworkURL, size: 48)
-                    .clipShape(.rect(cornerRadius: 4))
-            }
-        }
+    /// Touch and hold on a song row: its "..." menu. `inset`: the space at the row's left (`HeldRowShape`).
+    func holdMenu(_ menu: SongMenu, inset: CGFloat = 16) -> some View {
+        contentShape(.contextMenuPreview, HeldRowShape(inset: inset))
+            .contextMenu { menu }
     }
 
-    /// Touch and hold on a list row of an album, playlist or artist.
-    func holdMenu(_ menu: PageMenu, title: String, subtitle: String, artworkURL: String?, round: Bool = false) -> some View {
-        contextMenu {
-            menu
-        } preview: {
-            HeldRowPreview(title: title, subtitle: subtitle) {
-                CoverArt(url: artworkURL.flatMap(URL.init(string:)), size: 48)
-                    .clipShape(.rect(cornerRadius: round ? 24 : 4))
-            }
-        }
+    /// Touch and hold on a list row of an album, playlist or artist. nil: no menu.
+    func holdMenu(_ menu: PageMenu?) -> some View {
+        contentShape(.contextMenuPreview, HeldRowShape())
+            .contextMenu { menu }
     }
 
     /// Touch and hold on a song's tile (cover with its texts): the tile itself lifts.

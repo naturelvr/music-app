@@ -140,7 +140,7 @@ struct HomeScreen: View {
             HomeSongRow(entry: entry, isCurrent: isCurrent(song))
         }
         .buttonStyle(PressScaleStyle())
-        .holdMenu(SongMenu(song: entry.song, context: HomeStrings.onRepeat, services: services))
+        .holdMenu(SongMenu(song: entry.song, context: HomeStrings.onRepeat, services: services), inset: 0)
         .linkAhead(entry.videoID)
         .padding(.horizontal, V.Content.sidePadding)
     }

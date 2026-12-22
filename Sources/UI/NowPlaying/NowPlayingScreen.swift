@@ -424,7 +424,7 @@ struct NowPlayingScreen: View {
             Group {
                 if added {
                     IconImage(name: V.Icon.added, width: V.AddButton.iconSize, height: V.AddButton.iconSize)
-                        .foregroundStyle(V.Colours.addedCheck)
+                        .foregroundStyle(AppAccent.color)
                 } else {
                     IconImage(name: V.Icon.add, width: V.AddButton.iconSize, height: V.AddButton.iconSize)
                         .foregroundStyle(V.Colours.addIcon)
@@ -700,10 +700,12 @@ struct ProgressScrubber: View {
                 // Bar: grows around its centre line (y 654 + 3.5).
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: radius).fill(C.progressTrack)
+                    // Slides out from the left inside the bar: round at both ends from the first second.
                     RoundedRectangle(cornerRadius: radius).fill(C.progressFill)
-                        .frame(width: P.width * fraction)
+                        .offset(x: P.width * (fraction - 1))
                 }
                 .frame(width: P.width, height: height)
+                .clipShape(.rect(cornerRadius: radius))
                 .frame(width: P.width, height: P.height) // keep the centre line
                 .animation(.spring, value: dragFraction == nil)
                 .frame(width: P.width, height: 44) // 44 pt touch target around the bar

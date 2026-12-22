@@ -364,8 +364,7 @@ struct ReleaseRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .holdMenu(menu, title: release.title, subtitle: ArtistStrings.kindYear(release.kind, release.year),
-                  artworkURL: release.artworkURL)
+        .holdMenu(menu)
     }
 }
 

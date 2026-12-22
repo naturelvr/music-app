@@ -29,7 +29,7 @@ enum SettingsValues {
         /// The quiet icon squares: white 12%.
         static let iconFill = Color.white.opacity(0.12)
         /// "Clear cache": #ff6b6b.
-        static let destructive = Color(hex: 0xFF6B6B)
+        static let destructive = Color(uiColor: .systemRed) // as in the menus
         /// The Your listening card: accent -> #2a2f45 at 75%, 140deg.
         static let cardEnd = Color(hex: 0x2A2F45)
         static let cardLabel = Color.white.opacity(0.8)

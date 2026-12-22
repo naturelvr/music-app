@@ -29,7 +29,6 @@ enum NowPlayingValues {
         static let transportIcons = Color(hex: 0xFFFFFF)
         /// Add icon (not-added state): #ffffff (HTML: button colour).
         static let addIcon = Color(hex: 0xFFFFFF)
-        static let addedCheck = Color(hex: 0xFF7A93)
         static let progressTrack = Color.white.opacity(0.22)
         static let progressFill = Color.white.opacity(0.95)
         static let explicitBadgeFill = Color(hex: 0xF4F6F7, opacity: 0.62)
