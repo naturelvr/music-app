@@ -120,6 +120,7 @@ struct PlaylistPickerSheet: View {
                    name: PlaylistStrings.likedTitle, count: nil, checked: isChecked) {
             guard songs.count == 1, let song = songs.first else { return }
             likes.toggle(song)
+            Haptics.light()
             metrics.recordQueueEvent("Picker: \(isChecked ? "unliked" : "liked") \(song.videoID)")
         }
     }
@@ -131,7 +132,7 @@ struct PlaylistPickerSheet: View {
         return row(cover: cover, name: playlist.name, count: playlist.songs.count, checked: isChecked) {
             guard !isChecked else { return }
             let added = playlists.addAll(songs, to: playlist.id)
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            Haptics.light()
             metrics.recordQueueEvent("Picker: added \(added) of \(songs.count) song(s) to \(playlist.name) (from \(source))")
         }
     }

@@ -13,7 +13,6 @@ struct ArtistScreen: View {
     @State private var resolveError: String?
     @State private var offset: CGFloat = 0
     @State private var showLong = false
-    @State private var toast = ToastTimer()
 
     private typealias A = ArtistValues
     private typealias H = HomeValues
@@ -34,8 +33,9 @@ struct ArtistScreen: View {
             }
             PageHeaderBand(title: title, opacity: pageBandOpacity(offset: offset, start: A.Hero.bandStart))
             PageBackButton(action: services.back)
-            PageMoreButton { openMenu() }
-            PageToast(text: toast.text)
+            if let artistID {
+                PageShareButton { SharePresenter.share(ShareLinks.artist(artistID)) }
+            }
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -166,8 +166,7 @@ struct ArtistScreen: View {
         return PageActionsRow(onShuffle: { play(page, id: id, shuffled: true) },
                               onPlay: { play(page, id: id, shuffled: false) }) {
             Button {
-                let now = services.collections.toggleFollow(id: id, name: page.name, photoURL: page.photoURL)
-                showToast(now ? ArtistStrings.followed(page.name) : ArtistStrings.removedFromLibrary)
+                services.toggleFollow(BrowseArtist(id: id, name: page.name, photoURL: page.photoURL))
             } label: {
                 Group {
                     if followed {
@@ -242,8 +241,7 @@ struct ArtistScreen: View {
                     BrowseSongRow(song: song, number: index + 1, subtitle: track.plays ?? track.artist,
                                   isCurrent: song.videoID == currentID, isLiked: services.likes.isLiked(song.videoID),
                                   onPlay: { playTop(all, at: index, name: page.name) },
-                                  onMore: { services.sheets.openSongMenu(song, playlistID: nil, context: page.name,
-                                                                         place: .artistPopular) })
+                                  menu: SongMenu(song: song, context: page.name, place: .artist, services: services))
                 }
                 if all.count > ArtistLogic.popularShort {
                     GlassPill(title: showLong ? ArtistStrings.showLess : ArtistStrings.showMore) {
@@ -266,7 +264,8 @@ struct ArtistScreen: View {
                     services.open(.releases(artistID: id))
                 }
                 ForEach(Array(shown.enumerated()), id: \.element.id) { index, release in
-                    ReleaseRow(release: release, label: index == 0 ? ArtistStrings.latestRelease : nil) {
+                    ReleaseRow(release: release, label: index == 0 ? ArtistStrings.latestRelease : nil,
+                               menu: releaseMenu(release, artist: page.name, artistID: id, services: services)) {
                         services.open(.album(AlbumRef(id: release.id, title: release.title)))
                     }
                 }
@@ -309,6 +308,7 @@ struct ArtistScreen: View {
                                 .frame(width: C.cardWidth, alignment: .leading)
                             }
                             .buttonStyle(.plain)
+                            .holdMenu(tile: tileMenu(item))
                         }
                     }
                     .padding(.horizontal, C.sidePadding)
@@ -317,6 +317,14 @@ struct ArtistScreen: View {
             }
             .padding(.top, A.Section.gap)
         }
+    }
+
+    /// Playlist tiles (VL...) only, as for the tap.
+    private func tileMenu(_ item: BrowseTile) -> PageMenu? {
+        guard item.id.hasPrefix("VL") else { return nil }
+        return PageMenu(subject: .ytPlaylist(SearchPlaylist(id: item.id, title: item.title, owner: "",
+                                                            artworkURL: item.artworkURL)),
+                        services: services)
     }
 
     @ViewBuilder
@@ -343,6 +351,7 @@ struct ArtistScreen: View {
                                 .frame(width: C.artistWidth)
                             }
                             .buttonStyle(.plain)
+                            .holdMenu(tile: PageMenu(subject: .artist(artist), services: services))
                         }
                     }
                     .padding(.horizontal, C.sidePadding)
@@ -404,42 +413,19 @@ struct ArtistScreen: View {
         guard !songs.isEmpty else { return }
         let start = shuffled ? Int.random(in: songs.indices) : 0
         services.player.playList(songs, startAt: start, context: page.name, shuffle: shuffled)
-        if shuffled { showToast(ArtistStrings.shuffling(page.name)) }
+        if shuffled { services.toaster.show(ArtistStrings.shuffling(page.name)) }
     }
 
     private func playTop(_ tracks: [BrowseTrack], at index: Int, name: String) {
         services.player.playList(tracks.map { Song($0) }, startAt: index, context: name)
     }
+}
 
-    /// 0.20.0: the artist sheet (round photo, name): Share, Follow / Unfollow (Go to radio removed in 0.21.1).
-    private func openMenu() {
-        guard let page, let id = artistID else {
-            services.metrics.recordQueueEvent("Artist menu: page not loaded yet")
-            return
-        }
-        let following = services.collections.follows(id)
-        services.sheets.openPageMenu(
-            .init(artworkURL: page.photoURL, round: true, title: page.name, subtitle: nil),
-            items: PageMenuLogic.artist(following: following)) { item in
-                switch item {
-                case .share:
-                    SharePresenter.share(PageMenuLogic.shareURL(artistChannelID: id))
-                case .follow:
-                    let now = services.collections.toggleFollow(id: id, name: page.name, photoURL: page.photoURL)
-                    showToast(now ? ArtistStrings.followed(page.name) : ArtistStrings.removedFromLibrary)
-                default:
-                    break // Not in the artist menu (`PageMenuLogic.artist`).
-                }
-            }
-    }
-
-    private func showToast(_ text: String) {
-        let id = toast.show(text)
-        Task {
-            try? await Task.sleep(for: A.Toast.duration)
-            toast.hide(ifStill: id)
-        }
-    }
+/// An album, single or EP held on its artist's pages.
+@MainActor
+func releaseMenu(_ release: BrowseRelease, artist: String, artistID: String, services: PageServices) -> PageMenu {
+    PageMenu(subject: .album(SearchAlbum(release: release, artist: artist, artistID: artistID, isExplicit: false)),
+             services: services, onArtistPage: true)
 }
 
 /// Person with a plus (Follow), in a 24 grid.

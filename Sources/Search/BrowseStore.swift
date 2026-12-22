@@ -92,6 +92,13 @@ final class BrowseStore {
         }
     }
 
+    /// The album, loaded now if it isn't yet (menus, 0.25.0).
+    func album(_ id: String) async -> Load<AlbumPage> {
+        loadAlbum(id, retry: albums[id]?.value == nil)
+        await finished("album " + id)
+        return albums[id] ?? .failed(ArtistStrings.loadFailed)
+    }
+
     // MARK: Playlist
 
     /// At most this many pages of 100 (2,000 songs).
@@ -121,6 +128,19 @@ final class BrowseStore {
                 if playlists[id]?.value == nil { playlists[id] = .failed(BrowseFailure.message(error)) }
                 note("playlist \(id) failed: \(BrowseFailure.detail(error))")
             }
+        }
+    }
+
+    /// The playlist with all its songs, loaded now if it isn't yet (menus, 0.25.0).
+    func playlist(_ id: String) async -> Load<PlaylistPage> {
+        loadPlaylist(id, retry: playlists[id]?.value == nil)
+        await finished("playlist " + id)
+        return playlists[id] ?? .failed(ArtistStrings.loadFailed)
+    }
+
+    private func finished(_ key: String) async {
+        while running.contains(key), !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(50))
         }
     }
 

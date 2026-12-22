@@ -17,8 +17,8 @@ struct SearchScreen: View {
     let isActive: Bool
     /// Changes when the Search tab is tapped again while selected: the field takes focus.
     let focusRequest: Int
-    /// Song menu (0.16.0).
-    let sheets: PlaylistSheets
+    /// The menus (0.25.0).
+    let services: PageServices
     /// 0.19.0: Follow (artist rows) and + (album and playlist rows) save to Library.
     let collections: SavedCollections
     /// 0.19.0: artist, album and playlist rows open their pages on the Search tab.
@@ -35,7 +35,6 @@ struct SearchScreen: View {
     @State private var listGeometry = ListGeometry()
     @State private var pendingEvents: [String] = []
     @State private var logScheduled = false
-    @State private var toast = ToastTimer()
 
     private typealias V = SearchValues
     private typealias H = HomeValues
@@ -75,7 +74,6 @@ struct SearchScreen: View {
                 .ignoresSafeArea(.keyboard)
 
             TopFade()
-            PageToast(text: toast.text)
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -231,11 +229,8 @@ struct SearchScreen: View {
         case let .song(track):
             let song = Song(track)
             SearchRow(song: song, liked: likes.isLiked(song.videoID), style: .result,
-                      onPlay: { play(song) }, onLike: { likes.toggle(song) },
-                      onMore: {
-                          fieldFocused = false
-                          sheets.openSongMenu(song, playlistID: nil, context: QueueContext.recentSearches)
-                      })
+                      onPlay: { play(song) }, onLike: { services.like(song) },
+                      menu: SongMenu(song: song, context: QueueContext.recentSearches, services: services))
         case let .artist(artist):
             let following = collections.follows(artist.id)
             CatalogRow(title: artist.name, kindWord: ArtistStrings.artist, detail: nil, isExplicit: false,
@@ -245,10 +240,8 @@ struct SearchScreen: View {
                            fieldFocused = false
                            onOpen(.artist(ArtistRef(id: artist.id, name: artist.name)))
                        },
-                       onTrailing: {
-                           let now = collections.toggleFollow(id: artist.id, name: artist.name, photoURL: artist.photoURL)
-                           showToast(now ? ArtistStrings.followed(artist.name) : ArtistStrings.removedFromLibrary)
-                       })
+                       onTrailing: { services.toggleFollow(artist) },
+                       menu: PageMenu(subject: .artist(artist), services: services))
         case let .album(album):
             CatalogRow(title: album.release.title, kindWord: ArtistStrings.kind(album.release.kind),
                        detail: album.artist, isExplicit: album.isExplicit, artworkURL: album.release.artworkURL,
@@ -257,10 +250,8 @@ struct SearchScreen: View {
                            fieldFocused = false
                            onOpen(.album(AlbumRef(id: album.release.id, title: album.release.title)))
                        },
-                       onTrailing: {
-                           let now = collections.toggleAlbum(album)
-                           showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
-                       })
+                       onTrailing: { services.toggleSaved(album) },
+                       menu: PageMenu(subject: .album(album), services: services))
         case let .playlist(playlist):
             CatalogRow(title: playlist.title, kindWord: LibraryStrings.typePlaylist, detail: playlist.owner,
                        isExplicit: false, artworkURL: playlist.artworkURL, round: false,
@@ -269,18 +260,8 @@ struct SearchScreen: View {
                            fieldFocused = false
                            onOpen(.ytPlaylist(YTPlaylistRef(id: playlist.id, title: playlist.title)))
                        },
-                       onTrailing: {
-                           let now = collections.togglePlaylist(playlist)
-                           showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
-                       })
-        }
-    }
-
-    private func showToast(_ text: String) {
-        let id = toast.show(text)
-        Task {
-            try? await Task.sleep(for: ArtistValues.Toast.duration)
-            toast.hide(ifStill: id)
+                       onTrailing: { services.toggleSaved(playlist) },
+                       menu: PageMenu(subject: .ytPlaylist(playlist), services: services))
         }
     }
 
@@ -298,8 +279,9 @@ struct SearchScreen: View {
                 ForEach(recents.songs) { song in
                     SearchRow(song: song, liked: likes.isLiked(song.videoID),
                               style: .recent(isCurrent: song.videoID == currentID),
-                              onPlay: { play(song) }, onLike: { likes.toggle(song) },
-                              onRemove: { recents.remove(song.videoID) })
+                              onPlay: { play(song) }, onLike: { services.like(song) },
+                              onRemove: { recents.remove(song.videoID) },
+                              menu: SongMenu(song: song, context: QueueContext.recentSearches, services: services))
                 }
             }
             .padding(.top, R.listMarginTop)
@@ -344,7 +326,7 @@ private struct PageGeometry: Equatable {
 }
 
 /// One song row: 48 pt, whole row plays; the like circle toggles Liked songs.
-/// `.result`: dots (inert) and the like circle at x 377 (Search.dc.html).
+/// `.result`: dots (the song menu) and the like circle at x 377 (Search.dc.html).
 /// `.recent`: no dots, like circle at x 329.7, an X that removes the song from the recent
 /// searches, narrower text, and the current song's title in blue (Search2.dc.html).
 private struct SearchRow: View {
@@ -359,8 +341,8 @@ private struct SearchRow: View {
     let onPlay: () -> Void
     let onLike: () -> Void
     var onRemove: () -> Void = {}
-    /// 0.16.0: result rows' dots open the song menu (40 x 44 touch area, clear of the like circle's).
-    var onMore: (() -> Void)? = nil
+    /// Touch and hold; on result rows also the dots (40 x 44 touch area, clear of the like circle's).
+    let menu: SongMenu
 
     private typealias V = SearchValues
     private typealias R = SearchValues.Row
@@ -391,31 +373,17 @@ private struct SearchRow: View {
                         .frame(width: textWidth, height: R.subtitleLineHeight, alignment: .leading)
                         .clipped()
                         .offset(x: R.textX, y: R.subtitleTop)
-                    if !isRecent {
-                        Image(V.Icon.more)
-                            .renderingMode(.template)
-                            .resizable()
-                            .frame(width: V.Dots.width, height: V.Dots.height)
-                            .foregroundStyle(H.Colours.textMain.opacity(V.Dots.opacity))
-                            .offset(x: V.Dots.x, y: V.Dots.y)
-                            .accessibilityHidden(true)
-                    }
                 }
                 .frame(width: H.canvasWidth, height: R.height)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            .holdMenu(menu)
 
-            if let onMore, !isRecent {
-                Button(action: onMore) {
-                    Color.clear
-                        .frame(width: 40, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(PlaylistStrings.more)
-                .offset(x: V.Dots.x + V.Dots.width / 2 - 20, y: R.height / 2 - 22)
+            if !isRecent {
+                SongDotsMenu(menu: menu, colour: H.Colours.textMain.opacity(V.Dots.opacity), width: 40)
+                    .offset(x: V.Dots.x + V.Dots.width / 2 - 20, y: V.Dots.y + V.Dots.height / 2 - 22)
             }
             likeButton
             if isRecent { removeButton }
@@ -512,6 +480,8 @@ private struct CatalogRow: View {
     let trailing: Trailing
     let onOpen: () -> Void
     let onTrailing: () -> Void
+    /// Touch and hold.
+    let menu: PageMenu
 
     private typealias V = SearchValues
     private typealias R = SearchValues.Row
@@ -548,6 +518,8 @@ private struct CatalogRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            .holdMenu(menu, title: title, subtitle: [kindWord, detail ?? ""].filter { !$0.isEmpty }.joined(separator: " • "),
+                      artworkURL: artworkURL, round: round)
 
             switch trailing {
             case let .save(saved): saveButton(saved)

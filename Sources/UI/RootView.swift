@@ -34,6 +34,8 @@ struct RootView: View {
     @State private var createCloseRequest = 0
     /// Add sheet and playlist picker (0.16.0).
     @State private var sheets = PlaylistSheets()
+    /// The one toast, over every page (0.25.0).
+    @State private var toaster = Toaster()
     /// Now Playing zooms out of the mini player and back into it (0.22.0, 2d).
     @Namespace private var playerZoom
 
@@ -52,6 +54,9 @@ struct RootView: View {
             if showCreate { createSheet }
             // Now Playing shows the picker itself while it is open (it covers this view).
             if let sheet = sheets.sheet, !showPlayer { playlistSheet(sheet) }
+            ToastOverlay(toaster: toaster)
+                .ignoresSafeArea()
+                .ignoresSafeArea(.keyboard)
         }
         // Anchored top-left, never centred: if any level still shrinks for the keyboard, only the
         // bottom is lost and nothing at the top moves (Search field rose 119.5 pt on b28/b29).
@@ -60,7 +65,7 @@ struct RootView: View {
         .preferredColorScheme(.dark)
         // System controls (sheets, the debug screen, text carets) use the app's accent too.
         .tint(AppAccent.color)
-        // Now Playing's artist name / menu and the song menus ask for a page (0.18.0).
+        // Now Playing's artist name and menu ask for a page (0.18.0).
         .onChange(of: sheets.pageRequestCount) { _, _ in
             guard let route = sheets.pageRequest else { return }
             if showPlayer { showPlayer = false }
@@ -86,7 +91,7 @@ struct RootView: View {
         }
         .fullScreenCover(isPresented: $showPlayer) {
             NowPlayingScreen(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
-                             lyrics: lyrics)
+                             lyrics: lyrics, services: makeServices(open: { sheets.requestPage($0) }))
                 // Grows out of the mini player; iOS's swipe down shrinks it back (0.22.0, 2d).
                 .navigationTransition(.zoom(sourceID: PlayerZoom.sourceID, in: playerZoom))
         }
@@ -104,7 +109,7 @@ struct RootView: View {
     private var homeScreen: some View {
         PageNavigation(
             path: $homePath,
-            root: AnyView(HomeScreen(player: player, feed: home, sheets: sheets, onOpen: { open($0) })),
+            root: AnyView(HomeScreen(player: player, feed: home, services: services, onOpen: { open($0) })),
             page: { page($0) })
         .ignoresSafeArea()
     }
@@ -113,7 +118,7 @@ struct RootView: View {
         PageNavigation(
             path: $searchPath,
             root: AnyView(SearchScreen(player: player, search: search, likes: likes, recents: recents, metrics: metrics,
-                                       isActive: tab == .search, focusRequest: searchFocusRequest, sheets: sheets,
+                                       isActive: tab == .search, focusRequest: searchFocusRequest, services: services,
                                        collections: collections,
                                        onOpen: { open($0) })),
             page: { page($0) })
@@ -128,7 +133,7 @@ struct RootView: View {
         // the root does; the edge swipe still goes back as in iOS.
         PageNavigation(
             path: $libraryPath,
-            root: AnyView(LibraryScreen(likes: likes, playlists: playlists, collections: collections,
+            root: AnyView(LibraryScreen(likes: likes, playlists: playlists, collections: collections, services: services,
                                         onShowDebug: { showDebug = true },
                                         onOpenSettings: { libraryPath.append(.settings) },
                                         onOpen: { item in
@@ -158,11 +163,11 @@ struct RootView: View {
     private func page(_ route: AppRoute) -> AnyView {
         switch route {
         case .liked:
-            AnyView(LikedSongsScreen(player: player, likes: likes, metrics: metrics, sheets: sheets,
+            AnyView(LikedSongsScreen(player: player, likes: likes, metrics: metrics, services: services,
                                      onBack: goBack))
         case let .playlist(id):
             AnyView(MyPlaylistScreen(id: id, player: player, playlists: playlists,
-                                     recommendations: recommendations, metrics: metrics, sheets: sheets,
+                                     recommendations: recommendations, metrics: metrics, services: services,
                                      onBack: goBack))
         case let .artist(ref):
             AnyView(ArtistScreen(ref: ref, services: services))
@@ -179,9 +184,9 @@ struct RootView: View {
         case .settings:
             AnyView(SettingsScreen(history: history, onOpen: { open($0) }, onBack: goBack))
         case .settingsListening:
-            AnyView(ListeningScreen(history: history, player: player, onOpen: { open($0) }, onBack: goBack))
+            AnyView(ListeningScreen(history: history, player: player, services: services, onOpen: { open($0) }, onBack: goBack))
         case .settingsRecent:
-            AnyView(RecentlyPlayedScreen(history: history, player: player, onBack: goBack))
+            AnyView(RecentlyPlayedScreen(history: history, player: player, services: services, onBack: goBack))
         case .settingsPlayback:
             AnyView(PlaybackSettingsScreen(onBack: goBack))
         case .settingsAppearance:
@@ -191,9 +196,11 @@ struct RootView: View {
         }
     }
 
-    private var services: PageServices {
+    private var services: PageServices { makeServices(open: { open($0) }) }
+
+    private func makeServices(open: @escaping (AppRoute) -> Void) -> PageServices {
         PageServices(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
-                     browse: browse, collections: collections, open: { open($0) }, back: { goBack() })
+                     toaster: toaster, browse: browse, collections: collections, open: open, back: { goBack() })
     }
 
     /// Pushes a page on the tab in front.
@@ -267,59 +274,6 @@ struct RootView: View {
                 .transition(.identity)
         case let .pick(songs, source):
             pickerSheet(songs: songs, source: source)
-        case let .songMenu(song, playlistID, context, place):
-            let items = SongMenuLogic.items(for: place)
-            DragSheet(
-                name: "Song menu",
-                frame: SongMenuCard.frame(itemCount: items.count),
-                scrim: MyPlaylistValues.SongMenu.scrim,
-                closeRequest: sheets.closeRequest,
-                excluded: { _ in false },
-                onClosed: { sheets.closed() },
-                content: AnyView(SongMenuCard(song: song, items: items, isLiked: likes.isLiked(song.videoID),
-                                              onSelect: { item in
-                    songMenuSelected(item, song: song, playlistID: playlistID, context: context)
-                })))
-                .frame(width: V.canvasWidth, height: V.canvasHeight)
-                .ignoresSafeArea()
-                .transition(.identity)
-        case let .pageMenu(header, items):
-            DragSheet(
-                name: "Page menu",
-                frame: MenuCard.frame(itemCount: items.count),
-                scrim: MyPlaylistValues.SongMenu.scrim,
-                closeRequest: sheets.closeRequest,
-                excluded: { _ in false },
-                onClosed: { sheets.closed() },
-                content: AnyView(MenuCard(artworkURL: header.artworkURL.flatMap(URL.init(string:)), round: header.round,
-                                          title: header.title, subtitle: header.subtitle,
-                                          rows: items.map { MenuCard.Row(title: PageMenuText.title($0),
-                                                                         glyph: PageMenuText.glyph($0) ?? .line(.share)) },
-                                          onSelect: { i in
-                    let item = items[i]
-                    sheets.requestClose()
-                    sheets.pageMenuHandler?(item)
-                })))
-                .frame(width: V.canvasWidth, height: V.canvasHeight)
-                .ignoresSafeArea()
-                .transition(.identity)
-        case let .sort(key, options):
-            let current = PlaylistSort(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .custom
-            DragSheet(
-                name: "Sort",
-                frame: SortSheet.frame(count: options.count),
-                scrim: MyPlaylistValues.SongMenu.scrim,
-                closeRequest: sheets.closeRequest,
-                excluded: { _ in false },
-                onClosed: { sheets.closed() },
-                content: AnyView(SortSheet(options: options, current: current, onPick: { sort in
-                    UserDefaults.standard.set(sort.rawValue, forKey: key)
-                    metrics.recordQueueEvent("Sort: \(sort.rawValue) (\(key))")
-                    sheets.requestClose()
-                }, onCancel: { sheets.requestClose() })))
-                .frame(width: V.canvasWidth, height: V.canvasHeight)
-                .ignoresSafeArea()
-                .transition(.identity)
         case let .details(id):
             if let playlist = playlists.playlist(id) {
                 DetailsSheetHost(playlist: playlist, playlists: playlists, metrics: metrics, sheets: sheets)
@@ -363,38 +317,6 @@ struct RootView: View {
             .frame(width: V.canvasWidth, height: V.canvasHeight)
             .ignoresSafeArea()
             .transition(.identity)
-    }
-
-    /// Song menu choices (SongMenu board). Share only closes the card for now (logged).
-    private func songMenuSelected(_ item: SongMenuItem, song: Song, playlistID: UUID?, context: String) {
-        switch item {
-        case .addToPlaylist:
-            sheets.replace(with: .pick(songs: [song], source: "Song menu"))
-        case .removeFromPlaylist:
-            if let playlistID {
-                let removed = playlists.remove(song.videoID, from: playlistID)
-                metrics.recordQueueEvent("Playlist: \(removed ? "removed" : "did not have") \(song.videoID) (song menu)")
-            }
-            sheets.requestClose()
-        case .addToQueue:
-            player.addToQueue([song], from: context)
-            sheets.requestClose()
-        case .goToArtist:
-            sheets.requestClose()
-            sheets.requestPage(.artist(ArtistRef(id: song.artistID, name: song.artist, song: song)))
-        case .goToAlbum:
-            sheets.requestClose()
-            sheets.requestPage(.album(AlbumRef(id: song.albumID, title: song.album ?? "", song: song)))
-        case .addToLiked:
-            let wasLiked = likes.isLiked(song.videoID)
-            likes.toggle(song)
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            metrics.recordQueueEvent("Song menu: \(wasLiked ? "unliked" : "liked") \(song.videoID)")
-            sheets.requestClose()
-        case .share:
-            metrics.recordQueueEvent("Song menu: \(SongMenuCard.title(item)): not built yet")
-            sheets.requestClose()
-        }
     }
 
     // MARK: Native tab bar (0.22.0)

@@ -52,8 +52,4 @@ enum MyPlaylistStrings {
     static let pickerDone = String(localized: "picker.done", defaultValue: "Done")
     static let pickerSavedIn = String(localized: "picker.savedIn", defaultValue: "Saved in")
     static let pickerNewPlaylist = String(localized: "picker.newPlaylist", defaultValue: "New playlist")
-
-    // Now Playing "..." (NowPlayingMenu board): two lines each.
-    static let nowPlayingAddToPlaylist = String(localized: "nowPlaying.menu.addToPlaylist", defaultValue: "Add to\nplaylist")
-    static let nowPlayingAddToQueue = String(localized: "nowPlaying.menu.addToQueue", defaultValue: "Add to\nQueue")
 }

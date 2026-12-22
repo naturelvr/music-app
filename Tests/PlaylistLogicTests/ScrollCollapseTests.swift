@@ -269,27 +269,8 @@ struct AddSheetTests {
     }
 }
 
-@Suite("Song menu and picker")
+@Suite("Remove, add again and picker")
 struct SongMenuPickerTests {
-    @Test("Remove from this playlist only on my playlists, in the board's order")
-    func items() {
-        #expect(SongMenuLogic.items(onMyPlaylist: true)
-            == [.share, .addToPlaylist, .removeFromPlaylist, .addToQueue, .goToAlbum, .goToArtist])
-        #expect(SongMenuLogic.items(onMyPlaylist: false)
-            == [.share, .addToPlaylist, .addToQueue, .goToAlbum, .goToArtist])
-    }
-
-    @Test("Card: 481.6 high at 386 with seven items; the bottom stays at 867.6 with six")
-    func card() {
-        #expect(close(SongMenuLogic.height(itemCount: 7), 481.6))
-        #expect(close(SongMenuLogic.top(itemCount: 7), 386))
-        #expect(close(SongMenuLogic.height(itemCount: 6), 427.9))
-        #expect(close(SongMenuLogic.top(itemCount: 6) + SongMenuLogic.height(itemCount: 6), 867.6))
-        // 0.24.0: the shortest song card has four items, bottom still at 867.6.
-        #expect(close(SongMenuLogic.height(itemCount: 4), 320.5, 1e-6))
-        #expect(close(SongMenuLogic.top(itemCount: 4) + SongMenuLogic.height(itemCount: 4), 867.6))
-    }
-
     @Test("Remove from the playlist, then add again: back at the top")
     func removeThenAdd() {
         let removed = PlaylistEditing.removing("b", from: entries("a", "b", "c"), key: entryKey)

@@ -128,6 +128,9 @@ struct PlaylistSortTests {
     func options() {
         #expect(PlaylistSort.options(hasAddedDates: true).count == 5)
         #expect(PlaylistSort.options(hasAddedDates: false) == [.custom, .title, .artist, .album])
+        #expect(PlaylistSort.likedOptions.first == .recentlyAdded)
+        #expect(!PlaylistSort.likedOptions.contains(.custom))
+        #expect(PlaylistSort.libraryOptions == [.recentlyAdded, .title])
         #expect(PlaylistSort.storageKey("VLPL1") == "playlistSort.VLPL1")
     }
 }
@@ -153,44 +156,5 @@ struct PlaylistDetailsTests {
         let c = PlaylistDetailsLogic.cleaned(name: "  Rain \n", description: " \n ")
         #expect(c.name == "Rain")
         #expect(c.description == nil)
-    }
-}
-
-@Suite("Page and song menus")
-struct PageMenuTests {
-    @Test("My playlist popover: seven working items; an empty playlist has none that need songs")
-    func myPlaylist() {
-        #expect(PageMenuLogic.myPlaylist(isEmpty: false)
-            == [.sort, .addToThisPlaylist, .editPlaylist, .nameAndDetails, .deletePlaylist, .addToQueue,
-                .addToOtherPlaylist])
-        #expect(PageMenuLogic.myPlaylist(isEmpty: true)
-            == [.sort, .addToThisPlaylist, .nameAndDetails, .deletePlaylist])
-    }
-
-    @Test("Saved state picks the item")
-    func saved() {
-        #expect(PageMenuLogic.ytPlaylist(saved: true)
-            == [.sort, .share, .saveToLibrary(saved: true), .addToQueue, .addToOtherPlaylist])
-        #expect(PageMenuLogic.album(saved: false) == [.share, .saveToLibrary(saved: false), .addToPlaylist,
-                                                       .goToArtist])
-        #expect(PageMenuLogic.artist(following: true) == [.share, .follow(following: true)])
-    }
-
-    @Test("Share links")
-    func links() {
-        #expect(PageMenuLogic.shareURL(playlistBrowseID: "VLPLabc") == "https://music.youtube.com/playlist?list=PLabc")
-        #expect(PageMenuLogic.shareURL(playlistBrowseID: "OLAK5") == "https://music.youtube.com/playlist?list=OLAK5")
-        #expect(PageMenuLogic.shareURL(albumBrowseID: "MPREb_x") == "https://music.youtube.com/browse/MPREb_x")
-        #expect(PageMenuLogic.shareURL(artistChannelID: "UC1") == "https://music.youtube.com/channel/UC1")
-    }
-
-    @Test("Song cards per page")
-    func songCards() {
-        #expect(SongMenuLogic.items(for: .album)
-            == [.share, .addToPlaylist, .addToLiked, .addToQueue, .goToArtist])
-        #expect(SongMenuLogic.items(for: .ytPlaylist)
-            == [.share, .addToLiked, .addToPlaylist, .addToQueue])
-        #expect(SongMenuLogic.items(for: .artistPopular) == [.share, .addToPlaylist, .addToQueue, .goToAlbum])
-        #expect(SongMenuLogic.items(for: .myPlaylist) == SongMenuLogic.items(onMyPlaylist: true))
     }
 }

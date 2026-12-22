@@ -25,16 +25,8 @@ struct CollectionPage: View {
     let context: String
     let services: PageServices
     let onToggleSave: () -> Void
-    /// The toast's text (owned by the screen, which knows what was saved).
-    let toastText: String?
-    /// 0.20.0: the song card's items for this page.
-    var songPlace: SongMenuPlace = .other
-    /// 0.20.0: the "..." opens this popover (YouTube playlists) ...
-    var popover: [MenuEntry]? = nil
-    /// ... or calls this (albums: the bottom sheet).
-    var onMore: (() -> Void)? = nil
-
-    @State private var menuShown = false
+    /// The "..." menu (0.25.0).
+    let menu: PageMenu
 
     @State private var offset: CGFloat = 0
     @State private var tint: Color?
@@ -51,8 +43,7 @@ struct CollectionPage: View {
 
     init(title: String, line2: String, onLine2: (() -> Void)? = nil, meta: String, artworkURL: String?, songs: [Song],
          isPlaylist: Bool, isSaved: Bool, context: String, services: PageServices, onToggleSave: @escaping () -> Void,
-         toastText: String?, songPlace: SongMenuPlace = .other, popover: [MenuEntry]? = nil,
-         onMore: (() -> Void)? = nil) {
+         menu: PageMenu) {
         self.title = title
         self.line2 = line2
         self.onLine2 = onLine2
@@ -64,10 +55,7 @@ struct CollectionPage: View {
         self.context = context
         self.services = services
         self.onToggleSave = onToggleSave
-        self.toastText = toastText
-        self.songPlace = songPlace
-        self.popover = popover
-        self.onMore = onMore
+        self.menu = menu
         // Playlists open scrolled past the reveal zone (as my playlists, 0.16.1).
         _scrollPosition = State(initialValue: ScrollPosition(point: CGPoint(x: 0, y: isPlaylist ? V.revealZone : 0)))
     }
@@ -110,25 +98,7 @@ struct CollectionPage: View {
                     .modifier(CollapsingFindBar(reveal: zone, offset: offset, pinBlend: find.pinBlend))
             }
             PageBackButton(action: services.back)
-            PageMoreButton {
-                findFocused = false
-                if popover != nil {
-                    withAnimation(.easeOut(duration: 0.2)) { menuShown.toggle() }
-                } else {
-                    onMore?()
-                }
-            }
-            if menuShown, let popover {
-                Color.clear
-                    .frame(width: H.canvasWidth, height: H.canvasHeight)
-                    .contentShape(.rect)
-                    .onTapGesture { closeMenu() }
-                PopoverMenu(entries: popover,
-                            onClose: { closeMenu() })
-                    .offset(x: QueueValues.Menu.x, y: QueueValues.Menu.y)
-                    .transition(.scale(scale: 0.92, anchor: .topTrailing).combined(with: .opacity))
-            }
-            PageToast(text: toastText)
+            PageMoreButton { menu }
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -146,10 +116,6 @@ struct CollectionPage: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardHeight = 0
         }
-    }
-
-    private func closeMenu() {
-        withAnimation(.easeOut(duration: 0.2)) { menuShown = false }
     }
 
     /// The cover's main colour (Now Playing's extractor).
@@ -200,11 +166,8 @@ struct CollectionPage: View {
                                       findFocused = false
                                       services.player.playList(songs, startAt: entry.index, context: context)
                                   },
-                                  onMore: {
-                                      findFocused = false
-                                      services.sheets.openSongMenu(entry.song, playlistID: nil, context: context,
-                                                                   place: songPlace)
-                                  })
+                                  menu: SongMenu(song: entry.song, context: context,
+                                                 place: isPlaylist ? .other : .album, services: services))
                 }
             }
             Text(ArtistStrings.songsAndLengthDot(songs.count, seconds: seconds))
@@ -356,7 +319,8 @@ private struct CollectionRow: View {
     let isCurrent: Bool
     let isLiked: Bool
     let onPlay: () -> Void
-    let onMore: () -> Void
+    /// Behind the dots and on touch and hold.
+    let menu: SongMenu
 
     private typealias R = CollectionValues.Row
     private typealias A = ArtistValues
@@ -398,19 +362,10 @@ private struct CollectionRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .holdMenu(menu)
 
-            Button(action: onMore) {
-                Image(P.Icon.more)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: P.Rows.dotsWidth, height: P.Rows.dotsHeight)
-                    .foregroundStyle(P.Colours.dots)
-                    .frame(width: R.dotsSize, height: R.dotsSize)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(PlaylistStrings.more)
-            .offset(x: R.dotsX, y: R.dotsTop)
+            SongDotsMenu(menu: menu, colour: P.Colours.dots, width: R.dotsSize, height: R.dotsSize)
+                .offset(x: R.dotsX, y: R.dotsTop)
 
             A.Colours.text.opacity(R.lineOpacity)
                 .frame(width: H.canvasWidth - 2 * R.lineInset, height: R.lineHeight)

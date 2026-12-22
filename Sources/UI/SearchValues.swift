@@ -157,7 +157,6 @@ enum SearchValues {
     }
 
     enum Icon {
-        static let more = "row-more"
         /// Same drawing as Now Playing's `add` (circle r10, stroke 2.4).
         static let add = "add"
         static let clear = "clear-x"

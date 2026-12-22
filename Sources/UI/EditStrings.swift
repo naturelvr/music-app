@@ -16,7 +16,6 @@ enum EditStrings {
     static let toTop = String(localized: "edit.toTop", defaultValue: "To top")
     static let toBottom = String(localized: "edit.toBottom", defaultValue: "To bottom")
 
-    static let sortBy = String(localized: "sort.title", defaultValue: "Sort by")
     static func sortName(_ sort: PlaylistSort) -> String {
         switch sort {
         case .custom: String(localized: "sort.custom", defaultValue: "Custom order")
@@ -43,7 +42,10 @@ enum EditStrings {
     static let removeFromLibrary = String(localized: "menu.removeFromLibrary", defaultValue: "Remove from Your Library")
     static let follow = String(localized: "artist.follow", defaultValue: "Follow")
     static let unfollow = String(localized: "menu.unfollow", defaultValue: "Unfollow")
-    static func addedToQueue(_ count: Int) -> String {
-        String(localized: "menu.addedToQueue", defaultValue: "\(count) songs added to the queue")
-    }
+
+    // Toasts (0.25.0).
+    static let addedToQueue = String(localized: "menu.addedToQueue", defaultValue: "Added to Queue")
+    static let addedToLiked = String(localized: "menu.addedToLiked", defaultValue: "Added to Liked Songs")
+    static let removedFromLiked = String(localized: "menu.removedFromLiked", defaultValue: "Removed from Liked Songs")
+    static let songsFailed = String(localized: "menu.songsFailed", defaultValue: "Couldn’t load the songs.")
 }

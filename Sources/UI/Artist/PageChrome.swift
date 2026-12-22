@@ -31,24 +31,24 @@ struct PageBackButton: View {
     }
 }
 
-/// "...": glass circle at (342, 62), as on the playlist pages. Nothing in it yet (logged).
-struct PageMoreButton: View {
+/// Share, where the other pages have "..." (artist page, 0.25.0).
+struct PageShareButton: View {
     let action: () -> Void
 
     var body: some View {
         typealias M = QueueValues.Menu
         return Button(action: action) {
-            Image(NowPlayingValues.Icon.more)
-                .renderingMode(.template)
-                .resizable()
-                .frame(width: M.iconSize, height: M.iconSize)
+            Image(systemName: MenuSymbols.share)
+                .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(A.Colours.text)
+                // The arrow's box sits low in the symbol: optically centred.
+                .offset(y: -1.5)
                 .frame(width: M.buttonSize, height: M.buttonSize)
-                .glassEffect(.regular, in: .circle)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(PlaylistStrings.more)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .accessibilityLabel(QueueStrings.menuShare)
         .offset(x: M.buttonX, y: M.buttonY)
     }
 }
@@ -118,22 +118,6 @@ struct PageToast: View {
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .animation(.easeOut(duration: 0.25), value: text)
         .allowsHitTesting(false)
-    }
-}
-
-/// Shows a toast for 1.8 s; a newer one replaces it.
-struct ToastTimer {
-    private(set) var text: String?
-    private var shown = 0
-
-    mutating func show(_ value: String) -> Int {
-        shown += 1
-        text = value
-        return shown
-    }
-
-    mutating func hide(ifStill id: Int) {
-        if shown == id { text = nil }
     }
 }
 
@@ -285,7 +269,8 @@ struct BrowseSongRow: View {
     let isCurrent: Bool
     let isLiked: Bool
     let onPlay: () -> Void
-    let onMore: () -> Void
+    /// Behind the dots and on touch and hold.
+    let menu: SongMenu
 
     var body: some View {
         typealias R = A.Rows
@@ -328,18 +313,9 @@ struct BrowseSongRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            Button(action: onMore) {
-                Image(P.Icon.more)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: P.Rows.dotsWidth, height: P.Rows.dotsHeight)
-                    .foregroundStyle(P.Colours.dots)
-                    .frame(width: R.dotsArea, height: R.dotsArea)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(PlaylistStrings.more)
-            .padding(.trailing, R.dotsRight)
+            .holdMenu(menu)
+            SongDotsMenu(menu: menu, colour: P.Colours.dots, width: R.dotsArea, height: R.dotsArea)
+                .padding(.trailing, R.dotsRight)
         }
         .frame(width: H.canvasWidth, height: R.pitch)
     }
@@ -358,10 +334,12 @@ struct ExplicitBadge: View {
     }
 }
 
-/// A release row: cover 64, optional "Latest release", title, "Single · 2026".
+/// A release row: cover 64, optional "Latest release", title, "Single · 2026". Touch and hold: the
+/// album's menu.
 struct ReleaseRow: View {
     let release: BrowseRelease
     var label: String? = nil
+    let menu: PageMenu
     let onTap: () -> Void
 
     var body: some View {
@@ -392,6 +370,8 @@ struct ReleaseRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .holdMenu(menu, title: release.title, subtitle: ArtistStrings.kindYear(release.kind, release.year),
+                  artworkURL: release.artworkURL)
     }
 }
 

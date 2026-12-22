@@ -197,7 +197,7 @@ struct NewPlaylistForSongsSheet: View {
                 onCreate: { typed in
                     let playlist = playlists.create(named: typed)
                     let added = playlists.addAll(songs, to: playlist.id)
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    Haptics.light()
                     metrics.recordQueueEvent("Playlist created: \(playlist.name) with \(added) song(s) (picker, \(source))")
                     sheets.requestClose()
                 },

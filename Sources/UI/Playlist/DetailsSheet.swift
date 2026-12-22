@@ -2,90 +2,6 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// Sort sheet (approved demo EditMenusDemo): the song card's look (x 8.5, 385 wide, radius 40,
-/// grabber), bottom at 867.6 (top 507 with five options). "Sort by" 15 semibold 60% at (23, 43);
-/// options 17.5 / line 22 from 73, pitch 36.4, the chosen one in the accent with a check 22 at 24
-/// from the right; "Cancel" 17 semibold 75% centred, 44 high.
-struct SortSheet: View {
-    let options: [PlaylistSort]
-    let current: PlaylistSort
-    let onPick: (PlaylistSort) -> Void
-    let onCancel: () -> Void
-
-    private typealias M = MyPlaylistValues.SongMenu
-    static let firstTop: CGFloat = 73
-    static let pitch: CGFloat = 36.4
-    static let bottom: CGFloat = 867.6
-
-    /// Cancel's top: 292 with five options (demo); 24.6 under it to the card's bottom.
-    static func cancelTop(count: Int) -> CGFloat { 146.4 + CGFloat(count - 1) * pitch }
-
-    static func frame(count: Int) -> CGRect {
-        let height = cancelTop(count: count) + 44 + 24.6
-        return CGRect(x: M.x, y: bottom - height, width: M.width, height: height)
-    }
-
-    var body: some View {
-        let size = Self.frame(count: options.count).size
-        ZStack(alignment: .topLeading) {
-            Color.white.opacity(0.35)
-                .frame(width: M.grabberWidth, height: M.grabberHeight)
-                .clipShape(.rect(cornerRadius: 2))
-                .offset(x: M.grabberX, y: M.grabberTop)
-                .accessibilityHidden(true)
-            Text(EditStrings.sortBy)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(MyPlaylistValues.Colours.text.opacity(0.6))
-                .offset(x: 23, y: 43)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(options.indices, id: \.self) { i in
-                option(options[i], top: Self.firstTop + CGFloat(i) * Self.pitch)
-            }
-            Button(action: onCancel) {
-                Text(EditStrings.cancel)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(MyPlaylistValues.Colours.text.opacity(0.75))
-                    .frame(width: M.width, height: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .offset(y: Self.cancelTop(count: options.count))
-        }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .clipShape(.rect(cornerRadius: M.radius))
-        .menuGlass(cornerRadius: M.radius)
-        .foregroundStyle(MyPlaylistValues.Colours.text)
-    }
-
-    private func option(_ sort: PlaylistSort, top: CGFloat) -> some View {
-        let chosen = sort == current
-        return Button { onPick(sort) } label: {
-            ZStack(alignment: .topLeading) {
-                Color.clear
-                Text(EditStrings.sortName(sort))
-                    .font(.system(size: 17.5))
-                    .foregroundStyle(chosen ? AppAccent.color : MyPlaylistValues.Colours.text)
-                    .frame(height: 22)
-                    .offset(x: 23, y: 7)
-                if chosen {
-                    Path { p in
-                        p.move(to: CGPoint(x: 4, y: 12.5)); p.addLine(to: CGPoint(x: 9, y: 17.5))
-                        p.addLine(to: CGPoint(x: 20, y: 6.5))
-                    }
-                    .stroke(AppAccent.color, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
-                    .frame(width: 22, height: 22)
-                    .offset(x: M.width - 24 - 22, y: 7)
-                }
-            }
-            .frame(width: M.width, height: Self.pitch, alignment: .topLeading)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .offset(y: top - 7)
-        .accessibilityAddTraits(chosen ? .isSelected : [])
-    }
-}
-
 /// Name & details (approved demo; Nikola's screenshots). The card's look, 348.6 high, bottom at
 /// 867.6; with the keyboard up it sits on the keyboard. Cancel / "Name & details" / Save (accent,
 /// greyed until something changes); cover 108 (radius 8) at (15, 84) with a pencil badge: tap = the
@@ -183,7 +99,7 @@ struct DetailsSheet: View {
         }
         .frame(width: M.width, height: Self.height, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: M.radius))
-        .menuGlass(cornerRadius: M.radius)
+        .glassEffect(.regular.tint(M.glassTint), in: .rect(cornerRadius: M.radius))
         .foregroundStyle(MyPlaylistValues.Colours.text)
         .onChange(of: picked) { _, item in
             guard let item else { return }
@@ -245,7 +161,7 @@ private struct CoverPickerLabel: View {
                 .clipShape(.rect(cornerRadius: 8))
             ZStack {
                 Circle().fill(.black.opacity(0.45))
-                MenuIcon.pencil.shape
+                PencilShape()
                     .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .frame(width: 16, height: 16)
             }
@@ -262,5 +178,21 @@ private struct CoverPickerLabel: View {
         } else {
             LibraryCover(item: LibraryItem.playlist(playlist), size: DetailsSheet.coverSize, radius: 8)
         }
+    }
+}
+
+/// Pencil in a 24 grid: M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8 18.5z.
+private struct PencilShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = rect.width / 24
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
+        var p = Path()
+        p.move(to: pt(4, 20))
+        p.addLine(to: pt(5, 15.5))
+        p.addLine(to: pt(16, 4.5))
+        p.addQuadCurve(to: pt(19, 7.5), control: pt(19.6, 3.9))
+        p.addLine(to: pt(8, 18.5))
+        p.closeSubpath()
+        return p
     }
 }

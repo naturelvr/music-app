@@ -8,7 +8,7 @@ import UIKit
 struct HomeScreen: View {
     let player: Player
     let feed: HomeFeedStore
-    let sheets: PlaylistSheets
+    let services: PageServices
     let onOpen: (AppRoute) -> Void
 
     private typealias V = HomeValues
@@ -108,6 +108,7 @@ struct HomeScreen: View {
                 ForEach(Array(shelf.cards.enumerated()), id: \.offset) { _, card in
                     Button { open(card) } label: { HomeCardView(card: card) }
                         .buttonStyle(PressScaleStyle())
+                        .holdMenu(tile: PageMenu(subject: card.menuSubject, services: services))
                 }
             }
             .scrollTargetLayout()
@@ -128,7 +129,7 @@ struct HomeScreen: View {
                             let song = Song(track)
                             HomeSongRow(track: track, isCurrent: track.videoID == currentID,
                                         onPlay: { player.playSingle(song, context: shelf.title) },
-                                        onMore: { sheets.openSongMenu(song, playlistID: nil, context: shelf.title) })
+                                        menu: SongMenu(song: song, context: shelf.title, services: services))
                         }
                     }
                     .frame(width: S.songPageWidth, alignment: .top)
@@ -212,7 +213,8 @@ private struct HomeSongRow: View {
     let track: BrowseTrack
     let isCurrent: Bool
     let onPlay: () -> Void
-    let onMore: () -> Void
+    /// Behind the dots and on touch and hold.
+    let menu: SongMenu
     private typealias S = HomeValues.Shelf
 
     private var subtitle: String {
@@ -245,18 +247,10 @@ private struct HomeSongRow: View {
             }
             .buttonStyle(PressScaleStyle())
             .accessibilityElement(children: .combine)
+            .holdMenu(menu)
 
-            Button(action: onMore) {
-                Image(SearchValues.Icon.more)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: SearchValues.Dots.width, height: SearchValues.Dots.height)
-                    .foregroundStyle(HomeValues.Colours.textMain.opacity(S.dotsOpacity))
-                    .frame(width: S.dotsWidth, height: S.dotsHeight)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(PlaylistStrings.more)
+            SongDotsMenu(menu: menu, colour: HomeValues.Colours.textMain.opacity(S.dotsOpacity), width: S.dotsWidth,
+                         height: S.dotsHeight)
         }
         .frame(height: S.songRowHeight)
     }

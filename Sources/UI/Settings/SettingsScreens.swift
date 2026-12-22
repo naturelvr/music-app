@@ -151,6 +151,7 @@ struct SettingsScreen: View {
 struct ListeningScreen: View {
     let history: PlayHistory
     let player: Player
+    let services: PageServices
     let onOpen: (AppRoute) -> Void
     let onBack: () -> Void
 
@@ -174,13 +175,13 @@ struct ListeningScreen: View {
                     onOpen(.settingsRecent)
                 }
                 ForEach(rows(ListeningStats.recent(songs, limit: S.Row.recentShown)), id: \.videoID) { entry in
-                    SettingsSongRow(entry: entry, number: nil, player: player)
+                    SettingsSongRow(entry: entry, number: nil, player: player, services: services)
                 }
 
                 SettingsSectionTitle(title: SettingsStrings.mostPlayed)
                 let most = rows(ListeningStats.mostPlayed(songs, limit: S.Row.mostShown))
                 ForEach(Array(most.enumerated()), id: \.element.videoID) { index, entry in
-                    SettingsSongRow(entry: entry, number: index + 1, player: player)
+                    SettingsSongRow(entry: entry, number: index + 1, player: player, services: services)
                 }
 
                 SettingsSectionTitle(title: SettingsStrings.topArtists)
@@ -244,13 +245,14 @@ struct ListeningScreen: View {
 struct RecentlyPlayedScreen: View {
     let history: PlayHistory
     let player: Player
+    let services: PageServices
     let onBack: () -> Void
 
     var body: some View {
         SettingsPage(title: SettingsStrings.recentlyPlayed, onBack: onBack) {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(history.entries.sorted { $0.lastPlayed > $1.lastPlayed }, id: \.videoID) { entry in
-                    SettingsSongRow(entry: entry, number: nil, player: player)
+                    SettingsSongRow(entry: entry, number: nil, player: player, services: services)
                 }
             }
         }
@@ -528,6 +530,7 @@ struct SettingsSongRow: View {
     let entry: PlayHistory.Entry
     let number: Int?
     let player: Player
+    let services: PageServices
 
     var body: some View {
         Button {
@@ -561,6 +564,7 @@ struct SettingsSongRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .holdMenu(SongMenu(song: entry.song, context: SettingsStrings.listening, services: services))
     }
 }
 

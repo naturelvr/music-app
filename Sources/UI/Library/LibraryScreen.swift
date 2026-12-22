@@ -9,6 +9,8 @@ struct LibraryScreen: View {
     let playlists: Playlists
     /// Followed artists and saved albums (0.18.0).
     let collections: SavedCollections
+    /// Touch and hold menus (0.25.0).
+    let services: PageServices
     let onShowDebug: () -> Void
     /// The "N": Settings (0.23.0).
     let onOpenSettings: () -> Void
@@ -19,12 +21,16 @@ struct LibraryScreen: View {
 
     enum Layout: String { case list, grid }
     @AppStorage(LibraryValues.layoutKey) private var layout: Layout = .list
+    /// Recently added or Title (0.25.0).
+    @AppStorage(PlaylistSort.libraryKey) private var sortRaw = PlaylistSort.recentlyAdded.rawValue
 
     private typealias V = LibraryValues
     private typealias H = HomeValues
 
+    private var sort: PlaylistSort { PlaylistSort(rawValue: sortRaw) ?? .recentlyAdded }
+
     /// Pinned Liked songs first, then my playlists, newest created first (Nikola, Phase 4).
-    /// 0.18.0: followed artists and saved albums mixed in by date (newest first).
+    /// 0.18.0: followed artists and saved albums mixed in by date (newest first), or all by title (0.25.0).
     private var items: [LibraryItem] {
         var all: [LibraryItem] = []
         var rest: [LibraryItem] = []
@@ -51,10 +57,7 @@ struct LibraryScreen: View {
                                     browseID: saved.id, owner: saved.owner))
         }
         // Stable: playlists keep their order among themselves.
-        let sorted = rest.enumerated().sorted { a, b in
-            a.element.lastChange != b.element.lastChange ? a.element.lastChange > b.element.lastChange : a.offset < b.offset
-        }
-        return all + sorted.map(\.element)
+        return all + sort.apply(rest, title: \.title, artist: { $0.owner ?? "" }, album: { _ in "" }, added: { $0.lastChange })
     }
 
     var body: some View {
@@ -140,15 +143,7 @@ struct LibraryScreen: View {
         typealias S = V.SortRow
         let toggleIcon = layout == .list ? V.Icon.grid : V.Icon.list
         return HStack(spacing: 0) {
-            HStack(spacing: S.iconTextGap) {
-                Image(V.Icon.sort)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: S.sortIconWidth, height: S.sortIconHeight)
-                    .accessibilityHidden(true)
-                Text(LibraryStrings.recents)
-                    .font(.system(size: S.textSize))
-            }
+            sortMenu
             Spacer(minLength: 0)
             Button {
                 layout = layout == .list ? .grid : .list
@@ -169,6 +164,60 @@ struct LibraryScreen: View {
         .padding(.leading, S.paddingLeft)
         .padding(.trailing, S.paddingRight)
         .padding(.top, S.marginTop)
+    }
+
+    /// The current order; tap for the choices (0.25.0).
+    private var sortMenu: some View {
+        typealias S = V.SortRow
+        // 44 pt touch target around the 24 pt row, without moving it.
+        let extra = (S.toggleHitSize - S.height) / 2
+        return Menu {
+            Picker(MyPlaylistStrings.chipSort, selection: $sortRaw) {
+                SortChoices(options: PlaylistSort.libraryOptions)
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: S.iconTextGap) {
+                Image(V.Icon.sort)
+                    .renderingMode(.template)
+                    .resizable()
+                    .frame(width: S.sortIconWidth, height: S.sortIconHeight)
+                Text(EditStrings.sortName(sort))
+                    .font(.system(size: S.textSize))
+            }
+            .foregroundStyle(H.Colours.textMain)
+            .frame(height: S.height)
+            .padding(extra)
+            .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .padding(-extra)
+        .accessibilityLabel(MyPlaylistStrings.chipSort)
+        .accessibilityValue(EditStrings.sortName(sort))
+    }
+
+    /// What touch and hold is about; nil if the entry has just gone.
+    private func menu(_ item: LibraryItem) -> PageMenu? {
+        let subject: PageMenuSubject? = switch item.kind {
+        case .liked: .liked
+        case .playlist: item.playlistID.map { .playlist($0) }
+        case .artist:
+            collections.artists.first { $0.id == item.browseID }
+                .map { .artist(BrowseArtist(id: $0.id, name: $0.name, photoURL: $0.photoURL)) }
+        case .album:
+            collections.albums.first { $0.id == item.browseID }.map { album in
+                .album(SearchAlbum(release: BrowseRelease(id: album.id, title: album.title, kind: album.kind, year: album.year,
+                                                          artworkURL: album.artworkURL),
+                                   artist: album.artist, artistID: album.artistID, isExplicit: false))
+            }
+        case .ytPlaylist:
+            collections.playlists.first { $0.id == item.browseID }.map { saved in
+                .ytPlaylist(SearchPlaylist(id: saved.id, title: saved.title, owner: saved.owner, artworkURL: saved.artworkURL))
+            }
+        }
+        return subject.map { PageMenu(subject: $0, services: services) }
     }
 
     // MARK: List
@@ -202,6 +251,11 @@ struct LibraryScreen: View {
                 .onTapGesture { onOpen(item) }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
+                .contextMenu { menu(item) } preview: {
+                    HeldRowPreview(title: item.title, subtitle: item.heldSubtitle) {
+                        LibraryCover(item: item, size: 48, radius: 4)
+                    }
+                }
             }
         }
         .padding(.top, L.marginTop)
@@ -232,6 +286,8 @@ struct LibraryScreen: View {
                 .onTapGesture { onOpen(item) }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
+                .contentShape(.contextMenuPreview, .rect(cornerRadius: 12))
+                .contextMenu { menu(item) }
             }
         }
         .padding(.horizontal, G.sidePadding)
@@ -257,6 +313,17 @@ struct LibraryItem: Identifiable {
     var releaseKind: ReleaseKind? = nil
     /// 0.20.0: my playlist's picked photo (Name & details), shown instead of the collage.
     var customImage: UIImage? = nil
+
+    /// The subtitle as one text, for the lifted row.
+    var heldSubtitle: String {
+        switch kind {
+        case .liked: LibraryStrings.typePlaylist
+        case .artist: ArtistStrings.artist
+        case .playlist: LibraryStrings.typePlaylist + " • " + MyPlaylistStrings.ownerName
+        case .ytPlaylist: LibraryStrings.typePlaylist + " • " + (owner ?? "")
+        case .album: ArtistStrings.kind(releaseKind ?? .album) + " • " + (owner ?? "")
+        }
+    }
 
     /// One of my playlists (Library, picker, Name & details).
     static func playlist(_ playlist: Playlist, image: UIImage? = nil) -> LibraryItem {

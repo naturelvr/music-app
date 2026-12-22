@@ -751,16 +751,6 @@
         }
       }
     },
-    "library.recents" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recents"
-          }
-        }
-      }
-    },
     "library.showGrid" : {
       "localizations" : {
         "en" : {
@@ -873,12 +863,22 @@
         }
       }
     },
+    "menu.addedToLiked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to Liked Songs"
+          }
+        }
+      }
+    },
     "menu.addedToQueue" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld songs added to the queue"
+            "value" : "Added to Queue"
           }
         }
       }
@@ -903,12 +903,32 @@
         }
       }
     },
+    "menu.removedFromLiked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed from Liked Songs"
+          }
+        }
+      }
+    },
     "menu.share" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share"
+          }
+        }
+      }
+    },
+    "menu.songsFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load the songs."
           }
         }
       }
@@ -1019,26 +1039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add to Liked songs"
-          }
-        }
-      }
-    },
-    "nowPlaying.menu.addToPlaylist" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to\nplaylist"
-          }
-        }
-      }
-    },
-    "nowPlaying.menu.addToQueue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to\nQueue"
           }
         }
       }
@@ -2139,16 +2139,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recently added"
-          }
-        }
-      }
-    },
-    "sort.title" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sort by"
           }
         }
       }

@@ -60,15 +60,15 @@ struct ReleasesScreen: View {
                 chips
                 if filter == nil, let latest = ArtistLogic.latest(albums: albums, singles: singles) {
                     heading(ArtistStrings.latestRelease)
-                    row(latest)
+                    row(latest, page)
                 }
                 if filter != .singles, !albums.isEmpty {
                     heading(ArtistStrings.albums)
-                    ForEach(albums) { row($0) }
+                    ForEach(albums) { row($0, page) }
                 }
                 if filter != .albums, !singles.isEmpty {
                     heading(ArtistStrings.singlesAndEPs)
-                    ForEach(singles) { row($0) }
+                    ForEach(singles) { row($0, page) }
                 }
             }
             .padding(.bottom, P.Content.paddingBottom)
@@ -120,8 +120,8 @@ struct ReleasesScreen: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func row(_ release: BrowseRelease) -> some View {
-        ReleaseRow(release: release) { services.open(.album(AlbumRef(id: release.id, title: release.title))) }
+    private func row(_ release: BrowseRelease, _ page: ArtistPage) -> some View {
+        ReleaseRow(release: release, menu: releaseMenu(release, artist: page.name, artistID: artistID, services: services)) { services.open(.album(AlbumRef(id: release.id, title: release.title))) }
     }
 }
 
@@ -219,7 +219,8 @@ struct ArtistLikedScreen: View {
                         BrowseSongRow(song: song, subtitle: song.artist, isCurrent: song.videoID == currentID,
                                       isLiked: true,
                                       onPlay: { services.player.playList(songs, startAt: index, context: QueueContext.likedSongs) },
-                                      onMore: { services.sheets.openSongMenu(song, playlistID: nil, context: QueueContext.likedSongs) })
+                                      menu: SongMenu(song: song, context: QueueContext.likedSongs, place: .artist,
+                                                     services: services))
                     }
                 }
                 .padding(.bottom, P.Content.paddingBottom)

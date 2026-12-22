@@ -47,13 +47,15 @@ struct YTPlaylistRef: Hashable {
     var title: String
 }
 
-/// What the artist and album pages work with (one value instead of eight parameters).
+/// What the pages and their menus work with (one value instead of nine parameters).
 struct PageServices {
     let player: Player
     let metrics: Metrics
     let likes: LikedSongs
     let playlists: Playlists
     let sheets: PlaylistSheets
+    /// The app's toast (0.25.0).
+    let toaster: Toaster
     let browse: BrowseStore
     let collections: SavedCollections
     /// Pushes a page on the current tab.

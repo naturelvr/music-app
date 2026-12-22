@@ -20,13 +20,12 @@ struct MyPlaylistScreen: View {
     let playlists: Playlists
     let recommendations: PlaylistRecommendations
     let metrics: Metrics
-    /// Add sheet and picker (0.16.0).
-    let sheets: PlaylistSheets
+    /// The menus (0.25.0) and the Add sheet.
+    let services: PageServices
     /// Back button (0.17.0: the page lives in `PageNavigation`, not a NavigationStack).
     let onBack: () -> Void
 
     @State private var offset: CGFloat = 0
-    @State private var menuShown = false
     @State private var find = FindState()
     @FocusState private var findFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
@@ -35,7 +34,7 @@ struct MyPlaylistScreen: View {
     @State private var gesture = RevealGesture()
     /// Raw scroll offset (zone included), for keeping the page still when the zone changes.
     @State private var rawOffset: CGFloat = 0
-    /// 0.20.0: the Sort sheet's choice, remembered per playlist (view only).
+    /// 0.20.0: the Sort choice, remembered per playlist (view only).
     @AppStorage private var sortRaw: String
 
     private typealias V = MyPlaylistValues
@@ -43,13 +42,13 @@ struct MyPlaylistScreen: View {
     private typealias C = MyPlaylistValues.Colours
 
     init(id: UUID, player: Player, playlists: Playlists, recommendations: PlaylistRecommendations,
-         metrics: Metrics, sheets: PlaylistSheets, onBack: @escaping () -> Void) {
+         metrics: Metrics, services: PageServices, onBack: @escaping () -> Void) {
         self.id = id
         self.player = player
         self.playlists = playlists
         self.recommendations = recommendations
         self.metrics = metrics
-        self.sheets = sheets
+        self.services = services
         self.onBack = onBack
         let empty = playlists.playlist(id)?.songs.isEmpty ?? true
         let zone = (empty ? ScrollCollapse.Page.emptyPlaylist : .playlistWithSongs).revealDistance ?? 0
@@ -61,7 +60,7 @@ struct MyPlaylistScreen: View {
 
     /// The songs in the chosen sort (the playlist's own order is unchanged).
     private func sortedSongs(_ playlist: Playlist) -> [PlaylistSong] {
-        sort.apply(playlist.songs, title: \.title, artist: \.artist, album: { $0.song.album ?? "" }, added: { $0.addedAt })
+        playlist.sortedSongs(sort)
     }
 
     /// Room for the description under the title (0.20.0): everything below moves down by this.
@@ -132,15 +131,6 @@ struct MyPlaylistScreen: View {
             }
             backButton
             moreButton
-            if menuShown {
-                Color.clear
-                    .frame(width: H.canvasWidth, height: H.canvasHeight)
-                    .contentShape(.rect)
-                    .onTapGesture { closeMenu() }
-                menu(playlist)
-                    .offset(x: QueueValues.Menu.x, y: QueueValues.Menu.y)
-                    .transition(.scale(scale: 0.92, anchor: .topTrailing).combined(with: .opacity))
-            }
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -265,10 +255,8 @@ struct MyPlaylistScreen: View {
                 ForEach(shownSongs(playlist)) { entry in
                     LikedRow(song: entry.song, isCurrent: entry.videoId == currentID,
                              onPlay: { play(playlist, from: entry.videoId) },
-                             onMore: {
-                                 findFocused = false
-                                 sheets.openSongMenu(entry.song, playlistID: id, context: playlist.name, place: .myPlaylist)
-                             })
+                             menu: SongMenu(song: entry.song, context: playlist.name, place: .myPlaylist,
+                                            playlistID: id, services: services))
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
@@ -471,54 +459,20 @@ struct MyPlaylistScreen: View {
     }
 
     private var moreButton: some View {
-        glassCircle {
+        GlassMenuButton {
+            PageMenu(subject: .playlist(id), services: services, sort: $sortRaw)
+        } icon: {
             MyPlaylistShapes.Dots()
                 .fill(C.text)
                 .frame(width: V.Glass.dotsWidth, height: V.Glass.dotsHeight)
-        } action: {
-            withAnimation(.easeOut(duration: 0.2)) { menuShown.toggle() }
         }
-        .accessibilityLabel(PlaylistStrings.more)
         .offset(x: V.Glass.moreX, y: V.Glass.y)
     }
 
-    /// 0.20.0 (approved demo EditMenusDemo): Sort, a divider, then the rest.
-    private func menu(_ playlist: Playlist) -> some View {
-        PopoverMenu(entries: PageMenuText.popoverEntries(PageMenuLogic.myPlaylist(isEmpty: playlist.songs.isEmpty),
-                                                         action: { menuChose($0, playlist) }),
-                    onClose: { closeMenu() })
-    }
-
-    private func menuChose(_ item: PageMenuItem, _ playlist: Playlist) {
-        findFocused = false
-        switch item {
-        case .sort:
-            sheets.openSort(key: PlaylistSort.storageKey(id.uuidString), options: PlaylistSort.options(hasAddedDates: true))
-        case .addToThisPlaylist:
-            openAddSheet()
-        case .editPlaylist:
-            sheets.openEdit(id)
-        case .nameAndDetails:
-            sheets.openDetails(id)
-        case .deletePlaylist:
-            sheets.requestDelete(id)
-        case .addToQueue:
-            addToQueue(playlist)
-        case .addToOtherPlaylist:
-            sheets.openPicker(sortedSongs(playlist).map(\.song), source: "Playlist menu")
-        case .share, .saveToLibrary, .addToPlaylist, .goToArtist, .follow:
-            break // Not in this page's menu (`PageMenuLogic.myPlaylist`).
-        }
-    }
-
-    /// The Add sheet (from "+ Add to this playlist" and the "..." menu's Add).
+    /// The Add sheet ("+ Add to this playlist" on the empty page).
     private func openAddSheet() {
         findFocused = false
-        sheets.openAdd(id)
-    }
-
-    private func closeMenu() {
-        withAnimation(.easeOut(duration: 0.2)) { menuShown = false }
+        services.sheets.openAdd(id)
     }
 
     // MARK: Pieces
@@ -586,17 +540,11 @@ struct MyPlaylistScreen: View {
     /// Flow 3: into the playlist (top), the row slides out, the next one fills in; light haptic.
     private func add(_ song: Song) {
         let added = playlists.add(song, to: id)
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        Haptics.light()
         metrics.recordQueueEvent("Playlist: \(added ? "added" : "already had") \(song.videoID) from Recommended songs")
         withAnimation(.easeInOut(duration: 0.3)) {
             recommendations.songAdded(song.videoID, to: id)
         }
-    }
-
-    private func addToQueue(_ playlist: Playlist) {
-        let songs = sortedSongs(playlist).map(\.song)
-        guard !songs.isEmpty else { return }
-        player.addToQueue(songs, from: playlist.name)
     }
 }
 

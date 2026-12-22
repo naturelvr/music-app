@@ -100,7 +100,7 @@ struct PlaylistEditSession: Equatable, Sendable {
     }
 }
 
-/// The Sort sheet's orders. View-only: the playlist keeps its own order; Custom order shows it.
+/// The Sort menus' orders. View-only: the playlist keeps its own order; Custom order shows it.
 enum PlaylistSort: String, CaseIterable, Sendable {
     case custom, title, artist, album, recentlyAdded
 
@@ -108,6 +108,14 @@ enum PlaylistSort: String, CaseIterable, Sendable {
     static func options(hasAddedDates: Bool) -> [PlaylistSort] {
         hasAddedDates ? allCases : allCases.filter { $0 != .recentlyAdded }
     }
+
+    /// Liked songs: newest liked first is their own order.
+    static let likedOptions: [PlaylistSort] = [.recentlyAdded, .title, .artist, .album]
+    /// Your Library (0.25.0).
+    static let libraryOptions: [PlaylistSort] = [.recentlyAdded, .title]
+
+    static let likedKey = storageKey("liked")
+    static let libraryKey = storageKey("library")
 
     /// The UserDefaults key of a playlist's sort (remembered per playlist).
     static func storageKey(_ playlistKey: String) -> String { "playlistSort." + playlistKey }
@@ -170,67 +178,4 @@ enum PlaylistDetailsLogic {
     /// The board's name field holds at most this many characters (Spotify allows 100).
     static let maxNameLength = 100
     static let maxDescriptionLength = 300
-}
-
-/// Where a song row's "..." card is opened: each page has its own items (Nikola, "per page").
-enum SongMenuPlace: Equatable, Sendable {
-    /// Liked songs, Search, Now Playing's other places: the 0.18.0 list.
-    case other
-    case myPlaylist
-    case album
-    case ytPlaylist
-    case artistPopular
-}
-
-/// Items of the page "..." menus.
-enum PageMenuItem: Equatable, Sendable {
-    case sort
-    case share
-    case addToThisPlaylist
-    case editPlaylist
-    case nameAndDetails
-    case deletePlaylist
-    case addToQueue
-    case addToOtherPlaylist
-    /// YouTube playlists and albums: the title says Add or Remove.
-    case saveToLibrary(saved: Bool)
-    case addToPlaylist
-    case goToArtist
-    case follow(following: Bool)
-
-    /// The popover's divider goes after Sort.
-    var dividerAfter: Bool { self == .sort }
-}
-
-enum PageMenuLogic {
-    /// My playlist popover (0.24.0: only items that work). An empty playlist leaves out the ones
-    /// that need songs.
-    static func myPlaylist(isEmpty: Bool) -> [PageMenuItem] {
-        isEmpty
-            ? [.sort, .addToThisPlaylist, .nameAndDetails, .deletePlaylist]
-            : [.sort, .addToThisPlaylist, .editPlaylist, .nameAndDetails, .deletePlaylist, .addToQueue,
-               .addToOtherPlaylist]
-    }
-
-    static func ytPlaylist(saved: Bool) -> [PageMenuItem] {
-        [.sort, .share, .saveToLibrary(saved: saved), .addToQueue, .addToOtherPlaylist]
-    }
-
-    /// Album sheet (header: cover, title, artist).
-    static func album(saved: Bool) -> [PageMenuItem] {
-        [.share, .saveToLibrary(saved: saved), .addToPlaylist, .goToArtist]
-    }
-
-    /// Artist sheet (header: round photo, name).
-    static func artist(following: Bool) -> [PageMenuItem] {
-        [.share, .follow(following: following)]
-    }
-
-    /// Share links (YouTube Music's own forms). Playlist ids from browse start with "VL".
-    static func shareURL(playlistBrowseID id: String) -> String {
-        "https://music.youtube.com/playlist?list=" + (id.hasPrefix("VL") ? String(id.dropFirst(2)) : id)
-    }
-
-    static func shareURL(albumBrowseID id: String) -> String { "https://music.youtube.com/browse/" + id }
-    static func shareURL(artistChannelID id: String) -> String { "https://music.youtube.com/channel/" + id }
 }

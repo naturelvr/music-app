@@ -10,7 +10,6 @@ struct AlbumScreen: View {
 
     @State private var resolvedID: String?
     @State private var resolveError: String?
-    @State private var toast = ToastTimer()
 
     private typealias A = ArtistValues
     private typealias H = HomeValues
@@ -39,55 +38,17 @@ struct AlbumScreen: View {
     }
 
     private func page(_ album: AlbumPage, id: String) -> some View {
-        let songs = album.tracks.map { track -> Song in
-            var track = track
-            // Album rows carry no artist: the album's (shown under each title, as in the video).
-            if track.artist.isEmpty { track.artist = album.artist }
-            if track.artistID == nil { track.artistID = album.artistID }
-            if track.album == nil { track.album = album.title }
-            if track.albumID == nil { track.albumID = id }
-            return Song(track, cover: album.artworkURL)
-        }
+        let subject = SearchAlbum(release: BrowseRelease(id: id, title: album.title, kind: album.kind, year: album.year,
+                                                         artworkURL: album.artworkURL),
+                                  artist: album.artist, artistID: album.artistID, isExplicit: false)
         return CollectionPage(
             title: album.title, line2: album.artist,
-            onLine2: {
-                services.open(.artist(ArtistRef(id: album.artistID, name: album.artist,
-                                                song: album.artistID == nil ? songs.first : nil)))
-            },
-            meta: ArtistStrings.kindYearDot(album.kind, album.year), artworkURL: album.artworkURL, songs: songs,
+            onLine2: { services.open(.artist(album.artistRef(albumID: id))) },
+            meta: ArtistStrings.kindYearDot(album.kind, album.year), artworkURL: album.artworkURL,
+            songs: album.songs(albumID: id),
             isPlaylist: false, isSaved: services.collections.hasAlbum(id), context: album.title, services: services,
-            onToggleSave: { toggleSaved(album, id: id) },
-            toastText: toast.text,
-            songPlace: .album,
-            onMore: { openMenu(album, id: id, songs: songs) })
-    }
-
-    private func toggleSaved(_ album: AlbumPage, id: String) {
-        let now = services.collections.toggleAlbum(id: id, album: album)
-        showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
-    }
-
-    /// 0.20.0: the album sheet (cover, title, artist): Share, Add to / Remove from Your Library,
-    /// Add to playlist, Go to artist (Go to radio removed in 0.21.1).
-    private func openMenu(_ album: AlbumPage, id: String, songs: [Song]) {
-        services.sheets.openPageMenu(
-            .init(artworkURL: album.artworkURL, round: false, title: album.title, subtitle: album.artist),
-            items: PageMenuLogic.album(saved: services.collections.hasAlbum(id))) { item in
-                switch item {
-                case .share:
-                    SharePresenter.share(PageMenuLogic.shareURL(albumBrowseID: id))
-                case .saveToLibrary:
-                    toggleSaved(album, id: id)
-                case .addToPlaylist:
-                    guard !songs.isEmpty else { return }
-                    services.sheets.replace(with: .pick(songs: songs, source: "Album menu"))
-                case .goToArtist:
-                    services.open(.artist(ArtistRef(id: album.artistID, name: album.artist,
-                                                    song: album.artistID == nil ? songs.first : nil)))
-                default:
-                    break // Not in the album menu (`PageMenuLogic.album`).
-                }
-            }
+            onToggleSave: { services.toggleSaved(subject) },
+            menu: PageMenu(subject: .album(subject), services: services))
     }
 
     // MARK: Loading
@@ -128,14 +89,6 @@ struct AlbumScreen: View {
             Task { await start() }
         }
     }
-
-    private func showToast(_ text: String) {
-        let id = toast.show(text)
-        Task {
-            try? await Task.sleep(for: A.Toast.duration)
-            toast.hide(ifStill: id)
-        }
-    }
 }
 
 /// 0.19.0: a YouTube Music playlist (from Search, the artist page's playlist tiles, Library). Same
@@ -144,8 +97,7 @@ struct YTPlaylistScreen: View {
     let ref: YTPlaylistRef
     let services: PageServices
 
-    @State private var toast = ToastTimer()
-    /// 0.20.0: the Sort sheet's choice, remembered per playlist (view only).
+    /// 0.20.0: the Sort choice, remembered per playlist (view only).
     @AppStorage private var sortRaw: String
 
     private typealias A = ArtistValues
@@ -186,8 +138,7 @@ struct YTPlaylistScreen: View {
     }
 
     private func page(_ playlist: PlaylistPage) -> some View {
-        let songs = sort.apply(playlist.tracks.map { Song($0) }, title: \.title, artist: \.artist,
-                               album: { $0.album ?? "" }, added: { _ in nil })
+        let songs = playlist.songs(sort)
         let seconds = ArtistLogic.totalSeconds(playlist.tracks.map(\.duration))
         let count = SearchLogic.playlistCount(playlist)
         // "5.5M views • 28 songs • 1h 47m"; YouTube's own playlists have no views.
@@ -200,50 +151,13 @@ struct YTPlaylistScreen: View {
             title: playlist.title, line2: playlist.owner, meta: meta, artworkURL: playlist.artworkURL, songs: songs,
             isPlaylist: true, isSaved: services.collections.hasPlaylist(ref.id), context: playlist.title,
             services: services,
-            onToggleSave: { toggleSaved(saved) },
-            toastText: toast.text,
-            songPlace: .ytPlaylist,
-            popover: PageMenuText.popoverEntries(
-                PageMenuLogic.ytPlaylist(saved: services.collections.hasPlaylist(ref.id)),
-                action: { menuChose($0, playlist: playlist, saved: saved, songs: songs) }))
+            onToggleSave: { services.toggleSaved(saved) },
+            menu: PageMenu(subject: .ytPlaylist(saved), services: services, sort: $sortRaw))
             .onAppear {
                 services.metrics.recordQueueEvent("YouTube playlist page: \(playlist.title), \(songs.count) songs")
             }
     }
 
-    private func toggleSaved(_ saved: SearchPlaylist) {
-        let now = services.collections.togglePlaylist(saved)
-        showToast(now ? ArtistStrings.addedToLibrary : ArtistStrings.removedFromLibrary)
-    }
-
-    /// 0.20.0 popover: Sort, Share, Add to / Remove from Your Library, Add to Queue, Add to other
-    /// playlist.
-    private func menuChose(_ item: PageMenuItem, playlist: PlaylistPage, saved: SearchPlaylist, songs: [Song]) {
-        switch item {
-        case .sort:
-            services.sheets.openSort(key: PlaylistSort.storageKey(ref.id), options: PlaylistSort.options(hasAddedDates: false))
-        case .share:
-            SharePresenter.share(PageMenuLogic.shareURL(playlistBrowseID: ref.id))
-        case .saveToLibrary:
-            toggleSaved(saved)
-        case .addToQueue:
-            guard !songs.isEmpty else { return }
-            services.player.addToQueue(songs, from: playlist.title)
-            showToast(EditStrings.addedToQueue(songs.count))
-        case .addToOtherPlaylist:
-            services.sheets.openPicker(songs, source: "YouTube playlist menu")
-        case .addToThisPlaylist, .editPlaylist, .nameAndDetails, .deletePlaylist, .addToPlaylist, .goToArtist, .follow:
-            break // Not in this page's menu (`PageMenuLogic.ytPlaylist`).
-        }
-    }
-
-    private func showToast(_ text: String) {
-        let id = toast.show(text)
-        Task {
-            try? await Task.sleep(for: A.Toast.duration)
-            toast.hide(ifStill: id)
-        }
-    }
 }
 
 /// Circle with a plus, in a 22 box.

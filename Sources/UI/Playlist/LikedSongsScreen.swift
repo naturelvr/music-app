@@ -14,8 +14,8 @@ struct LikedSongsScreen: View {
     let player: Player
     let likes: LikedSongs
     let metrics: Metrics
-    /// Song menu and playlist picker (0.16.0).
-    let sheets: PlaylistSheets
+    /// The menus (0.25.0).
+    let services: PageServices
     /// Back button (0.17.0: the page lives in `PageNavigation`, not a NavigationStack).
     let onBack: () -> Void
 
@@ -23,7 +23,8 @@ struct LikedSongsScreen: View {
     @FocusState private var findFocused: Bool
     @State private var offset: CGFloat = 0
     @State private var keyboardHeight: CGFloat = 0
-    @State private var menuShown = false
+    /// View only; remembered (0.25.0).
+    @AppStorage(PlaylistSort.likedKey) private var sortRaw = PlaylistSort.recentlyAdded.rawValue
     /// Opens scrolled past the reveal zone (0.16.1).
     @State private var scrollPosition =
         ScrollPosition(point: CGPoint(x: 0, y: CGFloat(ScrollCollapse.Page.likedSongs.revealDistance ?? 0)))
@@ -37,8 +38,13 @@ struct LikedSongsScreen: View {
         ScrollCollapse.headerOpacity(page: .likedSongs, offset: Double(offset))
     }
 
+    /// The whole list in the chosen order: what is shown, played and added to the queue.
+    private var sortedSongs: [Song] {
+        likes.sorted(by: PlaylistSort(rawValue: sortRaw) ?? .recentlyAdded)
+    }
+
     private var shownSongs: [Song] {
-        let all = likes.songs
+        let all = sortedSongs
         let needle = find.trimmedQuery
         guard !needle.isEmpty else { return all }
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
@@ -81,17 +87,7 @@ struct LikedSongsScreen: View {
                       onMeasure: { find.measuredY = $0 })
                 .modifier(CollapsingFindBar(reveal: Self.zone, offset: offset, pinBlend: find.pinBlend))
             backButton
-            moreButton
-            if menuShown {
-                // Any tap outside the popover closes it.
-                Color.clear
-                    .frame(width: H.canvasWidth, height: H.canvasHeight)
-                    .contentShape(.rect)
-                    .onTapGesture { closeMenu() }
-                menu
-                    .offset(x: QueueValues.Menu.x, y: QueueValues.Menu.y)
-                    .transition(.scale(scale: 0.92, anchor: .topTrailing).combined(with: .opacity))
-            }
+            PageMoreButton { PageMenu(subject: .liked, services: services, sort: $sortRaw) }
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
         .clipped()
@@ -116,7 +112,7 @@ struct LikedSongsScreen: View {
     /// filters the rows), starting at the tapped song; no autoplay. Shuffle keeps its setting.
     private func play(_ song: Song) {
         findFocused = false
-        let songs = likes.songs
+        let songs = sortedSongs
         guard let index = songs.firstIndex(where: { $0.videoID == song.videoID }) else { return }
         player.playList(songs, startAt: index, context: QueueContext.likedSongs)
     }
@@ -124,7 +120,7 @@ struct LikedSongsScreen: View {
     /// Play: the whole list in order from the first song, shuffle off.
     /// Shuffle: shuffle on, starting at a random song of the whole list.
     private func playAll(shuffled: Bool) {
-        let songs = likes.songs
+        let songs = sortedSongs
         guard !songs.isEmpty else { return }
         findFocused = false
         let start = shuffled ? Int.random(in: songs.indices) : 0
@@ -197,55 +193,9 @@ struct LikedSongsScreen: View {
         return LazyVStack(alignment: .leading, spacing: V.Rows.gap) {
             ForEach(songs) { song in
                 LikedRow(song: song, isCurrent: song.videoID == currentID, onPlay: { play(song) },
-                         onMore: {
-                             findFocused = false
-                             sheets.openSongMenu(song, playlistID: nil, context: QueueContext.likedSongs)
-                         })
+                         menu: SongMenu(song: song, context: QueueContext.likedSongs, services: services))
             }
         }
-    }
-
-    // MARK: "..." menu (0.14.0, PlaylistMenu board)
-
-    /// Glass circle 44 at (342, 62), pinned like the back button (stays put when scrolled).
-    private var moreButton: some View {
-        typealias M = QueueValues.Menu
-        return Button {
-            withAnimation(.easeOut(duration: 0.2)) { menuShown.toggle() }
-        } label: {
-            Image(NowPlayingValues.Icon.more)
-                .renderingMode(.template)
-                .resizable()
-                .frame(width: M.iconSize, height: M.iconSize)
-                .foregroundStyle(V.Colours.text)
-                .frame(width: M.buttonSize, height: M.buttonSize)
-                .glassEffect(.regular, in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(PlaylistStrings.more)
-        .offset(x: M.buttonX, y: M.buttonY)
-    }
-
-    /// Text-only items: Add to Queue, and "Add to other playlist" opens the playlist picker for
-    /// the whole liked list (0.16.0).
-    private var menu: some View {
-        PopoverMenu(entries: [
-            .item(title: QueueStrings.menuAddToQueue, action: { addAllToQueue() }),
-            .item(title: QueueStrings.menuAddToPlaylist, action: {
-                findFocused = false
-                sheets.openPicker(likes.songs, source: "Liked songs menu")
-            }),
-        ], onClose: { closeMenu() })
-    }
-
-    private func closeMenu() {
-        withAnimation(.easeOut(duration: 0.2)) { menuShown = false }
-    }
-
-    /// All liked songs, in the list's order, play right after the current song (userAdded).
-    private func addAllToQueue() {
-        player.addToQueue(likes.songs, from: QueueContext.likedSongs)
     }
 
     // MARK: Pinned header and back button
@@ -291,12 +241,12 @@ struct LikedSongsScreen: View {
 }
 
 /// One song row (Playlist.dc.html): cover, title, artist with the E badge, dots, hairline.
-/// 0.16.0: the dots open the song menu (`onMore`; 44 pt touch area centred on them).
+/// The dots and touch and hold open the song menu.
 struct LikedRow: View {
     let song: Song
     let isCurrent: Bool
     let onPlay: () -> Void
-    var onMore: (() -> Void)? = nil
+    let menu: SongMenu
 
     private typealias R = PlaylistValues.Rows
     private typealias C = PlaylistValues.Colours
@@ -319,13 +269,6 @@ struct LikedRow: View {
                     .frame(width: R.textWidth, height: R.subtitleLineHeight, alignment: .leading)
                     .clipped()
                     .offset(x: R.textX, y: R.subtitleTop)
-                Image(PlaylistValues.Icon.more)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: R.dotsWidth, height: R.dotsHeight)
-                    .foregroundStyle(C.dots)
-                    .offset(x: R.dotsX, y: R.dotsY)
-                    .accessibilityHidden(true)
                 C.separator
                     .frame(width: R.separatorWidth, height: R.separatorHeight)
                     .offset(x: R.separatorX, y: R.separatorY)
@@ -336,17 +279,10 @@ struct LikedRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .holdMenu(menu)
         .overlay(alignment: .topLeading) {
-            if let onMore {
-                Button(action: onMore) {
-                    Color.clear
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(PlaylistStrings.more)
-                .offset(x: R.dotsX + R.dotsWidth / 2 - 22, y: R.height / 2 - 22)
-            }
+            SongDotsMenu(menu: menu, colour: C.dots)
+                .offset(x: R.dotsX + R.dotsWidth / 2 - 22, y: R.dotsY + R.dotsHeight / 2 - 22)
         }
     }
 

@@ -329,35 +329,6 @@ enum MyPlaylistValues {
         static let grabberTop: CGFloat = 9
         static let grabberWidth: CGFloat = 36
         static let grabberHeight: CGFloat = 4
-        /// Song: cover 46 (radius 4) at (15, 23); title 18 / line 22 at (75, 25); artist 16 at 65%
-        /// at (75, 46); text to 15 from the right.
-        static let coverX: CGFloat = 15
-        static let coverTop: CGFloat = 23
-        static let coverSize: CGFloat = 46
-        static let textX: CGFloat = 75
-        static let textWidth: CGFloat = 385 - 75 - 15
-        static let titleTop: CGFloat = 25
-        static let titleSize: CGFloat = 18
-        static let titleLineHeight: CGFloat = 22
-        static let artistTop: CGFloat = 46
-        static let artistSize: CGFloat = 16
-        static let artistLineHeight: CGFloat = 19
-        static let artist = Color(hex: 0xF4F6F7, opacity: 0.65)
-        /// Line under the song: top 76, 1 pt, white 8%, full width.
-        static let dividerTop: CGFloat = 76
-        static let divider = Color.white.opacity(0.08)
-        /// Items: icon 24 (stroke 1.8) at x 21, first top 99, pitch 53.7; text at x 58.4, 2 below
-        /// the icon's top, 17.5 / line 22, to 10 from the right.
-        static let iconX: CGFloat = 21
-        static let firstIconTop: CGFloat = 99
-        static let pitch: CGFloat = 53.7
-        static let iconSize: CGFloat = 24
-        static let iconStroke: CGFloat = 1.8
-        static let itemTextX: CGFloat = 58.4
-        static let itemTextBelowIcon: CGFloat = 2
-        static let itemTextSize: CGFloat = 17.5
-        static let itemLineHeight: CGFloat = 22
-        static let itemTextRight: CGFloat = 10
     }
 
     // MARK: Playlist picker (0.16.0, PickPlaylist board). Inside the sheet (top 62) unless noted.
@@ -407,32 +378,6 @@ enum MyPlaylistValues {
         static let checkInk = Color(hex: 0x0B0C0D)
         /// Space under the last row: the home indicator and a little air.
         static let listBottomPadding: CGFloat = 50
-    }
-
-    // MARK: Now Playing "..." popover (0.16.0, NowPlayingMenu board), on the Now Playing screen.
-
-    enum NowPlayingMenu {
-        /// (187, 64.5), 200 x 86, radius 30; fill rgba(32,32,30,0.78) over the blur, 1 pt border
-        /// white 14%; black 45% behind.
-        static let x: CGFloat = 187
-        static let y: CGFloat = 64.5
-        static let width: CGFloat = 200
-        static let height: CGFloat = 86
-        static let radius: CGFloat = 30
-        static let scrim: Double = 0.45
-        /// Items: columns at x 24 and 124 (70 wide), top 20; icon 24 in a 28 high box; text 14 /
-        /// line 17, 6 below, centred, two lines.
-        static let columnX: [CGFloat] = [24, 124]
-        static let columnWidth: CGFloat = 70
-        static let itemTop: CGFloat = 20
-        static let iconBox: CGFloat = 28
-        static let textGap: CGFloat = 6
-        static let textSize: CGFloat = 14
-        static let lineHeight: CGFloat = 17
-        /// 0.18.0: Go to album / Go to artist as a second row, 72 below the first (same columns);
-        /// the popover grows by that much.
-        static let rowPitch: CGFloat = 72
-        static let twoRowHeight: CGFloat = 86 + 72
     }
 
     // MARK: Create sheet (CreatePlaylist / CreatePlaylistTyping), inside the sheet

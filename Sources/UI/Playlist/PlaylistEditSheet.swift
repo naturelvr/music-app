@@ -209,7 +209,7 @@ struct PlaylistEditSheet: View {
         let removed = session.original.count - session.order.count
         playlists.applyEdit(original: session.original, order: session.order, to: playlist.id)
         metrics.recordQueueEvent("Edit playlist: saved \(playlist.name), \(session.order.count) songs, \(removed) removed")
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        Haptics.light()
         onClose()
     }
 }
@@ -425,7 +425,7 @@ struct PlaylistEditListView: UIViewRepresentable {
                 grabOffsetY = start.y - cell.center.y
                 grabX = cell.center.x
                 lift(cell)
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                Haptics.light()
                 view.updateInteractiveMovementTargetPosition(CGPoint(x: grabX, y: point.y - grabOffsetY))
             case .changed:
                 guard moving else { return }

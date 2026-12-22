@@ -12,40 +12,12 @@ final class PlaylistSheets {
         case add(playlistID: UUID)
         /// `source` names where it came from, for the debug log.
         case pick(songs: [Song], source: String)
-        /// The song row "..." card. `playlistID`: the row is on that playlist of mine (the card
-        /// then offers "Remove from this playlist"). `context`: the queue's name for Add to Queue.
-        case songMenu(song: Song, playlistID: UUID?, context: String, place: SongMenuPlace)
-        /// 0.20.0: album / artist "..." sheet; the page that opened it handles the choice
-        /// (`pageMenuHandler`).
-        case pageMenu(PageMenuHeader, items: [PageMenuItem])
-        /// Sort sheet for a playlist (`key`: the UserDefaults key of its order).
-        case sort(key: String, options: [PlaylistSort])
         /// Name & details of one of my playlists.
         case details(playlistID: UUID)
         /// Edit playlist (full screen).
         case edit(playlistID: UUID)
         /// The picker's "New playlist": the Create sheet, then the songs go into the new playlist.
         case create(songs: [Song], source: String)
-    }
-
-    /// Header of the album / artist sheet.
-    struct PageMenuHeader: Equatable {
-        var artworkURL: String?
-        var round: Bool
-        var title: String
-        var subtitle: String?
-    }
-
-    /// The page's answer to a choice in its sheet (set with `.pageMenu`).
-    @ObservationIgnored private(set) var pageMenuHandler: ((PageMenuItem) -> Void)?
-
-    func openPageMenu(_ header: PageMenuHeader, items: [PageMenuItem], handler: @escaping (PageMenuItem) -> Void) {
-        pageMenuHandler = handler
-        sheet = .pageMenu(header, items: items)
-    }
-
-    func openSort(key: String, options: [PlaylistSort]) {
-        sheet = .sort(key: key, options: options)
     }
 
     func openDetails(_ playlistID: UUID) {
@@ -66,7 +38,7 @@ final class PlaylistSheets {
     private(set) var sheet: Sheet?
     /// Bumped to close the open sheet with its animation (X, Done, Cancel).
     private(set) var closeRequest = 0
-    /// Opened once the current sheet has animated out (song menu -> picker).
+    /// Opened once the current sheet has animated out (picker -> New playlist).
     private var next: Sheet?
 
     func openAdd(_ playlistID: UUID) {
@@ -81,11 +53,6 @@ final class PlaylistSheets {
     /// Animated close (the sheet calls `closed()` once it is off the screen).
     func requestClose() {
         closeRequest += 1
-    }
-
-    func openSongMenu(_ song: Song, playlistID: UUID?, context: String, place: SongMenuPlace? = nil) {
-        sheet = .songMenu(song: song, playlistID: playlistID, context: context,
-                          place: place ?? (playlistID == nil ? .other : .myPlaylist))
     }
 
     /// Closes the open sheet with its animation, then opens `sheet`.
@@ -106,8 +73,7 @@ final class PlaylistSheets {
         next = nil
     }
 
-    /// 0.18.0: a page to open on the current tab (Now Playing's artist name and menu, a song
-    /// menu's Go to artist / album). RootView closes Now Playing if it is open and pushes it.
+    /// 0.18.0: a page to open on the current tab (Now Playing's artist name and menu). RootView closes Now Playing if it is open and pushes it.
     private(set) var pageRequest: AppRoute?
     private(set) var pageRequestCount = 0
 

@@ -287,7 +287,7 @@ enum QueueValues {
         static let fadeSteps = 30
     }
 
-    // MARK: - Liked songs "..." menu (PlaylistMenu board)
+    // MARK: - The pages' "..." button
 
     enum Menu {
         /// Glass circle 44 at the top right: right margin 16, top 62 (same as the back button).
@@ -295,19 +295,5 @@ enum QueueValues {
         static let buttonY: CGFloat = 62
         static let buttonSize: CGFloat = 44
         static let iconSize: CGFloat = 22
-        /// Popover at the board's place (beside the button; Nikola approved).
-        static let x: CGFloat = 76
-        static let y: CGFloat = 62
-        static let width: CGFloat = 250
-        static let radius: CGFloat = 32
-        static let padding: CGFloat = 12
-        static let rowHeight: CGFloat = 46
-        static let rowPaddingH: CGFloat = 28
-        static let textSize: CGFloat = 18
-        static let lineHeight: CGFloat = 22
-        static let border = Color.white.opacity(0.18)
-        static let shadowOpacity: Double = 0.45
-        static let shadowRadius: CGFloat = 25
-        static let shadowY: CGFloat = 20
     }
 }

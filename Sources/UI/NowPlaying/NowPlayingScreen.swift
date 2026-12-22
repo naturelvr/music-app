@@ -11,11 +11,13 @@ struct NowPlayingScreen: View {
     let metrics: Metrics
     /// Shared with Search: liked here shows liked there and back.
     let likes: LikedSongs
-    /// "..." popover: Add to playlist (picker) and Add to Queue (0.16.0).
+    /// The playlist picker the "..." menu opens (0.16.0).
     let playlists: Playlists
     let sheets: PlaylistSheets
     /// Lyrics of the song playing (0.17.0), fetched when the song starts.
     let lyrics: LyricsService
+    /// The "..." menu; its pages open on the tab below (0.25.0).
+    let services: PageServices
 
     private typealias V = NowPlayingValues
     private typealias L = LyricsValues
@@ -30,8 +32,6 @@ struct NowPlayingScreen: View {
     @State private var palette = CoverPalette.fallback
     @State private var showQueue = false
     @State private var showTimer = false
-    /// The "..." popover (NowPlayingMenu board).
-    @State private var menuShown = false
     /// Bumped to close a panel with its animation (X, a sleep timer choice); 0.14.3.
     @State private var queueCloseRequest = 0
     @State private var timerCloseRequest = 0
@@ -112,16 +112,6 @@ struct NowPlayingScreen: View {
                     content: AnyView(SleepTimerSheet(player: player, close: closeTimer)))
                     .frame(width: V.canvasWidth, height: V.canvasHeight)
                     .transition(.identity)
-            }
-            if menuShown {
-                Color.black.opacity(MyPlaylistValues.NowPlayingMenu.scrim)
-                    .frame(width: V.canvasWidth, height: V.canvasHeight)
-                    .contentShape(.rect)
-                    .onTapGesture { closeMenu() }
-                    .transition(.opacity)
-                moreMenu
-                    .offset(x: MyPlaylistValues.NowPlayingMenu.x, y: MyPlaylistValues.NowPlayingMenu.y)
-                    .transition(.scale(scale: 0.92, anchor: .topTrailing).combined(with: .opacity))
             }
             if case let .pick(songs, source) = sheets.sheet {
                 DragSheet(
@@ -371,9 +361,15 @@ struct NowPlayingScreen: View {
                 .frame(width: V.ContextTitle.width, height: V.ContextTitle.height)
                 .offset(x: V.ContextTitle.x, y: V.ContextTitle.y)
 
-            GlassCircleButton(icon: V.Icon.more, iconSize: V.More.iconSize, label: "More options") {
-                withAnimation(.easeOut(duration: 0.2)) { menuShown.toggle() }
+            GlassMenuButton(label: "More options") {
+                if let song = player.nowPlaying {
+                    SongMenu(song: song, context: "Now Playing", place: .nowPlaying, services: services)
+                }
+            } icon: {
+                IconImage(name: V.Icon.more, width: V.More.iconSize, height: V.More.iconSize)
+                    .foregroundStyle(V.Colours.textMain)
             }
+            .disabled(player.nowPlaying == nil)
             .offset(x: V.More.x, y: V.More.y)
         }
     }
@@ -411,7 +407,7 @@ struct NowPlayingScreen: View {
         let song = player.nowPlaying
         let added = song.map { likes.isLiked($0.videoID) } ?? false
         return Button {
-            if let song { likes.toggle(song) }
+            if let song { services.like(song) }
         } label: {
             Group {
                 if added {
@@ -485,82 +481,10 @@ struct NowPlayingScreen: View {
         }
     }
 
-    // MARK: "..." popover (0.16.0, NowPlayingMenu board)
-
-    /// Two items as a simple list (Nikola fills more in deliberately later). 0.18.0: Go to album
-    /// and Go to artist as a second row.
-    private var moreMenu: some View {
-        typealias M = MyPlaylistValues.NowPlayingMenu
-        let items: [(title: String, icon: MenuIcon, action: () -> Void)] = [
-            (MyPlaylistStrings.nowPlayingAddToPlaylist, .addToPlaylist, { menuAddToPlaylist() }),
-            (MyPlaylistStrings.nowPlayingAddToQueue, .addToQueue, { menuAddToQueue() }),
-            (ArtistStrings.goToAlbum, .album, { goToAlbum() }),
-            (ArtistStrings.goToArtist, .artist, { goToArtist() }),
-        ]
-        return ZStack(alignment: .topLeading) {
-            ForEach(items.indices, id: \.self) { i in
-                Button {
-                    items[i].action()
-                } label: {
-                    VStack(spacing: M.textGap) {
-                        items[i].icon.shape
-                            .stroke(V.Colours.textMain, style: StrokeStyle(lineWidth: MyPlaylistValues.SongMenu.iconStroke,
-                                                                         lineCap: .round, lineJoin: .round))
-                            .frame(width: MyPlaylistValues.SongMenu.iconSize, height: MyPlaylistValues.SongMenu.iconSize)
-                            .frame(height: M.iconBox)
-                        Text(items[i].title)
-                            .font(.system(size: M.textSize))
-                            .lineSpacing(M.lineHeight - UIFont.systemFont(ofSize: M.textSize).lineHeight)
-                            .multilineTextAlignment(.center)
-                            .fixedSize()
-                            .foregroundStyle(V.Colours.textMain)
-                    }
-                    .frame(width: M.columnWidth)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .offset(x: M.columnX[i % 2], y: M.itemTop + CGFloat(i / 2) * M.rowPitch)
-            }
-        }
-        .frame(width: M.width, height: M.twoRowHeight, alignment: .topLeading)
-        .clipShape(.rect(cornerRadius: M.radius))
-        .menuGlass(cornerRadius: M.radius)
-    }
-
-    private func closeMenu() {
-        withAnimation(.easeOut(duration: 0.2)) { menuShown = false }
-    }
-
-    private func menuAddToPlaylist() {
-        closeMenu()
-        guard let song = player.nowPlaying else {
-            metrics.recordQueueEvent("Now Playing menu: Add to playlist: no song")
-            return
-        }
-        sheets.openPicker([song], source: "Now Playing")
-    }
-
-    /// 0.18.0: the song's artist / album page on the tab below (RootView closes Now Playing).
+    /// 0.18.0: the song's artist page on the tab below (RootView closes Now Playing).
     private func goToArtist() {
-        closeMenu()
         guard let song = player.nowPlaying else { return }
-        sheets.requestPage(.artist(ArtistRef(id: song.artistID, name: song.artist, song: song)))
-    }
-
-    private func goToAlbum() {
-        closeMenu()
-        guard let song = player.nowPlaying else { return }
-        sheets.requestPage(.album(AlbumRef(id: song.albumID, title: song.album ?? "", song: song)))
-    }
-
-    /// The current song plays again after the songs already added (existing queue rule).
-    private func menuAddToQueue() {
-        closeMenu()
-        guard let song = player.nowPlaying else {
-            metrics.recordQueueEvent("Now Playing menu: Add to Queue: no song")
-            return
-        }
-        player.addToQueue([song], from: "Now Playing")
+        services.open(.artist(ArtistRef(id: song.artistID, name: song.artist, song: song)))
     }
 
     /// The panels animate themselves out, then clear `showQueue` / `showTimer` (`onClosed`).

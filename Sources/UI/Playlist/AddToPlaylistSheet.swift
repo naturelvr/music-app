@@ -289,7 +289,7 @@ struct AddToPlaylistSheet: View {
     /// reserve fills one in (as on the page). Already there: nothing changes.
     private func add(_ song: Song) {
         let added = playlists.add(song, to: playlistID)
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        Haptics.light()
         let from = findMode ? "Find" : Self.title(tab)
         metrics.recordQueueEvent("Playlist: \(added ? "added" : "already had") \(song.videoID) from the Add sheet (\(from))")
         guard added else { return }

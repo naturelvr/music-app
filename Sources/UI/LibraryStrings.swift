@@ -5,7 +5,6 @@ import Foundation
 enum LibraryStrings {
     static let title = String(localized: "library.title", defaultValue: "Your Library")
     static let newPlaylist = String(localized: "library.newPlaylist", defaultValue: "New playlist")
-    static let recents = String(localized: "library.recents", defaultValue: "Recents")
     static let showGrid = String(localized: "library.showGrid", defaultValue: "Show as grid")
     static let showList = String(localized: "library.showList", defaultValue: "Show as list")
     static let likedSongs = String(localized: "library.likedSongs", defaultValue: "Liked songs")
