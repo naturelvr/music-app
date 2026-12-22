@@ -7,7 +7,7 @@ import Foundation
 /// - `order`: the play order (shuffled when shuffle is on). `current` is the index of the playing song.
 /// - "shown" (`shown(order:current:wrap:)`): the songs after the playing one, in the order they
 ///   will play. With repeat all (`wrap`), the songs before the playing one follow after the last
-///   (Nikola approved, 16 Dec). The Queue sheet lists exactly this.
+///   (Nikola approved, 16 Dec). The queue lists exactly this.
 /// - `isUserAdded`: the entry's source tag is userAdded (Add to Queue).
 ///
 /// The list rule (Nikola, 16 Dec): when a song of a list is tapped, the queue is the whole list and
@@ -68,7 +68,7 @@ enum QueueOrdering {
         return (result, result.firstIndex(of: playing) ?? 0)
     }
 
-    /// Tapping a row in the Queue sheet: that song plays next. User-added songs between the playing
+    /// Tapping a row in the queue: that song plays next. User-added songs between the playing
     /// song and the tapped one would be skipped, so they move to right after the tapped song, in
     /// their order. Returns the new order (the playing song keeps its index; the caller starts the
     /// tapped song), or nil if `target` isn't shown.
@@ -111,10 +111,9 @@ enum QueueOrdering {
         return base
     }
 
-    /// The Queue sheet's sections: the user-added songs at the top of the shown list
-    /// ("Next in queue"), then the rest.
-    static func split(shown: [UUID], isUserAdded: (UUID) -> Bool) -> (added: [UUID], rest: [UUID]) {
-        let lead = shown.prefix(while: isUserAdded)
-        return (Array(lead), Array(shown[lead.count...]))
+    /// A shuffled list keeps its own songs before autoplay's similar ones (0.36.0); inside both
+    /// parts the given order stays.
+    static func listFirst(_ ids: [UUID], isAutoplay: (UUID) -> Bool) -> [UUID] {
+        ids.filter { !isAutoplay($0) } + ids.filter(isAutoplay)
     }
 }

@@ -43,21 +43,21 @@ enum QueueSource: String, Codable {
     case list
     /// Added by the user (Add to Queue, Build B); plays before autoplay songs.
     case userAdded
-    /// Recommended by the song's radio (single queues only).
+    /// Similar songs from a song's radio: after a single song, and after a list ends (0.36.0).
     case autoplay
 }
 
 /// What the queue was started from.
 struct QueueContext: Codable, Equatable {
     enum Kind: String, Codable {
-        /// A list (Liked songs; playlists and albums later): no autoplay, the queue ends with the list.
+        /// A list (Liked songs, playlists, albums): autoplay follows its last song (0.36.0).
         case list
         /// One song from Search or Home: autoplay fills the queue.
         case single
     }
     var kind: Kind
     /// Stable English name ("Liked Songs", "Recent searches", "Recently played", "Quick picks", "Debug").
-    /// Build B shows it localized in the Queue sheet ("Playing <context>").
+    /// For the debug log.
     var name: String
 
     static let likedSongs = "Liked Songs"
@@ -292,7 +292,7 @@ final class Player {
     /// Position of the restored song until it is loaded again (shown while paused after launch).
     @ObservationIgnored private var restoredPosition: Double?
 
-    // Autoplay (single queues)
+    // Autoplay
     @ObservationIgnored private let radio: any SongRadio
     @ObservationIgnored private var radioSeed: String?
     @ObservationIgnored private var radioStarted = false
@@ -305,6 +305,12 @@ final class Player {
     @ObservationIgnored private var radioRetryPending = false
     @ObservationIgnored private var radioRetryUsed = false
     @ObservationIgnored private var radioFailure: String?
+    /// Songs taken out with Clear: autoplay doesn't bring them back in this queue (0.36.0).
+    @ObservationIgnored private var radioDismissed: Set<String> = []
+    /// Radio pages in a row that held nothing new.
+    @ObservationIgnored private var radioEmptyPages = 0
+    /// The setting as last seen (Settings and the queue's button write it).
+    @ObservationIgnored private var autoplayWasOn = PlaybackSettings.autoplay
 
     // Links ahead, one extraction at a time
     @ObservationIgnored private var prefetchTask: Task<Void, Never>?
@@ -431,11 +437,20 @@ final class Player {
                 MainActor.assumeIsolated { self?.mediaServicesReset() }
             }
             .store(in: &sessionObservers)
+
+        // Autoplay switched in Settings, in the queue or by an import.
+        center.publisher(for: UserDefaults.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.autoplaySettingChanged() }
+            }
+            .store(in: &sessionObservers)
     }
 
     // MARK: Controls
 
-    /// Plays a list (Liked songs): the queue is the whole list, starting at `songs[index]`, no autoplay.
+    /// Plays a list (Liked songs): the queue is the whole list, starting at `songs[index]`; autoplay
+    /// adds similar songs near its end (0.36.0).
     /// `shuffle`: nil keeps the current shuffle setting. With shuffle on, the start song plays first
     /// and the rest follow in a random order.
     func playList(_ songs: [Song], startAt index: Int, context name: String, shuffle: Bool? = nil) {
@@ -485,9 +500,13 @@ final class Player {
             let currentID = queue[current].id
             let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
             let isAdded = { (id: UUID) in byID[id]?.source == .userAdded }
+            let isList = context?.kind == .list
             let ids = queue.map(\.id)
             if shuffle {
-                queue = QueueOrdering.shuffleOn(order: ids, current: current, isUserAdded: isAdded) { $0.shuffled() }
+                queue = QueueOrdering.shuffleOn(order: ids, current: current, isUserAdded: isAdded) { rest in
+                    // A list's own songs stay before the similar ones.
+                    isList ? QueueOrdering.listFirst(rest.shuffled()) { byID[$0]?.source == .autoplay } : rest.shuffled()
+                }
                     .compactMap { byID[$0] }
             } else {
                 let order = QueueOrdering.shuffleOff(order: ids, current: current, original: originalOrder, isUserAdded: isAdded)
@@ -506,6 +525,8 @@ final class Player {
     func cycleRepeat() {
         repeatMode = repeatMode.next
         metrics.recordQueueEvent("Repeat \(repeatMode.rawValue)")
+        // A repeated list is only the list.
+        if repeatMode == .all, context?.kind == .list { withdrawAutoplay() }
         resyncNext()
         checkAutoplayRefill()
         queueChanged()
@@ -2369,7 +2390,7 @@ extension Player {
         let ready = rest.filter { $0.source == .autoplay }.count
         let prepared = rest.filter { hasFreshLink($0.videoID) }.count
         var line = "Autoplay: \(ready) ready, \(prepared) urls prepared"
-        if context?.kind == .single {
+        if context != nil {
             var notes: [String] = []
             if radioTask != nil { notes.append("fetching") }
             if !radioBuffer.isEmpty { notes.append("\(radioBuffer.count) buffered") }
@@ -2377,8 +2398,6 @@ extension Player {
             if let radioFailure { notes.append("failed: \(radioFailure)" + (radioRetryPending ? ", retry at half" : "")) }
             if repeatMode == .all { notes.append("refill off (repeat all)") }
             if !notes.isEmpty { line += " (" + notes.joined(separator: ", ") + ")" }
-        } else if context != nil {
-            line += " (list: no autoplay)"
         }
         autoplayDebugLine = line
     }
@@ -2507,6 +2526,8 @@ extension Player {
         radioRetryPending = false
         radioRetryUsed = false
         radioFailure = nil
+        radioDismissed = []
+        radioEmptyPages = 0
         prefetchTask?.cancel()
         prefetchTask = nil
     }
@@ -2571,9 +2592,16 @@ extension Player {
     private func addAutoplay(_ songs: [Song]) {
         var known = Set(queue.map(\.videoID))
         if let seed = radioSeed { known.insert(seed) }
+        known.formUnion(radioDismissed)
         var fresh: [Song] = []
         for song in radioBuffer + songs where known.insert(song.videoID).inserted {
             fresh.append(song)
+        }
+        // Switched off, or the list repeats, while the page was loading: kept for later.
+        guard PlaybackSettings.autoplay, repeatMode != .all || context?.kind == .single else {
+            radioBuffer = fresh
+            refreshDebugLines()
+            return
         }
         let have = upcoming.filter { $0.source == .autoplay }.count
         let take = max(QueueValues.Engine.autoplayTarget - have, 0)
@@ -2583,9 +2611,15 @@ extension Player {
         radioBuffer = Array(fresh.dropFirst(take))
         metrics.recordQueueEvent("Autoplay: +\(added.count) songs (\(songs.count) in the page, \(radioBuffer.count) buffered)")
         guard !added.isEmpty else {
+            // Everything in the page was known (after Clear): look further, at most 3 pages.
+            if fresh.isEmpty, !songs.isEmpty, radioContinuation != nil, radioEmptyPages < 3 {
+                radioEmptyPages += 1
+                fetchRadio()
+            }
             refreshDebugLines()
             return
         }
+        radioEmptyPages = 0
         originalOrder += added.map(\.id)
         queue += shuffle ? added.shuffled() : added
         // The next song may not have existed until now.
@@ -2596,9 +2630,16 @@ extension Player {
     }
 
     /// Fewer than ~12 upcoming autoplay songs: top up from the buffer, else fetch the next page.
-    /// Not with repeat all (it loops the songs loaded so far).
+    /// Not with repeat all (it loops the songs loaded so far). Nothing asked for yet (a list, or the
+    /// setting was off): the first page once few songs are left, from the last song's radio (0.36.0).
     fileprivate func checkAutoplayRefill() {
-        guard context?.kind == .single, repeatMode != .all, radioStarted, radioTask == nil else { return }
+        guard context != nil, PlaybackSettings.autoplay, repeatMode != .all, radioTask == nil else { return }
+        guard radioStarted else {
+            let own = upcoming.filter { $0.source != .autoplay && !$0.isSkipped }.count
+            guard radioSeed == nil, own < QueueValues.Engine.autoplayStartBelow, let last = queue.last else { return }
+            startRadio(seed: last.videoID)
+            return
+        }
         let have = upcoming.filter { $0.source == .autoplay }.count
         guard have < QueueValues.Engine.autoplayRefillBelow else { return }
         if !radioBuffer.isEmpty {
@@ -2608,11 +2649,42 @@ extension Player {
         }
     }
 
+    /// Settings > Autoplay or the queue's button changed (0.36.0): off takes the similar songs still
+    /// to play out, on brings them back or asks for them.
+    fileprivate func autoplaySettingChanged() {
+        let on = PlaybackSettings.autoplay
+        guard on != autoplayWasOn else { return }
+        autoplayWasOn = on
+        metrics.recordQueueEvent("Autoplay \(on ? "on" : "off")")
+        if on {
+            if !radioStarted, radioTask == nil {
+                radioSeed = nil
+                radioRetryPending = false
+                radioRetryUsed = false
+                radioFailure = nil
+            }
+            checkAutoplayRefill()
+        } else {
+            withdrawAutoplay()
+        }
+        queueChanged()
+    }
+
+    /// The similar songs still to play leave the queue and wait in the buffer.
+    fileprivate func withdrawAutoplay() {
+        let out = shownUpcoming.filter { $0.source == .autoplay }
+        guard !out.isEmpty else { return }
+        radioBuffer = out.compactMap(\.song) + radioBuffer
+        remove(Set(out.map(\.id)))
+    }
+
     // MARK: Periodic work (every 5 s while the player's time moves)
 
     fileprivate func periodicTick() {
         guard state == .playing else { return }
         savePosition()
+        // A restored list may already be near its end.
+        if radioSeed == nil { checkAutoplayRefill() }
         if radioRetryPending, let seed = radioSeed, currentEntry?.videoID == seed,
            let duration = currentDuration, duration > 0, elapsedSeconds >= duration / 2 {
             radioRetryPending = false
@@ -2630,9 +2702,9 @@ extension Player {
         let entries = originalOrder.compactMap { byID[$0] }.map {
             QueueStore.Entry(id: $0.id, videoID: $0.videoID, song: $0.song, source: $0.source, query: $0.query, position: $0.position)
         }
-        let radio = context.kind == .single ? radioSeed.map {
+        let radio = radioSeed.map {
             QueueStore.Radio(seed: $0, started: radioStarted, continuation: radioContinuation, buffer: radioBuffer)
-        } : nil
+        }
         return QueueStore.Saved(context: context, entries: entries, playOrder: queue.map(\.id),
                                 currentID: currentEntry?.id, history: playedHistory, position: elapsedSeconds,
                                 shuffle: shuffle, repeatMode: repeatMode, radio: radio)
@@ -2711,10 +2783,10 @@ extension Player {
 // MARK: - Queue edits (0.14.0): Add to Queue, drag, Move up, Remove, tap a row
 
 extension Player {
-    /// Repeat all: the Queue sheet shows the start of the list after the last song (Nikola, 16 Dec).
+    /// Repeat all: the queue shows the start of the list after the last song (Nikola, 16 Dec).
     private var shownWraps: Bool { repeatMode == .all }
 
-    /// The songs after the playing one, in the order they will play: what the Queue sheet lists.
+    /// The songs after the playing one, in the order they will play: what the queue lists.
     /// Lists: the list from the next song on; added songs right after the playing one; shuffle: the
     /// stored shuffled order. With repeat all, the songs before the playing one follow at the end.
     var shownUpcoming: [QueueEntry] {
@@ -2745,7 +2817,7 @@ extension Player {
                    log: "Add to Queue (\(name)): +\(songs.count) songs after \(current.videoID)")
     }
 
-    /// Drag in the Queue sheet: `id` goes to position `to` of `shownUpcoming`. The source tag stays.
+    /// Drag in the queue: `id` goes to position `to` of `shownUpcoming`. The source tag stays.
     /// Shuffle off: the list order changes too; shuffle on: only the shuffled order (lost when
     /// shuffle goes off, Nikola approved).
     func moveUpcoming(_ id: UUID, to: Int) {
@@ -2756,7 +2828,7 @@ extension Player {
                    log: "Queue: moved \(name) to place \(to + 1)")
     }
 
-    /// Swipe in the Queue sheet: the songs leave the queue (never the playing song).
+    /// Swipe in the queue: the songs leave the queue (never the playing song).
     func remove(_ ids: Set<UUID>) {
         guard let current = currentIndex, !ids.isEmpty else { return }
         let result = QueueOrdering.remove(ids, order: queue.map(\.id), current: current)
@@ -2765,7 +2837,22 @@ extension Player {
                    log: "Queue: removed \(removed) songs")
     }
 
-    /// Tapping a row in the Queue sheet: plays that song and keeps the queue; added songs that would
+    /// Clear (0.36.0): every song still to play leaves; the playing one goes on. With autoplay on,
+    /// other similar songs fill the queue again.
+    func clearQueue() {
+        let shown = shownUpcoming
+        guard let current = currentEntry, !shown.isEmpty else { return }
+        let exhausted = radioStarted && radioBuffer.isEmpty && radioContinuation == nil && current.videoID != radioSeed
+        if radioTask == nil, exhausted || !radioStarted {
+            // This radio has nothing more, or never came: the next one starts from the playing song.
+            stopRadio()
+        }
+        radioDismissed.formUnion(shown.map(\.videoID))
+        metrics.recordQueueEvent("Queue: cleared")
+        remove(Set(shown.map(\.id)))
+    }
+
+    /// Tapping a row in the queue: plays that song and keeps the queue; added songs that would
     /// be skipped move to right after it.
     func playFromQueue(_ id: UUID) {
         guard let current = currentIndex else { return }

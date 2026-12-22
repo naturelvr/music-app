@@ -95,17 +95,16 @@ Opens in place like Lyrics, with the same header and the same movement. No sheet
 | "Queue" and "Clear" | 17 semibold / 17 regular in the highlight colour; line centre y 247 |
 | Rows | first cover top 276, step 57.6, cover 49 with radius 4, title 17, artist 14 in the highlight colour at 60% |
 | Drag handle | 22 x 13, right edge 31 from the screen's edge, 40% |
-| "Add Songs to Queue" | last row of the queue: a plus in a 49 square, white 12% |
-| "AutoPlay" section | infinity sign and title 17 semibold, "Similar music will keep playing" 14 at 60% |
 
 - Symbols: `shuffle`, `repeat` (`repeat.1` for one song), `infinity`. Repeat keeps its three settings.
 - The list fades out over the last 40 above the progress bar. No "Playing ..." line.
-- **AutoPlay** is the same switch as Settings > Autoplay. Off: its section goes.
+- **One list, no labels** (Nikola, 22 Dec): no "Add Songs to Queue" row, no "AutoPlay / Similar music will keep playing" line. AutoPlay fills the list; Add to Queue puts songs above, after those added earlier.
+- **AutoPlay** is the same switch as Settings > Autoplay. Off: its songs leave the list. It also goes on after playlists and albums: similar songs come in once fewer than 5 of the list's own songs are left. Not with Repeat all.
+- **Clear** removes every song still to come, AutoPlay's too; the playing song goes on. With AutoPlay on, other similar songs fill the list again. No question, no undo; 25% when there is nothing to clear.
 - **Scrolling down** slides the progress bar and all player buttons 85 down and out in 0.18 s, and the list grows to the bottom. **Scrolling up**, or reaching the top, brings them back in 0.3 s (ease out).
 - **Dragging:** the row lifts across the full width (white 9%, soft shadow), the others move aside with a spring of about 0.35 s. Swipe to remove stays.
 - **Lyrics to Queue and back:** the header stays still, only the part below changes.
 - **Sleep timer** moves to the player's three dots menu.
-- Still to agree before 0.36.0: what "Clear" removes (proposal: the songs still to come, the playing song goes on) and a mockup of the page for "Add Songs to Queue" (proposal: Search, where a tap adds the song).
 
 ## 0.37.0: Crossfade
 - Apple's icon: a light line falling and a strong line rising, crossed. No SF Symbol known, so a drawn shape: `build/mockups/traced/btn-crossfade.svg`.

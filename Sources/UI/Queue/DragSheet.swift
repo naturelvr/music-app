@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// A panel over Now Playing that closes by pulling it down (0.14.3; Queue sheet and sleep timer).
+/// A panel that closes by pulling it down (0.14.3; the playlist sheets).
 ///
 /// All in UIKit, so nothing in SwiftUI re-lays out while the finger is down: a full-screen view with
 /// a black scrim and the panel; the panel's SwiftUI content sits in a hosting controller and is moved

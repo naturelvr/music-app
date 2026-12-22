@@ -21,42 +21,23 @@ enum QueueStrings {
         }
     }
 
-    // MARK: Build B (0.14.0): Queue sheet, sleep timer, Liked songs menu
+    // MARK: Queue page
 
     static let title = String(localized: "queue.title", defaultValue: "Queue")
-    static let playing = String(localized: "queue.playing", defaultValue: "Playing")
-    static let nextInQueue = String(localized: "queue.nextInQueue", defaultValue: "Next in queue")
-    static let recommended = String(localized: "queue.recommended", defaultValue: "Next up: Recommended tracks")
-    static let shuffleButton = String(localized: "queue.shuffleButton", defaultValue: "Shuffle")
-    static let repeatButton = String(localized: "queue.repeatButton", defaultValue: "Repeat")
-    static let repeatOneButton = String(localized: "queue.repeatOneButton", defaultValue: "Repeat One")
-    static let timerButton = String(localized: "queue.timerButton", defaultValue: "Timer")
+    static let clear = String(localized: "queue.clear", defaultValue: "Clear")
+    static let autoplay = String(localized: "queue.autoplay", defaultValue: "AutoPlay")
     static let remove = String(localized: "queue.remove", defaultValue: "Remove")
     static let video = String(localized: "queue.video", defaultValue: "Video")
     static let dragHandle = String(localized: "queue.dragHandle", defaultValue: "Reorder")
     static let play = String(localized: "queue.play", defaultValue: "Play")
     static let pause = String(localized: "queue.pause", defaultValue: "Pause")
 
-    /// The queue's context, shown after "Playing" (stable English names from `QueueContext`).
-    static func contextName(_ name: String) -> String {
-        switch name {
-        case QueueContext.likedSongs: String(localized: "queue.context.liked", defaultValue: "Liked Songs")
-        case QueueContext.recentSearches: String(localized: "queue.context.recentSearches", defaultValue: "Recent searches")
-        case QueueContext.search: String(localized: "queue.context.search", defaultValue: "Search")
-        case QueueContext.recentlyPlayed: String(localized: "queue.context.recentlyPlayed", defaultValue: "Recently played")
-        case QueueContext.quickPicks: String(localized: "queue.context.quickPicks", defaultValue: "Quick picks")
-        case QueueContext.debug: String(localized: "queue.context.debug", defaultValue: "Debug")
-        case QueueContext.recommended: String(localized: "queue.context.recommended", defaultValue: "Recommended songs")
-        default: name
-        }
-    }
-
     // Sleep timer
     static let sleepTitle = String(localized: "sleep.title", defaultValue: "Sleep timer")
-    static func sleepMinutesLeft(_ minutes: Int) -> String {
-        String(localized: "sleep.minutesLeft", defaultValue: "Sleep timer - \(minutes) min left")
+    /// Under "Sleep timer" while it runs: the end time never gets old in an open menu.
+    static func sleepUntil(_ time: String) -> String {
+        String(localized: "sleep.until", defaultValue: "Until \(time)")
     }
-    static let sleepEndOfTrackTitle = String(localized: "sleep.endOfTrackTitle", defaultValue: "Sleep timer - end of track")
     static func sleepMinutes(_ minutes: Int) -> String {
         String(localized: "sleep.minutes", defaultValue: "\(minutes) minutes")
     }

@@ -1633,72 +1633,22 @@
         }
       }
     },
-    "queue.context.debug" : {
+    "queue.autoplay" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Debug"
+            "value" : "AutoPlay"
           }
         }
       }
     },
-    "queue.context.liked" : {
+    "queue.clear" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liked Songs"
-          }
-        }
-      }
-    },
-    "queue.context.quickPicks" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quick picks"
-          }
-        }
-      }
-    },
-    "queue.context.recentSearches" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recent searches"
-          }
-        }
-      }
-    },
-    "queue.context.search" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search"
-          }
-        }
-      }
-    },
-    "queue.context.recentlyPlayed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recently played"
-          }
-        }
-      }
-    },
-    "queue.context.recommended" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recommended songs"
+            "value" : "Clear"
           }
         }
       }
@@ -1723,16 +1673,6 @@
         }
       }
     },
-    "queue.nextInQueue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next in queue"
-          }
-        }
-      }
-    },
     "queue.pause" : {
       "localizations" : {
         "en" : {
@@ -1753,32 +1693,12 @@
         }
       }
     },
-    "queue.playing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playing"
-          }
-        }
-      }
-    },
     "queue.previous" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous song"
-          }
-        }
-      }
-    },
-    "queue.recommended" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next up: Recommended tracks"
           }
         }
       }
@@ -1803,16 +1723,6 @@
         }
       }
     },
-    "queue.repeatButton" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repeat"
-          }
-        }
-      }
-    },
     "queue.repeatOff" : {
       "localizations" : {
         "en" : {
@@ -1833,26 +1743,6 @@
         }
       }
     },
-    "queue.repeatOneButton" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repeat One"
-          }
-        }
-      }
-    },
-    "queue.shuffleButton" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shuffle"
-          }
-        }
-      }
-    },
     "queue.shuffleOff" : {
       "localizations" : {
         "en" : {
@@ -1869,16 +1759,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shuffle: on"
-          }
-        }
-      }
-    },
-    "queue.timerButton" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Timer"
           }
         }
       }
@@ -2118,7 +1998,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Similar songs after a single song"
+            "value" : "Similar songs when your music ends"
           }
         }
       }
@@ -2433,16 +2313,6 @@
         }
       }
     },
-    "sleep.endOfTrackTitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sleep timer - end of track"
-          }
-        }
-      }
-    },
     "sleep.hour" : {
       "localizations" : {
         "en" : {
@@ -2463,22 +2333,22 @@
         }
       }
     },
-    "sleep.minutesLeft" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sleep timer - %lld min left"
-          }
-        }
-      }
-    },
     "sleep.title" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sleep timer"
+          }
+        }
+      }
+    },
+    "sleep.until" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until %@"
           }
         }
       }

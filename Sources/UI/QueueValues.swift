@@ -1,31 +1,14 @@
 import SwiftUI
 
-/// Values for the queue (Build A: engine numbers and the Now Playing shuffle/repeat states;
-/// Build B, 0.14.0: the Queue sheet and sleep timer from the boards in `design/`
-/// (Queue, QueueShuffleRepeat, SleepTimer, SleepTimerActive). 0.26.0: no edit mode.
-/// Positions are relative to the panel's top-left unless noted.
+/// Values for the queue: engine numbers, the queue inside the player (0.36.0) and the sleep timer.
 enum QueueValues {
-    // Accent for "on" states (shuffle, repeat): AppAccent.color (0.15.0, one source).
-
-    /// The small "1" inside the repeat icon for Repeat One, in the icon's 24 x 24 grid
-    /// (the icon is drawn at `Buttons.repeatIconSize`; Queue page only since 0.35.0).
-    /// Stem from (12.2, 7.8) down to (12.2, 14.5), flag from (10.0, 9.5) up to the stem top,
-    /// same stroke width and round caps as the SVG.
-    enum RepeatOne {
-        static let grid: CGFloat = 24
-        static let stemX: CGFloat = 12.2
-        static let stemTop: CGFloat = 7.8
-        static let stemBottom: CGFloat = 14.5
-        static let flagX: CGFloat = 10.0
-        static let flagY: CGFloat = 9.5
-        static let line: CGFloat = 2.48 // in the grid, same as repeat.svg
-    }
-
     enum Engine {
         /// Upcoming autoplay songs kept in the queue.
         static let autoplayTarget = 24
         /// Fetch the next radio page when fewer upcoming autoplay songs than this are left.
         static let autoplayRefillBelow = 12
+        /// A list gets similar songs once fewer of its own songs than this are left (0.36.0).
+        static let autoplayStartBelow = 5
         /// Songs after the current one whose stream links are resolved ahead (autoplay queues).
         /// The first of them is also loaded into the player.
         static let linksAhead = 3
@@ -39,198 +22,98 @@ enum QueueValues {
         static let historyLimit = 500
     }
 
-    // MARK: - Queue sheet (Build B)
+    // MARK: - Queue in the player (0.36.0, design/player-0.35/SPEC.md)
 
-    /// The panel. Nikola (16 Dec): Liquid Glass over Now Playing's background, so its colour comes
-    /// from the song; the board's olive gradient is a stand-in and is not used.
-    enum Sheet {
-        static let x: CGFloat = 8
-        static let y: CGFloat = 340.6
-        static let width: CGFloat = 386
-        static let height: CGFloat = 525.4
-        static let radius: CGFloat = 40
-        /// Regular (frosted) glass with a white fill of 4% (0.14.2; clear glass showed Now Playing
-        /// sharp through the sheet). Fixed since 0.24.0.
-        static let fillOpacity: Double = 0.04
-        /// Black scrim over Now Playing while the sheet is open (Spotify: about 67%).
-        static let scrimOpacity: Double = 0.65
-        /// Edge highlight kept (Nikola): 1 pt border, white 7% (the panel's board border).
-        static let borderWidth: CGFloat = 1
-        static let border = Color.white.opacity(0.07)
-        /// Drag down this far (or flick) to close.
+    /// Shuffle, Repeat, AutoPlay. From the screen's top-left.
+    enum Buttons {
+        static let x: CGFloat = 25
+        static let y: CGFloat = 175
+        static let width: CGFloat = 352
+        static let height: CGFloat = 38.8
+        static let gap: CGFloat = 13.7
+        static let fill = Color.white.opacity(0.10)
+        static let shuffleWidth: CGFloat = 19.9
+        static let repeatWidth: CGFloat = 19
+        static let autoplayWidth: CGFloat = 22.1
+        static let changeFade: Double = 0.35
+        static let pressedScale: CGFloat = 0.94
+        static let pressDuration: Double = 0.25
     }
 
-    enum Handle {
-        static let x: CGFloat = 175
-        static let y: CGFloat = 11.4
-        static let width: CGFloat = 34
-        static let height: CGFloat = 4
-        static let colour = Color.white.opacity(0.35)
-    }
-
-    enum Header {
-        static let titleX: CGFloat = 15.4
-        static let titleY: CGFloat = 20
-        /// 0.14.1 text sizes (Nikola, measured against Spotify): current sizes x factor. Fixed
-        /// sizes (`.system(size:)`), so Dynamic Type cannot change them. Line-height frames and tops
-        /// are unchanged; `QueueText.capShift` keeps each text's cap top where it was.
-        static let titleSizeOld: CGFloat = 24
-        static let titleSize: CGFloat = 24 * 0.83 * 0.95 // 18.924 (0.14.2: x0.95 of b36's 19.92)
-        static let titleLineHeight: CGFloat = 30
-        static let titleTracking: CGFloat = -0.2
-        static let playingY: CGFloat = 47.5
-        static let playingSizeOld: CGFloat = 15
-        static let playingSize: CGFloat = 15 * 0.85 * 0.95 // 12.1125 (0.14.2: x0.95 of b36's 12.75)
-        static let playingLineHeight: CGFloat = 19
-        /// "Playing" at 60%, the context name at 100%.
-        static let playingDim: Double = 0.6
-    }
-
-    /// The playing song's row (not in the scrolling list).
-    enum NowRow {
-        static let coverX: CGFloat = 15.4
-        static let coverY: CGFloat = 80.4
-        /// Title and subtitle tops relative to the cover top (82.9 - 80.4, 107.4 - 80.4).
-        static let titleDY: CGFloat = 2.5
-        static let subtitleDY: CGFloat = 27
-        static let textX: CGFloat = 73
-        /// Text right edge: right 62.
-        static let textRight: CGFloat = 62
-        static let buttonX: CGFloat = 341.8
-        /// Button top relative to the cover top (88.15 - 80.4).
-        static let buttonDY: CGFloat = 7.75
-        static let buttonSize: CGFloat = 30.5
-        static let buttonFill = Color(red: 0xf4 / 255, green: 0xf6 / 255, blue: 0xf7 / 255)
-        static let buttonInk = Color(red: 0x12 / 255, green: 0x14 / 255, blue: 0x16 / 255)
-        static let buttonIconSize: CGFloat = 14
-    }
-
-    enum Rows {
-        static let coverSize: CGFloat = 46
-        static let coverRadius: CGFloat = 4
-        static let pitch: CGFloat = 61.5
-        /// A cell is one pitch tall with the cover centred: (61.5 - 46) / 2.
-        static let coverInCell: CGFloat = 7.75
-        static let coverX: CGFloat = 15.4
-        static let textX: CGFloat = 73
-        static let textRight: CGFloat = 62
-        static let titleSizeOld: CGFloat = 16
-        static let titleSize: CGFloat = 16 * 0.95 // 15.2
-        static let titleLineHeight: CGFloat = 20
-        static let subtitleSizeOld: CGFloat = 14
-        static let subtitleSize: CGFloat = 14 * 0.92 // 12.88
-        static let subtitleLineHeight: CGFloat = 18
-        /// E badge 11.2 x 11.2 (was 13, SearchValues.ExplicitBadge); letter and corner scale with it.
-        static let badgeScale: CGFloat = 11.2 / 13
-        static let badgeSize: CGFloat = 11.2
-        static let badgeLetterSize: CGFloat = 9.5 * 11.2 / 13 // 8.18
-        static let badgeRadius: CGFloat = 3 * 11.2 / 13 // 2.58
-        /// Title and subtitle tops relative to the cover top (2.5, 27.0).
-        static let titleDY: CGFloat = 2.5
-        static let subtitleDY: CGFloat = 27
-        static let subtitleOpacity: Double = 0.7
-        /// Drag handle: three lines 14 wide at y 2, 7, 12, stroke 1.5, at x 356, 16 below the cover top.
-        static let handleX: CGFloat = 356
-        static let handleDY: CGFloat = 16
-        static let handleSize: CGFloat = 14
-        static let handleStroke: CGFloat = 1.5
-        /// The pan that starts a drag: 44 pt around the handle (handle centre x 363).
-        static let handleTouchMinX: CGFloat = 341
-        static let handleTouchMaxX: CGFloat = 385
-        /// Video badge: 14 pt icon, 5 gap, then "Video", "•" with 6 on each side.
-        static let videoIconSize: CGFloat = 14 * 11.2 / 13 // 12.06, scaled like the E badge
-        static let videoIconGap: CGFloat = 5
-        static let dotSpacing: CGFloat = 6
-        /// The lifted row while dragging.
-        static let liftScale: CGFloat = 1.03
-        static let liftShadowOpacity: Float = 0.45
-        static let liftShadowRadius: CGFloat = 12
-    }
-
-    /// The scrolling list (between the playing row and the bottom buttons).
-    /// 0.14.1: the playing row, divider and label are a pinned header; only rows scroll, under it.
+    /// The list: from under the buttons to the screen's bottom; what the player's buttons cover is
+    /// masked away while they show.
     enum List {
-        /// Scroll area top: 175 with a label, 130 without; bottom 8 above the buttons (436.4).
-        static let scrollTopLabel: CGFloat = 175
-        static let scrollTopNoLabel: CGFloat = 130
-        static let scrollBottom: CGFloat = 436.4 - 8 // 428.4
-        /// 12 from the scroll top to the first cover (187.0 / 142.0): the cell has 7.75 above its
-        /// cover, so the content inset to the first cell is 12 - 7.75.
-        static let toFirstCover: CGFloat = 12
-        static let insetBottom: CGFloat = 12
-        /// Both edges: rows fade out (alpha only) over 12 pt. 0.14.2: no blur/material bands (they drew
-        /// visible lines at 175 and 428).
-        static let edgeFade: CGFloat = 12
-        /// Pinned label: divider at 142.4, label top at 154.
-        static let dividerY: CGFloat = 142.4
-        static let labelY: CGFloat = 154
-        static let labelFade: Double = 0.2
-        static let labelSizeOld: CGFloat = 15
-        static let labelSize: CGFloat = 15 * 0.83 * 0.97 // 12.0765 (0.14.2: x0.97 of b36's 12.45)
-        static let labelLineHeight: CGFloat = 19
-        static let labelOpacity: Double = 0.6
-        static let divider = Color.white.opacity(0.10)
+        static let y: CGFloat = 227
+        static let height: CGFloat = 874 - 227
+        /// The list's visible end while the buttons show: 6 above the progress bar.
+        static let shownHeight: CGFloat = 648 - 227
+        static let fadeTop: CGFloat = 14
+        static let fadeBottom: CGFloat = 40
+        /// Room under the last row, clear of the fade.
+        static let endGap: CGFloat = 40
+        /// Scrolling down: the player's buttons move this far down and out; the list grows with them.
+        static let controlsShift: CGFloat = 85
+        static let hideDuration: Double = 0.18
+        static let showDuration: Double = 0.3
         /// Rows shown at first, and added when scrolling near the end (Nikola: at most ~30 at once).
         static let window = 30
         static let loadMoreWithin = 8
     }
 
-    /// Shuffle / Repeat / Timer.
-    enum Buttons {
-        static let xs: [CGFloat] = [24.3, 139.4, 254.5]
-        static let y: CGFloat = 436.4
-        static let width: CGFloat = 107
-        static let height: CGFloat = 56.4
-        static let radius: CGFloat = 7 // was 14
-        /// 0.14.1: plain white 10%, no glass, no border (glass on glass made square patches).
-        static let fill = Color.white.opacity(0.10)
-        /// 0.14.2 (Spotify reference): each icon centred in a fixed 24 pt box whose top is 8 below the
-        /// button top (shuffle 20.66 -> top 9.67, timer 24 -> 8, repeat 25.43 -> 7.29); the label's cap
-        /// top at a fixed 39.5, independent of the icon. (b36 had the content ~15 pt too low.)
-        static let iconBoxY: CGFloat = 8
-        static let iconBoxHeight: CGFloat = 24
-        static let labelCapTop: CGFloat = 39.5
-        static let labelSize: CGFloat = 14 * 0.78 * 0.93 // 10.1556 (0.14.2: x0.93 of b36's 10.92)
-        static let labelLineHeight: CGFloat = 16
-        static let shuffleIconWidth: CGFloat = 23.29
-        static let shuffleIconHeight: CGFloat = 20.66
-        static let repeatIconSize: CGFloat = 25.43
-        static let timerIconSize: CGFloat = 24
-        /// Timer (stopwatch) drawn from the board's SVG in a 24 grid: circle (12, 13.5) r 8, hand
-        /// (12, 13.5)-(12, 9.5), crown (9.5, 2.5)-(14.5, 2.5) and (12, 2.5)-(12, 5.5), stroke 2.
-        static let timerStroke: CGFloat = 2
+    /// "Queue" and "Clear": the list's first row, it scrolls away with the songs. Centre at y 247;
+    /// the first cover's top at 276.
+    enum Header {
+        static let centreY: CGFloat = 20
+        static let height: CGFloat = 276 - 227 - Rows.coverInCell
+        static let textSize: CGFloat = 17
+        static let clearOpacity: Double = 0.65
+        static let clearOffOpacity: Double = 0.25
+        static let clearHitWidth: CGFloat = 70
+        static let clearHitHeight: CGFloat = 40
     }
 
-    // MARK: - Sleep timer (SleepTimer, SleepTimerActive)
+    enum Rows {
+        static let pitch: CGFloat = 57.6
+        static let coverSize: CGFloat = 49
+        static let coverRadius: CGFloat = 4
+        static let coverX: CGFloat = 25
+        /// The cover is centred in its cell.
+        static let coverInCell: CGFloat = (57.6 - 49) / 2
+        static let textX: CGFloat = 86
+        static let textWidth: CGFloat = 247
+        static let titleSize: CGFloat = 17
+        static let titleLineHeight: CGFloat = 20
+        static let artistSize: CGFloat = 14
+        static let artistLineHeight: CGFloat = 19
+        /// From the cover's top.
+        static let titleDY: CGFloat = 6
+        static let artistDY: CGFloat = 26
+        /// Highlight colour at 60%.
+        static let artistOpacity: Double = 0.6
+        /// Three lines, 22 x 13, the right edge 31 from the screen's.
+        static let handleX: CGFloat = 349
+        static let handleDY: CGFloat = 18
+        static let handleWidth: CGFloat = 22
+        static let handleHeight: CGFloat = 13
+        static let handleStroke: CGFloat = 1.4
+        static let handleOpacity: Double = 0.4
+        /// The pan that starts a drag: 54 pt around the handle.
+        static let handleTouchMinX: CGFloat = 332
+        static let handleTouchMaxX: CGFloat = 386
+        /// Video badge: icon, gap, then "Video", "•" with 6 on each side.
+        static let videoIconSize: CGFloat = 13
+        static let videoIconGap: CGFloat = 5
+        static let dotSpacing: CGFloat = 6
+        /// The lifted row while dragging.
+        static let liftFill: CGFloat = 0.09
+        static let liftShadowOpacity: Float = 0.28
+        static let liftShadowRadius: CGFloat = 9
+    }
+
+    // MARK: - Sleep timer (in the player's three dots menu, 0.36.0)
 
     enum SleepTimer {
         static let options: [SleepChoice] = [.minutes(5), .minutes(10), .minutes(15), .minutes(30), .minutes(45), .minutes(60), .endOfTrack]
-        /// Board values (Nikola: kept, not glass).
-        static let fill = Color(red: 0x1f / 255, green: 0x1f / 255, blue: 0x1f / 255)
-        static let dimAlpha: Double = 0.72
-        static let x: CGFloat = 8
-        static let width: CGFloat = 386
-        static let radius: CGFloat = 38
-        /// Off: top 363, height 503; running: top 311.4, height 554.6 (bottom 866 in both).
-        static let y: CGFloat = 363
-        static let yActive: CGFloat = 311.4
-        static let bottom: CGFloat = 866
-        static let handleY: CGFloat = 11.5
-        static let titleY: CGFloat = 27
-        static let titleSize: CGFloat = 20
-        static let titleLineHeight: CGFloat = 30
-        static let dividerY: CGFloat = 68.6
-        static let divider = Color.white.opacity(0.12)
-        static let optionX: CGFloat = 15.7
-        static let firstOptionY: CGFloat = 96.7
-        static let pitch: CGFloat = 51.9
-        static let optionSize: CGFloat = 20
-        static let optionLineHeight: CGFloat = 28
-        /// Check: 20 x 20 at x 351, 4 below the option's top, stroke 2.4 (polyline 3 13 9 19 21 6 in 24).
-        static let checkX: CGFloat = 351
-        static let checkDY: CGFloat = 4
-        static let checkSize: CGFloat = 20
-        static let checkStroke: CGFloat = 2.4
         /// Fade-out before the pause when a timed timer runs out ("short fade-out is fine").
         static let fadeSeconds: Double = 3
         static let fadeSteps = 30

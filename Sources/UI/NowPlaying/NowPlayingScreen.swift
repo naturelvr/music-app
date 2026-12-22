@@ -32,13 +32,12 @@ struct NowPlayingScreen: View {
     /// The same cover, already blurred: shown over it while lyrics are open.
     @State private var softCover: UIImage?
     @State private var palette = CoverPalette.fallback
-    @State private var showQueue = false
-    @State private var showTimer = false
-    /// Bumped to close a panel with its animation (X, a sleep timer choice); 0.14.3.
-    @State private var queueCloseRequest = 0
-    @State private var timerCloseRequest = 0
-    /// Lyrics view open (0.17.0, LyricsDemo).
-    @State private var lyricsOpen = false
+    /// What is open in the player: the lyrics (0.17.0) or the queue (0.36.0). The header is the same.
+    @State private var panel: PlayerPanel?
+    /// Going from one to the other: the new one comes in without a wait.
+    @State private var switchingPanels = false
+    /// The queue was scrolled down.
+    @State private var queueHidesControls = false
     /// While lyrics are open the controls hide after 4 s without a touch (synced lyrics, playing).
     @State private var controlsShown = true
     @State private var controlsTouch = 0
@@ -47,6 +46,11 @@ struct NowPlayingScreen: View {
 
     /// Artist, times, progress and lit buttons: one bright colour from the cover (0.35.0).
     private var highlight: CoverHighlight { palette.highlight }
+
+    private var lyricsOpen: Bool { panel == .lyrics }
+    private var queueOpen: Bool { panel == .queue }
+    /// The small cover and the song's name at the top.
+    private var headerOpen: Bool { panel != nil }
 
     private var entryID: UUID? { player.currentEntry?.id }
     private var title: String { player.nowPlaying?.title ?? player.currentEntry?.title ?? "" }
@@ -68,10 +72,14 @@ struct NowPlayingScreen: View {
             coverView
             if lyricsOpen {
                 LyricsPanel(player: player, service: lyrics,
-                            running: isPlaying && visible && scenePhase == .active && !showQueue,
+                            running: isPlaying && visible && scenePhase == .active,
                             controlsShown: controlsShown, reduceMotion: reduceMotion, onTouch: scrolledLyrics,
                             onToggleControls: toggleControls)
-                    .transition(Self.linesTransition)
+                    .transition(panelTransition)
+            }
+            if queueOpen {
+                QueuePanel(player: player, highlight: highlight, onControlsHidden: { queueHidesControls = $0 })
+                    .transition(panelTransition)
             }
             topLine
             smallCover
@@ -83,39 +91,13 @@ struct NowPlayingScreen: View {
                 bottomRow
             }
             .opacity(controlsVisible ? 1 : 0)
+            // Scrolling the queue slides them out; with the lyrics they only fade.
+            .offset(y: queueOpen && !controlsVisible && !reduceMotion ? QueueValues.List.controlsShift : 0)
             .allowsHitTesting(controlsVisible)
             .simultaneousGesture(TapGesture().onEnded { touchedLyrics() })
-            .animation(.easeInOut(duration: L.Timing.controlsFade), value: controlsVisible)
+            .animation(controlsAnimation, value: controlsVisible)
             if showDriftDiagnostics {
                 DriftDiagnosticsOverlay().offset(x: 14, y: 120)
-            }
-            if showQueue {
-                // 0.14.3: scrim, panel and pull-to-close all in UIKit (`DragSheet`); the scrim is
-                // under the panel, follows the pull, and a tap on it closes the sheet. The system
-                // status bar is drawn by iOS above the app.
-                DragSheet(
-                    name: "Queue",
-                    frame: CGRect(x: QueueValues.Sheet.x, y: QueueValues.Sheet.y,
-                                  width: QueueValues.Sheet.width, height: QueueValues.Sheet.height),
-                    scrim: QueueValues.Sheet.scrimOpacity,
-                    closeRequest: queueCloseRequest,
-                    excluded: Self.queueHandleArea,
-                    onClosed: { showTimer = false; showQueue = false },
-                    content: AnyView(QueueSheetView(player: player, close: closeQueue, openTimer: { showTimer = true })))
-                    .frame(width: V.canvasWidth, height: V.canvasHeight)
-                    .transition(.identity)
-            }
-            if showTimer {
-                DragSheet(
-                    name: "Sleep timer",
-                    frame: SleepTimerSheet.frame(active: player.sleepChoice != nil),
-                    scrim: QueueValues.SleepTimer.dimAlpha,
-                    closeRequest: timerCloseRequest,
-                    excluded: { _ in false },
-                    onClosed: { showTimer = false },
-                    content: AnyView(SleepTimerSheet(player: player, close: closeTimer)))
-                    .frame(width: V.canvasWidth, height: V.canvasHeight)
-                    .transition(.identity)
             }
             if case let .pick(songs, source) = sheets.sheet {
                 DragSheet(
@@ -183,7 +165,19 @@ struct NowPlayingScreen: View {
         let synced: Bool
     }
 
-    private var controlsVisible: Bool { !lyricsOpen || controlsShown }
+    private var controlsVisible: Bool {
+        switch panel {
+        case .lyrics: controlsShown
+        case .queue: !queueHidesControls
+        case nil: true
+        }
+    }
+
+    private var controlsAnimation: Animation {
+        guard queueOpen else { return .easeInOut(duration: L.Timing.controlsFade) }
+        return controlsVisible ? .easeOut(duration: QueueValues.List.showDuration)
+                               : .easeIn(duration: QueueValues.List.hideDuration)
+    }
 
     /// The current song's lyrics are loaded and timed (plain text and "no lyrics" keep the controls).
     private var lyricsSynced: Bool {
@@ -212,17 +206,24 @@ struct NowPlayingScreen: View {
         .spring(response: L.Motion.slideResponse, dampingFraction: L.Motion.slideDamping)
     }
 
-    /// The lyrics come in after a short wait and leave first.
-    private static let linesTransition = AnyTransition.asymmetric(
-        insertion: AnyTransition.opacity.animation(.easeOut(duration: LyricsValues.Motion.linesIn)
-            .delay(LyricsValues.Motion.linesDelay)),
-        removal: AnyTransition.opacity.animation(.easeOut(duration: LyricsValues.Motion.linesOut)))
+    /// Lyrics and queue come in after a short wait and leave first; from one to the other, no wait.
+    private var panelTransition: AnyTransition {
+        .asymmetric(
+            insertion: AnyTransition.opacity.animation(.easeOut(duration: L.Motion.linesIn)
+                .delay(switchingPanels ? 0 : L.Motion.linesDelay)),
+            removal: AnyTransition.opacity.animation(.easeOut(duration: L.Motion.linesOut)))
+    }
 
-    private func toggleLyrics() {
+    private func toggleLyrics() { show(lyricsOpen ? nil : .lyrics) }
+    private func toggleQueue() { show(queueOpen ? nil : .queue) }
+
+    private func show(_ next: PlayerPanel?) {
         controlsShown = true
         controlsTouch += 1
-        withAnimation(slide) { lyricsOpen.toggle() }
-        lyrics.viewOpen = lyricsOpen
+        queueHidesControls = false
+        switchingPanels = panel != nil && next != nil
+        withAnimation(slide) { panel = next }
+        lyrics.viewOpen = next == .lyrics
     }
 
     /// A tap on the lyrics outside the words: controls off, or on (and their 4 s start again).
@@ -237,17 +238,15 @@ struct NowPlayingScreen: View {
     /// Now Playing opened while the lyrics view was left open: it slides in with the big cover,
     /// then moves into lyrics (as in Nikola's recording).
     private func reopenLyricsIfNeeded() {
-        guard lyrics.viewOpen, !lyricsOpen else { return }
+        guard lyrics.viewOpen, panel == nil else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(L.Motion.reopenDelay))
-            guard visible, lyrics.viewOpen, !lyricsOpen else { return }
-            controlsShown = true
-            controlsTouch += 1
-            withAnimation(slide) { lyricsOpen = true }
+            guard visible, lyrics.viewOpen, panel == nil else { return }
+            show(.lyrics)
         }
     }
 
-    /// The small cover of the lyrics header: fades in place, never moves or grows.
+    /// The small cover of the lyrics and queue header: fades in place, never moves or grows.
     private var smallCover: some View {
         ZStack {
             V.Colours.screenBase
@@ -257,8 +256,8 @@ struct NowPlayingScreen: View {
         }
         .frame(width: L.Thumbnail.size, height: L.Thumbnail.size)
         .clipShape(.rect(cornerRadius: L.Thumbnail.cornerRadius))
-        .opacity(lyricsOpen ? 1 : 0)
-        .animation(.easeInOut(duration: L.Motion.thumbnailFade), value: lyricsOpen)
+        .opacity(headerOpen ? 1 : 0)
+        .animation(.easeInOut(duration: L.Motion.thumbnailFade), value: headerOpen)
         .offset(x: L.Thumbnail.x, y: L.Thumbnail.y)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -292,7 +291,7 @@ struct NowPlayingScreen: View {
         }
         .frame(width: V.Cover.width, height: V.Cover.height)
         .overlay {
-            // Lyrics open: blurred and darkened into the background. The blurred picture is made
+            // Lyrics or queue open: blurred and darkened into the background. The blurred picture is made
             // once per song (`CoverSoftener`), so opening only fades it in.
             if let softCover {
                 Image(uiImage: softCover)
@@ -300,9 +299,9 @@ struct NowPlayingScreen: View {
                     .interpolation(.high)
                     .scaledToFill()
                     .colorMultiply(Color(white: L.Cover.brightness))
-                    .opacity(lyricsOpen ? 1 : 0)
-                    .animation(lyricsOpen ? .linear(duration: L.Motion.blurIn) : .easeInOut(duration: L.Motion.blurOut),
-                               value: lyricsOpen)
+                    .opacity(headerOpen ? 1 : 0)
+                    .animation(headerOpen ? .linear(duration: L.Motion.blurIn) : .easeInOut(duration: L.Motion.blurOut),
+                               value: headerOpen)
             }
         }
         .clipped()
@@ -375,7 +374,7 @@ struct NowPlayingScreen: View {
 
     // MARK: Title, artist, star, dots
 
-    /// One block that slides between its place on the player and the lyrics header (0.35.0).
+    /// One block that slides between its place on the player and the header over lyrics and queue (0.35.0).
     private var titleBlock: some View {
         ZStack(alignment: .topLeading) {
             Text(title)
@@ -384,7 +383,7 @@ struct NowPlayingScreen: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(width: V.SongTitle.width, height: V.SongTitle.lineHeight, alignment: .leading)
-                .scaleEffect(lyricsOpen ? L.Header.titleScale : 1, anchor: .topLeading)
+                .scaleEffect(headerOpen ? L.Header.titleScale : 1, anchor: .topLeading)
 
             HStack(spacing: V.ArtistRow.badgeGap) {
                 if player.nowPlaying?.isExplicit == true {
@@ -406,12 +405,12 @@ struct NowPlayingScreen: View {
                     .onTapGesture { goToArtist() }
                     .accessibilityAddTraits(.isButton)
             }
-            .frame(width: lyricsOpen ? L.Header.artistWidth : V.ArtistRow.width, height: V.ArtistRow.lineHeight,
+            .frame(width: headerOpen ? L.Header.artistWidth : V.ArtistRow.width, height: V.ArtistRow.lineHeight,
                    alignment: .leading)
-            .offset(y: lyricsOpen ? L.Header.artistDY : V.ArtistRow.y - V.SongTitle.y)
+            .offset(y: headerOpen ? L.Header.artistDY : V.ArtistRow.y - V.SongTitle.y)
         }
-        .offset(x: lyricsOpen ? L.Header.x : V.SongTitle.x, y: lyricsOpen ? L.Header.titleY : V.SongTitle.y)
-        .animation(reduceMotion ? nil : slide, value: lyricsOpen)
+        .offset(x: headerOpen ? L.Header.x : V.SongTitle.x, y: headerOpen ? L.Header.titleY : V.SongTitle.y)
+        .animation(reduceMotion ? nil : slide, value: headerOpen)
     }
 
     private var songActions: some View {
@@ -445,6 +444,7 @@ struct NowPlayingScreen: View {
                         if let song {
                             SongMenu(song: song, context: "Now Playing", place: .nowPlaying, services: services)
                         }
+                        SleepTimerMenu(player: player)
                     } label: {
                         Color.clear
                             .frame(width: a.hitSize, height: a.hitSize)
@@ -457,8 +457,8 @@ struct NowPlayingScreen: View {
                 }
                 .offset(x: a.dotsX - a.hitSize / 2)
         }
-        .offset(y: (lyricsOpen ? L.Header.actionsY : a.centreY) - a.hitSize / 2)
-        .animation(reduceMotion ? nil : slide, value: lyricsOpen)
+        .offset(y: (headerOpen ? L.Header.actionsY : a.centreY) - a.hitSize / 2)
+        .animation(reduceMotion ? nil : slide, value: headerOpen)
     }
 
     // MARK: Transport
@@ -528,45 +528,35 @@ struct NowPlayingScreen: View {
         services.open(.artist(ArtistRef(id: song.artistID, name: song.artist, song: song)))
     }
 
-    /// The panels animate themselves out, then clear `showQueue` / `showTimer` (`onClosed`).
-    private func closeQueue() {
-        queueCloseRequest += 1
-    }
-
-    private func closeTimer() {
-        timerCloseRequest += 1
-    }
-
-    /// The Queue's reorder handles (the 44 pt touch area right of the rows) never start a pull.
-    private static func queueHandleArea(_ p: CGPoint) -> Bool {
-        p.y >= QueueValues.List.scrollTopNoLabel
-            && p.x >= QueueValues.Rows.handleTouchMinX && p.x <= QueueValues.Rows.handleTouchMaxX
-    }
-
     // MARK: Bottom row
+
+    /// Lit while its page is open: a circle in the highlight colour, dark icon.
+    private func panelIcon(_ name: String, width: CGFloat, open: Bool, dimmed: Bool = false) -> some View {
+        let b = V.BottomRow.self
+        return ZStack {
+            Circle()
+                .fill(highlight.bright.color)
+                .frame(width: b.litSize, height: b.litSize)
+                .opacity(open ? 1 : 0)
+            SymbolIcon(name: name, width: width)
+                .foregroundStyle(V.Colours.bottomIcons)
+                .opacity(open ? 0 : dimmed ? b.noLyricsOpacity : 1)
+            SymbolIcon(name: name, width: width)
+                .foregroundStyle(highlight.ink.color)
+                .opacity(open ? 1 : 0)
+        }
+        .animation(.easeInOut(duration: b.litFade), value: open)
+        .animation(.easeInOut(duration: V.Motion.highlightFade), value: highlight)
+        .frame(width: b.hitSize, height: b.hitSize)
+        .contentShape(.rect)
+    }
 
     private var bottomRow: some View {
         let b = V.BottomRow.self
         let y = b.centreY - b.hitSize / 2
         return Group {
             Button(action: toggleLyrics) {
-                ZStack {
-                    // Lit while lyrics are open: a circle in the highlight colour, dark icon.
-                    Circle()
-                        .fill(highlight.bright.color)
-                        .frame(width: b.litSize, height: b.litSize)
-                        .opacity(lyricsOpen ? 1 : 0)
-                    SymbolIcon(name: AppSymbol.lyrics, width: b.lyricsWidth)
-                        .foregroundStyle(V.Colours.bottomIcons)
-                        .opacity(lyricsOpen ? 0 : noLyrics ? b.noLyricsOpacity : 1)
-                    SymbolIcon(name: AppSymbol.lyrics, width: b.lyricsWidth)
-                        .foregroundStyle(highlight.ink.color)
-                        .opacity(lyricsOpen ? 1 : 0)
-                }
-                .animation(.easeInOut(duration: b.litFade), value: lyricsOpen)
-                .animation(.easeInOut(duration: V.Motion.highlightFade), value: highlight)
-                .frame(width: b.hitSize, height: b.hitSize)
-                .contentShape(.rect)
+                panelIcon(AppSymbol.lyrics, width: b.lyricsWidth, open: lyricsOpen, dimmed: noLyrics)
             }
             .buttonStyle(.plain)
             // Open stays closable: the next song may have none.
@@ -584,48 +574,23 @@ struct NowPlayingScreen: View {
                 .accessibilityAddTraits(.isButton)
                 .offset(x: b.outputX - b.hitSize / 2, y: y)
 
-            Button { showQueue = true } label: {
-                SymbolIcon(name: AppSymbol.queue, width: b.queueWidth)
-                    .foregroundStyle(V.Colours.bottomIcons)
-                    .frame(width: b.hitSize, height: b.hitSize)
-                    .contentShape(.rect)
+            Button(action: toggleQueue) {
+                panelIcon(AppSymbol.queue, width: b.queueWidth, open: queueOpen)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Queue")
+            .accessibilityLabel(QueueStrings.title)
+            .accessibilityAddTraits(queueOpen ? .isSelected : [])
             .offset(x: b.queueX - b.hitSize / 2, y: y)
         }
     }
 }
 
+/// What can be open inside the player.
+private enum PlayerPanel {
+    case lyrics, queue
+}
+
 // MARK: - Pieces
-
-/// An SVG asset from `design/icons`, as a template image at its exact size.
-struct IconImage: View {
-    let name: String
-    let width: CGFloat
-    let height: CGFloat
-
-    var body: some View {
-        Image(name)
-            .renderingMode(.template)
-            .resizable()
-            .frame(width: width, height: height)
-            .accessibilityHidden(true)
-    }
-}
-
-/// The "1" drawn inside the repeat icon for Repeat One, in the icon's 24 x 24 grid.
-struct RepeatOneMark: Shape {
-    func path(in rect: CGRect) -> Path {
-        let r = QueueValues.RepeatOne.self
-        let sx = rect.width / r.grid, sy = rect.height / r.grid
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX + r.flagX * sx, y: rect.minY + r.flagY * sy))
-        p.addLine(to: CGPoint(x: rect.minX + r.stemX * sx, y: rect.minY + r.stemTop * sy))
-        p.addLine(to: CGPoint(x: rect.minX + r.stemX * sx, y: rect.minY + r.stemBottom * sy))
-        return p
-    }
-}
 
 /// The system output-device picker with its own icon made invisible; our SVG icon shows through.
 struct RoutePicker: UIViewRepresentable {

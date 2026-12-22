@@ -294,8 +294,6 @@ enum NowPlayingValues {
     /// Drawn icons still used on other pages; the player's own are Apple's (`AppSymbol`).
     enum Icon {
         static let more = "more"
-        static let `repeat` = "repeat"
-        static let shuffle = "shuffle"
     }
 }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The Queue sheet's song list: a UICollectionView (cells reused, only visible rows exist) with
+/// The queue's song list in the player: a UICollectionView (cells reused, only visible rows exist) with
 /// SwiftUI rows (`UIHostingConfiguration`).
 ///
 /// Drag (Nikola, 16 Dec): only the handle starts it. Our own pan gesture on the 44 pt area around
@@ -13,15 +13,10 @@ import UIKit
 /// Swipe left (0.26.0): iOS's own swipe action, so the layout is a list layout with list cells. A
 /// swipe may start on the handle too: our pan leaves sideways movement alone.
 struct QueueListView: UIViewRepresentable {
-    struct Section: Equatable {
-        /// 0 = "Next in queue" (added songs), 1 = the rest.
-        let id: Int
-        let label: String?
-        let ids: [UUID]
-    }
-
-    let sections: [Section]
+    let ids: [UUID]
     let entries: [UUID: QueueEntry]
+    /// Colours and Clear, read by the cells themselves.
+    let look: QueueLook
     let onTap: (UUID) -> Void
     /// Swiped away (0.26.0).
     let onRemove: (UUID) -> Void
@@ -29,8 +24,8 @@ struct QueueListView: UIViewRepresentable {
     let onMove: (UUID, Int) -> Void
     /// Scrolled near the end of the rows shown so far.
     let onNearEnd: () -> Void
-    /// The topmost visible row changed (the pinned label follows its section).
-    let onTopRow: (UUID?) -> Void
+    /// Scrolling hides or shows the player's buttons.
+    let onControlsHidden: (Bool) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -62,7 +57,10 @@ struct QueueListView: UIViewRepresentable {
         /// Where the last touch went down (to tell handle touches from row taps).
         private var touchDown: CGPoint?
         private var nearEndRequestedAt = -1
-        private var lastTopRow: UUID??
+        private var controls = QueueControlsHide()
+        /// "Queue" and "Clear": the first row, in a section of its own.
+        private let headerID = UUID()
+        private enum Part { static let header = 0, songs = 1 }
         /// The song each row was last drawn with.
         private var drawn: [UUID: Song] = [:]
 
@@ -79,7 +77,7 @@ struct QueueListView: UIViewRepresentable {
             view.showsVerticalScrollIndicator = false
             view.alwaysBounceVertical = true
             view.contentInsetAdjustmentBehavior = .never
-            view.contentInset.bottom = L.insetBottom
+            view.contentInset.bottom = Self.bottomInset(controlsHidden: false)
             view.delegate = self
             collectionView = view
             let container = QueueListContainer(collectionView: view)
@@ -91,7 +89,7 @@ struct QueueListView: UIViewRepresentable {
             let source = UICollectionViewDiffableDataSource<Int, UUID>(collectionView: view) { view, indexPath, id in
                 view.dequeueConfiguredReusableCell(using: cells, for: indexPath, item: id)
             }
-            source.reorderingHandlers.canReorderItem = { _ in true }
+            source.reorderingHandlers.canReorderItem = { [headerID] id in id != headerID }
             source.reorderingHandlers.didReorder = { [weak self] transaction in
                 self?.didReorder(transaction)
             }
@@ -118,39 +116,37 @@ struct QueueListView: UIViewRepresentable {
 
         private func apply(animated: Bool) {
             guard let rep, let dataSource, let collectionView else { return }
-            let ids = rep.sections.flatMap(\.ids)
+            let ids = rep.ids
             let changed = ids.filter { drawn[$0] != nil && drawn[$0] != rep.entries[$0]?.song }
-            guard !applied || !changed.isEmpty || ids != dataSource.snapshot().itemIdentifiers else { return }
-            // One section: the labels are a pinned header outside the list (0.14.1).
+            guard !applied || !changed.isEmpty || [headerID] + ids != dataSource.snapshot().itemIdentifiers else { return }
             var snapshot = NSDiffableDataSourceSnapshot<Int, UUID>()
-            snapshot.appendSections([0])
-            snapshot.appendItems(ids, toSection: 0)
+            snapshot.appendSections([Part.header, Part.songs])
+            snapshot.appendItems([headerID], toSection: Part.header)
+            snapshot.appendItems(ids, toSection: Part.songs)
             // Only rows whose song changed: an open swipe is left alone.
             snapshot.reconfigureItems(changed)
-            // First cover 12 below the scroll top (the cell has 7.75 above its cover).
-            let top: CGFloat = L.toFirstCover - R.coverInCell
-            if collectionView.contentInset.top != top {
-                collectionView.contentInset.top = top
-                collectionView.contentOffset.y = -top
+            dataSource.apply(snapshot, animatingDifferences: animated) { [weak self, weak collectionView] in
+                // The list may have become too short to keep the buttons hidden.
+                if let self, let collectionView { self.updateControls(collectionView) }
             }
-            dataSource.apply(snapshot, animatingDifferences: animated)
             applied = true
-            reportTopRow()
         }
 
-        /// The topmost row that is visible below the top fade.
-        private func reportTopRow() {
-            guard let collectionView, let dataSource else { return }
-            let lineY = collectionView.contentOffset.y + L.edgeFade
-            let top = collectionView.indexPathsForVisibleItems
-                .compactMap { ip in collectionView.layoutAttributesForItem(at: ip).map { (ip, $0.frame) } }
-                .filter { $0.1.maxY > lineY }
-                .min { $0.1.minY < $1.1.minY }
-                .flatMap { dataSource.itemIdentifier(for: $0.0) }
-            let id = top ?? dataSource.snapshot().itemIdentifiers.first
-            guard lastTopRow != .some(id) else { return }
-            lastTopRow = .some(id)
-            rep?.onTopRow(id)
+        // MARK: The player's buttons
+
+        private static func bottomInset(controlsHidden: Bool) -> CGFloat {
+            (controlsHidden ? 0 : L.height - L.shownHeight) + L.endGap
+        }
+
+        private func updateControls(_ view: UIScrollView) {
+            let furthest = view.contentSize.height + Self.bottomInset(controlsHidden: true) - view.bounds.height
+            guard controls.scrolled(to: Double(view.contentOffset.y), maxHidden: Double(furthest),
+                                    byFinger: view.isDragging || view.isDecelerating) else { return }
+            let hidden = controls.hidden
+            view.contentInset.bottom = Self.bottomInset(controlsHidden: hidden)
+            container?.setControlsHidden(hidden)
+            // Not in the middle of a SwiftUI update.
+            Task { @MainActor [weak self] in self?.rep?.onControlsHidden(hidden) }
         }
 
         // MARK: Cells
@@ -158,15 +154,20 @@ struct QueueListView: UIViewRepresentable {
         private func configure(_ cell: UICollectionViewCell, id: UUID) {
             cell.backgroundConfiguration = .clear()
             cell.layer.zPosition = 0
-            cell.transform = .identity
             cell.layer.shadowOpacity = 0
+            if id == headerID, let look = rep?.look {
+                cell.contentConfiguration = UIHostingConfiguration { QueueHeader(look: look) }
+                    .margins(.all, 0)
+                    .minSize(width: 0, height: 0)
+                return
+            }
             guard let rep, let entry = rep.entries[id] else {
                 cell.contentConfiguration = nil
                 return
             }
             drawn[id] = entry.song
             cell.contentConfiguration = UIHostingConfiguration {
-                QueueRow(entry: entry)
+                QueueRow(entry: entry, look: rep.look)
             }
             .margins(.all, 0)
             .minSize(width: 0, height: 0)
@@ -176,7 +177,7 @@ struct QueueListView: UIViewRepresentable {
         // MARK: Swipe to remove
 
         private func swipeActions(at indexPath: IndexPath) -> UISwipeActionsConfiguration? {
-            guard !moving, let id = dataSource?.itemIdentifier(for: indexPath) else { return nil }
+            guard !moving, let id = dataSource?.itemIdentifier(for: indexPath), id != headerID else { return nil }
             let remove = UIContextualAction(style: .destructive, title: nil) { [weak self] _, _, done in
                 guard let self, let dataSource = self.dataSource else { return done(false) }
                 var snapshot = dataSource.snapshot()
@@ -197,7 +198,7 @@ struct QueueListView: UIViewRepresentable {
             collectionView.deselectItem(at: indexPath, animated: false)
             // A tap on the handle is not a row tap.
             if let touchDown, touchDown.x >= R.handleTouchMinX && touchDown.x <= R.handleTouchMaxX { return }
-            guard let id = dataSource?.itemIdentifier(for: indexPath) else { return }
+            guard let id = dataSource?.itemIdentifier(for: indexPath), id != headerID else { return }
             rep?.onTap(id)
         }
 
@@ -205,16 +206,31 @@ struct QueueListView: UIViewRepresentable {
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             guard let rep, !moving else { return }
-            let count = rep.sections.reduce(0) { $0 + $1.ids.count }
+            let count = rep.ids.count
             let remaining = scrollView.contentSize.height - (scrollView.contentOffset.y + scrollView.bounds.height)
             if remaining < CGFloat(L.loadMoreWithin) * R.pitch && nearEndRequestedAt != count {
                 nearEndRequestedAt = count
                 rep.onNearEnd()
             }
-            reportTopRow()
+            updateControls(scrollView)
         }
 
         // MARK: Drag by the handle
+
+        /// iOS's swipe down that closes the player waits: a drag on a handle moves the row.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            guard let view = collectionView, other is UIPanGestureRecognizer, let owner = other.view else { return false }
+            return !owner.isDescendant(of: view)
+        }
+
+        /// Songs never go above "Queue".
+        func collectionView(_ collectionView: UICollectionView,
+                            targetIndexPathForMoveOfItemFromOriginalIndexPath originalIndexPath: IndexPath,
+                            atCurrentIndexPath currentIndexPath: IndexPath,
+                            toProposedIndexPath proposedIndexPath: IndexPath) -> IndexPath {
+            proposedIndexPath.section == Part.header ? IndexPath(item: 0, section: Part.songs) : proposedIndexPath
+        }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             if let view = collectionView { touchDown = touch.location(in: view) }
@@ -229,7 +245,7 @@ struct QueueListView: UIViewRepresentable {
                 let v = pan.velocity(in: view)
                 if abs(v.x) > abs(v.y) { return false }
             }
-            return view.indexPathForItem(at: start) != nil
+            return view.indexPathForItem(at: start)?.section == Part.songs
         }
 
         @objc private func handlePan(_ pan: UIPanGestureRecognizer) {
@@ -266,10 +282,11 @@ struct QueueListView: UIViewRepresentable {
             cell.layer.shadowColor = UIColor.black.cgColor
             cell.layer.shadowOffset = CGSize(width: 0, height: 6)
             cell.layer.shadowRadius = R.liftShadowRadius
-            UIView.animate(withDuration: 0.15) {
-                cell.transform = CGAffineTransform(scaleX: R.liftScale, y: R.liftScale)
-                cell.layer.shadowOpacity = R.liftShadowOpacity
-            }
+            // Lit across the full width (0.36.0), not enlarged.
+            var lit = UIBackgroundConfiguration.clear()
+            lit.backgroundColor = UIColor(white: 1, alpha: R.liftFill)
+            cell.backgroundConfiguration = lit
+            UIView.animate(withDuration: 0.15) { cell.layer.shadowOpacity = R.liftShadowOpacity }
         }
 
         private func finishMove() {
@@ -277,7 +294,7 @@ struct QueueListView: UIViewRepresentable {
             movingID = nil
             if let cell = liftedCell {
                 UIView.animate(withDuration: 0.2, animations: {
-                    cell.transform = .identity
+                    cell.backgroundConfiguration = .clear()
                     cell.layer.shadowOpacity = 0
                 }, completion: { _ in cell.layer.zPosition = 0 })
             }
@@ -296,59 +313,104 @@ struct QueueListView: UIViewRepresentable {
                 case let .remove(_, element, _): element
                 }
             }) else { return }
-            let order = transaction.finalSnapshot.itemIdentifiers
+            let order = transaction.finalSnapshot.itemIdentifiers(inSection: Part.songs)
             guard let to = order.firstIndex(of: id) else { return }
             rep?.onMove(id, to)
         }
     }
 }
 
-/// One row of the Queue sheet (Queue board), in a 386 x 61.5 cell, cover centred.
-struct QueueRow: View {
+/// What the cells show besides their song; they redraw themselves when it changes.
+@MainActor
+@Observable
+final class QueueLook {
+    var highlight: Color = .white
+    var canClear = false
+    @ObservationIgnored var onClear: () -> Void = {}
+}
+
+/// "Queue" and "Clear".
+private struct QueueHeader: View {
+    let look: QueueLook
+
+    private typealias H = QueueValues.Header
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            Text(QueueStrings.title)
+                .font(.system(size: H.textSize, weight: .semibold))
+                .foregroundStyle(HomeValues.Colours.textMain)
+                .frame(height: 2 * H.centreY)
+                .offset(x: QueueValues.Rows.coverX)
+                .accessibilityAddTraits(.isHeader)
+            Button { look.onClear() } label: {
+                Text(QueueStrings.clear)
+                    .font(.system(size: H.textSize))
+                    .foregroundStyle(look.highlight)
+                    .opacity(look.canClear ? H.clearOpacity : H.clearOffOpacity)
+                    .frame(width: H.clearHitWidth, height: H.clearHitHeight, alignment: .trailing)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(!look.canClear)
+            .animation(.easeInOut(duration: 0.2), value: look.canClear)
+            .offset(x: HomeValues.canvasWidth - QueueValues.Rows.coverX - H.clearHitWidth,
+                    y: H.centreY - H.clearHitHeight / 2)
+        }
+        .frame(width: HomeValues.canvasWidth, height: H.height, alignment: .topLeading)
+    }
+}
+
+/// One song of the queue, in a 402 x 57.6 cell.
+private struct QueueRow: View {
     let entry: QueueEntry
+    let look: QueueLook
 
     private typealias R = QueueValues.Rows
 
     var body: some View {
-        let textX = R.textX
-        let textWidth = QueueValues.Sheet.width - textX - R.textRight
-        let coverTop = R.coverInCell
+        let top = R.coverInCell
         ZStack(alignment: .topLeading) {
             Color.clear
             CoverArt(url: entry.song?.artworkURL, size: R.coverSize)
                 .clipShape(.rect(cornerRadius: R.coverRadius))
-                .offset(x: R.coverX, y: coverTop)
+                .offset(x: R.coverX, y: top)
             Text(entry.title)
                 .font(.system(size: R.titleSize))
                 .foregroundStyle(HomeValues.Colours.textMain)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(width: textWidth, height: R.titleLineHeight, alignment: .leading)
-                .offset(x: textX, y: coverTop + R.titleDY + QueueText.rowTitle)
-            QueueSubtitle(song: entry.song, fallback: "")
-                .frame(width: textWidth, height: R.subtitleLineHeight, alignment: .leading)
+                .frame(width: R.textWidth, height: R.titleLineHeight, alignment: .leading)
+                .offset(x: R.textX, y: top + R.titleDY)
+            QueueSubtitle(song: entry.song, colour: look.highlight)
+                .frame(width: R.textWidth, height: R.artistLineHeight, alignment: .leading)
                 .clipped()
-                .offset(x: textX, y: coverTop + R.subtitleDY + QueueText.rowSubtitle)
+                .offset(x: R.textX, y: top + R.artistDY)
             DragHandleShape()
-                .stroke(HomeValues.Colours.textMain, style: StrokeStyle(lineWidth: R.handleStroke, lineCap: .round))
-                .frame(width: R.handleSize, height: R.handleSize)
-                .offset(x: R.handleX, y: coverTop + R.handleDY)
+                .stroke(HomeValues.Colours.textMain.opacity(R.handleOpacity),
+                        style: StrokeStyle(lineWidth: R.handleStroke, lineCap: .round))
+                .frame(width: R.handleWidth, height: R.handleHeight)
+                .offset(x: R.handleX, y: top + R.handleDY)
                 .accessibilityLabel(QueueStrings.dragHandle)
         }
-        .frame(width: QueueValues.Sheet.width, height: R.pitch, alignment: .topLeading)
+        .frame(width: HomeValues.canvasWidth, height: R.pitch, alignment: .topLeading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
 }
 
-/// Holds the list and its edges: rows fade out (alpha only) over 12 pt at the top and bottom, via a
-/// gradient mask on the list's host view, which does not scroll. 0.14.2: no blur or material views
-/// (b36's bands drew visible lines).
+/// Holds the list. It always reaches the screen's bottom; a gradient mask ends it above the
+/// player's buttons while they show, and lets it grow when they go, so nothing is laid out again
+/// while scrolling. Both edges fade out.
 final class QueueListContainer: UIView {
     private let host = UIView()
     private let fadeMask = CAGradientLayer()
     private let collectionView: UICollectionView
+    private var controlsHidden = false
+
+    private typealias L = QueueValues.List
 
     init(collectionView: UICollectionView) {
         self.collectionView = collectionView
@@ -358,26 +420,40 @@ final class QueueListContainer: UIView {
         addSubview(host)
         host.addSubview(collectionView)
         fadeMask.colors = [UIColor.clear.cgColor, UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
+        host.layer.mask = fadeMask
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    func setControlsHidden(_ hidden: Bool) {
+        controlsHidden = hidden
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(hidden ? L.hideDuration : L.showDuration)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: hidden ? .easeIn : .easeOut))
+        placeFades()
+        CATransaction.commit()
+    }
+
+    /// Rows behind the player's buttons take no touches.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        super.point(inside: point, with: event) && point.y < (controlsHidden ? bounds.height : L.shownHeight)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         host.frame = bounds
         collectionView.frame = host.bounds
-        let band = QueueValues.List.edgeFade
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        if bounds.height > 2 * band {
-            let f = band / bounds.height
-            fadeMask.frame = host.bounds
-            fadeMask.locations = [0, NSNumber(value: Double(f)), NSNumber(value: Double(1 - f)), 1]
-            host.layer.mask = fadeMask
-        } else {
-            host.layer.mask = nil
-        }
+        fadeMask.frame = host.bounds
+        placeFades()
         CATransaction.commit()
+    }
+
+    private func placeFades() {
+        guard bounds.height > 0 else { return }
+        let end = controlsHidden ? bounds.height : L.shownHeight
+        fadeMask.locations = [0, L.fadeTop, end - L.fadeBottom, end].map { NSNumber(value: Double($0 / bounds.height)) }
     }
 }

@@ -51,12 +51,11 @@ struct ListRuleTests {
         #expect(QueueOrdering.shown(order: order, current: current, wrap: false).first == L[5])
     }
 
-    @Test("Sections: added songs at the top, the rest after")
-    func split() {
-        let order = QueueOrdering.insertUserAdded([A[0], A[1]], into: L, after: L[4], isUserAdded: isAdded)
-        let parts = QueueOrdering.split(shown: QueueOrdering.shown(order: order, current: 4, wrap: false), isUserAdded: isAdded)
-        #expect(parts.added == [A[0], A[1]])
-        #expect(parts.rest == Array(L[5...]))
+    @Test("Shuffled list: its own songs before the similar ones, order kept inside both")
+    func listFirst() {
+        let similar: Set<UUID> = [L[1], L[4]]
+        let order = QueueOrdering.listFirst([L[4], L[2], L[1], L[0]]) { similar.contains($0) }
+        #expect(order == [L[2], L[0], L[4], L[1]])
     }
 }
 

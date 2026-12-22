@@ -405,7 +405,7 @@ struct ArtistScreen: View {
     // MARK: Behaviour
 
     /// Play: the top songs in order. Shuffle: shuffle on, from a random one. The queue is named
-    /// after the artist; no autoplay (a list).
+    /// after the artist; similar songs follow (autoplay).
     private func play(_ page: ArtistPage, id: String, shuffled: Bool) {
         let songs = allTop(page, id: id).map { Song($0) }
         guard !songs.isEmpty else { return }

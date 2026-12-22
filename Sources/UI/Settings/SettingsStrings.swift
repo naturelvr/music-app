@@ -37,7 +37,7 @@ enum SettingsStrings {
                                        defaultValue: "Songs you play show up here.")
 
     static let autoplay = String(localized: "settings.autoplay", defaultValue: "Autoplay")
-    static let autoplaySub = String(localized: "settings.autoplaySub", defaultValue: "Similar songs after a single song")
+    static let autoplaySub = String(localized: "settings.autoplaySub", defaultValue: "Similar songs when your music ends")
 
     static let accentFoot = String(localized: "settings.accentFoot",
                                    defaultValue: "Selected tab, shuffle and repeat, checks, the playing song.")

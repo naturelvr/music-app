@@ -110,7 +110,7 @@ struct LikedSongsScreen: View {
     // MARK: Behaviour
 
     /// Row tap (0.13.0): the queue is the whole Liked songs list in its order (also while Find
-    /// filters the rows), starting at the tapped song; no autoplay. Shuffle keeps its setting.
+    /// filters the rows), starting at the tapped song. Shuffle keeps its setting.
     private func play(_ song: Song) {
         findFocused = false
         let songs = sortedSongs

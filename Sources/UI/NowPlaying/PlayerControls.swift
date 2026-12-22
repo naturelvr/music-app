@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Previous, play / pause and next (0.35.0). A tap flashes a soft circle behind the icon;
 /// previous and next also dip.
-struct PlayerControlButton<Icon: View>: View {
+struct PlayerControlButton<Icon: View & SendableMetatype>: View {
     let label: String
     /// Previous and next: the icon shrinks a little and comes back.
     var dips = false
