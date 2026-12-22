@@ -31,18 +31,25 @@ struct LinksAheadRulesTests {
 
     @Test func limitsRequestsPerTenMinutes() {
         var allowance = LinksAheadAllowance()
-        for _ in 0..<40 { #expect(allowance.take(at: now, touched: false)) }
-        #expect(!allowance.take(at: now, touched: false))
-        for _ in 0..<20 { #expect(allowance.take(at: now, touched: true)) }
-        #expect(!allowance.take(at: now, touched: true))
-        #expect(!allowance.take(at: now + 599, touched: false))
-        #expect(allowance.take(at: now + 600, touched: false))
+        func takes(_ count: Int, after seconds: Double = 0, touched: Bool) -> [Bool] {
+            (0..<count).map { _ in allowance.take(at: now + seconds, touched: touched) }
+        }
+        let onScreen = takes(41, touched: false)
+        #expect(onScreen == Array(repeating: true, count: 40) + [false])
+        let touched = takes(21, touched: true)
+        #expect(touched == Array(repeating: true, count: 20) + [false])
+        let early = takes(1, after: 599, touched: false)
+        #expect(early == [false])
+        let later = takes(1, after: 600, touched: false)
+        #expect(later == [true])
     }
 
     @Test func stopsForAnHourAfterABotCheck() {
         var allowance = LinksAheadAllowance()
         allowance.botCheck(at: now)
-        #expect(!allowance.take(at: now + 3599, touched: true))
-        #expect(allowance.take(at: now + 3600, touched: false))
+        let during = allowance.take(at: now + 3599, touched: true)
+        #expect(!during)
+        let after = allowance.take(at: now + 3600, touched: false)
+        #expect(after)
     }
 }
