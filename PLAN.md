@@ -11,8 +11,14 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Mobile data, 14 songs: all 3 direct requests got the bot check, then the 10 minute pause, so every song came through YouTubeKit. Median 2.7 s (13 songs, 1.5-8.6 s). 6 of 14 YouTubeKit visionOS links refused; for the 4 that were the tapped song, 5.5-8.6 s because the backup link waits for its ad period.
 - YouTubeKit had 0 bot checks in 20 extractions on the same mobile data. Differences: its visitor ID comes from the watch page (new for every song), it sends a signature timestamp, and its player requests keep cookies.
 - Not reproduced on the laptop (VPN): 0 bot checks in 184 requests with IDs from `visitor_id`, the watch page, the embed page and `sw.js_data`. All four sources also hand out limited IDs (watch page 4 of 24 checks), which fits the refused YouTubeKit links.
-- An ID made on Wi-Fi was probably used on mobile data here, but that can't be the only cause: b73's link test made its IDs on mobile data and still got 14 of 20 bot checks. There, one ID got both answers minutes apart, so the ID alone doesn't decide it.
-- Next: find which difference matters, on mobile data.
+- An ID made on Wi-Fi was probably used on mobile data here, but that can't be the only cause: b73's link test made its IDs on mobile data and still got 14 of 20 bot checks. There, one ID got both answers in the same test, so the ID alone doesn't decide it.
+- **Cause of the bot checks found (22 Dec, laptop on the iPhone's mobile data, no VPN): the connection, not the request.** YouTube blocks some TCP connections and never blocked an HTTP/3 (QUIC) one.
+  - One request per new connection, side by side: HTTP/3 0 of 570 blocked, HTTP/2 12 of 528, HTTP/1.1 18 of 523. HTTP/3 was also slightly faster (0.17 s against 0.19 s).
+  - Over HTTP/1.1 a blocked connection stays blocked (7 of 68 connections, all 6 requests on each). Over HTTP/2 answers were sometimes mixed.
+  - Asking again on a new connection worked 13 of 13 times, 0.22-0.44 s.
+  - On blocked connections nothing in the request helped: another ID, an ID from its own watch page, the signature timestamp (33 of 33 still blocked), the watch page's cookies (10 of 10).
+  - Not proven: that YouTubeKit got through on the phone because `URLSession.shared` remembers HTTP/3 while the direct way's private session starts over TCP. The phone also had far more bot checks (17 of 23) than the laptop on the same mobile data (about 2-6%); why is not known.
+- Proposed 0.30.1, not approved: ask for HTTP/3 (`assumesHTTP3Capable`), on a bot check ask again at once on new connections before YouTubeKit, pause the direct way only when that fails too, log the protocol used.
 - At app start and return, the visitor ID is checked by asking for the last two bytes of a song; a limited ID is replaced (up to 6 tries). The check was right for all 69 IDs tried on the laptop; 20 were limited, to exactly 1 MB. With the first count: 30 of 129.
 - Direct links are on again, played by AVPlayer itself. Refused: new ID and new direct link, then YouTubeKit. No byte at all after 3 s (then 6 s): another link. The general limit stays 15 s.
 - A link replaced before a resumed song makes sound keeps the position.
