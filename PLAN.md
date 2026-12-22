@@ -8,7 +8,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **0.37.1 b91 (23 Dec, CI run 51198552037, 260 tests in 53 suites passed, no Swift warnings): queue fix, smooth song change, crossfade inside albums. Sent, waiting for Nikola's test.**
 - To check on the phone: fast scrolling in the queue with about 25 songs and with a long list; dragging by the handle, swiping away; Next / Previous quickly with queue and lyrics open and closed; a song ending by itself with crossfade on, also inside an album.
-- Next: 0.38.0 (finished Crossfade, Playback page in Settings, switches in the accent colour, grey #A0A0A5, working colour picker): approved 23 Dec, starts after this test. Plan: `design/player-0.35/CROSSFADE.md`.
+- Next: 0.38.0 (finished Crossfade, Playback page in Settings, switches in the accent colour, grey #A0A0A5, working colour picker, icon change without the private call): approved 23 Dec, starts after this test. Plan: `design/player-0.35/CROSSFADE.md`.
 
 **0.37.0 b90 (22 Dec, CI run 51177717255, 257 tests in 52 suites passed, no Swift warnings): crossfade TEST build, go-ahead "Build the test version". Tested by Nikola 22 Dec: "everything works".**
 - Nikola: crossfade everywhere, also inside albums in order (exception removed after b90). Now Playing should change smoothly from song to song, not at once: demo `build/mockups/song-change-demo.html` (laptop only); Nikola picked "Quick". Built (`BlendingCover`, `ProgressGlide`, `changeName`), not in a build yet.

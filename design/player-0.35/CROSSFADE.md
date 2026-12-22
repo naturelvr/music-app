@@ -74,6 +74,7 @@ Nikola tests:
   - The chosen colour shows in the middle of the wheel (18 wide, 2 dark ring around it). It is remembered: after a swatch, the sheet opens on the last own colour.
   - Very dark and very light own colours are nudged just enough to stay readable on black and next to white; the hue stays. All others stay exactly as picked. The rule goes into `AccentHex`, with tests.
   - Mockup: `build/mockups/custom-colour.png`.
+- App icon picker: both icons stay, and so does iOS's pop-up "You have changed the icon" (Nikola, 23 Dec: "Keep both icons"). Since iOS 26.1 the private `_setAlternateIconName:completionHandler:` no longer hides it ([app-icon #69](https://github.com/capacitor-community/app-icon/issues/69), [expo-dynamic-app-icon #15](https://github.com/howincodes/expo-dynamic-app-icon/issues/15)). Remove `changeSilently` from `AppIcon.swift`; only the official call stays, and only when the icon really changes.
 - Mockup: `build/mockups/crossfade-demo.html`. **Approved by Nikola on 23 Dec**; build it after the test of 0.37.1 b91.
 
 ## Not checked
