@@ -6,6 +6,13 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 ## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. 0.29.0 b72 = faster song start. **Tested by Nikola 22 Dec: worse than 0.28.0, use 0.28.0 until it is fixed.** Not approved yet: 0.30.0 = recently played songs and the next song kept on the phone. Not decided: sync and Linux)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
+**0.30.0 b74 (22 Dec, CI run 50962671498, 214 tests in 44 suites passed, no Swift warnings): fast song links with a checked visitor ID.** Not tested by Nikola yet.
+- At app start and return, the visitor ID is checked by asking for the last two bytes of a song; a limited ID is replaced (up to 6 tries). The check was right for all 69 IDs tried on the laptop; 20 were limited, to exactly 1 MB. With the first count: 30 of 129.
+- Direct links are on again, played by AVPlayer itself. Refused: new ID and new direct link, then YouTubeKit. No byte at all after 3 s (then 6 s): another link. The general limit stays 15 s.
+- A link replaced before a resumed song makes sound keeps the position.
+- Debug screen: "Old playback (0.28.0 way)" (`debug.oldPlayback`) switches all of this off. The Queue log shows "Visitor ID good / limited / unknown".
+- Next, not approved: 0.31.0 prepare the start of likely songs; 0.32.0 keep played songs with a size limit.
+
 **Cause of the refused links found (22 Dec, laptop): the visitor ID.** YouTube's `visitor_id` endpoint gives two kinds of ID. 10 of 60 gave limited links: small ranges near the start work, but open-ended ranges and anything at 2 MB get a 403. The other 50 gave links without limits. An ID keeps its kind: 2 good and 2 limited IDs, 48 links each over 16 songs, no exceptions.
 - It fits the phone: the app kept one ID, and all its links were refused by AVPlayer while a 64 KB request worked. The IDs the link test fetched for itself played 4 of 4 in AVPlayer. So "AVPlayer is refused, the app's own request isn't" was a wrong reading: the two used different IDs and sizes. Not yet proven on the phone.
 - Probably also why YouTubeKit's links are refused now and then (not checked).
