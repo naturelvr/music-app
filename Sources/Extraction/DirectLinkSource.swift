@@ -13,6 +13,8 @@ actor DirectLinkSource {
     private struct Visitor: Codable {
         let id: String
         let at: Date
+        /// Whether its links serve whole songs. Nil: not checked (also for IDs kept by 0.29).
+        var isGood: Bool?
     }
 
     private struct RequestFailed: LocalizedError {
@@ -21,12 +23,17 @@ actor DirectLinkSource {
 
     /// `ResolvedStream.source` of these links.
     static let sourceName = "direct"
-    /// Off since 0.29.1: the phone's player was refused these links. Switch on the debug screen.
-    static let isOnKey = "debug.directLinks"
-    static var isOn: Bool { UserDefaults.standard.bool(forKey: isOnKey) }
+    /// Songs load the 0.28.0 way: YouTubeKit only, 15 s for a silent link. Switch on the debug screen.
+    static let oldPlaybackKey = "debug.oldPlayback"
+    static var isOn: Bool { !UserDefaults.standard.bool(forKey: oldPlaybackKey) }
+    /// Checks a visitor ID when no song is in the queue yet.
+    private static let checkSong = "5HMBniu9Evg"
+    /// A bot check with an ID younger than this isn't the ID's fault: a new one won't help.
+    private static let visitorTrust: TimeInterval = 60 * 60
     private static let visitorKey = "youtubeVisitor"
     private static let visitorLife: TimeInterval = 24 * 60 * 60
     private static let requestTimeout: TimeInterval = 4
+    private static let checkTimeout: TimeInterval = 1.5
     /// Coming back to the app within this time doesn't open the connection again.
     private static let warmUpSpacing: TimeInterval = 60
     private static let host = "https://www.youtube.com"
@@ -45,19 +52,26 @@ actor DirectLinkSource {
     private var visitor: Visitor?
     private var visitorTask: Task<Visitor, any Error>?
     private var warmedAt: Date?
+    private var notes: [String] = []
 
     init() {
         visitor = UserDefaults.standard.data(forKey: Self.visitorKey)
             .flatMap { try? JSONDecoder().decode(Visitor.self, from: $0) }
     }
 
-    /// Opens the connection to YouTube and gets the visitor ID, so the first tap doesn't wait for them.
-    func warmUp() async {
+    /// What happened with visitor IDs since the last call, for the debug screen.
+    func takeNotes() -> [String] {
+        defer { notes = [] }
+        return notes
+    }
+
+    /// Opens the connection to YouTube and gets a checked visitor ID, so the first tap doesn't wait for them.
+    func warmUp(song: String?) async {
         if let warmedAt, Date().timeIntervalSince(warmedAt) < Self.warmUpSpacing { return }
         warmedAt = Date()
         do {
-            if freshVisitor == nil {
-                _ = try await currentVisitor()
+            if freshVisitor?.isGood != true {
+                _ = try await currentVisitor(checkedWith: song ?? Self.checkSong)
             } else if let url = URL(string: Self.host + "/generate_204") {
                 _ = try await session.data(from: url)
             }
@@ -74,12 +88,12 @@ actor DirectLinkSource {
         let start = clock.now
         let before = MemoryProbe.read()
         do {
-            var visitor = try await currentVisitor()
+            var visitor = try await currentVisitor(checkedWith: videoID)
             var answer = try await ask(videoID, as: visitor)
-            if case .botCheck = answer {
+            if case .botCheck = answer, Date().timeIntervalSince(visitor.at) > Self.visitorTrust {
                 // The visitor ID may be too old or from another network: once more with a new one.
                 forget(visitor)
-                visitor = try await currentVisitor()
+                visitor = try await currentVisitor(checkedWith: videoID)
                 answer = try await ask(videoID, as: visitor)
             }
             switch answer {
@@ -89,7 +103,6 @@ actor DirectLinkSource {
                 // The song's fault, not the direct way's. YouTubeKit asks more clients and names the reason.
                 return .unavailable(reason)
             case let .botCheck(reason):
-                forget(visitor)
                 gate.failed(at: Date())
                 return .unavailable(reason)
             case let .noLink(reason):
@@ -107,8 +120,14 @@ actor DirectLinkSource {
     /// A direct link made sound.
     func linkPlayed() { gate.played() }
 
-    /// YouTube refused a direct link, or it never got going.
-    func linkFailed() { gate.failed(at: Date()) }
+    /// A direct link never got going, or YouTube refused it (then the visitor ID goes too).
+    func linkFailed(refused: Bool = false) {
+        gate.failed(at: Date())
+        if refused, let visitor {
+            notes.append("Visitor ID dropped: its link was refused (\(visitor.isGood == true ? "checked" : "not checked"))")
+            forget(visitor)
+        }
+    }
 
     // MARK: Requests
 
@@ -121,23 +140,63 @@ actor DirectLinkSource {
         visitor.flatMap { Date().timeIntervalSince($0.at) < Self.visitorLife ? $0 : nil }
     }
 
-    /// The kept visitor ID, or a new one. Callers at the same time share one request.
-    private func currentVisitor() async throws -> Visitor {
-        if let freshVisitor { return freshVisitor }
+    /// The kept visitor ID once it is known to be good, or a new one, checked with `videoID`. If the
+    /// check can't tell, the ID is used unchecked. Callers at the same time share one search.
+    private func currentVisitor(checkedWith videoID: String) async throws -> Visitor {
+        if let freshVisitor, freshVisitor.isGood == true { return freshVisitor }
         if let visitorTask { return try await visitorTask.value }
-        let task = Task {
-            let data = try await self.post("visitor_id", body: DirectLink.visitorBody(), visitorID: nil)
-            guard let id = DirectLink.visitorID(from: data) else {
-                throw RequestFailed(errorDescription: "no visitor ID in the answer")
-            }
-            return Visitor(id: id, at: Date())
-        }
+        let kept = freshVisitor
+        let task = Task { try await self.findVisitor(startingWith: kept, videoID: videoID) }
         visitorTask = task
         defer { visitorTask = nil }
         let new = try await task.value
         visitor = new
         UserDefaults.standard.set(try? JSONEncoder().encode(new), forKey: Self.visitorKey)
         return new
+    }
+
+    private func findVisitor(startingWith kept: Visitor?, videoID: String) async throws -> Visitor {
+        let start = ContinuousClock.now
+        var candidate = kept
+        for number in 1...VisitorCheck.maxTries {
+            var visitor: Visitor
+            if let candidate { visitor = candidate } else { visitor = try await newVisitor() }
+            let kind = try await check(visitor, videoID: videoID)
+            if kind != .limited {
+                if kind == .good { visitor.isGood = true }
+                notes.append(String(format: "Visitor ID %@ (number %d, %.0f ms)", kind.rawValue, number,
+                                    (ContinuousClock.now - start).milliseconds))
+                return visitor
+            }
+            candidate = nil
+        }
+        notes.append("Only limited visitor IDs in \(VisitorCheck.maxTries) tries")
+        throw RequestFailed(errorDescription: "only limited visitor IDs")
+    }
+
+    private func newVisitor() async throws -> Visitor {
+        let data = try await post("visitor_id", body: DirectLink.visitorBody(), visitorID: nil)
+        guard let id = DirectLink.visitorID(from: data) else {
+            throw RequestFailed(errorDescription: "no visitor ID in the answer")
+        }
+        return Visitor(id: id, at: Date())
+    }
+
+    /// Asks for the last two bytes of a song with a link made for `visitor`.
+    private func check(_ visitor: Visitor, videoID: String) async throws -> VisitorCheck.Kind {
+        guard case let .audio(audio) = try await ask(videoID, as: visitor),
+              let range = VisitorCheck.range(fileLength: YouTubeKitResolver.queryValue("clen", in: audio.url).flatMap(Int.init))
+        else { return .unknown }
+        var request = URLRequest(url: audio.url, timeoutInterval: Self.checkTimeout)
+        request.setValue(range, forHTTPHeaderField: "Range")
+        request.setValue(DirectLink.userAgent, forHTTPHeaderField: "User-Agent")
+        do {
+            let (_, response) = try await session.data(for: request)
+            return VisitorCheck.kind(status: (response as? HTTPURLResponse)?.statusCode ?? 0)
+        } catch {
+            // An audio server that doesn't answer says nothing about the ID.
+            return .unknown
+        }
     }
 
     /// Only if it is still the kept one: another song may have replaced it already.

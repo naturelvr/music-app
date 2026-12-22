@@ -200,6 +200,12 @@ final class Player {
     @ObservationIgnored private let directLinks = DirectLinkSource()
     /// Songs whose direct link failed: `resolver` gets their links for the rest of the session.
     @ObservationIgnored private var needsFullExtraction: Set<String> = []
+    /// Tells `directLinks` about a failure; the next request waits for it, so it gets a new visitor ID.
+    @ObservationIgnored private var directFailure: Task<Void, Never>?
+    /// Songs whose first direct link failed. They get one more before `needsFullExtraction`.
+    @ObservationIgnored private var directRetried: Set<String> = []
+    /// Links per queue entry that never sent a byte.
+    @ObservationIgnored private var silentLinks: [UUID: Int] = [:]
     @ObservationIgnored private let metrics: Metrics
     /// Replaced only when iOS resets its audio system.
     @ObservationIgnored private var player = AVQueuePlayer()
@@ -218,6 +224,8 @@ final class Player {
     @ObservationIgnored private var playbackRetries: [UUID: Int] = [:]
     /// Where to continue a song that is resolved again after failing mid-way.
     @ObservationIgnored private var resumeAt: [UUID: CMTime] = [:]
+    /// Where the current song was told to continue, until it makes sound: a failed item may still report 0.
+    @ObservationIgnored private var continueAt: (entryID: UUID, position: CMTime)?
     /// Links already written to the "Links per song" log ("entry|url"), so each is logged once.
     @ObservationIgnored private var linksRecorded: Set<String> = []
     @ObservationIgnored private var skipsInARow = 0
@@ -925,7 +933,13 @@ final class Player {
 
     func appBecameActive() {
         isInBackground = false
-        if DirectLinkSource.isOn { Task { await directLinks.warmUp() } }
+        if DirectLinkSource.isOn {
+            let song = lastVideoID
+            Task {
+                await directLinks.warmUp(song: song)
+                await self.logDirectNotes()
+            }
+        }
         updateBackgroundMarker()
         if let end = sleepEndsAt, end <= Date() {
             // The timer's task didn't run (app suspended while paused): nothing to pause.
@@ -978,6 +992,7 @@ final class Player {
         prepareAttempts = [:]
         networkAttempts = [:]
         playbackRetries = [:]
+        silentLinks = [:]
         resumeAt = [:]
         staleLinks = [:]
         entryStream = [:]
@@ -1378,7 +1393,9 @@ final class Player {
         soundStartedAt = nil
         restoredPosition = nil
         updateActionAtEnd()
+        if continueAt?.entryID != entryID { continueAt = nil }
         if let position = resumeAt.removeValue(forKey: entryID) {
+            continueAt = (entryID, position)
             player.seek(to: position)
             metrics.recordQueueEvent(String(format: "Resuming %@ at %.0f s", queue[index].videoID, position.seconds))
         }
@@ -1496,7 +1513,7 @@ final class Player {
         let mayFallBack = kind != .network && !(isCurrent && state == .paused)
             && (isCurrent ? playbackRetries[entryID] == nil : prepareAttempts[entryID] == nil)
         let errorText = Self.errorDetail(failure)
-        let fellBackTo = mayFallBack ? fallBack(from: entry, reason: errorText) : nil
+        let fellBackTo = mayFallBack ? fallBack(from: entry, reason: errorText, refused: Self.isRefusedLink(failure)) : nil
         recordLink(item, entryID: entryID, outcome: isCurrent ? "failed (\(state))" : "failed while prepared",
                    failed: true, fellBackTo: fellBackTo, error: errorText)
 
@@ -1514,8 +1531,7 @@ final class Player {
             return
         }
 
-        let position = item.currentTime()
-        if position.seconds > 1 { resumeAt[entryID] = position }
+        keepPosition(of: item, entryID: entryID)
 
         if fellBackTo != nil {
             startEntry(index, userInitiated: entryID == userStartedEntry, keepNext: true, retry: true)
@@ -1559,8 +1575,12 @@ final class Player {
             if soundStartedAt == nil {
                 // A new song makes its first sound.
                 soundStartedAt = sound
+                continueAt = nil
                 skipsInARow = 0
-                if stream?.isDirect == true { Task { await directLinks.linkPlayed() } }
+                if stream?.isDirect == true {
+                    if let id = lastVideoID { directRetried.remove(id) }
+                    Task { await directLinks.linkPlayed() }
+                }
                 if let entry = currentEntry {
                     if entry.id == historyRecordedEntry {
                         metrics.recordQueueEvent("History: not recorded \(entry.videoID) at first sound: already recorded")
@@ -1745,6 +1765,7 @@ final class Player {
         let background = isInBackground
         let start = ContinuousClock.now
         let directLinks = self.directLinks
+        await directFailure?.value
         let outcome: DirectLinkSource.Outcome
         do {
             outcome = try await withTimeout(Self.directTimeout, what: "Direct link") {
@@ -1754,6 +1775,7 @@ final class Player {
             await directLinks.linkFailed()
             outcome = .unavailable(error.localizedDescription)
         }
+        await logDirectNotes()
         switch outcome {
         case let .stream(resolved):
             try Task.checkCancellation()
@@ -1767,6 +1789,10 @@ final class Player {
             }
             return nil
         }
+    }
+
+    private func logDirectNotes() async {
+        for note in await directLinks.takeNotes() { metrics.recordQueueEvent(note) }
     }
 
     /// Caches and logs a new link.
@@ -1907,17 +1933,23 @@ final class Player {
         return queue.indices.first { !queue[$0].isSkipped }
     }
 
-    /// Fails with a visible error if buffering doesn't turn into sound in time.
     // MARK: Fallback links
 
     /// Puts the next unexpired fallback link of `entry`'s failed link in the cache, so the next
-    /// resolve uses it instead of extracting again. A direct link has none: the next resolve then
-    /// goes to `resolver`. Returns where the next link comes from, or nil if nothing is left.
-    private func fallBack(from entry: QueueEntry, reason: String) -> String? {
+    /// resolve uses it instead of extracting again. A direct link has none: the next resolve gets
+    /// another direct link, and after a second failure goes to `resolver`. Returns where the next
+    /// link comes from, or nil if nothing is left.
+    private func fallBack(from entry: QueueEntry, reason: String, refused: Bool = false) -> String? {
         guard let failed = entryStream[entry.id] else { return nil }
+        if failed.isDirect, DirectLinkSource.isOn, directRetried.insert(entry.videoID).inserted {
+            streamCache[entry.videoID] = nil
+            directFailure = Task { await directLinks.linkFailed(refused: refused) }
+            metrics.recordQueueEvent("\(entry.videoID): direct link failed (\(reason)); getting another one")
+            return "new direct link"
+        }
         if failed.isDirect, needsFullExtraction.insert(entry.videoID).inserted {
             streamCache[entry.videoID] = nil
-            Task { await directLinks.linkFailed() }
+            directFailure = Task { await directLinks.linkFailed(refused: refused) }
             metrics.recordQueueEvent("\(entry.videoID): direct link failed (\(reason)); using YouTubeKit")
             return "YouTubeKit"
         }
@@ -1952,17 +1984,55 @@ final class Player {
         recordLink(item, entryID: entryID, outcome: outcome, failed: false)
     }
 
+    /// The next item of this song continues where `item` was, or was told to start.
+    private func keepPosition(of item: AVPlayerItem, entryID: UUID) {
+        let position = item.currentTime()
+        if position.seconds > 1 {
+            resumeAt[entryID] = position
+        } else if let continueAt, continueAt.entryID == entryID {
+            resumeAt[entryID] = continueAt.position
+        }
+    }
+
+    /// Starts the current song again with another link if its link hasn't sent anything at all.
+    private func replaceSilentLink(after limit: Double) -> Bool {
+        guard let item = player.currentItem, item.status == .unknown, item.loadedTimeRanges.isEmpty,
+              LinkTransfer.read(item).bytes == 0,
+              let entryID = itemEntry[ObjectIdentifier(item)], let index = index(of: entryID) else { return false }
+        let entry = queue[index]
+        let reason = "silent for \(Int(limit)) s"
+        silentLinks[entryID, default: 0] += 1
+        var next = fallBack(from: entry, reason: reason)
+        if next == nil {
+            streamCache[entry.videoID] = nil
+            next = "new extraction"
+            metrics.recordQueueEvent("\(entry.videoID): \(entryStream[entryID]?.source ?? "?") link \(reason); getting new links")
+        }
+        keepPosition(of: item, entryID: entryID)
+        recordLink(item, entryID: entryID, outcome: reason, failed: true, fellBackTo: next, error: "no answer")
+        startEntry(index, userInitiated: entryID == userStartedEntry, keepNext: true, retry: true)
+        return true
+    }
+
+    /// Replaces a silent link, or fails with a visible error if buffering doesn't turn into sound in time.
     private func startWatchdog() {
         watchdog?.cancel()
         watchdog = Task {
-            try? await Task.sleep(for: .seconds(Self.bufferTimeout))
+            var waited = 0.0
+            if DirectLinkSource.isOn, let entry = self.currentEntry,
+               let limit = SilentLink.limit(tries: self.silentLinks[entry.id] ?? 0) {
+                try? await Task.sleep(for: .seconds(limit))
+                guard !Task.isCancelled, self.state == .buffering else { return }
+                if self.replaceSilentLink(after: limit) { return }
+                waited = limit
+            }
+            try? await Task.sleep(for: .seconds(Self.bufferTimeout - waited))
             guard !Task.isCancelled, self.state == .buffering else { return }
             let reason = self.player.reasonForWaitingToPlay?.rawValue ?? "unknown"
             if let item = self.player.currentItem, let entryID = self.itemEntry[ObjectIdentifier(item)],
                let index = self.index(of: entryID), self.playbackRetries[entryID] == nil,
                let fellBackTo = self.fallBack(from: self.queue[index], reason: "buffering over \(Int(Self.bufferTimeout)) s (\(reason))") {
-                let position = item.currentTime()
-                if position.seconds > 1 { self.resumeAt[entryID] = position }
+                self.keepPosition(of: item, entryID: entryID)
                 self.recordLink(item, entryID: entryID, outcome: "buffering over \(Int(Self.bufferTimeout)) s (\(reason))",
                                 failed: true, fellBackTo: fellBackTo, error: "buffering timeout")
                 self.startEntry(index, userInitiated: entryID == self.userStartedEntry, keepNext: true, retry: true)

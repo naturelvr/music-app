@@ -12,7 +12,7 @@ struct DebugView: View {
     @State private var videoID = ""
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
-    @AppStorage(DirectLinkSource.isOnKey) private var directLinks = false
+    @AppStorage(DirectLinkSource.oldPlaybackKey) private var oldPlayback = false
     @State private var playLogCount: Int?
     @Environment(\.dismiss) private var dismiss
     @State private var confirmClear = false
@@ -66,9 +66,9 @@ struct DebugView: View {
                     ForEach(Array(linkTest.lines.enumerated()), id: \.offset) { _, line in
                         Text(line).font(.caption.monospaced())
                     }
-                    Toggle("Use direct links", isOn: $directLinks)
+                    Toggle("Old playback (0.28.0 way)", isOn: $oldPlayback)
                 } header: { Text("Link test") } footer: {
-                    Text("Pause first and keep this screen open. Tries 10 songs over IPv4 and IPv6 and in the iPhone's player, without sound. Takes about 1 to 2 minutes and up to about 50 MB. Copy all includes the result. Direct links are off unless you switch them on.")
+                    Text("Pause first and keep this screen open. Tries 10 songs over IPv4 and IPv6 and in the iPhone's player, without sound. Takes about 1 to 2 minutes and up to about 50 MB. Copy all includes the result. Don't run it often: many requests can trigger YouTube's bot check. Old playback applies from the next song you tap.")
                 }
 
                 Section {
@@ -327,7 +327,7 @@ struct DebugView: View {
         let info = Bundle.main.infoDictionary
         lines.append("Build \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))")
         lines.append("Launch: \(metrics.launchMs.map(Self.ms) ?? "–")\(metrics.launchWasPrewarmed ? " (prewarmed)" : "")")
-        lines.append("Direct links: \(directLinks ? "on" : "off")")
+        lines.append("Playback: \(oldPlayback ? "old (0.28.0 way)" : "direct links, checked visitor ID")")
         lines.append(contentsOf: linkTest.lines)
         lines.append(contentsOf: metrics.tapToSoundMedians)
         for entry in metrics.tapToSound.reversed() {
