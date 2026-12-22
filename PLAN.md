@@ -6,6 +6,16 @@ GitHub: `naturelvr`. Spec approved by Nikola on 2026-12-14.
 ## Status and handoff (2026-12-22, audit done; 0.24.0 = audit build 1 of 3 (clean-up). Tested by Nikola 22 Dec. 0.24.1 b67 = Search circle in the minimised bar, on Xcode 27. Tested by Nikola 22 Dec. 0.25.0 b68 = audit build 2 of 3 (menus). Tested by Nikola 22 Dec. 0.26.0 b69 = audit build 3 of 3 (player, queue, rest). Tested by Nikola 22 Dec; the audit is complete. 0.27.0 b70 = backup (export / import). Tested by Nikola 22 Dec. 0.28.0 b71 = name Vela, two app icons, icon picker. Tested by Nikola 22 Dec. 0.29.0 b72 to 0.32.0 b78 = faster song start and saved songs; 0.32.0 tested by Nikola 22 Dec. Still open: battery test, 30-minute pause. Not decided: sync and Linux)
 A new chat should be able to continue from this file alone. Read this section, then the rules below.
 
+**0.33.0 b80 (22 Dec, CI run 51049820787, 238 tests in 48 suites passed, no Swift warnings): links ready before a tap.** Not tested by Nikola yet. b79: the app compiled, a mistake in the new tests failed the run, no IPA kept.
+- Goal: Nikola wants new songs as fast as possible. Expected, not measured: Wi-Fi about 0.2 s (one song with its link already there took 0.17 s in b77), VPN 1-1.5 s.
+- `LinksAhead`: song rows report where they are (`.linkAhead(videoID)` on Home, Search, playlists, albums, artist, Liked, Add sheet and Settings rows; not the Queue). When the list is still for 0.4 s, up to 5 songs on screen without a link or saved file get one, one at a time, after the song being started.
+- `TouchWatcher`: a gesture recogniser on the window that never recognises anything; a finger resting 0.05 s on a song fetches its link. `RootHostingController` is unchanged.
+- `LinksAheadAllowance`: at most 40 requests in 10 minutes, touched songs up to 60; a bot check stops it for an hour. `streamAhead` tries once, opens no extra connections and doesn't count against the direct way. A tap waits for a request that is already running.
+- The piece index goes over HTTP/3 (second try without). Laptop on a VPN, 47 new connections of each kind to YouTube's audio servers: 194 ms against 274 ms (HTTP/1.1) and 277 ms (HTTP/2).
+- Debug report: "Links on screen" line, "ahead, on screen / touched" in Solves, index time and connection in the client lines.
+- No real song was tried before the build: YouTube blocks the laptop's VPN.
+- Claude proposed to call start speed finished after this build.
+
 **0.32.0 b78 (22 Dec, CI run 51037998462, 232 tests in 47 suites passed, no Swift warnings): played songs stay on the phone.** Nikola, 22 Dec: tests passed (no debug report pasted).
 - Nikola's rules (22 Dec): save on Wi-Fi and mobile data, up to 5 GB, remove songs not played for 60 days. No Download button, no new screens.
 - `SavedSongs` keeps one file per song in Caches/Songs; the modification date is the last play. A song is saved after 30 s of listening, once 60 s (or the rest) is loaded ahead. AVPlayer doesn't give out what it loaded, so it is downloaded again, in 1 MB parts. Not saved with under 1 GB free. iOS may remove the files when space runs low.
