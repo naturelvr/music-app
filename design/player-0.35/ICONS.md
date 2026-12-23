@@ -108,7 +108,7 @@ Pictures: `build/mockups/14-icons-before-after.png`, `14-icons-on-the-pages.png`
 - The rest was decided one by one on 23 Dec, see below.
 
 ## One by one: Nikola's decisions (since 23 Dec), all for the next build
-Every decision is written here and pushed as soon as it is made. Nothing is built before Nikola confirms the whole list.
+Every decision is written here and pushed as soon as it is made. **Nikola confirmed the whole list on 23 Dec: build it as 0.41.0, without a simulator run; tested together with 0.40.0.**
 
 | Nr | Icon | Decision | Date |
 |---|---|---|---|
@@ -122,6 +122,6 @@ Every decision is written here and pushed as soon as it is made. Nothing is buil
 | 8 | The three signs in Settings | Apple's, filled, white on the same grey squares (30, radius 8): Playback `play.fill` 13.5 wide, Appearance `paintbrush.fill` 17, Storage `internaldrive.fill` 19. Were thin drawn lines. Not `circle.lefthalf.filled`: it stands for light and dark. Picture (brush from an older set, disk redrawn): `build/mockups/icon-8-settings.png`, right | 23 Dec |
 | 9 | Home and Library, bottom bar | Keep Vela's own: the house and the three bars. Picture: `build/mockups/icon-9-home-library.png`, left | 23 Dec |
 
-- To confirm with the list: line width of the back arrow (perhaps too thick) and the Settings arrow (perhaps too thin), see 0.40.0 in `PLAN.md`.
-- To confirm with the list, left over from 0.35.0: a liked song still shows a tick instead of the star on the album, YouTube playlist and artist pages (`BrowseSongRow`, `CollectionPage`). The small plus and tick for saving an album or playlist in Search are still drawn (`SearchScreen.saveButton`).
+- Confirmed with the list: the back arrow a little thinner, the Settings arrow a little thicker, as in Apple Music (see 0.40.0 in `PLAN.md`).
+- Confirmed with the list, left over from 0.35.0: a liked song shows the star instead of a tick on the album, YouTube playlist and artist pages (`BrowseSongRow`, `CollectionPage`). Saving an album or playlist in Search: Apple's plus in a circle and tick, 18 instead of 16.5 (`SearchScreen.saveButton`). Picture: `build/mockups/icon-10-leftovers.png`, right.
 - Clean-up in the same build: drawings nobody uses any more (`PersonPlus`, the pin, sort, clear-x and add assets, `MyPlaylistShapes.Chip*`), and VoiceOver's "Removed from your Library" on something that is still saved.
