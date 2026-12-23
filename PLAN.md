@@ -23,7 +23,10 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Apple, phone on its side: iOS 27 puts cover and lyrics side by side; the iOS 27.3 beta lets the movement of the cover run on softly behind the lyrics (Design Compass, 30 Nov 2026, with video). Nothing found about the queue.
   - Spotify (Nikola's recording of 22 Dec): the Canvas stays where it is, blurs and darkens behind the lyrics; the small picture at the top is the normal album cover. The song was paused, so the recording doesn't show whether it keeps moving. The queue isn't in it.
   - Tried on two of Apple's covers with Vela's own blur: only soft colours are left, which change slowly.
-  - Claude's proposal: still behind lyrics and queue, small cover still. Waiting for Nikola.
+  - Spotify, Nikola's second recording (23 Dec, 69 s, song playing): the Canvas (7.2 s, 3 shots) keeps playing behind the lyrics, blurred and dimmed, and its colours reach down behind the buttons. Blur about 24 pt (Vela: 60), brightness x 0.48 plus 28 of 255. It is fully blurred within 0.05 s, the name slides up in about 0.3 s, the small picture stays the normal album cover. The queue is a sheet over the dimmed picture; Vela's queue opens in the player instead.
+  - Not to copy: after skipping songs with the lyrics open the blur comes off (once for about 6 s, text hard to read), and name and cover of different songs show together. Hard cuts show behind the text.
+  - Claude was wrong that movement behind the lyrics would hardly show: After Hours flashes red, blue and black.
+  - Claude's new proposal: keep moving behind lyrics and queue, with Vela's own blur. The blurred copy is made once per album, small, not live (battery): flashes and cuts evened out over about 1 s, never brighter than the still blurred cover. Largest step between two frames for After Hours: 1.0% instead of 13.9%. Small cover still. Blur stays on when the song changes. Demo `46-4-moving-lyrics.html` (laptop only). Waiting for Nikola.
 - Possible addition, not decided: the moving cover on the lock screen. Since iOS 26 other apps may do this too (`MPMediaItemAnimatedArtwork`).
 
 **Ideas after 0.45.0 (Nikola, 23 Dec). Order decided 23 Dec ("Yes, that order"): 0.46.0 = lyrics and moving covers, then a test build of the DJ. The exact scope of each build still needs Nikola's go-ahead.**
