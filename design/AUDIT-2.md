@@ -59,7 +59,7 @@ Already decided for the next build: the last three signs and two small additions
 | 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Built, b96, tested by Nikola 23 Dec |
 | 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Sent as b97; Nikola found two bugs on the album page (23 Dec), fixed in 0.44.0 |
 | 0.44.0, Settings | 4B, 5B, 11A | b98, with the album page fixes; tested by Nikola 23 Dec |
-| 0.45.0, Home mixes | 12 | b99, sent 23 Dec, waits for Nikola's test |
+| 0.45.0, Home mixes | 12 | b99, tested by Nikola 23 Dec |
 
 ### 0.42.0 in detail (built as b96; confirmed by Nikola 23 Dec, second copies for all five files included)
 
