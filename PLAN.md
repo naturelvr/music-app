@@ -11,10 +11,14 @@ A new chat should be able to continue from this file alone. Read this section, t
 **0.46.0, proposed scope (23 Dec), waiting for Nikola's go-ahead. Nothing is built yet.**
 1. Lyrics go back to the playing line as in the demo (values below, under "Ideas"). Only after scrolling by hand: line changes, taps on a word and Reduce Motion stay as they are.
 2. Moving covers as in the mockup, Apple Music's 3:4 version:
-   - Only the big cover in the player. Lyrics, queue, mini player and lock screen keep the still picture. It plays and stops with the song.
+   - The big cover in the player moves; it plays and stops with the song. Mini player, lock screen and the small cover at the top keep the still picture.
+   - Behind lyrics and queue: a blurred copy of the moving cover, made once per album. Nikola picks the style in Settings (below).
    - Only when artist and album name match, otherwise the still cover. Also still with Reduce Motion and in Low Power Mode.
    - Loaded on Wi-Fi only (1078 x 1438, 8 MB for each of the two albums measured), then kept on the phone: up to 500 MB, the longest unused go first. Counted in Settings > Storage > Cache and removed by Clear cache.
-   - One switch, "Moving covers", in Settings > Appearance, on from the start.
+3. Setting (Nikola, 23 Dec: a switch to turn it off; the choices show only while it is on; the three need names of their own, not "Like Spotify"). Proposed in `46-5-setting.html`, waiting for his yes:
+   - Settings > Appearance: switch "Moving covers", on from the start. Off: still covers everywhere, as in 0.45.0, and nothing is loaded or asked from Apple.
+   - Only while it is on, opening as Crossfade's Length does: "Behind lyrics and queue" with Soft (from the start; blur 60 pt, flashes and cuts evened out over about 1 s, never brighter than the still blurred cover), Vivid (as measured in Spotify: blur 24 pt, x 0.48 plus 28, cuts and flashes stay) and Still (the normal blurred cover; the big cover still moves while they are closed).
+   - Not in this build: the lock screen, the DJ.
 - Measured 23 Dec with 48 popular songs by 8 artists: 13 had one (about 1 in 4), one of those only through a live album. The first search result is often a single or another edition without one, so look for the song's own album.
 - To watch when building: a second `AVPlayer` must not keep the screen on (`preventsDisplaySleepDuringVideoPlayback`), take over AirPlay (`allowsExternalPlayback`) or touch the sound. The end of the loop doesn't always meet its start (After Hours: about 7 times the change between two frames), so blend it. In the loaded file check where the picture starts: the SOS file says 33 s, its playlist 23 s.
 - Unofficial: if Apple changes its album page, the still covers simply stay.
