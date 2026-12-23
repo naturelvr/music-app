@@ -70,7 +70,8 @@ Nikola tests:
 - The grey accent becomes #A0A0A5 everywhere instead of #E0E0E0, which looked like white (Nikola, 23 Dec). A saved #E0E0E0, also from a backup, becomes the new grey by itself.
 - The rainbow circle in Appearance (own colour) doesn't work (Nikola, 23 Dec); go-ahead "Add it":
   - Cause, proven in the simulator (CI run 51212900922): the real `ColorPicker` lies over the drawn wheel at opacity 0.02, and iOS gives it no touches; they go to the page behind it. At full opacity the same picker opens.
-  - New: the wheel is a normal button that opens Apple's colour sheet (`UIColorPickerViewController`, no opacity). The accent changes while choosing.
+  - First try: a normal button that presents `UIColorPickerViewController` itself. In the simulator the first tap did nothing: the sheet runs in a separate iOS process, and when that needs more than 3 s to start, iOS drops a sheet that only the app's call holds (log: asked 03:01:06.19, dropped 03:01:09.19). That sheet was also full height, so it hid the page.
+  - New: Apple's `ColorPicker` stays fully opaque and takes the tap; our circle is drawn over it and lets taps through. It opens the same half-height sheet as other apps, and the accent changes while choosing.
   - The chosen colour shows in the middle of the wheel (18 wide, 2 dark ring around it). It is remembered: after a swatch, the sheet opens on the last own colour.
   - Very dark and very light own colours are nudged just enough to stay readable on black and next to white; the hue stays. All others stay exactly as picked. The rule goes into `AccentHex`, with tests.
   - Mockup: `build/mockups/custom-colour.png`.

@@ -349,12 +349,13 @@ struct AppearanceSettingsScreen: View {
                         .accessibilityLabel("#\(hex)")
                         .accessibilityAddTraits(current == hex ? .isSelected : [])
                     }
-                    Button { OwnColourSheet.shared.show() } label: {
-                        swatch(wheel(showsOwn: own), selected: own)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(SettingsStrings.customColour)
-                    .accessibilityAddTraits(own ? .isSelected : [])
+                    // Apple's control takes the tap and opens its sheet; our circle is drawn over it.
+                    // It has to stay fully opaque: iOS sends no taps to a nearly invisible one.
+                    ColorPicker(SettingsStrings.customColour, selection: ownColour, supportsOpacity: false)
+                        .labelsHidden()
+                        .overlay { swatch(wheel(showsOwn: own), selected: own).allowsHitTesting(false) }
+                        .frame(width: S.Swatch.size, height: S.Swatch.size)
+                        .accessibilityAddTraits(own ? .isSelected : [])
                     Spacer(minLength: 0)
                 }
                 .padding(.top, S.Swatch.top)
@@ -365,6 +366,12 @@ struct AppearanceSettingsScreen: View {
             AppIconPicker()
                 .padding(.top, S.IconPicker.gapAbove)
         }
+    }
+
+    /// The app follows while a colour is chosen.
+    private var ownColour: Binding<Color> {
+        Binding(get: { Color(uiColor: AppAccent.shared.ownUIColour) },
+                set: { AppAccent.shared.setOwn(UIColor($0)) })
     }
 
     private func swatch(_ fill: some View, selected: Bool) -> some View {
