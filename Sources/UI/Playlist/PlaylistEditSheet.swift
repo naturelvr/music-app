@@ -270,7 +270,7 @@ private struct EditRow: View {
             .accessibilityLabel(EditStrings.remove)
         case .select, .move:
             if selected {
-                AccentCheckCircle(size: V.markSize, radius: 11, stroke: 2.2)
+                AccentTick(width: V.markSize)
             } else {
                 Circle().strokeBorder(V.ring, lineWidth: 1.6)
             }

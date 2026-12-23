@@ -12,7 +12,6 @@ struct DebugView: View {
     @State private var videoID = ""
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
-    @AppStorage(DirectLinkSource.oldPlaybackKey) private var oldPlayback = false
     @State private var playLogCount: Int?
     @Environment(\.dismiss) private var dismiss
     @State private var confirmClear = false
@@ -59,18 +58,6 @@ struct DebugView: View {
                         .tint(AppAccent.color)
                 } header: { Text("Now Playing") } footer: {
                     Text("A live readout over the Now Playing screen: each condition that gates the background animation, and how many frames were drawn in the last second.")
-                }
-
-                Section {
-                    Button(linkTest.isRunning ? "Testing… \(linkTest.progress)" : "Test links") { linkTest.start() }
-                        .disabled(linkTest.isRunning || player.state == .playing || player.state == .buffering)
-                    ForEach(Array(linkTest.lines.enumerated()), id: \.offset) { _, line in
-                        Text(line).font(.caption.monospaced())
-                    }
-                    Toggle("Old playback (0.28.0 way)", isOn: $oldPlayback)
-                        .tint(AppAccent.color)
-                } header: { Text("Link test") } footer: {
-                    Text("Pause first and keep this screen open. Tries 10 songs over IPv4 and IPv6 and in the iPhone's player, without sound. Takes about 1 to 2 minutes and up to about 50 MB. Copy all includes the result. Don't run it often: many requests can trigger YouTube's bot check. Old playback applies from the next song you tap.")
                 }
 
                 Section {
@@ -324,15 +311,11 @@ struct DebugView: View {
         return lines
     }
 
-    private var linkTest: LinkTest { .shared }
-
     private var report: String {
         var lines: [String] = []
         let info = Bundle.main.infoDictionary
         lines.append("Build \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))")
         lines.append("Launch: \(metrics.launchMs.map(Self.ms) ?? "–")\(metrics.launchWasPrewarmed ? " (prewarmed)" : "")")
-        lines.append("Playback: \(oldPlayback ? "old (0.28.0 way)" : "direct links, checked visitor ID")")
-        lines.append(contentsOf: linkTest.lines)
         lines.append(contentsOf: metrics.tapToSoundMedians)
         for entry in metrics.tapToSound.reversed() {
             lines.append("Tap to sound \(entry.videoID): \(Self.ms(entry.totalMs))")
@@ -365,7 +348,8 @@ struct DebugView: View {
         lines.append(player.sleepDebugLine(at: Date()))
         lines.append("Accent: #\(AppAccent.shared.hex)")
         lines.append("Crossfade: \(PlaybackSettings.crossfade ? "on" : "off"), \(Int(PlaybackSettings.crossfadeLength)) s")
-        lines.append("Playlists: \(playlists.all.count) (\(playlists.loadNote)); last seeds \(recommendations.lastSeeds.joined(separator: ", ")); last fetch \(recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–"), \(recommendations.lastCount) songs; fallback \(recommendations.lastFallback ?? "not used"); \(recommendations.lastNote)")
+        lines.append(AppModel.shared.filesLine)
+        lines.append("Playlists: \(playlists.all.count); last seeds \(recommendations.lastSeeds.joined(separator: ", ")); last fetch \(recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–"), \(recommendations.lastCount) songs; fallback \(recommendations.lastFallback ?? "not used"); \(recommendations.lastNote)")
         lines.append("Lyrics (newest first):")
         lines.append(contentsOf: metrics.lyricsLog.map { "  " + $0 })
         lines.append("Find bar (newest first):")

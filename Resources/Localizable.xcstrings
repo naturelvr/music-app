@@ -1793,26 +1793,6 @@
         }
       }
     },
-    "search.explicit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explicit"
-          }
-        }
-      }
-    },
-    "search.explicitLetter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E"
-          }
-        }
-      }
-    },
     "search.like" : {
       "localizations" : {
         "en" : {

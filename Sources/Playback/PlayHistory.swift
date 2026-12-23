@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// The app's own play history, kept on the phone (JSON in Application Support).
+/// The app's own play history, kept on the phone (`play-history.json` and its second copy in
+/// Application Support, `SafeFile`).
 /// A play counts when a song makes its first sound (failed songs don't count).
 /// Shown on Home (Recently played, On repeat) and in Settings > Your listening.
 @MainActor
@@ -25,18 +26,24 @@ final class PlayHistory {
     /// Newest first.
     private(set) var entries: [Entry] = []
 
-    @ObservationIgnored private let fileURL: URL
+    @ObservationIgnored private let file = SafeFile<[Entry]>(folder: .applicationSupportDirectory, name: "play-history")
     /// Every play with the seconds heard, for future analytics (0.23.0). Written by `Player`.
     let log = PlayLog()
 
     init() {
-        let folder = URL.applicationSupportDirectory
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        fileURL = folder.appending(path: "play-history.json")
-        if let data = try? Data(contentsOf: fileURL),
-           let saved = try? JSONDecoder().decode([Entry].self, from: data) {
-            entries = saved.sorted { $0.lastPlayed > $1.lastPlayed }
-        }
+        load()
+    }
+
+    var loadNote: String { file.note }
+
+    /// The app came to the front: once more if the file couldn't be opened at launch.
+    func loadIfWaiting() {
+        if file.isWaiting { load() }
+    }
+
+    private func load() {
+        guard let saved = file.load() else { return }
+        entries = saved.sorted { $0.lastPlayed > $1.lastPlayed }
     }
 
     func record(_ song: Song, at date: Date = Date()) {
@@ -79,11 +86,6 @@ final class PlayHistory {
     }
 
     private func save() {
-        let snapshot = entries
-        let url = fileURL
-        Task.detached(priority: .utility) {
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            try? data.write(to: url, options: .atomic)
-        }
+        file.save(entries)
     }
 }

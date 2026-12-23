@@ -73,36 +73,14 @@ final class AppAccent {
     }
 }
 
-/// Filled accent circle with a dark check (Search's "liked" circle, playlist "added" states).
-/// Drawn, not an asset, so it follows the accent. In the 24 grid: circle r 11, check
-/// 7.5,12.5 -> 10.7,15.7 -> 16.8,9, stroke 2.4, ink #121416 (the old `row-added.svg`).
-struct AccentCheckCircle: View {
-    let size: CGFloat
-    var radius: CGFloat = 11
-    var stroke: CGFloat = 2.4
-    var ink = Color(.sRGB, red: 0x12 / 255, green: 0x14 / 255, blue: 0x16 / 255, opacity: 1)
+/// Apple's filled tick in the accent colour (0.42.0 everywhere): added, saved or selected. The tick is a
+/// hole in the circle, so there is dark behind it.
+struct AccentTick: View {
+    let width: CGFloat
 
     var body: some View {
-        let s = size / 24
-        ZStack {
-            Circle()
-                .fill(AppAccent.color)
-                .frame(width: radius * 2 * s, height: radius * 2 * s)
-            CheckMark()
-                .stroke(ink, style: StrokeStyle(lineWidth: stroke * s, lineCap: .round, lineJoin: .round))
-        }
-        .frame(width: size, height: size)
-    }
-
-    private struct CheckMark: Shape {
-        func path(in rect: CGRect) -> Path {
-            let s = rect.width / 24
-            func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
-            var p = Path()
-            p.move(to: pt(7.5, 12.5))
-            p.addLine(to: pt(10.7, 15.7))
-            p.addLine(to: pt(16.8, 9))
-            return p
-        }
+        SymbolIcon(name: AppSymbol.saved, width: width)
+            .foregroundStyle(AppAccent.color)
+            .background { Circle().fill(HomeValues.Colours.screenBase).padding(2) }
     }
 }

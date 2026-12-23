@@ -73,6 +73,10 @@ struct ArtistScreen: View {
             }
         } catch {
             resolveError = BrowseFailure.message(error)
+            guard BrowseFailure.isOffline(error) else { return }
+            LoadAgain.shared.whenOnline("artist of " + song.videoID) {
+                if resolveError != nil { Task { await start() } }
+            }
         }
     }
 

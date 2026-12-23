@@ -19,9 +19,6 @@ enum MyPlaylistValues {
         /// White pills (Play, "+ Add to this playlist", Refresh): fill #F4F6F7, ink #0B0C0D.
         static let pillFill = Color(hex: 0xF4F6F7)
         static let pillInk = Color(hex: 0x0B0C0D)
-        /// E badge: fill white 62%, letter #1C1C1E.
-        static let badgeFill = Color(hex: 0xF4F6F7, opacity: 0.62)
-        static let badgeInk = Color(hex: 0x1C1C1E)
         /// Circled "+" ring: #F4F6F7.
         static let ring = Color(hex: 0xF4F6F7)
         /// Shimmer placeholder rows.
@@ -55,18 +52,10 @@ enum MyPlaylistValues {
         static let subtitleTop: CGFloat = 27.3
         static let subtitleSize: CGFloat = 14
         static let subtitleLineHeight: CGFloat = 16
-        /// E badge 14 x 14, radius 2.5, letter 10 bold, 5 pt before the artist.
-        static let badgeSize: CGFloat = 14
-        static let badgeRadius: CGFloat = 2.5
-        static let badgeLetterSize: CGFloat = 10
-        static let badgeGap: CGFloat = 5
         /// Circled "+": Apple's, 21.6 wide in a 22.1 box (0.40.0), right edge 384.7 -> x 362.6,
         /// top 13 inside the row. Touch area 44 around it.
         static let plusSize: CGFloat = 22.1
         static let plusWidth: CGFloat = 21.6
-        /// The accent tick that takes its place: ring radius in a 22 grid.
-        static let plusGrid: CGFloat = 22
-        static let plusRingRadius: CGFloat = 9.9
         static let plusX: CGFloat = 384.7 - 22.1
         static let plusTop: CGFloat = 13
         static let hitSize: CGFloat = 44
@@ -106,7 +95,8 @@ enum MyPlaylistValues {
         static let addTop: CGFloat = 260
         static let addWidth: CGFloat = 163.7
         static let addPlusSize: CGFloat = 14
-        static let addPlusStroke: CGFloat = 2
+        /// What is drawn of it.
+        static let addPlusWidth: CGFloat = 13
         static let addGap: CGFloat = 6
 
         /// "Recommended songs": left 17, top 323.8, 18.5 bold, line 26.
@@ -334,10 +324,6 @@ enum MyPlaylistValues {
         static let count = Color(hex: 0xF4F6F7, opacity: 0.62)
         static let markSize: CGFloat = 22
         static let markTop: CGFloat = 13
-        /// Check: 12 box, path (2, 6.5) (5, 9.5) (10, 3), stroke 2, #0B0C0D on the accent.
-        static let checkBox: CGFloat = 12
-        static let checkStroke: CGFloat = 2
-        static let checkInk = Color(hex: 0x0B0C0D)
         /// Space under the last row: the home indicator and a little air.
         static let listBottomPadding: CGFloat = 50
     }

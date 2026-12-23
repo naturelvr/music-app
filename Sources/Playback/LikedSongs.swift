@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// Liked songs, kept on the phone (`liked-songs.json` in Application Support), newest liked first.
+/// Liked songs, kept on the phone (`liked-songs.json` and its second copy in Application Support,
+/// `SafeFile`), newest liked first.
 /// One store for every like button (Search rows, Now Playing), so they always agree.
 /// Library shows it as the pinned "Liked songs" playlist.
 @MainActor
@@ -26,17 +27,23 @@ final class LikedSongs {
     /// Newest liked first.
     private(set) var entries: [Entry] = []
     @ObservationIgnored private var ids: Set<String> = []
-    @ObservationIgnored private let fileURL: URL
+    @ObservationIgnored private let file = SafeFile<[Entry]>(folder: .applicationSupportDirectory, name: "liked-songs")
 
     init() {
-        let folder = URL.applicationSupportDirectory
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        fileURL = folder.appending(path: "liked-songs.json")
-        if let data = try? Data(contentsOf: fileURL),
-           let saved = try? JSONDecoder().decode([Entry].self, from: data) {
-            entries = saved.sorted { $0.likedAt > $1.likedAt }
-            ids = Set(entries.map(\.videoID))
-        }
+        load()
+    }
+
+    var loadNote: String { file.note }
+
+    /// The app came to the front: once more if the file couldn't be opened at launch.
+    func loadIfWaiting() {
+        if file.isWaiting { load() }
+    }
+
+    private func load() {
+        guard let saved = file.load() else { return }
+        entries = saved.sorted { $0.likedAt > $1.likedAt }
+        ids = Set(entries.map(\.videoID))
     }
 
     var songs: [Song] { entries.map(\.song) }
@@ -75,11 +82,6 @@ final class LikedSongs {
     }
 
     private func save() {
-        let snapshot = entries
-        let url = fileURL
-        Task.detached(priority: .utility) {
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            try? data.write(to: url, options: .atomic)
-        }
+        file.save(entries)
     }
 }

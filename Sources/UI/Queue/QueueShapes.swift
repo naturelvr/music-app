@@ -71,27 +71,16 @@ struct VideoPlayShape: Shape {
     }
 }
 
-/// Subtitle of a queue row: E badge, "Video •" for music videos, then the artist.
+/// Subtitle of a queue row: "Video •" for music videos, then the artist.
 struct QueueSubtitle: View {
     let song: Song?
     /// The player's highlight colour.
     let colour: Color
 
     var body: some View {
-        typealias B = SearchValues.ExplicitBadge
         typealias R = QueueValues.Rows
         let ink = colour.opacity(R.artistOpacity)
         return HStack(spacing: 0) {
-            if song?.isExplicit == true {
-                Text(SearchStrings.explicitLetter)
-                    .font(.system(size: B.letterSize, weight: B.letterWeight))
-                    .foregroundStyle(HomeValues.Colours.screenBase)
-                    .frame(width: B.size, height: B.size)
-                    .background(ink, in: .rect(cornerRadius: B.radius))
-                    .offset(y: -B.raise)
-                    .padding(.trailing, B.marginRight)
-                    .accessibilityLabel(SearchStrings.explicitLabel)
-            }
             if song?.isVideo == true {
                 ZStack {
                     VideoFrameShape().stroke(ink, lineWidth: 2.2 * R.videoIconSize / 24)

@@ -47,16 +47,18 @@ final class SavedCollections {
     private(set) var artists: [SavedArtist] = []
     private(set) var albums: [SavedAlbum] = []
     private(set) var playlists: [SavedPlaylist] = []
-    private(set) var loadNote = ""
-
-    @ObservationIgnored private let fileURL: URL
-    @ObservationIgnored private let writeQueue = DispatchQueue(label: "collections.write", qos: .utility)
+    /// `collections.json` and its second copy.
+    @ObservationIgnored private let file = SafeFile<File>(folder: .applicationSupportDirectory, name: "collections")
 
     init() {
-        let folder = URL.applicationSupportDirectory
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        fileURL = folder.appending(path: "collections.json")
         load()
+    }
+
+    var loadNote: String { file.note }
+
+    /// The app came to the front: once more if the file couldn't be opened at launch.
+    func loadIfWaiting() {
+        if file.isWaiting { load() }
     }
 
     func follows(_ artistID: String) -> Bool {
@@ -138,30 +140,13 @@ final class SavedCollections {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else {
-            loadNote = "no file yet"
-            return
-        }
-        do {
-            let file = try JSONDecoder().decode(File.self, from: data)
-            artists = file.artists.sorted { $0.savedAt > $1.savedAt }
-            albums = file.albums.sorted { $0.savedAt > $1.savedAt }
-            playlists = (file.playlists ?? []).sorted { $0.savedAt > $1.savedAt }
-            loadNote = "loaded \(artists.count) artists, \(albums.count) albums, \(playlists.count) playlists"
-        } catch {
-            let aside = fileURL.deletingLastPathComponent()
-                .appending(path: "collections-unreadable-\(Int(Date().timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: fileURL, to: aside)
-            loadNote = "unreadable, kept as \(aside.lastPathComponent): \(error.localizedDescription)"
-        }
+        guard let saved = file.load() else { return }
+        artists = saved.artists.sorted { $0.savedAt > $1.savedAt }
+        albums = saved.albums.sorted { $0.savedAt > $1.savedAt }
+        playlists = (saved.playlists ?? []).sorted { $0.savedAt > $1.savedAt }
     }
 
     private func save() {
-        let snapshot = File(artists: artists, albums: albums, playlists: playlists)
-        let url = fileURL
-        writeQueue.async {
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            try? data.write(to: url, options: .atomic)
-        }
+        file.save(File(artists: artists, albums: albums, playlists: playlists))
     }
 }

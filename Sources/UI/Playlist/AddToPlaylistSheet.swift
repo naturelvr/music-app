@@ -302,7 +302,7 @@ struct AddToPlaylistSheet: View {
 }
 
 /// A row with "+" (Add sheet; Recommended songs use the page's own row): cover with the play
-/// triangle, title, artist (E badge), circled "+", or the accent check when already added.
+/// triangle, title, artist, circled "+", or the accent tick when already added.
 struct AddableSongRow: View {
     let song: Song
     let isCurrent: Bool
@@ -349,7 +349,7 @@ struct AddableSongRow: View {
             Button(action: onAdd) {
                 Group {
                     if added {
-                        AccentCheckCircle(size: R.plusSize, radius: R.plusRingRadius * 24 / R.plusGrid)
+                        AccentTick(width: R.plusWidth)
                     } else {
                         AddSongIcon()
                     }

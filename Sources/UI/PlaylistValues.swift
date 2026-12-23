@@ -6,7 +6,7 @@ import UIKit
 /// (top), `design/LikedFind.dc.html` (Find shown), `design/LikedScrolled.dc.html` (scrolled)
 /// (marked "HTML"). Nothing is rounded; the brief wins over the boards. Canvas 402 x 874 pt;
 /// x and y are measured from the screen's top-left, y in scroll content unless marked "pinned".
-/// Background, fades, text colours and the explicit badge come from `HomeValues` / `SearchValues`.
+/// Background, fades and text colours come from `HomeValues` / `SearchValues`.
 /// Strings live in `PlaylistStrings`.
 enum PlaylistValues {
     enum Colours {

@@ -1011,12 +1011,10 @@ final class Player {
 
     func appBecameActive() {
         isInBackground = false
-        if DirectLinkSource.isOn {
-            let song = lastVideoID
-            Task {
-                await directLinks.warmUp(song: song)
-                await self.logDirectNotes()
-            }
+        let song = lastVideoID
+        Task {
+            await directLinks.warmUp(song: song)
+            await self.logDirectNotes()
         }
         Task { await self.tidySavedSongs() }
         aheadFailed = []
@@ -1862,7 +1860,7 @@ final class Player {
     /// A link from the direct way, or nil if this song needs `resolver`.
     private func directStream(for entry: QueueEntry, network: String) async throws -> ResolvedStream? {
         let id = entry.videoID
-        guard DirectLinkSource.isOn, !needsFullExtraction.contains(id) else { return nil }
+        guard !needsFullExtraction.contains(id) else { return nil }
         let background = isInBackground
         let start = ContinuousClock.now
         let directLinks = self.directLinks
@@ -1924,7 +1922,7 @@ final class Player {
     }
 
     private func needsLinkAhead(_ videoID: String, network: String?) -> Bool {
-        guard DirectLinkSource.isOn, !backoff.isActive(), aheadRunning[videoID] == nil, !aheadFailed.contains(videoID),
+        guard !backoff.isActive(), aheadRunning[videoID] == nil, !aheadFailed.contains(videoID),
               !needsFullExtraction.contains(videoID), currentEntry?.videoID != videoID else { return false }
         guard hasFreshLink(videoID) else { return true }
         guard let network, !SavedSongs.shared.has(videoID), let origin = linkOrigin[videoID] else { return false }
@@ -2220,7 +2218,7 @@ final class Player {
             metrics.recordQueueEvent("\(entry.videoID): the saved song failed (\(reason)) and was removed; streaming it")
             return "streaming"
         }
-        if failed.isDirect, DirectLinkSource.isOn, directRetried.insert(entry.videoID).inserted {
+        if failed.isDirect, directRetried.insert(entry.videoID).inserted {
             streamCache[entry.videoID] = nil
             directFailure = Task { await directLinks.linkFailed(refused: refused) }
             metrics.recordQueueEvent("\(entry.videoID): direct link failed (\(reason)); getting another one")
@@ -2300,7 +2298,7 @@ final class Player {
         watchdog?.cancel()
         watchdog = Task {
             var waited = 0.0
-            if DirectLinkSource.isOn, let entry = self.currentEntry,
+            if let entry = self.currentEntry,
                let limit = SilentLink.limit(tries: self.silentLinks[entry.id] ?? 0) {
                 try? await Task.sleep(for: .seconds(limit))
                 guard !Task.isCancelled, self.state == .buffering else { return }

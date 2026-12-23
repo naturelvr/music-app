@@ -36,9 +36,6 @@ actor DirectLinkSource {
 
     /// `ResolvedStream.source` of these links.
     static let sourceName = "direct"
-    /// Songs load the 0.28.0 way: YouTubeKit only, 15 s for a silent link. Switch on the debug screen.
-    static let oldPlaybackKey = "debug.oldPlayback"
-    static var isOn: Bool { !UserDefaults.standard.bool(forKey: oldPlaybackKey) }
     /// Checks a visitor ID when no song is in the queue yet.
     private static let checkSong = "5HMBniu9Evg"
     /// After bot checks on every connection, an ID older than this is replaced for the next song.

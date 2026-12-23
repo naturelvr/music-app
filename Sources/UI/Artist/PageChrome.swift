@@ -241,8 +241,8 @@ struct LikedMark: View {
     }
 }
 
-/// A song row (64 pitch): optional number column (Popular), cover 48, title, subtitle with the E
-/// badge, the liked star and the dots (song menu).
+/// A song row (64 pitch): optional number column (Popular), cover 48, title, subtitle, the
+/// liked star and the dots (song menu).
 struct BrowseSongRow: View {
     let song: Song
     var number: Int? = nil
@@ -275,12 +275,10 @@ struct BrowseSongRow: View {
                             .font(.system(size: R.titleSize))
                             .foregroundStyle(isCurrent ? AppAccent.color : A.Colours.text)
                             .lineLimit(1)
-                        HStack(spacing: 5) {
-                            if song.isExplicit { ExplicitBadge() }
-                            Text(subtitle).lineLimit(1)
-                        }
-                        .font(.system(size: R.subtitleSize))
-                        .foregroundStyle(P.Colours.subtitle)
+                        Text(subtitle)
+                            .font(.system(size: R.subtitleSize))
+                            .foregroundStyle(P.Colours.subtitle)
+                            .lineLimit(1)
                     }
                     .padding(.leading, R.textGap)
                     Spacer(minLength: 8)
@@ -299,19 +297,6 @@ struct BrowseSongRow: View {
         }
         .frame(width: H.canvasWidth, height: R.pitch)
         .linkAhead(song.videoID)
-    }
-}
-
-/// The E badge (as on Search and Liked rows).
-struct ExplicitBadge: View {
-    var body: some View {
-        typealias B = SearchValues.ExplicitBadge
-        return Text(SearchStrings.explicitLetter)
-            .font(.system(size: B.letterSize, weight: B.letterWeight))
-            .foregroundStyle(H.Colours.screenBase)
-            .frame(width: B.size, height: B.size)
-            .background(H.Colours.textMain.opacity(B.fillOpacity), in: .rect(cornerRadius: B.radius))
-            .accessibilityLabel(SearchStrings.explicitLabel)
     }
 }
 

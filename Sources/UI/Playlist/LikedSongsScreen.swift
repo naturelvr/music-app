@@ -8,8 +8,8 @@ import UIKit
 /// rides up to the header line and collapses there; the mood chips and "Add songs" are gone; rows
 /// from 318; the header band fades in from offset 120 over 50 pt (`ScrollCollapse`).
 /// 0.16.1 (Nikola, 20 Dec): the find bar is hidden at rest and revealed by pulling down from the
-/// top (zone 56 above the page, bar at 115); rows from 262 (the bar's old top). `offset` is the
-/// page offset (raw scroll offset - zone).
+/// top (zone 56 above the page, bar at 115); rows from 262 (the bar's old top). `scroll.offset` is
+/// the page offset (raw scroll offset - zone).
 struct LikedSongsScreen: View {
     let player: Player
     let likes: LikedSongs
@@ -21,7 +21,7 @@ struct LikedSongsScreen: View {
 
     @State private var find = FindState()
     @FocusState private var findFocused: Bool
-    @State private var offset: CGFloat = 0
+    @State private var scroll = PageScroll()
     @State private var keyboardHeight: CGFloat = 0
     /// View only; remembered (0.25.0).
     @AppStorage(PlaylistSort.likedKey) private var sortRaw = PlaylistSort.recentlyAdded.rawValue
@@ -33,10 +33,6 @@ struct LikedSongsScreen: View {
     private static let zone = CGFloat(ScrollCollapse.Page.likedSongs.revealDistance ?? 0)
     private typealias V = PlaylistValues
     private typealias H = HomeValues
-
-    private var headerOpacity: Double {
-        ScrollCollapse.headerOpacity(page: .likedSongs, offset: Double(offset))
-    }
 
     /// The whole list in the chosen order: what is shown, played and added to the queue.
     private var sortedSongs: [Song] {
@@ -76,17 +72,17 @@ struct LikedSongsScreen: View {
             .scrollTargetBehavior(RevealSnap(reveal: Self.zone, gesture: gesture))
             .ignoresSafeArea()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
-                offset = new - Self.zone
+                scroll.offset = new - Self.zone
             }
             .onScrollPhaseChange { _, phase in
-                if phase == .interacting { gesture.start = Double(offset) }
+                if phase == .interacting { gesture.start = Double(scroll.offset) }
             }
 
-            ScrolledHeader(title: PlaylistStrings.likedTitle, reach: headerOpacity, titleOpacity: headerOpacity)
+            LikedBand(scroll: scroll)
             // Above the header band: it sits at 115, just under the band's line (0.16.1).
             FindField(placeholder: PlaylistStrings.findLiked, query: $find.query, focused: $findFocused,
                       onMeasure: { find.measuredY = $0 })
-                .modifier(CollapsingFindBar(reveal: Self.zone, offset: offset, pinBlend: find.pinBlend))
+                .modifier(CollapsingFindBar(reveal: Self.zone, scroll: scroll, pinBlend: find.pinBlend))
             backButton
             PageMoreButton { PageMenu(subject: .liked, services: services, sort: $sortRaw) }
         }
@@ -95,7 +91,7 @@ struct LikedSongsScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .ignoresSafeArea(.keyboard)
-        .modifier(FindPinning(screen: "Liked", focused: findFocused, offset: offset, state: $find, metrics: metrics))
+        .modifier(FindPinning(screen: "Liked", focused: findFocused, scroll: scroll, state: $find, metrics: metrics))
         .foregroundStyle(V.Colours.text)
         .onAppear { metrics.recordQueueEvent("Liked: \(likes.entries.count) songs") }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
@@ -203,7 +199,17 @@ struct LikedSongsScreen: View {
     }
 }
 
-/// One song row (Playlist.dc.html): cover, title, artist with the E badge, dots, hairline.
+/// The blur at the top with the small title, in from offset 120.
+private struct LikedBand: View {
+    let scroll: PageScroll
+
+    var body: some View {
+        let opacity = ScrollCollapse.headerOpacity(page: .likedSongs, offset: Double(scroll.offset))
+        ScrolledHeader(title: PlaylistStrings.likedTitle, reach: opacity, titleOpacity: opacity)
+    }
+}
+
+/// One song row (Playlist.dc.html): cover, title, artist, dots, hairline.
 /// The dots and touch and hold open the song menu.
 struct LikedRow: View {
     let song: Song
@@ -251,23 +257,10 @@ struct LikedRow: View {
     }
 
     private var subtitle: some View {
-        typealias B = SearchValues.ExplicitBadge
-        return HStack(spacing: 0) {
-            if song.isExplicit {
-                Text(SearchStrings.explicitLetter)
-                    .font(.system(size: B.letterSize, weight: B.letterWeight))
-                    .foregroundStyle(HomeValues.Colours.screenBase)
-                    .frame(width: B.size, height: B.size)
-                    .background(HomeValues.Colours.textMain.opacity(B.fillOpacity), in: .rect(cornerRadius: B.radius))
-                    .offset(y: -B.raise)
-                    .padding(.trailing, B.marginRight)
-                    .accessibilityLabel(SearchStrings.explicitLabel)
-            }
-            Text(song.artist)
-                .lineLimit(1)
-                .truncationMode(.tail)
-        }
-        .font(.system(size: R.subtitleSize))
-        .foregroundStyle(C.subtitle)
+        Text(song.artist)
+            .font(.system(size: R.subtitleSize))
+            .foregroundStyle(C.subtitle)
+            .lineLimit(1)
+            .truncationMode(.tail)
     }
 }

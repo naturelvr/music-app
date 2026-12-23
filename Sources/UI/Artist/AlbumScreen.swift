@@ -79,6 +79,10 @@ struct AlbumScreen: View {
             }
         } catch {
             resolveError = BrowseFailure.message(error)
+            guard BrowseFailure.isOffline(error) else { return }
+            LoadAgain.shared.whenOnline("album of " + song.videoID) {
+                if resolveError != nil { Task { await start() } }
+            }
         }
     }
 

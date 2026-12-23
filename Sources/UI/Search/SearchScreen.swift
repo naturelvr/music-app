@@ -232,7 +232,7 @@ struct SearchScreen: View {
                       menu: SongMenu(song: song, context: QueueContext.search, services: services))
         case let .artist(artist):
             let following = collections.follows(artist.id)
-            CatalogRow(title: artist.name, kindWord: ArtistStrings.artist, detail: nil, isExplicit: false,
+            CatalogRow(title: artist.name, kindWord: ArtistStrings.artist, detail: nil,
                        artworkURL: artist.photoURL, round: true,
                        trailing: .follow(following),
                        onOpen: {
@@ -243,7 +243,7 @@ struct SearchScreen: View {
                        menu: PageMenu(subject: .artist(artist), services: services))
         case let .album(album):
             CatalogRow(title: album.release.title, kindWord: ArtistStrings.kind(album.release.kind),
-                       detail: album.artist, isExplicit: album.isExplicit, artworkURL: album.release.artworkURL,
+                       detail: album.artist, artworkURL: album.release.artworkURL,
                        round: false, trailing: .save(collections.hasAlbum(album.release.id)),
                        onOpen: {
                            fieldFocused = false
@@ -253,7 +253,7 @@ struct SearchScreen: View {
                        menu: PageMenu(subject: .album(album), services: services))
         case let .playlist(playlist):
             CatalogRow(title: playlist.title, kindWord: LibraryStrings.typePlaylist, detail: playlist.owner,
-                       isExplicit: false, artworkURL: playlist.artworkURL, round: false,
+                       artworkURL: playlist.artworkURL, round: false,
                        trailing: .save(collections.hasPlaylist(playlist.id)),
                        onOpen: {
                            fieldFocused = false
@@ -398,18 +398,7 @@ private struct SearchRow: View {
     }
 
     private var subtitle: some View {
-        typealias B = V.ExplicitBadge
-        return HStack(spacing: 0) {
-            if song.isExplicit {
-                Text(SearchStrings.explicitLetter)
-                    .font(.system(size: B.letterSize, weight: B.letterWeight))
-                    .foregroundStyle(H.Colours.screenBase)
-                    .frame(width: B.size, height: B.size)
-                    .background(H.Colours.textMain.opacity(B.fillOpacity), in: .rect(cornerRadius: B.radius))
-                    .offset(y: -B.raise)
-                    .padding(.trailing, B.marginRight)
-                    .accessibilityLabel(SearchStrings.explicitLabel)
-            }
+        HStack(spacing: 0) {
             Text(SearchStrings.typeSong)
             if !song.artist.isEmpty {
                 Text(SearchStrings.separator)
@@ -457,7 +446,7 @@ private struct SearchRow: View {
 }
 
 /// 0.19.0: an artist, album / single / EP or playlist row (demo `rowHTML`): cover 48 (round for
-/// artists), title, "E Album • artist" / "Playlist • owner" / "Artist". Trailing: the plus circle
+/// artists), title, "Album • artist" / "Playlist • owner" / "Artist". Trailing: the plus circle
 /// (saves to Library; the accent check once saved) where the song rows have their like circle, or
 /// for artists the Follow / Following pill (right 16, 34 high). The row opens the page.
 private struct CatalogRow: View {
@@ -469,7 +458,6 @@ private struct CatalogRow: View {
     let title: String
     let kindWord: String
     let detail: String?
-    let isExplicit: Bool
     let artworkURL: String?
     let round: Bool
     let trailing: Trailing
@@ -524,18 +512,7 @@ private struct CatalogRow: View {
     }
 
     private var subtitle: some View {
-        typealias B = V.ExplicitBadge
-        return HStack(spacing: 0) {
-            if isExplicit {
-                Text(SearchStrings.explicitLetter)
-                    .font(.system(size: B.letterSize, weight: B.letterWeight))
-                    .foregroundStyle(H.Colours.screenBase)
-                    .frame(width: B.size, height: B.size)
-                    .background(H.Colours.textMain.opacity(B.fillOpacity), in: .rect(cornerRadius: B.radius))
-                    .offset(y: -B.raise)
-                    .padding(.trailing, B.marginRight)
-                    .accessibilityLabel(SearchStrings.explicitLabel)
-            }
+        HStack(spacing: 0) {
             Text(kindWord)
             if let detail, !detail.isEmpty {
                 Text(SearchStrings.separator)
@@ -558,10 +535,7 @@ private struct CatalogRow: View {
         return Button(action: onTrailing) {
             Group {
                 if saved {
-                    // The tick is a hole in Apple's circle: dark behind it.
-                    SymbolIcon(name: AppSymbol.saved, width: L.saveWidth)
-                        .foregroundStyle(AppAccent.color)
-                        .background { Circle().fill(H.Colours.screenBase).padding(2) }
+                    AccentTick(width: L.saveWidth)
                 } else {
                     SymbolIcon(name: AppSymbol.addSong, width: L.saveWidth)
                         .foregroundStyle(H.Colours.textMain.opacity(L.plusOpacity))

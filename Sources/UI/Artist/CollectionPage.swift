@@ -28,7 +28,7 @@ struct CollectionPage: View {
     /// The "..." menu (0.25.0).
     let menu: PageMenu
 
-    @State private var offset: CGFloat = 0
+    @State private var scroll = PageScroll()
     @State private var tint: Color?
     @State private var find = FindState()
     @FocusState private var findFocused: Bool
@@ -86,17 +86,17 @@ struct CollectionPage: View {
             .scrollTargetBehavior(RevealSnap(reveal: zone, gesture: gesture))
             .ignoresSafeArea()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
-                offset = new - zone
+                scroll.offset = new - zone
             }
             .onScrollPhaseChange { _, phase in
-                if phase == .interacting { gesture.start = Double(offset) }
+                if phase == .interacting { gesture.start = Double(scroll.offset) }
             }
 
-            band
+            CollectionBand(title: title, scroll: scroll, fallback: pageColour)
             if isPlaylist {
                 FindField(placeholder: MyPlaylistStrings.findInPlaylist, query: $find.query, focused: $findFocused,
                           onMeasure: { find.measuredY = $0 })
-                    .modifier(CollapsingFindBar(reveal: zone, offset: offset, pinBlend: find.pinBlend))
+                    .modifier(CollapsingFindBar(reveal: zone, scroll: scroll, pinBlend: find.pinBlend))
             }
             PageBackButton(action: services.back)
             PageMoreButton { menu }
@@ -106,7 +106,7 @@ struct CollectionPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .ignoresSafeArea(.keyboard)
-        .modifier(FindPinning(screen: isPlaylist ? "YouTube playlist" : "Album", focused: findFocused, offset: offset,
+        .modifier(FindPinning(screen: isPlaylist ? "YouTube playlist" : "Album", focused: findFocused, scroll: scroll,
                               state: $find, metrics: services.metrics))
         .foregroundStyle(A.Colours.text)
         .task(id: artworkURL) { await loadTint() }
@@ -160,7 +160,8 @@ struct CollectionPage: View {
                 actions
             }
             .frame(width: H.canvasWidth, height: V.rowsTop, alignment: .topLeading)
-            VStack(spacing: 0) {
+            // Only the rows near the screen exist (0.42.0): a playlist can have 2,000.
+            LazyVStack(spacing: 0) {
                 ForEach(shown) { entry in
                     CollectionRow(song: entry.song, showsCover: isPlaylist, isCurrent: entry.song.videoID == currentID,
                                   isLiked: services.likes.isLiked(entry.song.videoID),
@@ -186,10 +187,8 @@ struct CollectionPage: View {
     }
 
     /// The cover 402 x 402 at the page's top with a shade into the page colour at its bottom.
-    /// Scroll: half speed up, fading out by 330. Pull: pinned to the screen's top, stretched.
     private var hero: some View {
-        let pull = offset < 0
-        return ZStack(alignment: .bottom) {
+        ZStack(alignment: .bottom) {
             CoverArt(url: artworkURL.flatMap(URL.init(string:)), size: V.heroSize)
             LinearGradient(colors: [pageColour.opacity(0), pageColour], startPoint: .top,
                            endPoint: UnitPoint(x: 0.5, y: V.shadeSolidAt))
@@ -197,9 +196,7 @@ struct CollectionPage: View {
                 .offset(y: 1)
         }
         .frame(width: V.heroSize, height: V.heroSize)
-        .scaleEffect(pull ? 1 - offset / V.heroSize : 1, anchor: .top)
-        .offset(y: pull ? offset : offset * V.heroSpeed)
-        .opacity(pull ? 1 : 1 - min(max(offset / V.heroFadeEnd, 0), 1))
+        .modifier(HeroMotion(scroll: scroll))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -279,12 +276,36 @@ struct CollectionPage: View {
             .offset(x: V.playX, y: V.playTop)
         }
     }
+}
 
-    /// The top blur, reaching down from 150 above the title; the small title comes in later.
-    private var band: some View {
+/// The cover with the scroll: half speed up, fading out by 330. Pulled down: it stays at the screen's
+/// top and stretches.
+private struct HeroMotion: ViewModifier {
+    let scroll: PageScroll
+    private typealias V = CollectionValues
+
+    func body(content: Content) -> some View {
+        let offset = scroll.offset
+        let pull = offset < 0
+        return content
+            .scaleEffect(pull ? 1 - offset / V.heroSize : 1, anchor: .top)
+            .offset(y: pull ? offset : offset * V.heroSpeed)
+            .opacity(pull ? 1 : 1 - min(max(offset / V.heroFadeEnd, 0), 1))
+    }
+}
+
+/// The top blur, reaching down from 150 above the title; the small title comes in later.
+private struct CollectionBand: View {
+    let title: String
+    let scroll: PageScroll
+    let fallback: Color
+    private typealias V = CollectionValues
+
+    var body: some View {
+        let offset = scroll.offset
         let small = min(max((offset - (V.titleTop - V.smallTitleLead)) / V.smallTitleFade, 0), 1)
         return ScrolledHeader(title: title, reach: (offset - (V.titleTop - V.bandLead)) / V.bandFade, titleOpacity: small,
-                              inset: V.bandTitleInset, fallback: pageColour)
+                              inset: V.bandTitleInset, fallback: fallback)
     }
 }
 
@@ -296,7 +317,7 @@ private struct CollectionEntry: Identifiable {
 }
 
 /// A song row of the album / playlist page (64 pitch): playlists show the 48 cover (title at 76),
-/// albums don't (title at 16); title 16, subtitle 13.5 with the E badge; the liked check at 313,
+/// albums don't (title at 16); title 16, subtitle 13.5; the liked star at 313,
 /// the dots at 348-392; a hairline inset 16.
 private struct CollectionRow: View {
     let song: Song
@@ -329,14 +350,12 @@ private struct CollectionRow: View {
                         .lineLimit(1)
                         .frame(width: R.textRight - textX, height: R.titleLineHeight, alignment: .leading)
                         .offset(x: textX, y: R.titleTop)
-                    HStack(spacing: R.badgeGap) {
-                        if song.isExplicit { ExplicitBadge() }
-                        Text(song.artist).lineLimit(1)
-                    }
-                    .font(.system(size: R.subtitleSize))
-                    .foregroundStyle(A.Colours.text.opacity(R.subtitleOpacity))
-                    .frame(width: R.textRight - textX, height: R.subtitleLineHeight, alignment: .leading)
-                    .offset(x: textX, y: R.subtitleTop)
+                    Text(song.artist)
+                        .font(.system(size: R.subtitleSize))
+                        .foregroundStyle(A.Colours.text.opacity(R.subtitleOpacity))
+                        .lineLimit(1)
+                        .frame(width: R.textRight - textX, height: R.subtitleLineHeight, alignment: .leading)
+                        .offset(x: textX, y: R.subtitleTop)
                     if isLiked {
                         LikedMark(box: R.starBox)
                             .offset(x: R.starX, y: R.starTop)
@@ -425,7 +444,6 @@ enum CollectionValues {
         static let subtitleSize: CGFloat = 13.5
         static let subtitleLineHeight: CGFloat = 16
         static let subtitleOpacity: Double = 0.62
-        static let badgeGap: CGFloat = 6
         static let starX: CGFloat = 313
         static let starTop: CGFloat = 23
         static let starBox: CGFloat = 18

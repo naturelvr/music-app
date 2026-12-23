@@ -65,7 +65,6 @@ struct NowPlayingScreen: View {
         let entryID: UUID?
         let title: String
         let artist: String
-        let isExplicit: Bool
     }
 
     private struct CoverSource: Equatable {
@@ -76,7 +75,7 @@ struct NowPlayingScreen: View {
     private var currentName: SongName {
         let song = player.nowPlaying
         return SongName(entryID: entryID, title: song?.title ?? player.currentEntry?.title ?? "",
-                        artist: song?.artist ?? "", isExplicit: song?.isExplicit == true)
+                        artist: song?.artist ?? "")
     }
 
     /// Somebody can see the player: song changes are animated.
@@ -468,29 +467,19 @@ struct NowPlayingScreen: View {
                 .frame(width: V.SongTitle.width, height: V.SongTitle.lineHeight, alignment: .leading)
                 .scaleEffect(headerOpen ? L.Header.titleScale : 1, anchor: .topLeading)
 
-            HStack(spacing: V.ArtistRow.badgeGap) {
-                if name.isExplicit {
-                    Text(V.ExplicitBadge.letter)
-                        .font(.system(size: V.ExplicitBadge.fontSize, weight: V.ExplicitBadge.fontWeight))
-                        .foregroundStyle(V.Colours.explicitBadgeLetter)
-                        .frame(width: V.ExplicitBadge.size, height: V.ExplicitBadge.size)
-                        .background(V.Colours.explicitBadgeFill, in: .rect(cornerRadius: V.ExplicitBadge.cornerRadius))
-                        .accessibilityLabel("Explicit")
-                }
-                // 0.18.0: tapping the name opens the artist page (Now Playing closes).
-                Text(name.artist)
-                    .font(.system(size: V.ArtistRow.fontSize, weight: V.ArtistRow.fontWeight))
-                    .foregroundStyle(highlight.bright.color.opacity(V.ArtistRow.opacity))
-                    .animation(.easeInOut(duration: V.Motion.highlightFade), value: highlight)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .contentShape(.rect)
-                    .onTapGesture { goToArtist() }
-                    .accessibilityAddTraits(.isButton)
-            }
-            .frame(width: headerOpen ? L.Header.artistWidth : V.ArtistRow.width, height: V.ArtistRow.lineHeight,
-                   alignment: .leading)
-            .offset(y: headerOpen ? L.Header.artistDY : V.ArtistRow.y - V.SongTitle.y)
+            // 0.18.0: tapping the name opens the artist page (Now Playing closes).
+            Text(name.artist)
+                .font(.system(size: V.ArtistRow.fontSize, weight: V.ArtistRow.fontWeight))
+                .foregroundStyle(highlight.bright.color.opacity(V.ArtistRow.opacity))
+                .animation(.easeInOut(duration: V.Motion.highlightFade), value: highlight)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .contentShape(.rect)
+                .onTapGesture { goToArtist() }
+                .accessibilityAddTraits(.isButton)
+                .frame(width: headerOpen ? L.Header.artistWidth : V.ArtistRow.width, height: V.ArtistRow.lineHeight,
+                       alignment: .leading)
+                .offset(y: headerOpen ? L.Header.artistDY : V.ArtistRow.y - V.SongTitle.y)
         }
         .opacity(nameOpacity)
         .offset(x: headerOpen ? L.Header.x : V.SongTitle.x, y: headerOpen ? L.Header.titleY : V.SongTitle.y)

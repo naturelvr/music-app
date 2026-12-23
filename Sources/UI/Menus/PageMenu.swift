@@ -102,7 +102,7 @@ struct PageMenu: View {
         case .addToOtherPlaylist, .addToPlaylist: MenuSymbols.playlist
         case let .saveToLibrary(saved): saved ? AppSymbol.removeSaved : AppSymbol.addSong
         case .goToArtist: MenuSymbols.artist
-        case let .follow(following): following ? "person.badge.minus" : "person.badge.plus"
+        case let .follow(following): following ? AppSymbol.minus : AppSymbol.plus
         }
     }
 }

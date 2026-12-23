@@ -15,6 +15,17 @@ import UIKit
 /// (`ScrollPosition(point:)` at y = reveal), and `RevealSnap` settles a released pull either revealed (zone
 /// fully shown) or hidden. Page offset = raw scroll offset - reveal.
 
+/// Where a list page is scrolled to. Kept out of the page's own state (0.42.0): only the parts that move
+/// with the scroll read it, so the rows aren't sorted and made again on every step.
+@MainActor
+@Observable
+final class PageScroll {
+    /// The page offset: 0 at rest, negative while pulled down.
+    var offset: CGFloat = 0
+    /// The raw scroll offset, the find bar's zone included.
+    @ObservationIgnored var raw: CGFloat = 0
+}
+
 /// Per-page state of the bar. `pinOffset` is the scroll offset when the pin started (the content
 /// keeps a minimum height from it, so filtering can never clamp the offset).
 struct FindState {
@@ -89,7 +100,7 @@ struct FindNoResults: View {
 /// so the 0.2 s unpin fade is an animation of the function's input, never of layout.
 struct CollapsingFindBar: ViewModifier, Animatable {
     let reveal: CGFloat
-    let offset: CGFloat
+    let scroll: PageScroll
     var pinBlend: Double
 
     nonisolated var animatableData: Double {
@@ -98,7 +109,7 @@ struct CollapsingFindBar: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        let bar = ScrollCollapse.bar(reveal: Double(reveal), offset: Double(offset), pinned: pinBlend)
+        let bar = ScrollCollapse.bar(reveal: Double(reveal), offset: Double(scroll.offset), pinned: pinBlend)
         return content
             .scaleEffect(x: 1, y: CGFloat(bar.scaleY), anchor: .top)
             .opacity(bar.opacity)
@@ -139,7 +150,7 @@ struct RevealSnap: ScrollTargetBehavior {
 struct FindPinning: ViewModifier {
     let screen: String
     let focused: Bool
-    let offset: CGFloat
+    let scroll: PageScroll
     @Binding var state: FindState
     let metrics: Metrics
 
@@ -156,7 +167,7 @@ struct FindPinning: ViewModifier {
                     var t = Transaction()
                     t.disablesAnimations = true
                     withTransaction(t) {
-                        state.pinOffset = offset
+                        state.pinOffset = scroll.offset
                         state.pinBlend = 1
                     }
                 } else {
@@ -182,7 +193,7 @@ struct FindPinning: ViewModifier {
         Task { @MainActor in
             await Task.yield()
             let line = String(format: "%@: %@ | page y %.1f | bar y %.1f | offset %.1f | keyboard h %.1f | pinned %@",
-                              screen, event, pageY, state.measuredY, offset, keyboardHeight, pinned ? "yes" : "no")
+                              screen, event, pageY, state.measuredY, scroll.offset, keyboardHeight, pinned ? "yes" : "no")
             metrics.recordFindBar(line)
         }
     }

@@ -53,6 +53,9 @@ final class BrowseStore {
                 if let link = page.topSongsLink { loadTopSongs(artistID: id, link: link) }
             } catch {
                 artists[id] = .failed(BrowseFailure.message(error))
+                againWhenOnline("artist " + id, error) { [self] in
+                    if artists[id]?.value == nil { loadArtist(id, retry: true) }
+                }
                 note("artist \(id) failed: \(BrowseFailure.detail(error))")
             }
         }
@@ -68,6 +71,7 @@ final class BrowseStore {
                 topSongs[artistID] = tracks
                 note("top songs \(artistID): \(tracks.count)")
             } catch {
+                againWhenOnline("top " + artistID, error) { [self] in loadTopSongs(artistID: artistID, link: link) }
                 note("top songs \(artistID) failed: \(BrowseFailure.detail(error))")
             }
         }
@@ -87,6 +91,9 @@ final class BrowseStore {
                 note("album \(id): \(album.title), \(album.tracks.count) tracks")
             } catch {
                 albums[id] = .failed(BrowseFailure.message(error))
+                againWhenOnline("album " + id, error) { [self] in
+                    if albums[id]?.value == nil { loadAlbum(id, retry: true) }
+                }
                 note("album \(id) failed: \(BrowseFailure.detail(error))")
             }
         }
@@ -111,22 +118,43 @@ final class BrowseStore {
         Task {
             defer { running.remove("playlist " + id) }
             do {
-                var page = try await YTMusicBrowse.playlist(id)
+                let page = try await YTMusicBrowse.playlist(id)
                 playlists[id] = .loaded(page)
                 note("playlist \(id): \(page.title), \(page.tracks.count) of \(page.trackCount ?? 0) tracks")
-                var pages = 1
-                while let token = page.continuation, pages < Self.playlistPages {
-                    let more = try await YTMusicBrowse.playlistMore(token)
-                    page.tracks += more.tracks
-                    page.continuation = more.continuation
-                    pages += 1
-                    playlists[id] = .loaded(page)
-                }
-                if pages > 1 { note("playlist \(id): \(page.tracks.count) tracks in \(pages) pages") }
+                await loadRest(ofPlaylist: id, from: page, pages: 1)
             } catch {
-                // A failed later page keeps what arrived.
-                if playlists[id]?.value == nil { playlists[id] = .failed(BrowseFailure.message(error)) }
+                playlists[id] = .failed(BrowseFailure.message(error))
+                againWhenOnline("playlist " + id, error) { [self] in
+                    if playlists[id]?.value == nil { loadPlaylist(id, retry: true) }
+                }
                 note("playlist \(id) failed: \(BrowseFailure.detail(error))")
+            }
+        }
+    }
+
+    /// The pages after `pages`. A failed one keeps what arrived; without internet the rest follows when
+    /// it is back.
+    private func loadRest(ofPlaylist id: String, from first: PlaylistPage, pages firstPages: Int) async {
+        var page = first
+        var pages = firstPages
+        do {
+            while let token = page.continuation, pages < Self.playlistPages {
+                let more = try await YTMusicBrowse.playlistMore(token)
+                page.tracks += more.tracks
+                page.continuation = more.continuation
+                pages += 1
+                playlists[id] = .loaded(page)
+            }
+            if pages > 1 { note("playlist \(id): \(page.tracks.count) tracks in \(pages) pages") }
+        } catch {
+            note("playlist \(id), page \(pages + 1) failed: \(BrowseFailure.detail(error))")
+            let arrived = page, arrivedPages = pages
+            againWhenOnline("playlist " + id, error) { [self] in
+                guard running.insert("playlist " + id).inserted else { return }
+                Task {
+                    defer { running.remove("playlist " + id) }
+                    await loadRest(ofPlaylist: id, from: arrived, pages: arrivedPages)
+                }
             }
         }
     }
@@ -160,6 +188,7 @@ final class BrowseStore {
                 releaseLists[key] = releases
                 note("releases \(link.browseID): \(releases.count)")
             } catch {
+                againWhenOnline("releases " + key, error) { [self] in loadReleases(link, defaultKind: defaultKind) }
                 note("releases \(link.browseID) failed: \(BrowseFailure.detail(error))")
             }
         }
@@ -178,6 +207,11 @@ final class BrowseStore {
         links[song.videoID] = found
         note("links \(song.videoID): artist \(found.artistID ?? "none"), album \(found.albumID ?? "none")")
         return found
+    }
+
+    private func againWhenOnline(_ key: String, _ error: any Error, _ load: @escaping @MainActor () -> Void) {
+        guard BrowseFailure.isOffline(error) else { return }
+        LoadAgain.shared.whenOnline(key, load)
     }
 
     func note(_ line: String) {

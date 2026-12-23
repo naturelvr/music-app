@@ -118,6 +118,11 @@ final class SearchModel {
                 let detail = (error as? SearchError)?.detail ?? String(describing: error)
                 self.metrics.recordSearchFailure(query: key, message: error.localizedDescription, detail: detail)
                 self.status = .failed(error.localizedDescription)
+                guard BrowseFailure.isOffline(error) else { return }
+                LoadAgain.shared.whenOnline("search \(ObjectIdentifier(self))") { [weak self] in
+                    guard let self, case .failed = self.status, self.normalizedQuery == key else { return }
+                    self.retry()
+                }
             }
         }
     }

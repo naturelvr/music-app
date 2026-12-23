@@ -14,7 +14,8 @@ final class LyricsService {
         case loading
         case loaded(Lyrics)
         case none
-        /// Network or server trouble; tried again the next time the song starts.
+        /// Network or server trouble; tried again the next time the song starts, and without internet as
+        /// soon as it is back (0.42.0).
         case failed(String)
     }
 
@@ -61,13 +62,18 @@ final class LyricsService {
             case let .success(lyrics):
                 self.status = lyrics.map(Status.loaded) ?? .none
                 LyricsCache.write(song.videoID, lyrics)
-            case let .failure(message):
+            case let .failure(message, isOffline):
                 self.status = .failed(message)
+                guard isOffline else { return }
+                LoadAgain.shared.whenOnline("lyrics") { [weak self] in
+                    // Another song since then: nothing to do (`load` leaves a loaded song alone too).
+                    if let self, self.videoID == song.videoID { self.load(for: song) }
+                }
             }
         }
     }
 
-    private enum Outcome { case success(Lyrics?), failure(String) }
+    private enum Outcome { case success(Lyrics?), failure(String, isOffline: Bool) }
 
     private nonisolated static func fetch(_ song: Song, lrclib: LRCLIBClient, youtube: YTMusicLyrics) async
         -> (result: Outcome, log: String) {
@@ -110,8 +116,13 @@ final class LyricsService {
         let lyrics = LyricsQuery.choose(lyricsfile: nil, synced: nil, plain: record?.plainLyrics,
                                         instrumental: false, youtubePlain: youtubeText)
         if let lyrics { return (.success(lyrics), log + "; using \(lyrics.source.rawValue), \(lyrics.lines.count) lines") }
-        // Nothing found: only "no lyrics" when both sources answered; otherwise try again later.
-        if let lrclibFailed, youtubeFailed != nil { return (.failure(lrclibFailed), log + "; no lyrics (failed)") }
+        // Nothing found. Both failed, or one of them because the phone is offline: try again later.
+        if let failed = lrclibFailed ?? youtubeFailed {
+            let isOffline = await !Connectivity.isOnline()
+            if isOffline || (lrclibFailed != nil && youtubeFailed != nil) {
+                return (.failure(failed, isOffline: isOffline), log + "; no lyrics (failed\(isOffline ? ", offline" : ""))")
+            }
+        }
         return (.success(nil), log + "; no lyrics")
     }
 }

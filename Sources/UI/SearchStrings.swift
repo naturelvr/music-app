@@ -6,8 +6,6 @@ enum SearchStrings {
     static let clear = String(localized: "search.clear", defaultValue: "Clear text")
     /// Result type shown in each row's subtitle ("Song • Artist").
     static let typeSong = String(localized: "search.typeSong", defaultValue: "Song")
-    static let explicitLetter = String(localized: "search.explicitLetter", defaultValue: "E")
-    static let explicitLabel = String(localized: "search.explicit", defaultValue: "Explicit")
     static let separator = String(localized: "search.separator", defaultValue: "•")
     /// 0.19.0: Search shows more than songs.
     static let noResultsAll = String(localized: "search.noResultsAll", defaultValue: "No results found")

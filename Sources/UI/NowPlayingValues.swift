@@ -27,8 +27,6 @@ enum NowPlayingValues {
         static let topLine = Color.white.opacity(0.45)
         static let transportIcons = Color(hex: 0xFFFFFF)
         static let progressTrack = Color.white.opacity(0.22)
-        static let explicitBadgeFill = Color(hex: 0xF4F6F7, opacity: 0.62)
-        static let explicitBadgeLetter = Color(hex: 0x14181B)
         static let backgroundScrim = Color(hex: 0x0A0C0E, opacity: 0.5)
     }
 
@@ -173,17 +171,6 @@ enum NowPlayingValues {
         static let fontSize: CGFloat = 16
         static let fontWeight: Font.Weight = .regular // 400
         static let lineHeight: CGFloat = 22
-        /// Gap between the E badge and the artist name.
-        static let badgeGap: CGFloat = 8
-    }
-
-    enum ExplicitBadge {
-        static let size: CGFloat = 13
-        static let cornerRadius: CGFloat = 2.5
-        static let letter = "E"
-        static let fontSize: CGFloat = 9
-        static let fontWeight: Font.Weight = .bold // 700
-        static let lineHeight: CGFloat = 13
     }
 
     /// Star and three dots (0.35.0): no circles, 44 pt touch areas.

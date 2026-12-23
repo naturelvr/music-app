@@ -3,7 +3,7 @@ import Observation
 
 /// Songs played from the Search tab only (result rows and recent-search rows), newest first, at
 /// most 20. A song already here keeps its place when it is played again (0.34.1). Kept on the phone
-/// (`recent-searches.json` in Application Support). Separate from the play history:
+/// (`recent-searches.json` and its second copy in Application Support, `SafeFile`). Separate from the play history:
 /// removing a song here leaves the history and Liked songs alone (Nikola, 15 Dec).
 @MainActor
 @Observable
@@ -28,16 +28,22 @@ final class RecentSearches {
 
     /// Newest first.
     private(set) var entries: [Entry] = []
-    @ObservationIgnored private let fileURL: URL
+    @ObservationIgnored private let file = SafeFile<[Entry]>(folder: .applicationSupportDirectory, name: "recent-searches")
 
     init() {
-        let folder = URL.applicationSupportDirectory
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        fileURL = folder.appending(path: "recent-searches.json")
-        if let data = try? Data(contentsOf: fileURL),
-           let saved = try? JSONDecoder().decode([Entry].self, from: data) {
-            entries = Array(saved.sorted { $0.playedAt > $1.playedAt }.prefix(Self.maxSongs))
-        }
+        load()
+    }
+
+    var loadNote: String { file.note }
+
+    /// The app came to the front: once more if the file couldn't be opened at launch.
+    func loadIfWaiting() {
+        if file.isWaiting { load() }
+    }
+
+    private func load() {
+        guard let saved = file.load() else { return }
+        entries = Array(saved.sorted { $0.playedAt > $1.playedAt }.prefix(Self.maxSongs))
     }
 
     /// One per song (`SameSong`), in the list's order.
@@ -79,11 +85,6 @@ final class RecentSearches {
     }
 
     private func save() {
-        let snapshot = entries
-        let url = fileURL
-        Task.detached(priority: .utility) {
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            try? data.write(to: url, options: .atomic)
-        }
+        file.save(entries)
     }
 }

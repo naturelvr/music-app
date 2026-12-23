@@ -29,8 +29,8 @@ final class ArtworkLoader: @unchecked Sendable {
     /// finds it (0.39.0).
     private let current = Mutex<(url: URL, image: UIImage)?>(nil)
     private let session: URLSession
-    /// The covers on disk (Settings > Storage, 0.23.0).
-    private let diskCache = URLCache(memoryCapacity: 0, diskCapacity: 50 * 1024 * 1024)
+    /// The covers on disk (Settings > Storage, 0.23.0): room for those of 5 GB of saved songs (0.42.0).
+    private let diskCache = ArtworkLoader.openDiskCache()
 
     private init() {
         images.totalCostLimit = 16 * 1024 * 1024 // decoded bytes
@@ -39,6 +39,16 @@ final class ArtworkLoader: @unchecked Sendable {
         config.urlCache = diskCache
         config.requestCachePolicy = .returnCacheDataElseLoad
         session = URLSession(configuration: config)
+    }
+
+    /// A folder of its own (0.42.0): the usual one belongs to `URLCache.shared` too, which has a smaller limit.
+    private static func openDiskCache() -> URLCache {
+        let folder = URL.cachesDirectory.appending(path: "Covers")
+        if !FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
+            // The covers from before 0.42.0 are in the usual folder; they are loaded once more.
+            Task.detached(priority: .utility) { URLCache.shared.removeAllCachedResponses() }
+        }
+        return URLCache(memoryCapacity: 0, diskCapacity: 500 * 1024 * 1024, directory: folder)
     }
 
     /// Bytes of covers on disk.

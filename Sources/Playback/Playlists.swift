@@ -42,37 +42,29 @@ struct Playlist: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// My playlists, kept on the phone: `playlists.json` in Application Support (same folder as the
-/// other stores; Nikola, 17 Dec), loaded at launch, written atomically after every change (in
-/// order, off the main thread), so a crash never leaves a half-written file. Liked songs stay in
-/// their own store (`LikedSongs`).
+/// My playlists, kept on the phone: `playlists.json` and its second copy in Application Support
+/// (same folder as the other stores; Nikola, 17 Dec), loaded at launch, written after every change
+/// (`SafeFile`). Liked songs stay in their own store (`LikedSongs`).
 @MainActor
 @Observable
 final class Playlists {
     /// Newest created first.
     private(set) var all: [Playlist] = []
-    /// Debug: what happened at load ("loaded N", "no file", "unreadable: ...").
+    /// Debug: what happened at load (`SafeFile.note`), or the last cover that wasn't saved.
     private(set) var loadNote = ""
 
-    @ObservationIgnored private let fileURL: URL
-    @ObservationIgnored private let coversFolder: URL
+    @ObservationIgnored private let listFile = SafeFile<[Playlist]>(folder: .applicationSupportDirectory, name: "playlists")
+    @ObservationIgnored private let coversFolder = URL.applicationSupportDirectory.appending(path: "PlaylistCovers")
     /// Picked covers, read at launch and after each pick.
     private var covers: [UUID: UIImage] = [:]
-    /// Serial: each save is written whole and atomically, in the order made.
-    @ObservationIgnored private let writeQueue = DispatchQueue(label: "playlists.write", qos: .utility)
 
     init() {
-        let folder = URL.applicationSupportDirectory
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        fileURL = folder.appending(path: "playlists.json")
-        coversFolder = folder.appending(path: "PlaylistCovers")
         load()
-        for playlist in all {
-            guard let file = playlist.coverFile,
-                  let image = UIImage(contentsOfFile: coversFolder.appending(path: file).path(percentEncoded: false))
-            else { continue }
-            covers[playlist.id] = image
-        }
+    }
+
+    /// The app came to the front: once more if the file couldn't be opened at launch.
+    func loadIfWaiting() {
+        if listFile.isWaiting { load() }
     }
 
     var names: [String] { all.map(\.name) }
@@ -250,32 +242,22 @@ final class Playlists {
     // MARK: File
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else {
-            loadNote = "no file yet"
-            return
+        let list = listFile.load()
+        loadNote = listFile.note
+        guard var saved = list else { return }
+        for i in saved.indices {
+            saved[i].songs = PlaylistEditing.deduplicated(saved[i].songs, key: \.videoId)
         }
-        do {
-            var saved = try JSONDecoder().decode([Playlist].self, from: data)
-            for i in saved.indices {
-                saved[i].songs = PlaylistEditing.deduplicated(saved[i].songs, key: \.videoId)
-            }
-            all = saved.sorted { $0.createdAt > $1.createdAt }
-            loadNote = "loaded \(all.count)"
-        } catch {
-            // Keep the unreadable file aside instead of overwriting it at the next save.
-            let aside = fileURL.deletingLastPathComponent()
-                .appending(path: "playlists-unreadable-\(Int(Date().timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: fileURL, to: aside)
-            loadNote = "unreadable, kept as \(aside.lastPathComponent): \(error.localizedDescription)"
+        all = saved.sorted { $0.createdAt > $1.createdAt }
+        for playlist in all {
+            guard let file = playlist.coverFile,
+                  let image = UIImage(contentsOfFile: coversFolder.appending(path: file).path(percentEncoded: false))
+            else { continue }
+            covers[playlist.id] = image
         }
     }
 
     private func save() {
-        let snapshot = all
-        let url = fileURL
-        writeQueue.async {
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            try? data.write(to: url, options: .atomic)
-        }
+        listFile.save(all)
     }
 }

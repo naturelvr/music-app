@@ -122,6 +122,11 @@ enum BrowseFailure {
         return ArtistStrings.loadFailed
     }
 
+    /// The phone had no internet: the page loads again when it is back (`LoadAgain`).
+    static func isOffline(_ error: any Error) -> Bool {
+        if case .offline? = error as? SearchError { true } else { false }
+    }
+
     static func detail(_ error: any Error) -> String {
         if let search = error as? SearchError { return search.detail }
         if let parse = error as? BrowseParseError { return "parse: \(parse)" }

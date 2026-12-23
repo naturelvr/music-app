@@ -179,13 +179,8 @@ struct PlaylistPickerSheet: View {
     @ViewBuilder
     private func mark(_ checked: Bool) -> some View {
         if checked {
-            ZStack {
-                Circle().fill(AppAccent.color)
-                PickerCheck()
-                    .stroke(P.checkInk, style: StrokeStyle(lineWidth: P.checkStroke, lineCap: .round, lineJoin: .round))
-                    .frame(width: P.checkBox, height: P.checkBox)
-            }
-            .frame(width: P.markSize, height: P.markSize)
+            AccentTick(width: MyPlaylistValues.Row.plusWidth)
+                .frame(width: P.markSize, height: P.markSize)
         } else {
             AddSongIcon()
         }
@@ -194,17 +189,5 @@ struct PlaylistPickerSheet: View {
     private func close() {
         metrics.recordQueueEvent("Picker: closed (Done)")
         onClose()
-    }
-}
-
-/// Check in a 12 box: (2, 6.5) -> (5, 9.5) -> (10, 3).
-private struct PickerCheck: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 12
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX + 2 * s, y: rect.minY + 6.5 * s))
-        p.addLine(to: CGPoint(x: rect.minX + 5 * s, y: rect.minY + 9.5 * s))
-        p.addLine(to: CGPoint(x: rect.minX + 10 * s, y: rect.minY + 3 * s))
-        return p
     }
 }

@@ -13,7 +13,7 @@ import UIKit
 /// 200 (empty) over 50 pt. All of it from `ScrollCollapse` (pure, tested).
 /// 0.16.1 (Nikola, 20 Dec): with songs, the find bar is hidden at rest and revealed by pulling down
 /// from the top (zone 134 above the page, bar at 115); rows from 495.4 (the bar's old top).
-/// `offset` is the page offset (raw scroll offset - zone).
+/// `scroll.offset` is the page offset (raw scroll offset - zone).
 struct MyPlaylistScreen: View {
     let id: UUID
     let player: Player
@@ -25,15 +25,14 @@ struct MyPlaylistScreen: View {
     /// Back button (0.17.0: the page lives in `PageNavigation`, not a NavigationStack).
     let onBack: () -> Void
 
-    @State private var offset: CGFloat = 0
+    /// Its raw offset keeps the page still when the zone changes.
+    @State private var scroll = PageScroll()
     @State private var find = FindState()
     @FocusState private var findFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
     /// Opens scrolled past the reveal zone (0.16.1); set to the zone in `init`.
     @State private var scrollPosition: ScrollPosition
     @State private var gesture = RevealGesture()
-    /// Raw scroll offset (zone included), for keeping the page still when the zone changes.
-    @State private var rawOffset: CGFloat = 0
     /// 0.20.0: the Sort choice, remembered per playlist (view only).
     @AppStorage private var sortRaw: String
 
@@ -82,12 +81,12 @@ struct MyPlaylistScreen: View {
     private func page(_ playlist: Playlist) -> some View {
         let empty = playlist.songs.isEmpty
         let kind: ScrollCollapse.Page = empty ? .emptyPlaylist : .playlistWithSongs
-        let headerOpacity = ScrollCollapse.headerOpacity(page: kind, offset: Double(offset))
         let zone = CGFloat(kind.revealDistance ?? 0)
         return ZStack(alignment: .topLeading) {
             HomeBackground()
             if !empty {
-                pinnedCollage(playlist)
+                collage(playlist)
+                    .modifier(CollageMotion(scroll: scroll))
             }
 
             ScrollView {
@@ -106,11 +105,11 @@ struct MyPlaylistScreen: View {
             .scrollTargetBehavior(RevealSnap(reveal: zone, gesture: gesture))
             .ignoresSafeArea()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
-                rawOffset = new
-                offset = new - zone
+                scroll.raw = new
+                scroll.offset = new - zone
             }
             .onScrollPhaseChange { _, phase in
-                if phase == .interacting { gesture.start = Double(offset) }
+                if phase == .interacting { gesture.start = Double(scroll.offset) }
             }
             .onChange(of: empty) { wasEmpty, nowEmpty in
                 // First song added on the empty page (or the last one removed): the zone appears or
@@ -118,15 +117,15 @@ struct MyPlaylistScreen: View {
                 // is unchanged by the insertion, so the old page offset is raw - old zone.
                 let oldZone = CGFloat((wasEmpty ? ScrollCollapse.Page.emptyPlaylist : .playlistWithSongs).revealDistance ?? 0)
                 let newZone = CGFloat((nowEmpty ? ScrollCollapse.Page.emptyPlaylist : .playlistWithSongs).revealDistance ?? 0)
-                scrollPosition.scrollTo(point: CGPoint(x: 0, y: max(0, rawOffset - oldZone) + newZone))
+                scrollPosition.scrollTo(point: CGPoint(x: 0, y: max(0, scroll.raw - oldZone) + newZone))
             }
 
-            headerBand(playlist, opacity: headerOpacity, empty: empty)
+            PlaylistBand(name: playlist.name, kind: kind, scroll: scroll)
             if let reveal = kind.revealDistance {
                 // Above the header band: it sits at 115, just under the band's line (0.16.1).
                 FindField(placeholder: MyPlaylistStrings.findInPlaylist, query: $find.query, focused: $findFocused,
                           onMeasure: { find.measuredY = $0 })
-                    .modifier(CollapsingFindBar(reveal: CGFloat(reveal), offset: offset, pinBlend: find.pinBlend))
+                    .modifier(CollapsingFindBar(reveal: CGFloat(reveal), scroll: scroll, pinBlend: find.pinBlend))
             }
             backButton
             moreButton
@@ -136,7 +135,7 @@ struct MyPlaylistScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .ignoresSafeArea(.keyboard)
-        .modifier(FindPinning(screen: "Playlist", focused: findFocused, offset: offset, state: $find, metrics: metrics))
+        .modifier(FindPinning(screen: "Playlist", focused: findFocused, scroll: scroll, state: $find, metrics: metrics))
         .foregroundStyle(C.text)
         .onAppear {
             recommendations.ensureLoaded(id)
@@ -149,15 +148,6 @@ struct MyPlaylistScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardHeight = 0
         }
-    }
-
-    /// The collage, pinned to the top (anchor top-centre), moved/zoomed/faded by the offset.
-    private func pinnedCollage(_ playlist: Playlist) -> some View {
-        let c = ScrollCollapse.collage(offset: Double(offset))
-        return collage(playlist)
-            .scaleEffect(CGFloat(c.scale), anchor: .top)
-            .offset(y: CGFloat(c.translateY))
-            .opacity(c.opacity)
     }
 
     /// Rows shown: all songs, or those whose title or artist contains the query (case and accent
@@ -188,8 +178,7 @@ struct MyPlaylistScreen: View {
                     .foregroundStyle(C.meta)
                 whitePill(width: E.addWidth) {
                     HStack(spacing: E.addGap) {
-                        MyPlaylistShapes.SmallPlus()
-                            .stroke(C.pillInk, style: StrokeStyle(lineWidth: E.addPlusStroke, lineCap: .round))
+                        SymbolIcon(name: AppSymbol.plus, width: E.addPlusWidth)
                             .frame(width: E.addPlusSize, height: E.addPlusSize)
                         Text(MyPlaylistStrings.addToThisPlaylist)
                     }
@@ -209,6 +198,7 @@ struct MyPlaylistScreen: View {
     private func filledContent(_ playlist: Playlist) -> some View {
         typealias F = V.Filled
         let currentID = player.nowPlaying?.videoID
+        let shown = shownSongs(playlist)
         return VStack(alignment: .leading, spacing: 0) {
             // The collage is pinned behind the ScrollView; rows from 495.4 (0.16.1).
             ZStack(alignment: .topLeading) {
@@ -239,7 +229,7 @@ struct MyPlaylistScreen: View {
             .frame(width: H.canvasWidth, height: F.rowsTop + descriptionShift(playlist), alignment: .topLeading)
 
             LazyVStack(alignment: .leading, spacing: PlaylistValues.Rows.gap) {
-                ForEach(shownSongs(playlist)) { entry in
+                ForEach(shown) { entry in
                     LikedRow(song: entry.song, isCurrent: entry.videoId == currentID,
                              onPlay: { play(playlist, from: entry.videoId) },
                              menu: SongMenu(song: entry.song, context: playlist.name, place: .myPlaylist,
@@ -251,7 +241,7 @@ struct MyPlaylistScreen: View {
             if find.trimmedQuery.isEmpty {
                 recommendedBlock(playlist)
                     .padding(.top, F.recommendedGap)
-            } else if shownSongs(playlist).isEmpty {
+            } else if shown.isEmpty {
                 FindNoResults()
             }
         }
@@ -395,28 +385,7 @@ struct MyPlaylistScreen: View {
         }
     }
 
-    // MARK: Header, back, menu
-
-    /// The blur at the top; empty: the name in a glass pill; with songs: the small title.
-    private func headerBand(_ playlist: Playlist, opacity: Double, empty: Bool) -> some View {
-        typealias Hd = V.Header
-        return ZStack(alignment: .topLeading) {
-            ScrolledHeader(title: playlist.name, reach: opacity, titleOpacity: empty ? 0 : opacity, inset: 76)
-            if empty {
-                Text(playlist.name)
-                    .font(.system(size: V.Empty.namePillTextSize, weight: .bold))
-                    .lineLimit(1)
-                    .padding(.horizontal, 12)
-                    .frame(width: V.Empty.namePillWidth, height: V.Empty.namePillHeight)
-                    .glassEffect(.regular, in: .capsule)
-                    .offset(x: V.Empty.namePillX, y: V.Glass.y)
-                    .opacity(opacity)
-                    .accessibilityHidden(opacity < 0.5)
-            }
-        }
-        .frame(width: H.canvasWidth, height: Hd.height, alignment: .topLeading)
-        .allowsHitTesting(false)
-    }
+    // MARK: Back, menu
 
     private var backButton: some View {
         PageBackButton(action: onBack)
@@ -510,7 +479,50 @@ struct MyPlaylistScreen: View {
     }
 }
 
-/// A "Recommended songs" row: cover, title, artist (E badge), circled "+".
+/// The collage with the scroll: up at 35% speed, zooming to 1.2, gone by 330 (`ScrollCollapse.collage`).
+private struct CollageMotion: ViewModifier {
+    let scroll: PageScroll
+
+    func body(content: Content) -> some View {
+        let c = ScrollCollapse.collage(offset: Double(scroll.offset))
+        return content
+            .scaleEffect(CGFloat(c.scale), anchor: .top)
+            .offset(y: CGFloat(c.translateY))
+            .opacity(c.opacity)
+    }
+}
+
+/// The blur at the top; empty: the name in a glass pill; with songs: the small title.
+private struct PlaylistBand: View {
+    let name: String
+    let kind: ScrollCollapse.Page
+    let scroll: PageScroll
+
+    private typealias V = MyPlaylistValues
+
+    var body: some View {
+        let opacity = ScrollCollapse.headerOpacity(page: kind, offset: Double(scroll.offset))
+        let empty = kind == .emptyPlaylist
+        ZStack(alignment: .topLeading) {
+            ScrolledHeader(title: name, reach: opacity, titleOpacity: empty ? 0 : opacity, inset: 76)
+            if empty {
+                Text(name)
+                    .font(.system(size: V.Empty.namePillTextSize, weight: .bold))
+                    .lineLimit(1)
+                    .padding(.horizontal, 12)
+                    .frame(width: V.Empty.namePillWidth, height: V.Empty.namePillHeight)
+                    .glassEffect(.regular, in: .capsule)
+                    .offset(x: V.Empty.namePillX, y: V.Glass.y)
+                    .opacity(opacity)
+                    .accessibilityHidden(opacity < 0.5)
+            }
+        }
+        .frame(width: HomeValues.canvasWidth, height: V.Header.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+}
+
+/// A "Recommended songs" row: cover, title, artist, circled "+".
 private struct RecommendationRow: View {
     let song: Song
     let isCurrent: Bool
@@ -560,28 +572,18 @@ private struct RecommendationRow: View {
     }
 }
 
-/// Artist with the E badge (14 x 14, radius 2.5, fill white 62%, "E" 10 bold #1C1C1E, 5 gap).
+/// The artist under a song's title.
 struct RowSubtitle: View {
     let song: Song
     private typealias R = MyPlaylistValues.Row
     private typealias C = MyPlaylistValues.Colours
 
     var body: some View {
-        HStack(spacing: R.badgeGap) {
-            if song.isExplicit {
-                Text(SearchStrings.explicitLetter)
-                    .font(.system(size: R.badgeLetterSize, weight: .bold))
-                    .foregroundStyle(C.badgeInk)
-                    .frame(width: R.badgeSize, height: R.badgeSize)
-                    .background(C.badgeFill, in: .rect(cornerRadius: R.badgeRadius))
-                    .accessibilityLabel(SearchStrings.explicitLabel)
-            }
-            Text(song.artist)
-                .lineLimit(1)
-                .truncationMode(.tail)
-        }
-        .font(.system(size: R.subtitleSize))
-        .foregroundStyle(C.subtitle)
+        Text(song.artist)
+            .font(.system(size: R.subtitleSize))
+            .foregroundStyle(C.subtitle)
+            .lineLimit(1)
+            .truncationMode(.tail)
     }
 }
 

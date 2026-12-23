@@ -67,6 +67,21 @@ final class AppModel {
         self.history = history
         search = SearchModel(catalog: YTMusicSearch(), metrics: metrics)
     }
+
+    /// Files that couldn't be opened at launch (0.42.0, `SafeFile`).
+    func loadWaitingFiles() {
+        likes.loadIfWaiting()
+        history.loadIfWaiting()
+        playlists.loadIfWaiting()
+        collections.loadIfWaiting()
+        recents.loadIfWaiting()
+    }
+
+    /// Debug report: what each file did at launch.
+    var filesLine: String {
+        "Files at launch: liked \(likes.loadNote); history \(history.loadNote); playlists \(playlists.loadNote); "
+            + "Library \(collections.loadNote); recent searches \(recents.loadNote)"
+    }
 }
 
 @MainActor
@@ -90,6 +105,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         AppModel.shared.phase.value = .active
+        AppModel.shared.loadWaitingFiles()
         AppModel.shared.player.appBecameActive()
         AppModel.shared.home.refreshIfStale()
     }

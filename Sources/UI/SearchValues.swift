@@ -74,19 +74,6 @@ enum SearchValues {
         static let separatorRaise: CGFloat = 1
     }
 
-    /// The "E" badge before "Song" when the song is explicit.
-    enum ExplicitBadge {
-        static let size: CGFloat = 13
-        static let radius: CGFloat = 3
-        /// rgba(244,246,247,0.65)
-        static let fillOpacity: Double = 0.65
-        /// Letter #121416 (HomeValues.Colours.screenBase), 9.5 pt bold.
-        static let letterSize: CGFloat = 9.5
-        static let letterWeight: Font.Weight = .bold // 700
-        static let marginRight: CGFloat = 6
-        static let raise: CGFloat = 1
-    }
-
     /// Dots: inert (no song actions yet). HTML: right 58, top 22, 16.3 x 4 -> centre x 335.8.
     enum Dots {
         static let x: CGFloat = 402 - 58 - 16.3

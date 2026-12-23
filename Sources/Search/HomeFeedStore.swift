@@ -67,6 +67,9 @@ final class HomeFeedStore {
                 note("refreshed: \(fresh.count) new releases")
             } catch {
                 if releases.isEmpty { status = .failed(BrowseFailure.message(error)) }
+                if BrowseFailure.isOffline(error) {
+                    LoadAgain.shared.whenOnline("home") { [weak self] in self?.refresh() }
+                }
                 note("refresh failed: \(BrowseFailure.detail(error))")
             }
         }
