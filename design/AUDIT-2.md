@@ -28,7 +28,7 @@ Already decided for the next build: the last three signs and two small additions
 
 ## After the decisions (23 Dec)
 
-**Nikola: confirm before changing anything.** 0.42.0 and 0.43.0 are confirmed; the later builds are Claude's proposal, not confirmed yet.
+**Nikola: confirm before changing anything.** 0.42.0 to 0.44.0 were confirmed; Home mixes is not planned yet.
 
 - **3, E badge.** Confirmed: it goes everywhere it shows today (Search, player, queue, albums,
   playlists, liked songs). The app keeps the information in its files, so backups don't change.
@@ -45,7 +45,7 @@ Already decided for the next build: the last three signs and two small additions
 |---|---|---|
 | 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Built, b96, tested by Nikola 23 Dec |
 | 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Sent as b97; Nikola found two bugs on the album page (23 Dec), fixed in 0.44.0 |
-| 0.44.0, Settings | 4B, 5B, 11A | Confirmed as drawn (23 Dec), being coded, with the album page fixes |
+| 0.44.0, Settings | 4B, 5B, 11A | Built and sent as b98 (23 Dec), with the album page fixes; not tested yet |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
 ### 0.42.0 in detail (built as b96; confirmed by Nikola 23 Dec, second copies for all five files included)
@@ -116,7 +116,7 @@ Mockups on the laptop only: `build/mockups/44-*.png`.
      is where that predicts, and as strong. Fix: `.compositingGroup()` first, so both fade as one picture.
      Not on artist pages and own playlists: they are built differently.
 
-Settled while coding (Claude; 1 to 3 are coded, not compiled yet):
+Settled while coding (Claude):
 - Even volume: the value is kept for songs that are saved on the phone. A saved song without one is asked for once, after 30
   seconds of listening. iOS has one volume for the whole player and no volume per song for this
   kind of stream (`audioMix` doesn't work with it, Apple's documentation). So without crossfade the volume goes down to a
