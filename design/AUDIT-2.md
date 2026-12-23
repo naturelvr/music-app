@@ -20,7 +20,7 @@ Already decided for the next build: the last three signs and two small additions
 | 10 | Long album and playlist names are cut off | A | Names in Search stay as they are (23 Dec). The page titles this item is about: open, asked again |
 | 11 | Backup only by hand | A | **A** (23 Dec), mockup first |
 | 12 | New releases on Home ignores followed artists | A | **New releases leaves Home** (23 Dec), replaced by mixes. Planned separately, see below |
-| 13 | One letter in Search shows an empty screen | A | **B** (23 Dec) |
+| 13 | One letter in Search shows an empty screen | A | **C**, leave it (23 Dec; first B, changed the same day) |
 | 14 | Pages that failed without internet wait for Retry | A | **A** (23 Dec) |
 | 15 | A pasted YouTube link finds nothing in Search | A | **A** (23 Dec) |
 | 16 | Library has no Find | B | **B**, no Find in Library (23 Dec) |
@@ -36,12 +36,12 @@ Already decided for the next build: the last three signs and two small additions
 - **10.** This is the big title on album and playlist pages, not Search.
 - **12, Home mixes.** Nikola's idea: mixes for followed artists and mixes based on listening, instead of New releases. Bigger
   than the rest, so it gets its own design. New releases stays until the mixes are ready (Claude's proposal).
-- **13.** Tried on YouTube Music with t, k, đ, ж, 2: one letter does give about 30 results, mostly unrelated playlists and
-  videos. Told Nikola; B stands unless changed.
+- **13.** Tried on YouTube Music with t, k, đ, ж, 2: one letter gives about 30 results, mostly unrelated playlists and
+  videos. Nikola then chose to leave it as it is.
 
 | Build (proposal) | Items | Before building |
 |---|---|---|
-| 0.42.0 | 1B, 2A, 3, 9A, 13B, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Scope confirmed |
+| 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Scope confirmed |
 | 0.43.0, Search and offline | 6A, 7B, 8A, 15A | Mockups |
 | 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
 | Own project | 12, Home mixes | Design talk, then mockups |
