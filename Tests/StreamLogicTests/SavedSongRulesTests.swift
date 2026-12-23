@@ -36,6 +36,8 @@ struct SavedSongRulesTests {
         #expect(SavedSongRules.isLoadedEnough(position: 30, loadedUntil: 90, length: 240))
         #expect(!SavedSongRules.isLoadedEnough(position: 200, loadedUntil: 230, length: 240))
         #expect(SavedSongRules.isLoadedEnough(position: 200, loadedUntil: 239.5, length: 240))
+        #expect(!SavedSongRules.isLoadedEnough(position: 1, loadedUntil: 15, length: 240, ahead: SavedSongRules.coverLoadedAhead))
+        #expect(SavedSongRules.isLoadedEnough(position: 1, loadedUntil: 21, length: 240, ahead: SavedSongRules.coverLoadedAhead))
     }
 
     @Test func acceptsOnlySafeNames() {
