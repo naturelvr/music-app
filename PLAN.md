@@ -10,7 +10,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **0.42.0 b96 (23 Dec, CI run 51368571795, 290 tests in 58 suites passed): the seven confirmed points of Audit 2. Tested by Nikola 23 Dec: "its good".**
 - What is in it: "0.42.0 in detail" in `design/AUDIT-2.md`. NOT seen running before sending: no simulator run.
-- Two Swift warnings, harmless, to clean up in 0.43.0: `[weak self]` inside a task that already holds `self` (`HomeFeedStore.swift:71`, `SearchModel.swift:122`).
+- Two Swift warnings, harmless, cleaned up in 0.43.0: `[weak self]` inside a task that already holds `self` (`HomeFeedStore.swift:71`, `SearchModel.swift:122`).
 - Covers load once more after the update: they moved to a folder of their own (`Caches/Covers`).
 - The lag in long lists was never measured, so only the phone can show the difference.
 - To check on the phone: scroll the longest YouTube playlist; Find and pull-down on playlists and Liked songs; the cover and header while scrolling; Search, an album and lyrics opened without internet, then internet back on; no E badge; the ticks and pluses; Liked songs, playlists and Recent searches all still there.

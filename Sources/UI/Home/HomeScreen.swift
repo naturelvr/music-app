@@ -129,6 +129,7 @@ struct HomeScreen: View {
         return Button { play(entry, from: HomeStrings.recentlyPlayed) } label: {
             HomeCover(artworkURL: entry.artworkURL, title: entry.title, subtitle: entry.artist,
                       isCurrent: isCurrent(song))
+                .opacity(OfflineMode.shared.opacity(entry.videoID, isCurrent: isCurrent(song)))
         }
         .buttonStyle(PressScaleStyle())
         .holdMenu(tile: SongMenu(song: entry.song, context: HomeStrings.recentlyPlayed, services: services))
@@ -139,6 +140,7 @@ struct HomeScreen: View {
         let entry = song.entry
         return Button { play(entry, from: HomeStrings.onRepeat) } label: {
             HomeSongRow(entry: entry, isCurrent: isCurrent(song))
+                .opacity(OfflineMode.shared.opacity(entry.videoID, isCurrent: isCurrent(song)))
         }
         .buttonStyle(PressScaleStyle())
         .holdMenu(SongMenu(song: entry.song, context: HomeStrings.onRepeat, services: services), inset: 0)
@@ -173,7 +175,7 @@ struct HomeScreen: View {
     }
 
     private func play(_ entry: PlayHistory.Entry, from section: String) {
-        player.playSingle(entry.song, context: section)
+        OfflineMode.shared.tap(entry.videoID) { player.playSingle(entry.song, context: section) }
     }
 
     // MARK: - Failure

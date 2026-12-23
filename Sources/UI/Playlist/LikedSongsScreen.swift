@@ -120,8 +120,7 @@ struct LikedSongsScreen: View {
         let songs = sortedSongs
         guard !songs.isEmpty else { return }
         findFocused = false
-        let start = shuffled ? Int.random(in: songs.indices) : 0
-        player.playList(songs, startAt: start, context: QueueContext.likedSongs, shuffle: shuffled)
+        player.playAll(songs, shuffled: shuffled, context: QueueContext.likedSongs)
     }
 
     // MARK: Top block (title, count, actions; rows from 262)
@@ -221,23 +220,26 @@ struct LikedRow: View {
     private typealias C = PlaylistValues.Colours
 
     var body: some View {
-        Button(action: onPlay) {
+        Button { OfflineMode.shared.tap(song.videoID, onPlay) } label: {
             ZStack(alignment: .topLeading) {
                 Color.clear
-                CoverArt(url: song.artworkURL, size: R.coverSize)
-                    .clipShape(.rect(cornerRadius: R.coverRadius))
-                    .offset(x: R.paddingLeft)
-                Text(song.title)
-                    .font(.system(size: R.titleSize))
-                    .foregroundStyle(isCurrent ? AppAccent.color : C.text)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(width: R.textWidth, height: R.titleLineHeight, alignment: .leading)
-                    .offset(x: R.textX, y: R.titleTop)
-                subtitle
-                    .frame(width: R.textWidth, height: R.subtitleLineHeight, alignment: .leading)
-                    .clipped()
-                    .offset(x: R.textX, y: R.subtitleTop)
+                Group {
+                    CoverArt(url: song.artworkURL, size: R.coverSize)
+                        .clipShape(.rect(cornerRadius: R.coverRadius))
+                        .offset(x: R.paddingLeft)
+                    Text(song.title)
+                        .font(.system(size: R.titleSize))
+                        .foregroundStyle(isCurrent ? AppAccent.color : C.text)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(width: R.textWidth, height: R.titleLineHeight, alignment: .leading)
+                        .offset(x: R.textX, y: R.titleTop)
+                    subtitle
+                        .frame(width: R.textWidth, height: R.subtitleLineHeight, alignment: .leading)
+                        .clipped()
+                        .offset(x: R.textX, y: R.subtitleTop)
+                }
+                .opacity(OfflineMode.shared.opacity(song.videoID, isCurrent: isCurrent))
                 C.separator
                     .frame(width: R.separatorWidth, height: R.separatorHeight)
                     .offset(x: R.separatorX, y: R.separatorY)

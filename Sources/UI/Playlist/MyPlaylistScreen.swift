@@ -169,8 +169,9 @@ struct MyPlaylistScreen: View {
         return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
                 Color.clear
-                centred(playlist.name, size: E.titleSize, weight: .bold, lineHeight: E.titleLineHeight, top: E.titleTop)
-                    .accessibilityAddTraits(.isHeader)
+                Text(playlist.name)
+                    .font(.system(size: E.titleSize, weight: .bold))
+                    .pageTitle(inset: 16, lineHeight: E.titleLineHeight, top: E.titleTop)
                 centred(MyPlaylistStrings.ownerName, size: E.ownerSize, weight: .semibold,
                         lineHeight: E.ownerLineHeight, top: E.ownerTop)
                 centred(duration(playlist), size: E.durationSize, weight: .regular,
@@ -206,11 +207,7 @@ struct MyPlaylistScreen: View {
                 Text(playlist.name)
                     .font(.system(size: F.titleSize, weight: .bold))
                     .tracking(F.titleTracking)
-                    .lineLimit(1)
-                    .padding(.horizontal, 16)
-                    .frame(width: H.canvasWidth, height: F.titleLineHeight)
-                    .offset(y: F.titleTop)
-                    .accessibilityAddTraits(.isHeader)
+                    .pageTitle(inset: 16, lineHeight: F.titleLineHeight, top: F.titleTop)
                 if let text = playlist.description {
                     centred(text, size: F.descriptionSize, weight: .regular, lineHeight: F.descriptionLineHeight,
                             top: F.descriptionTop)
@@ -457,9 +454,7 @@ struct MyPlaylistScreen: View {
 
     private func playAll(_ playlist: Playlist, shuffled: Bool) {
         let songs = sortedSongs(playlist).map(\.song)
-        guard !songs.isEmpty else { return }
-        let start = shuffled ? Int.random(in: songs.indices) : 0
-        player.playList(songs, startAt: start, context: playlist.name, shuffle: shuffled)
+        player.playAll(songs, shuffled: shuffled, context: playlist.name)
     }
 
     /// Recommendation tap: the queue is the shown recommendations, from the tapped one.
@@ -534,7 +529,7 @@ private struct RecommendationRow: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Button(action: onPlay) {
+            Button { OfflineMode.shared.tap(song.videoID, onPlay) } label: {
                 ZStack(alignment: .topLeading) {
                     Color.clear
                     CoverArt(url: song.artworkURL, size: R.coverSize)
@@ -553,6 +548,7 @@ private struct RecommendationRow: View {
                         .offset(x: R.textX, y: R.subtitleTop)
                 }
                 .frame(width: HomeValues.canvasWidth, height: R.height, alignment: .topLeading)
+                .opacity(OfflineMode.shared.opacity(song.videoID, isCurrent: isCurrent))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)

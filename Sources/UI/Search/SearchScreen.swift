@@ -3,7 +3,7 @@ import UIKit
 
 /// The Search tab, built 1:1 from `design/Search.dc.html` (results) and `design/Search2.dc.html` /
 /// `design/Search-opening.png` (recent searches). The glass field is pinned at y 70; the list
-/// scrolls underneath it. Empty field: the songs played from Search (`RecentSearches`), or nothing.
+/// scrolls underneath it. Empty field: what was played and opened from Search (`RecentSearches`), or nothing.
 /// Search itself is the phase 1 `SearchModel` (debounce, cancel, cache), unchanged.
 struct SearchScreen: View {
     let player: Player
@@ -223,50 +223,57 @@ struct SearchScreen: View {
 
     @ViewBuilder
     private func row(_ item: SearchItem) -> some View {
-        switch item {
-        case let .song(track):
+        if case let .song(track) = item {
             let song = Song(track)
             SearchRow(song: song, liked: likes.isLiked(song.videoID),
                       style: .result(isCurrent: song.videoID == player.nowPlaying?.videoID),
                       onPlay: { play(song, context: QueueContext.search) }, onLike: { services.like(song) },
                       menu: SongMenu(song: song, context: QueueContext.search, services: services))
+        } else {
+            pageRow(item)
+        }
+    }
+
+    /// An artist, album or playlist. `onRemove`: the row is one of the recent searches, with the X
+    /// instead of Follow or the plus (0.43.0).
+    @ViewBuilder
+    private func pageRow(_ item: SearchItem, onRemove: (() -> Void)? = nil) -> some View {
+        switch item {
+        case .song:
+            EmptyView()
         case let .artist(artist):
-            let following = collections.follows(artist.id)
             CatalogRow(title: artist.name, kindWord: ArtistStrings.artist, detail: nil,
                        artworkURL: artist.photoURL, round: true,
-                       trailing: .follow(following),
-                       onOpen: {
-                           fieldFocused = false
-                           onOpen(.artist(ArtistRef(id: artist.id, name: artist.name)))
-                       },
-                       onTrailing: { services.toggleFollow(artist) },
+                       trailing: onRemove == nil ? .follow(collections.follows(artist.id)) : .remove,
+                       onOpen: { open(item, .artist(ArtistRef(id: artist.id, name: artist.name))) },
+                       onTrailing: { if let onRemove { onRemove() } else { services.toggleFollow(artist) } },
                        menu: PageMenu(subject: .artist(artist), services: services))
         case let .album(album):
             CatalogRow(title: album.release.title, kindWord: ArtistStrings.kind(album.release.kind),
-                       detail: album.artist, artworkURL: album.release.artworkURL,
-                       round: false, trailing: .save(collections.hasAlbum(album.release.id)),
-                       onOpen: {
-                           fieldFocused = false
-                           onOpen(.album(AlbumRef(id: album.release.id, title: album.release.title)))
-                       },
-                       onTrailing: { services.toggleSaved(album) },
+                       detail: album.artist, artworkURL: album.release.artworkURL, round: false,
+                       trailing: onRemove == nil ? .save(collections.hasAlbum(album.release.id)) : .remove,
+                       onOpen: { open(item, .album(AlbumRef(id: album.release.id, title: album.release.title))) },
+                       onTrailing: { if let onRemove { onRemove() } else { services.toggleSaved(album) } },
                        menu: PageMenu(subject: .album(album), services: services))
         case let .playlist(playlist):
             CatalogRow(title: playlist.title, kindWord: LibraryStrings.typePlaylist, detail: playlist.owner,
                        artworkURL: playlist.artworkURL, round: false,
-                       trailing: .save(collections.hasPlaylist(playlist.id)),
-                       onOpen: {
-                           fieldFocused = false
-                           onOpen(.ytPlaylist(YTPlaylistRef(id: playlist.id, title: playlist.title)))
-                       },
-                       onTrailing: { services.toggleSaved(playlist) },
+                       trailing: onRemove == nil ? .save(collections.hasPlaylist(playlist.id)) : .remove,
+                       onOpen: { open(item, .ytPlaylist(YTPlaylistRef(id: playlist.id, title: playlist.title))) },
+                       onTrailing: { if let onRemove { onRemove() } else { services.toggleSaved(playlist) } },
                        menu: PageMenu(subject: .ytPlaylist(playlist), services: services))
         }
     }
 
+    /// The keyboard closes, the page joins the recent searches (0.43.0).
+    private func open(_ item: SearchItem, _ route: AppRoute) {
+        fieldFocused = false
+        recents.add(page: item)
+        onOpen(route)
+    }
+
     private var recentSection: some View {
         typealias R = V.Recent
-        let currentID = player.nowPlaying?.videoID
         return VStack(alignment: .leading, spacing: 0) {
             Text(SearchStrings.recentTitle)
                 .font(.system(size: R.titleSize, weight: R.titleWeight))
@@ -275,16 +282,27 @@ struct SearchScreen: View {
                 .padding(.top, R.titleMarginTop)
                 .accessibilityAddTraits(.isHeader)
             LazyVStack(alignment: .leading, spacing: V.Results.gap) {
-                ForEach(recents.groups(isLiked: { likes.isLiked($0) }), id: \.shown.videoID) { group in
-                    let song = group.shown.song
-                    SearchRow(song: song, liked: likes.isLiked(song.videoID),
-                              style: .recent(isCurrent: group.copies.contains { $0.videoID == currentID }),
-                              onPlay: { play(song, context: QueueContext.recentSearches) }, onLike: { services.like(song) },
-                              onRemove: { recents.remove(group.copies.map(\.videoID)) },
-                              menu: SongMenu(song: song, context: QueueContext.recentSearches, services: services))
+                ForEach(recents.groups(isLiked: { likes.isLiked($0) }), id: \.shown.id) { group in
+                    recentRow(group)
                 }
             }
             .padding(.top, R.listMarginTop)
+        }
+    }
+
+    @ViewBuilder
+    private func recentRow(_ group: SameSong.Group<RecentSearch>) -> some View {
+        let remove: () -> Void = { recents.remove(group.copies.map(\.id)) }
+        if let page = group.shown.page {
+            pageRow(page, onRemove: remove)
+        } else {
+            let song = Song(group.shown)
+            let currentID = player.nowPlaying?.videoID
+            SearchRow(song: song, liked: likes.isLiked(song.videoID),
+                      style: .recent(isCurrent: group.copies.contains { $0.id == currentID }),
+                      onPlay: { play(song, context: QueueContext.recentSearches) }, onLike: { services.like(song) },
+                      onRemove: remove,
+                      menu: SongMenu(song: song, context: QueueContext.recentSearches, services: services))
         }
     }
 
@@ -352,15 +370,15 @@ private struct SearchRow: View {
         if case .recent = style { true } else { false }
     }
     private var textWidth: CGFloat { isRecent ? V.Recent.textWidth : R.songTextWidth }
-    private var titleColour: Color {
+    private var isCurrent: Bool {
         switch style {
-        case let .result(isCurrent), let .recent(isCurrent): isCurrent ? AppAccent.color : H.Colours.textMain
+        case let .result(isCurrent), let .recent(isCurrent): isCurrent
         }
     }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Button(action: onPlay) {
+            Button { OfflineMode.shared.tap(song.videoID, onPlay) } label: {
                 ZStack(alignment: .topLeading) {
                     Color.clear
                     CoverArt(url: song.artworkURL, size: R.coverSize)
@@ -369,7 +387,7 @@ private struct SearchRow: View {
                     // Results keep the whole title, to tell versions apart.
                     Text(isRecent ? HomeLayout.shortTitle(song.title) : song.title)
                         .font(.system(size: R.titleSize))
-                        .foregroundStyle(titleColour)
+                        .foregroundStyle(isCurrent ? AppAccent.color : H.Colours.textMain)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(width: textWidth, height: R.titleLineHeight, alignment: .leading)
@@ -380,6 +398,7 @@ private struct SearchRow: View {
                         .offset(x: R.textX, y: R.subtitleTop)
                 }
                 .frame(width: H.canvasWidth, height: R.height)
+                .opacity(OfflineMode.shared.opacity(song.videoID, isCurrent: isCurrent))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -391,7 +410,7 @@ private struct SearchRow: View {
                     .offset(x: V.Dots.x + V.Dots.width / 2 - 20, y: V.Dots.y + V.Dots.height / 2 - 22)
             }
             likeButton
-            if isRecent { removeButton }
+            if isRecent { RemoveRecentButton(action: onRemove) }
         }
         .frame(width: H.canvasWidth, height: R.height, alignment: .topLeading)
         .linkAhead(song.videoID)
@@ -399,7 +418,7 @@ private struct SearchRow: View {
 
     private var subtitle: some View {
         HStack(spacing: 0) {
-            Text(SearchStrings.typeSong)
+            Text(song.isVideo ? QueueStrings.video : SearchStrings.typeSong)
             if !song.artist.isEmpty {
                 Text(SearchStrings.separator)
                     .font(.system(size: R.separatorSize))
@@ -429,13 +448,18 @@ private struct SearchRow: View {
         // Centre the 44 pt area on the circle's centre (y 15.7 + 16.5 / 2).
         .offset(x: centreX - L.hitSize / 2, y: L.y + L.size / 2 - L.hitSize / 2)
     }
+}
 
-    /// The X (recent searches only): removes the song from that list, nothing else.
-    private var removeButton: some View {
-        typealias X = V.Recent
-        return Button(action: onRemove) {
+/// The X of a recent search: removes the row from that list, nothing else.
+private struct RemoveRecentButton: View {
+    let action: () -> Void
+
+    private typealias X = SearchValues.Recent
+
+    var body: some View {
+        Button(action: action) {
             SymbolIcon(name: AppSymbol.close, width: X.clearWidth)
-                .foregroundStyle(H.Colours.textMain.opacity(X.clearOpacity))
+                .foregroundStyle(HomeValues.Colours.textMain.opacity(X.clearOpacity))
                 .frame(width: X.hitSize, height: X.hitSize)
                 .contentShape(.rect)
         }
@@ -448,11 +472,14 @@ private struct SearchRow: View {
 /// 0.19.0: an artist, album / single / EP or playlist row (demo `rowHTML`): cover 48 (round for
 /// artists), title, "Album • artist" / "Playlist • owner" / "Artist". Trailing: the plus circle
 /// (saves to Library; the accent check once saved) where the song rows have their like circle, or
-/// for artists the Follow / Following pill (right 16, 34 high). The row opens the page.
+/// for artists the Follow / Following pill (right 16, 34 high); in Recent searches only the X (0.43.0).
+/// The row opens the page.
 private struct CatalogRow: View {
     enum Trailing: Equatable {
         case save(Bool)
         case follow(Bool)
+        /// Recent searches: the X, where the songs there have it.
+        case remove
     }
 
     let title: String
@@ -472,8 +499,11 @@ private struct CatalogRow: View {
     private typealias H = HomeValues
 
     private var textWidth: CGFloat {
-        if case .follow = trailing { return F.textWidth }
-        return R.textWidth
+        switch trailing {
+        case .save: R.textWidth
+        case .follow: F.textWidth
+        case .remove: V.Recent.pageTextWidth
+        }
     }
 
     var body: some View {
@@ -506,6 +536,7 @@ private struct CatalogRow: View {
             switch trailing {
             case let .save(saved): saveButton(saved)
             case let .follow(following): followPill(following)
+            case .remove: RemoveRecentButton(action: onTrailing)
             }
         }
         .frame(width: H.canvasWidth, height: R.height, alignment: .topLeading)

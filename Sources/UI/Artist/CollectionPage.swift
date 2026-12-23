@@ -151,9 +151,9 @@ struct CollectionPage: View {
             ZStack(alignment: .topLeading) {
                 Color.clear
                 hero
-                centred(Text(title).font(.system(size: V.titleSize, weight: .bold)), top: V.titleTop,
-                        height: V.titleLineHeight)
-                    .accessibilityAddTraits(.isHeader)
+                Text(title)
+                    .font(.system(size: V.titleSize, weight: .bold))
+                    .pageTitle(inset: V.textInset, lineHeight: V.titleLineHeight, top: V.titleTop)
                 line2View
                 centred(Text(meta).font(.system(size: V.metaSize)).foregroundStyle(A.Colours.text.opacity(V.metaOpacity)),
                         top: V.metaTop, height: V.metaLineHeight)
@@ -226,8 +226,7 @@ struct CollectionPage: View {
         typealias Ac = P.Actions
         return ZStack(alignment: .topLeading) {
             Button {
-                guard !songs.isEmpty else { return }
-                services.player.playList(songs, startAt: Int.random(in: songs.indices), context: context, shuffle: true)
+                services.player.playAll(songs, shuffled: true, context: context)
             } label: {
                 Image(P.Icon.shuffle)
                     .renderingMode(.template)
@@ -259,8 +258,7 @@ struct CollectionPage: View {
             .offset(x: V.saveX, y: V.buttonsTop)
 
             Button {
-                guard !songs.isEmpty else { return }
-                services.player.playList(songs, startAt: 0, context: context, shuffle: false)
+                services.player.playAll(songs, shuffled: false, context: context)
             } label: {
                 HStack(spacing: Ac.playGap) {
                     PlayGlyph(box: Ac.playIconSize)
@@ -336,7 +334,7 @@ private struct CollectionRow: View {
     var body: some View {
         let textX = showsCover ? R.textXWithCover : R.textX
         return ZStack(alignment: .topLeading) {
-            Button(action: onPlay) {
+            Button { OfflineMode.shared.tap(song.videoID, onPlay) } label: {
                 ZStack(alignment: .topLeading) {
                     Color.clear
                     if showsCover {
@@ -362,6 +360,7 @@ private struct CollectionRow: View {
                     }
                 }
                 .frame(width: H.canvasWidth, height: R.pitch)
+                .opacity(OfflineMode.shared.opacity(song.videoID, isCurrent: isCurrent))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)

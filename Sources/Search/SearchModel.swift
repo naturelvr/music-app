@@ -4,8 +4,8 @@ import Observation
 /// Search as you type: waits 150 ms after the last keystroke (0.19.0, was 350), cancels the
 /// request a newer query replaces, and keeps the last 30 queries in memory.
 /// Two kinds: the Search tab asks for everything (`items`: songs, artists, albums, playlists in
-/// YouTube's order, the top album's songs after it); the add-to-playlist sheet asks for songs only
-/// (`results`).
+/// YouTube's order, the top album's songs after it, videos at the end; a pasted YouTube link gives
+/// what it leads to); the add-to-playlist sheet asks for songs only (`results`).
 @MainActor
 @Observable
 final class SearchModel {
@@ -60,7 +60,9 @@ final class SearchModel {
     }
 
     private var normalizedQuery: String {
-        query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A pasted link (0.43.0): capitals matter in its ids.
+        return catalog != nil && PastedLink(text) != nil ? text : text.lowercased()
     }
 
     private func schedule(debounced: Bool = true) {
@@ -119,9 +121,9 @@ final class SearchModel {
                 self.metrics.recordSearchFailure(query: key, message: error.localizedDescription, detail: detail)
                 self.status = .failed(error.localizedDescription)
                 guard BrowseFailure.isOffline(error) else { return }
-                LoadAgain.shared.whenOnline("search \(ObjectIdentifier(self))") { [weak self] in
-                    guard let self, case .failed = self.status, self.normalizedQuery == key else { return }
-                    self.retry()
+                LoadAgain.shared.whenOnline("search \(ObjectIdentifier(self))") { [self] in
+                    guard case .failed = status, normalizedQuery == key else { return }
+                    retry()
                 }
             }
         }

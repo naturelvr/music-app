@@ -401,20 +401,23 @@ private struct QueueRow: View {
         let top = R.coverInCell
         ZStack(alignment: .topLeading) {
             Color.clear
-            CoverArt(url: entry.song?.artworkURL, size: R.coverSize)
-                .clipShape(.rect(cornerRadius: R.coverRadius))
-                .offset(x: R.coverX, y: top)
-            Text(entry.title)
-                .font(.system(size: R.titleSize))
-                .foregroundStyle(HomeValues.Colours.textMain)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: R.textWidth, height: R.titleLineHeight, alignment: .leading)
-                .offset(x: R.textX, y: top + R.titleDY)
-            QueueSubtitle(song: entry.song, colour: look.highlight)
-                .frame(width: R.textWidth, height: R.artistLineHeight, alignment: .leading)
-                .clipped()
-                .offset(x: R.textX, y: top + R.artistDY)
+            Group {
+                CoverArt(url: entry.song?.artworkURL, size: R.coverSize)
+                    .clipShape(.rect(cornerRadius: R.coverRadius))
+                    .offset(x: R.coverX, y: top)
+                Text(entry.title)
+                    .font(.system(size: R.titleSize))
+                    .foregroundStyle(HomeValues.Colours.textMain)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(width: R.textWidth, height: R.titleLineHeight, alignment: .leading)
+                    .offset(x: R.textX, y: top + R.titleDY)
+                QueueSubtitle(song: entry.song, colour: look.highlight)
+                    .frame(width: R.textWidth, height: R.artistLineHeight, alignment: .leading)
+                    .clipped()
+                    .offset(x: R.textX, y: top + R.artistDY)
+            }
+            .opacity(OfflineMode.shared.opacity(entry.videoID))
             DragHandleShape()
                 .stroke(HomeValues.Colours.textMain.opacity(R.handleOpacity),
                         style: StrokeStyle(lineWidth: R.handleStroke, lineCap: .round))

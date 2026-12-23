@@ -2,8 +2,9 @@ import Foundation
 
 /// Phase 5, build 3 (0.19.0, approved demo `design/phase5/SearchDemo.html`): Search shows
 /// YouTube Music's unfiltered answer as one list (songs, artists, albums / singles / EPs,
-/// playlists), without the top card, chips or "More releases". Videos, podcasts, episodes and
-/// profiles are dropped. When the top result is an album or EP, its songs follow it. Also the
+/// playlists), without chips or "More releases". Podcasts, episodes and profiles are dropped; videos
+/// are songs with `isVideo` (0.43.0, `SearchLogic.merge` places them). When the top result is an
+/// album or EP, its songs follow it. Also the
 /// YouTube playlist page (`browse` with a VL... id). Pure; tested on Ubuntu with trimmed real
 /// answers (fetched 20 Dec 2026, hl=en).
 
@@ -40,17 +41,24 @@ enum SearchItem: Hashable, Sendable {
         case let .playlist(playlist): "playlist:" + playlist.id
         }
     }
+
+    /// The song or video of this row.
+    var track: BrowseTrack? {
+        if case let .song(track) = self { track } else { nil }
+    }
+
+    var isVideo: Bool { track?.isVideo == true }
 }
 
 /// YouTube Music's answer, read in its own order.
 struct SearchPage: Equatable, Sendable {
     var items: [SearchItem]
-    /// What was left out, by kind ("Video", "Podcast", ...), for the debug screen.
+    /// What was left out, by kind ("Profile", "Podcast", ...), for the debug screen.
     var dropped: [String]
 }
 
 /// A YouTube Music playlist page.
-struct PlaylistPage: Equatable, Sendable {
+struct PlaylistPage: Equatable, Sendable, Codable {
     var title: String
     /// "Eleni Aggel", "YouTube Music"; empty when not given.
     var owner: String
@@ -125,6 +133,14 @@ extension BrowseParser {
                 track.isExplicit = explicit
                 page.items.append(.song(track))
             }
+        case "Video":
+            if let videoID = string(endpoint, "watchEndpoint", "videoId"), !title.isEmpty {
+                var track = BrowseTrack(videoID: videoID, title: title, artist: channel(parts.dropFirst()))
+                track.artworkURL = thumbnail
+                track.duration = parts.first(where: isDuration)
+                track.isVideo = true
+                page.items.append(.song(track))
+            }
         case "Playlist":
             if let id = browseID(endpoint), !title.isEmpty {
                 page.items.append(.playlist(SearchPlaylist(id: id, title: title, owner: parts.count > 1 ? parts[1] : "",
@@ -137,15 +153,17 @@ extension BrowseParser {
         let cardArtist = label == "Artist" ? title : nil
         for row in list(card, "contents") {
             if let item = dict(row, "musicResponsiveListItemRenderer") {
-                readRow(item, into: &page, fallbackArtist: cardArtist, fallbackArtistID: browseID(endpoint))
+                readRow(item, into: &page, fallbackArtist: cardArtist, fallbackArtistID: browseID(endpoint),
+                        inVideoCard: label == "Video")
             }
         }
     }
 
     /// A list row. Its second column starts with the kind: "Song • Artist", "Album • Artist • 2016",
-    /// "Playlist • Owner • 5.5M views", "Artist • 124M monthly audience", "Video • ...", ...
+    /// "Playlist • Owner • 5.5M views", "Artist • 124M monthly audience", "Video • Channel • 23M views", ...
+    /// The rows inside a video's card don't name their kind: "Channel • 3.3M views • 5:00".
     private static func readRow(_ row: Object, into page: inout SearchPage, fallbackArtist: String? = nil,
-                                fallbackArtistID: String? = nil) {
+                                fallbackArtistID: String? = nil, inVideoCard: Bool = false) {
         let columns: [[Object]] = list(row, "flexColumns").map {
             runs(at($0, "musicResponsiveListItemFlexColumnRenderer", "text"))
         }
@@ -157,6 +175,15 @@ extension BrowseParser {
         let thumbnail = largestThumbnail(row["thumbnail"])
         let explicit = isExplicit(row["badges"])
         guard !title.isEmpty else { return }
+        if label == "Video" || (inVideoCard && parts.contains(where: isViews)) {
+            guard var track = Self.track(row) else { return }
+            track.artist = channel(label == "Video" ? parts.dropFirst() : parts[...])
+            track.artistID = browseID(artistRun?["navigationEndpoint"])
+            track.duration = parts.first(where: isDuration) ?? track.duration
+            track.isVideo = true
+            page.items.append(.song(track))
+            return
+        }
         switch label {
         case "Song":
             guard var track = Self.track(row) else { return }
@@ -188,6 +215,16 @@ extension BrowseParser {
         default:
             page.dropped.append(label.isEmpty ? "Row" : label)
         }
+    }
+
+    /// Who put the video up: the first part that isn't its views or length.
+    private static func channel(_ parts: ArraySlice<String>) -> String {
+        parts.first { !isViews($0) && !isDuration($0) } ?? ""
+    }
+
+    /// "23M views", "1 view".
+    static func isViews(_ text: String) -> Bool {
+        text.first?.isNumber == true && (text.hasSuffix(" views") || text.hasSuffix(" view"))
     }
 
     /// The runs' text split at " • ", trimmed, empty parts left out.
@@ -270,17 +307,34 @@ enum SearchLogic {
     static let debounceMilliseconds = 150
 
     /// Whether the top result's songs should follow it: albums and EPs. A single's one song is
-    /// already in YouTube's list.
+    /// already in YouTube's list. A video above it doesn't count.
     static func expandsTop(_ page: SearchPage) -> SearchAlbum? {
-        guard case let .album(album)? = page.items.first, album.release.kind != .single else { return nil }
+        guard case let .album(album)? = page.items.first(where: { !$0.isVideo }), album.release.kind != .single else {
+            return nil
+        }
         return album
     }
 
-    /// YouTube's list with the album's songs right after the top album. Songs already in the
-    /// list (same video id, or same title and artist) are taken out of the rest; nothing appears
-    /// twice.
+    /// YouTube's list with the album's songs right after the top album, and the videos at the end
+    /// (0.43.0): only a video that is YouTube's best match stays first, and a video whose song is in
+    /// the list is left out (`VideoRepeat`).
     static func merge(_ page: SearchPage, albumTracks: [BrowseTrack]) -> [SearchItem] {
-        guard !page.items.isEmpty else { return [] }
+        let songs = withoutVideos(page.items.filter { !$0.isVideo }, albumTracks: albumTracks)
+        let tracks = songs.compactMap(\.track)
+        var seen = Set(songs.map(\.key))
+        var videos = page.items.filter { item in
+            guard item.isVideo, let video = item.track, seen.insert(item.key).inserted else { return false }
+            return !VideoRepeat.isRepeat(video, of: tracks)
+        }
+        guard let best = page.items.first, best.isVideo, videos.first == best else { return songs + videos }
+        videos.removeFirst()
+        return [best] + songs + videos
+    }
+
+    /// Songs already in the list (same video id, or same title and artist) are taken out of the
+    /// rest; nothing appears twice.
+    private static func withoutVideos(_ items: [SearchItem], albumTracks: [BrowseTrack]) -> [SearchItem] {
+        guard !items.isEmpty else { return [] }
         var seen = Set<String>()
         var titles = Set<String>()
         var result: [SearchItem] = []
@@ -294,9 +348,9 @@ enum SearchLogic {
             guard seen.insert(item.key).inserted else { return }
             result.append(item)
         }
-        add(page.items[0])
+        add(items[0])
         for track in albumTracks { add(.song(track), album: true) }
-        for item in page.items.dropFirst() { add(item) }
+        for item in items.dropFirst() { add(item) }
         return result
     }
 

@@ -128,6 +128,8 @@ enum SearchValues {
         static let listMarginTop: CGFloat = 12
         /// 16 clear before the like circle (left edge 321.4) (0.34.1, Nikola; was 242, 3 clear).
         static let textWidth: CGFloat = 229
+        /// Artists, albums and playlists have no star (0.43.0, mockup 43-3 A).
+        static let pageTextWidth: CGFloat = 278
         /// Like circle (16.5 pt, same top 15.7 as results), centre x 329.7 (Nikola).
         static let likeCentreX: CGFloat = 329.7
         /// Apple's X (0.41.0), 85% white.

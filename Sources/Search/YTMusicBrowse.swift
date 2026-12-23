@@ -56,6 +56,40 @@ enum YTMusicBrowse {
         try BrowseParser.homeMore(try await post("browse", ["continuation": token], visitorData: visitorData))
     }
 
+    // MARK: A pasted link (0.43.0)
+
+    /// The one row a YouTube link stands for in Search; nil when there is nothing to show.
+    static func item(for link: PastedLink) async throws -> SearchItem? {
+        switch link {
+        case let .video(id):
+            let data = try await post("next", ["videoId": id, "isAudioOnly": "true"])
+            return try BrowseParser.video(data, videoID: id).map(SearchItem.song)
+        case let .playlist(id):
+            let page = try await playlist(id)
+            return .playlist(SearchPlaylist(id: id, title: page.title, owner: page.owner, artworkURL: page.artworkURL))
+        case let .albumList(id):
+            let songs = try await tracks(BrowseLink(browseID: "VL" + id))
+            guard let albumID = songs.lazy.compactMap(\.albumID).first else { return nil }
+            return try await item(for: .album(albumID))
+        case let .album(id):
+            let page = try await album(id)
+            let release = BrowseRelease(id: id, title: page.title, kind: page.kind, year: page.year,
+                                        artworkURL: page.artworkURL)
+            return .album(SearchAlbum(release: release, artist: page.artist, artistID: page.artistID, isExplicit: false))
+        case let .artist(id):
+            let page = try await artist(id)
+            // A channel without music would open an empty page.
+            guard !(page.topSongs.isEmpty && page.albums.isEmpty && page.singles.isEmpty) else { return nil }
+            return .artist(BrowseArtist(id: id, name: page.name, photoURL: page.photoURL))
+        case let .name(path):
+            let data = try await post("navigation/resolve_url", ["url": "https://music.youtube.com" + path])
+            guard let id = try BrowseParser.resolvedPage(data) else { return nil }
+            return try await item(for: .artist(id))
+        case .other:
+            return nil
+        }
+    }
+
     // MARK: Request
 
     private static func post(_ endpoint: String, _ fields: [String: String],
@@ -106,7 +140,7 @@ extension Song {
     init(_ track: BrowseTrack, cover: String? = nil) {
         self.init(videoID: track.videoID, title: track.title, artist: track.artist, album: track.album,
                   duration: track.duration, artworkURL: (track.artworkURL ?? cover).flatMap(URL.init(string:)),
-                  isExplicit: track.isExplicit)
+                  isExplicit: track.isExplicit, isVideo: track.isVideo)
         artistID = track.artistID
         albumID = track.albumID
     }

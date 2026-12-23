@@ -102,6 +102,8 @@ enum RepeatMode: String, Codable {
 /// - Age-restricted / not available: skipped, counted.
 /// - Other extraction errors: retried (15 s, then at song end), then skipped, counted.
 /// - 3 skips in a row: stop (after the current song, if one is playing).
+/// - No internet for 5 s (`OfflineMode`, 0.43.0): the queue goes to the next song on the phone; when none
+///   is left it waits. Songs passed over aren't skipped: they play again with internet.
 ///
 /// Queue (0.13.0): `queue` is the play order (shuffled when shuffle is on); `originalOrder` keeps
 /// the order without shuffle. Single queues (Search, Home) get autoplay songs from the song's radio;
@@ -127,6 +129,7 @@ final class Player {
                 if state != .failed && state != .idle { pausedOnPurpose = false }
             }
             if state != .resolving && state != .buffering { endResumeTask() }
+            checkOfflineLater()
             // Paused, failed or stopped: the old song of a crossfade doesn't play on alone.
             if state == .paused || state == .failed || state == .idle { stopCrossfade() }
             updateLoadingSign()
@@ -252,6 +255,12 @@ final class Player {
     @ObservationIgnored private var skipsInARow = 0
     /// The entry the user tapped; its failures are shown instead of skipped.
     @ObservationIgnored private var userStartedEntry: UUID?
+    /// The entry Play, Shuffle or Next started: no particular song was tapped.
+    @ObservationIgnored private var buttonStartedEntry: UUID?
+    /// Without internet: looks whether the current song can go on.
+    @ObservationIgnored private var offlineCheck: Task<Void, Never>?
+    /// A saved song needs less than this to make sound.
+    private static let offlineCheckDelay: Duration = .seconds(2)
     /// The current song ended before the next one was ready: start it as soon as it is.
     @ObservationIgnored private var startNextWhenReady = false
     /// Prepare the next song once the current one makes sound.
@@ -404,6 +413,7 @@ final class Player {
         observePlayer()
         observeSession()
         restore()
+        OfflineMode.shared.onChange = { [weak self] in self?.internetChanged() }
     }
 
     /// `initial`: also report the player's state as it is now. Not for a crossfade, which puts the new
@@ -483,6 +493,17 @@ final class Player {
         }
         if let shuffle { self.shuffle = shuffle }
         replaceQueue(with: entries, startAt: index, context: QueueContext(kind: .list, name: name))
+    }
+
+    /// The Play and Shuffle buttons: from the first song, or from a random one. Without internet from
+    /// one that is on the phone, if any is (0.43.0).
+    func playAll(_ songs: [Song], shuffled: Bool, context name: String) {
+        let offline = OfflineMode.shared
+        let playable = offline.isOn ? songs.indices.filter { offline.canPlay(songs[$0].videoID) } : []
+        let choices = playable.isEmpty ? Array(songs.indices) : playable
+        guard let start = shuffled ? choices.randomElement() : choices.first else { return }
+        playList(songs, startAt: start, context: name, shuffle: shuffled)
+        buttonStartedEntry = currentEntry?.id
     }
 
     /// Plays one song from Search or Home; autoplay adds the song's radio after it.
@@ -617,6 +638,7 @@ final class Player {
             player.advanceToNextItem()
         } else {
             startEntry(next, userInitiated: true)
+            buttonStartedEntry = queue[next].id
         }
     }
 
@@ -636,7 +658,8 @@ final class Player {
     }
 
     /// Restarts the song if it's past 3 s, otherwise goes back one: in shuffle mode through the songs
-    /// that really played (history), otherwise the song before in the order.
+    /// that really played (history), otherwise the song before in the order. Without internet to one
+    /// that is on the phone.
     func previous() {
         guard let index = currentIndex else { return }
         if elapsedSeconds > QueueValues.Engine.previousRestartAfter {
@@ -645,7 +668,7 @@ final class Player {
         }
         if shuffle {
             while let id = playedHistory.popLast() {
-                if let i = self.index(of: id), i != index, !queue[i].isSkipped {
+                if let i = self.index(of: id), i != index, !queue[i].isSkipped, canPlayNow(queue[i]) {
                     goingBack = true
                     startEntry(i, userInitiated: true)
                     return
@@ -654,7 +677,7 @@ final class Player {
             _ = seek(to: 0)
             return
         }
-        if let previous = queue.indices[..<index].last(where: { !queue[$0].isSkipped }) {
+        if let previous = queue.indices[..<index].last(where: { !queue[$0].isSkipped && canPlayNow(queue[$0]) }) {
             goingBack = true
             startEntry(previous, userInitiated: true)
         } else {
@@ -784,7 +807,8 @@ final class Player {
             let minutes = Int((expires.timeIntervalSinceNow / 60).rounded())
             return minutes > 0 ? "link expires in \(minutes) min" : "link expired \(-minutes) min ago"
         }
-        if let origin = linkOrigin[entry.videoID], origin.network != network {
+        // Offline there is no other link to get, and what is loaded still plays.
+        if network != Connectivity.offline, let origin = linkOrigin[entry.videoID], origin.network != network {
             return "network changed: \(origin.network) -> \(network)"
         }
         return nil
@@ -1595,7 +1619,7 @@ final class Player {
         let mayFallBack = kind != .network && !(isCurrent && state == .paused)
             && (isCurrent ? playbackRetries[entryID] == nil : prepareAttempts[entryID] == nil)
         let errorText = Self.errorDetail(failure)
-        if entryStream[entryID]?.isSaved == true { SavedSongs.shared.remove(entry.videoID) }
+        if entryStream[entryID]?.isSaved == true { removeSaved(entry.videoID) }
         let fellBackTo = mayFallBack ? fallBack(from: entry, reason: errorText, refused: Self.isRefusedLink(failure)) : nil
         recordLink(item, entryID: entryID, outcome: isCurrent ? "failed (\(state))" : "failed while prepared",
                    failed: true, fellBackTo: fellBackTo, error: errorText)
@@ -2198,11 +2222,77 @@ final class Player {
     }
 
     /// The next playable song in play order; with repeat all it wraps to the start (possibly to
-    /// `index` itself, when it is the only playable song).
+    /// `index` itself, when it is the only playable song). Without internet the next one that is on
+    /// the phone, if there is one (`QueueOrdering.nextOffline`).
     private func nextPlayableIndex(after index: Int) -> Int? {
-        if let next = queue.indices.first(where: { $0 > index && !queue[$0].isSkipped }) { return next }
-        guard repeatMode == .all else { return nil }
-        return queue.indices.first { !queue[$0].isSkipped }
+        // With internet, every time: no list to build.
+        guard OfflineMode.shared.isOn else {
+            if let next = queue.indices.first(where: { $0 > index && !queue[$0].isSkipped }) { return next }
+            return repeatMode == .all ? queue.indices.first { !queue[$0].isSkipped } : nil
+        }
+        return QueueOrdering.nextOffline(after: index, count: queue.count, wrap: repeatMode == .all,
+                                         isSkipped: { queue[$0].isSkipped }, canPlay: { canPlayNow(queue[$0]) })
+    }
+
+    // MARK: Without internet (0.43.0)
+
+    /// With internet always; without: on the phone, or already loaded to its end.
+    private func canPlayNow(_ entry: QueueEntry) -> Bool {
+        OfflineMode.shared.canPlay(entry.videoID) || isLoadedWhole(entry)
+    }
+
+    private func isLoadedWhole(_ entry: QueueEntry) -> Bool {
+        guard let item = player.items().first(where: { itemEntry[ObjectIdentifier($0)] == entry.id }),
+              let length = entryDuration[entry.id]?.seconds else { return false }
+        let start = item === player.currentItem ? item.currentTime() : .zero
+        let loaded = item.loadedTimeRanges.map(\.timeRangeValue).first { $0.containsTime(start) }
+        return loaded.map { $0.end.seconds >= length - 1 } ?? false
+    }
+
+    /// 5 s without internet, or it is back: the song after the current one may be another one now.
+    private func internetChanged() {
+        metrics.recordQueueEvent(OfflineMode.shared.playable.map { "No internet: \($0.count) songs on the phone can play" }
+            ?? "Internet is back")
+        prefetchFailed = []
+        aheadFailed = []
+        LinksAhead.shared.check()
+        goOnWithoutInternet()
+        resyncNext()
+        updateNowPlaying()
+    }
+
+    /// The song loads or waits while there is no internet: give it a moment, then go on.
+    private func checkOfflineLater() {
+        offlineCheck?.cancel()
+        offlineCheck = nil
+        guard OfflineMode.shared.isOn, state == .resolving || state == .buffering else { return }
+        offlineCheck = Task { [weak self] in
+            try? await Task.sleep(for: Self.offlineCheckDelay)
+            guard !Task.isCancelled else { return }
+            self?.goOnWithoutInternet()
+        }
+    }
+
+    /// The current song can't start or go on without internet: the next one on the phone plays. A song
+    /// that was tapped waits, and so does everything when no such song is left.
+    private func goOnWithoutInternet() {
+        guard OfflineMode.shared.isOn, state == .resolving || state == .buffering,
+              repeatMode != .one, stopAfterCurrent == nil, sleepChoice != .endOfTrack,
+              let current = currentIndex else { return }
+        let entry = queue[current]
+        let wasTapped = entry.id == userStartedEntry && entry.id != buttonStartedEntry
+        let hasStarted = soundStartedAt != nil || resumeAt[entry.id] != nil
+        guard !SavedSongs.shared.has(entry.videoID), !isLoadedWhole(entry), hasStarted || !wasTapped,
+              let next = nextPlayableIndex(after: current), next != current, canPlayNow(queue[next]) else { return }
+        metrics.recordQueueEvent("No internet: \(entry.videoID) can't play, going to \(queue[next].videoID)")
+        resumeAt[entry.id] = nil
+        startEntry(next, userInitiated: false)
+    }
+
+    /// A saved song that doesn't play.
+    private func removeSaved(_ videoID: String) {
+        SavedSongs.shared.remove(videoID)
+        OfflineMode.shared.savedSongsChanged()
     }
 
     // MARK: Fallback links
@@ -2214,7 +2304,7 @@ final class Player {
     private func fallBack(from entry: QueueEntry, reason: String, refused: Bool = false) -> String? {
         guard let failed = entryStream[entry.id] else { return nil }
         if failed.isSaved {
-            SavedSongs.shared.remove(entry.videoID)
+            removeSaved(entry.videoID)
             metrics.recordQueueEvent("\(entry.videoID): the saved song failed (\(reason)) and was removed; streaming it")
             return "streaming"
         }
@@ -2533,7 +2623,7 @@ extension Player {
 
     /// The first song in the links-ahead window that has no fresh link and isn't being prepared.
     private func nextPrefetchTarget() -> QueueEntry? {
-        guard context?.kind == .single, stopAfterCurrent == nil, !backoff.isActive(),
+        guard context?.kind == .single, stopAfterCurrent == nil, !backoff.isActive(), !OfflineMode.shared.isOn,
               let current = currentIndex else { return nil }
         var index = current
         var seen: Set<Int> = [current]
@@ -2843,7 +2933,7 @@ extension Player {
         guard !songs.isEmpty else { return }
         guard let current = currentEntry else {
             metrics.recordQueueEvent("Add to Queue (\(name)): queue empty, playing the \(songs.count) songs")
-            playList(songs, startAt: 0, context: name, shuffle: false)
+            playAll(songs, shuffled: false, context: name)
             return
         }
         let added = songs.map { QueueEntry(videoID: $0.videoID, song: $0, query: nil, position: nil, source: .userAdded) }
@@ -2894,9 +2984,10 @@ extension Player {
     }
 
     /// Tapping a row in the queue: plays that song and keeps the queue; added songs that would
-    /// be skipped move to right after it.
+    /// be skipped move to right after it. A dimmed one (no internet, not on the phone) does nothing.
     func playFromQueue(_ id: UUID) {
-        guard let current = currentIndex else { return }
+        guard let current = currentIndex, let tapped = queue.first(where: { $0.id == id }),
+              OfflineMode.shared.canPlay(tapped.videoID) else { return }
         let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
         let isAdded = { (id: UUID) in byID[id]?.source == .userAdded }
         guard let order = QueueOrdering.jump(to: id, order: queue.map(\.id), current: current, wrap: shownWraps,

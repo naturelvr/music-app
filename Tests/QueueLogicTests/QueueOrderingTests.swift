@@ -175,3 +175,37 @@ struct ShuffleTests {
         #expect(shown.first == A[0])
     }
 }
+
+/// Songs that can't play without internet are passed over (0.43.0).
+@Suite("Next song without internet")
+struct NextOfflineTests {
+    private func next(after index: Int, count: Int = 6, wrap: Bool = false, skipped: Set<Int> = [], saved: Set<Int>) -> Int? {
+        QueueOrdering.nextOffline(after: index, count: count, wrap: wrap, isSkipped: { skipped.contains($0) },
+                                  canPlay: { saved.contains($0) })
+    }
+
+    @Test("The next one on the phone, not the ones between")
+    func passesOver() {
+        #expect(next(after: 0, saved: [0, 3, 4]) == 3)
+        #expect(next(after: 3, saved: [0, 3, 4]) == 4)
+    }
+
+    @Test("A skipped song isn't chosen, saved or not")
+    func skipped() {
+        #expect(next(after: 0, skipped: [3], saved: [3, 5]) == 5)
+        #expect(next(after: 0, skipped: [1], saved: []) == 2)
+    }
+
+    @Test("None left: the ordinary next song, which waits")
+    func noneLeft() {
+        #expect(next(after: 2, saved: [0, 1, 2]) == 3)
+        #expect(next(after: 5, saved: [0]) == nil)
+    }
+
+    @Test("Repeat all: from the start again, or the same song when it is the only one")
+    func wraps() {
+        #expect(next(after: 4, wrap: true, saved: [1, 4]) == 1)
+        #expect(next(after: 4, wrap: true, saved: [4]) == 4)
+        #expect(next(after: 5, wrap: true, saved: []) == 0)
+    }
+}

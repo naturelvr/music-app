@@ -18,6 +18,7 @@ enum AppCache {
     static func clear() async {
         ArtworkLoader.shared.clear()
         await SavedSongs.shared.clear()
+        await OfflineMode.shared.savedSongsChanged()
         await Task.detached(priority: .utility) {
             let manager = FileManager.default
             try? manager.removeItem(at: HomeFeedStore.cacheURL)

@@ -3,7 +3,8 @@ import Observation
 
 /// Loads and keeps (for this session) artist pages, albums, discography lists, artists' full top
 /// songs and songs' artist / album links, so going back and forth between pages never loads a
-/// page twice. 0.18.0.
+/// page twice. 0.18.0. Albums and playlists in Your Library also open without internet (0.43.0,
+/// `SavedPages`).
 @MainActor
 @Observable
 final class BrowseStore {
@@ -31,10 +32,19 @@ final class BrowseStore {
 
     @ObservationIgnored private var links: [String: SongLinks] = [:]
     @ObservationIgnored private var running: Set<String> = []
+    /// Albums and playlists shown from the phone because they couldn't be loaded; replaced when they can.
+    @ObservationIgnored private var fromPhone: Set<String> = []
+    @ObservationIgnored private var keeping: Task<Void, Never>?
+    /// Something changed while `keeping` ran.
+    @ObservationIgnored private var keepOnceMore = false
+    /// Couldn't be fetched for the phone: not asked again until the next start.
+    @ObservationIgnored private var notKept: Set<String> = []
     @ObservationIgnored private let metrics: Metrics
+    @ObservationIgnored private let collections: SavedCollections
 
-    init(metrics: Metrics) {
+    init(metrics: Metrics, collections: SavedCollections) {
         self.metrics = metrics
+        self.collections = collections
     }
 
     // MARK: Artist
@@ -80,19 +90,29 @@ final class BrowseStore {
     // MARK: Album
 
     func loadAlbum(_ id: String, retry: Bool = false) {
-        if !retry, let state = albums[id], state.value != nil || state == .loading { return }
+        if !retry, let state = albums[id], state.value != nil || state == .loading, !fromPhone.contains(id) { return }
         guard running.insert("album " + id).inserted else { return }
-        albums[id] = .loading
+        if albums[id]?.value == nil { albums[id] = .loading }
         Task {
             defer { running.remove("album " + id) }
             do {
                 let album = try await YTMusicBrowse.album(id)
                 albums[id] = .loaded(album)
+                fromPhone.remove(id)
                 note("album \(id): \(album.title), \(album.tracks.count) tracks")
+                if collections.hasAlbum(id) { await SavedPages.shared.keep(album, id: id) }
             } catch {
-                albums[id] = .failed(BrowseFailure.message(error))
+                if albums[id]?.value == nil {
+                    if let kept: AlbumPage = await SavedPages.shared.page(id) {
+                        fromPhone.insert(id)
+                        albums[id] = .loaded(kept)
+                        note("album \(id): from the phone")
+                    } else {
+                        albums[id] = .failed(BrowseFailure.message(error))
+                    }
+                }
                 againWhenOnline("album " + id, error) { [self] in
-                    if albums[id]?.value == nil { loadAlbum(id, retry: true) }
+                    if albums[id]?.value == nil || fromPhone.contains(id) { loadAlbum(id, retry: true) }
                 }
                 note("album \(id) failed: \(BrowseFailure.detail(error))")
             }
@@ -112,20 +132,29 @@ final class BrowseStore {
     private static let playlistPages = 20
 
     func loadPlaylist(_ id: String, retry: Bool = false) {
-        if !retry, let state = playlists[id], state.value != nil || state == .loading { return }
+        if !retry, let state = playlists[id], state.value != nil || state == .loading, !fromPhone.contains(id) { return }
         guard running.insert("playlist " + id).inserted else { return }
-        playlists[id] = .loading
+        if playlists[id]?.value == nil { playlists[id] = .loading }
         Task {
             defer { running.remove("playlist " + id) }
             do {
                 let page = try await YTMusicBrowse.playlist(id)
-                playlists[id] = .loaded(page)
+                // The whole list from the phone stays until the new one is whole too.
+                if !fromPhone.contains(id) { playlists[id] = .loaded(page) }
                 note("playlist \(id): \(page.title), \(page.tracks.count) of \(page.trackCount ?? 0) tracks")
                 await loadRest(ofPlaylist: id, from: page, pages: 1)
             } catch {
-                playlists[id] = .failed(BrowseFailure.message(error))
+                if playlists[id]?.value == nil {
+                    if let kept: PlaylistPage = await SavedPages.shared.page(id) {
+                        fromPhone.insert(id)
+                        playlists[id] = .loaded(kept)
+                        note("playlist \(id): from the phone")
+                    } else {
+                        playlists[id] = .failed(BrowseFailure.message(error))
+                    }
+                }
                 againWhenOnline("playlist " + id, error) { [self] in
-                    if playlists[id]?.value == nil { loadPlaylist(id, retry: true) }
+                    if playlists[id]?.value == nil || fromPhone.contains(id) { loadPlaylist(id, retry: true) }
                 }
                 note("playlist \(id) failed: \(BrowseFailure.detail(error))")
             }
@@ -143,9 +172,11 @@ final class BrowseStore {
                 page.tracks += more.tracks
                 page.continuation = more.continuation
                 pages += 1
-                playlists[id] = .loaded(page)
+                if !fromPhone.contains(id) { playlists[id] = .loaded(page) }
             }
+            if fromPhone.remove(id) != nil { playlists[id] = .loaded(page) }
             if pages > 1 { note("playlist \(id): \(page.tracks.count) tracks in \(pages) pages") }
+            if collections.hasPlaylist(id) { await SavedPages.shared.keep(page, id: id) }
         } catch {
             note("playlist \(id), page \(pages + 1) failed: \(BrowseFailure.detail(error))")
             let arrived = page, arrivedPages = pages
@@ -164,6 +195,79 @@ final class BrowseStore {
         loadPlaylist(id, retry: playlists[id]?.value == nil)
         await finished("playlist " + id)
         return playlists[id] ?? .failed(ArtistStrings.loadFailed)
+    }
+
+    // MARK: On the phone (0.43.0)
+
+    /// Every album and playlist in Your Library has its song list on the phone. The ones saved before
+    /// 0.43.0, from a Search row or by a backup are fetched, one at a time.
+    func keepSaved() {
+        guard collections.isLoaded else { return }
+        guard keeping == nil else {
+            keepOnceMore = true
+            return
+        }
+        keeping = Task {
+            repeat {
+                keepOnceMore = false
+                await keepMissing()
+            } while keepOnceMore
+            keeping = nil
+        }
+    }
+
+    private func keepMissing() async {
+        let albumIDs = collections.albums.map(\.id)
+        let playlistIDs = collections.playlists.map(\.id)
+        await SavedPages.shared.removeAll(except: Set(albumIDs + playlistIDs))
+        var kept = 0
+        for id in albumIDs + playlistIDs {
+            let isAlbum = collections.hasAlbum(id)
+            guard isAlbum || collections.hasPlaylist(id), !notKept.contains(id) else { continue }
+            if await SavedPages.shared.has(id) { continue }
+            // Open right now: keeps itself when it is whole.
+            if running.contains((isAlbum ? "album " : "playlist ") + id) { continue }
+            do {
+                // The start of the app and the songs come first.
+                try await Task.sleep(for: .seconds(kept == 0 ? 3 : 1))
+                let isKept: Bool
+                if isAlbum {
+                    let page = try await wholeAlbum(id)
+                    isKept = await SavedPages.shared.keep(page, id: id)
+                } else {
+                    let page = try await wholePlaylist(id)
+                    isKept = await SavedPages.shared.keep(page, id: id)
+                }
+                if isKept { kept += 1 } else { notKept.insert(id) }
+            } catch {
+                note("songs of \(id) not kept: \(BrowseFailure.detail(error))")
+                guard BrowseFailure.isOffline(error) else {
+                    notKept.insert(id)
+                    continue
+                }
+                againWhenOnline("keep saved", error) { [self] in keepSaved() }
+                break
+            }
+        }
+        if kept > 0 { note("kept the song lists of \(kept) saved albums and playlists") }
+    }
+
+    private func wholeAlbum(_ id: String) async throws -> AlbumPage {
+        if let loaded = albums[id]?.value { return loaded }
+        return try await YTMusicBrowse.album(id)
+    }
+
+    private func wholePlaylist(_ id: String) async throws -> PlaylistPage {
+        if let loaded = playlists[id]?.value, loaded.continuation == nil { return loaded }
+        var page = try await YTMusicBrowse.playlist(id)
+        var pages = 1
+        while let token = page.continuation, pages < Self.playlistPages {
+            let more = try await YTMusicBrowse.playlistMore(token)
+            page.tracks += more.tracks
+            page.continuation = more.continuation
+            pages += 1
+        }
+        return page
     }
 
     private func finished(_ key: String) async {

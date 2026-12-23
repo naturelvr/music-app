@@ -41,6 +41,11 @@ actor SavedSongs {
         SavedSongRules.isValid(videoID) && FileManager.default.fileExists(atPath: Self.file(videoID).path(percentEncoded: false))
     }
 
+    /// Every saved song's video id.
+    func all() -> Set<String> {
+        Set(Self.files().map(\.videoID))
+    }
+
     /// The saved song, or nil. Removes a file that isn't whole.
     func song(_ videoID: String) -> Song? {
         guard has(videoID) else { return nil }

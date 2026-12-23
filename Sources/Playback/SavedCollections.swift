@@ -49,12 +49,16 @@ final class SavedCollections {
     private(set) var playlists: [SavedPlaylist] = []
     /// `collections.json` and its second copy.
     @ObservationIgnored private let file = SafeFile<File>(folder: .applicationSupportDirectory, name: "collections")
+    /// After every change (0.43.0: `BrowseStore.keepSaved`).
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
     init() {
         load()
     }
 
     var loadNote: String { file.note }
+    /// False while the file can't be read yet: the lists are empty, but nothing was removed.
+    var isLoaded: Bool { !file.isWaiting }
 
     /// The app came to the front: once more if the file couldn't be opened at launch.
     func loadIfWaiting() {
@@ -148,5 +152,6 @@ final class SavedCollections {
 
     private func save() {
         file.save(File(artists: artists, albums: albums, playlists: playlists))
+        onChange?()
     }
 }

@@ -635,7 +635,7 @@ struct SettingsSongRow: View {
 
     var body: some View {
         Button {
-            player.playSingle(entry.song, context: SettingsStrings.listening)
+            OfflineMode.shared.tap(entry.videoID) { player.playSingle(entry.song, context: SettingsStrings.listening) }
         } label: {
             HStack(spacing: S.Row.gap) {
                 if let number {
@@ -662,6 +662,7 @@ struct SettingsSongRow: View {
             }
             .padding(.horizontal, S.Row.side)
             .frame(height: S.Row.height)
+            .opacity(OfflineMode.shared.opacity(entry.videoID))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

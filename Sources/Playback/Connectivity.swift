@@ -5,6 +5,9 @@ import os
 /// Waits for the network without polling: an NWPathMonitor reports path
 /// changes, and the wait ends on the first accepted one.
 enum Connectivity {
+    /// `signature()` without a network.
+    static let offline = "offline"
+
     static func isOnline() async -> Bool {
         await firstStatus { _ in true } == .satisfied
     }
@@ -20,7 +23,7 @@ enum Connectivity {
         let label = OSAllocatedUnfairLock<String?>(initialState: nil)
         _ = await firstStatus { _ in true } onPath: { path in
             let interfaces = path.availableInterfaces.map { "\($0.name) \(typeName($0.type))" }
-            label.withLock { $0 = path.status == .satisfied ? interfaces.joined(separator: ", ") : "offline" }
+            label.withLock { $0 = path.status == .satisfied ? interfaces.joined(separator: ", ") : offline }
         }
         return label.withLock { $0 } ?? "unknown"
     }

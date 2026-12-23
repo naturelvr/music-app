@@ -39,7 +39,7 @@ final class AppModel {
     /// Followed artists and saved albums (0.18.0).
     let collections = SavedCollections()
     /// Artist and album pages, loaded once per session (0.18.0).
-    private(set) lazy var browse = BrowseStore(metrics: metrics)
+    private(set) lazy var browse = BrowseStore(metrics: metrics, collections: collections)
     /// Home's YouTube Music shelves (0.21.0).
     private(set) lazy var home = HomeFeedStore(metrics: metrics)
     /// Lyrics of the song playing (0.17.0).
@@ -66,6 +66,7 @@ final class AppModel {
         self.player = player
         self.history = history
         search = SearchModel(catalog: YTMusicSearch(), metrics: metrics)
+        collections.onChange = { AppModel.shared.browse.keepSaved() }
     }
 
     /// Files that couldn't be opened at launch (0.42.0, `SafeFile`).
@@ -106,6 +107,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         AppModel.shared.phase.value = .active
         AppModel.shared.loadWaitingFiles()
+        AppModel.shared.browse.keepSaved()
         AppModel.shared.player.appBecameActive()
         AppModel.shared.home.refreshIfStale()
     }

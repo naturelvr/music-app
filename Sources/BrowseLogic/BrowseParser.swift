@@ -150,6 +150,44 @@ enum BrowseParser {
         return links
     }
 
+    // MARK: One song or video (next, with its video id; a pasted link, 0.43.0)
+
+    /// Nil when YouTube has nothing under this id.
+    static func video(_ data: Data, videoID: String) throws -> BrowseTrack? {
+        let root = try object(data)
+        var items: [Object] = []
+        collect("playlistPanelVideoRenderer", in: root, into: &items)
+        guard let item = items.first(where: { $0["videoId"] as? String == videoID }) else { return nil }
+        let title = text(item["title"])
+        guard !title.isEmpty else { return nil }
+        // "Artist • Album • 2013" or "Channel • 3.1M views • 65K likes".
+        let byline = runs(item["longBylineText"])
+        var track = BrowseTrack(videoID: videoID, title: title, artist: splitParts(byline).first ?? "")
+        for run in byline {
+            let endpoint = run["navigationEndpoint"]
+            if track.artistID == nil, pageType(endpoint) == "MUSIC_PAGE_TYPE_ARTIST" { track.artistID = browseID(endpoint) }
+            if track.albumID == nil, pageType(endpoint) == "MUSIC_PAGE_TYPE_ALBUM" {
+                track.albumID = browseID(endpoint)
+                track.album = run["text"] as? String
+            }
+        }
+        let length = text(item["lengthText"])
+        if isDuration(length) { track.duration = length }
+        track.artworkURL = string(list(item, "thumbnail", "thumbnails").max {
+            number(at($0, "width")) < number(at($1, "width"))
+        }, "url")
+        let type = string(item, "navigationEndpoint", "watchEndpoint", "watchEndpointMusicSupportedConfigs",
+                          "watchEndpointMusicConfig", "musicVideoType")
+        track.isVideo = type != nil && type != "MUSIC_VIDEO_TYPE_ATV"
+        return track
+    }
+
+    /// The page a "/@name" address belongs to (`navigation/resolve_url`): an artist or a channel (UC...).
+    static func resolvedPage(_ data: Data) throws -> String? {
+        let id = string(try object(data), "endpoint", "browseEndpoint", "browseId")
+        return id?.hasPrefix("UC") == true ? id : nil
+    }
+
     // MARK: Search top result (unfiltered search): an artist, if the query names one
 
     static func topArtist(_ data: Data) -> BrowseArtist? {

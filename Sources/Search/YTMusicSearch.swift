@@ -20,7 +20,9 @@ struct YTMusicSearch: SongSearch, CatalogSearch {
 
     /// 0.19.0: the unfiltered search (songs, artists, albums, playlists in YouTube's order). When the
     /// top result is an album or EP, its songs follow it (one more request; skipped if it fails).
+    /// A YouTube link shows only what it leads to (0.43.0).
     func searchAll(_ query: String) async throws -> CatalogResult {
+        if let link = PastedLink(query) { return try await open(link) }
         let answer = try await fetch(["query": query])
         let page: SearchPage
         do {
@@ -48,6 +50,20 @@ struct YTMusicSearch: SongSearch, CatalogSearch {
         }
         let items = SearchLogic.merge(page, albumTracks: albumTracks)
         return CatalogResult(items: items, timing: answer.timing(parsedAt: ContinuousClock().now), detail: detail)
+    }
+
+    private func open(_ link: PastedLink) async throws -> CatalogResult {
+        let start = ContinuousClock.now
+        var item: SearchItem?
+        var detail = "link \(link)"
+        do {
+            item = try await YTMusicBrowse.item(for: link)
+        } catch let error as BrowseParseError {
+            // YouTube answers with an empty page when the id doesn't exist.
+            detail += ", not found: \(error)"
+        }
+        let timing = SearchTiming(networkMs: (ContinuousClock.now - start).milliseconds, parseMs: 0, bytes: 0)
+        return CatalogResult(items: item.map { [$0] } ?? [], timing: timing, detail: detail)
     }
 
     private struct Answer {

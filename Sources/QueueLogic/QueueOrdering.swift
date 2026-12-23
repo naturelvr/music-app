@@ -83,6 +83,16 @@ enum QueueOrdering {
         return rebuild(order: order, current: current, wrap: wrap, newShown: newShown)
     }
 
+    /// Without internet (0.43.0): the song that plays after `index` is the next one that can (on the
+    /// phone), with `wrap` from the start again, possibly `index` itself. When none is left it is the
+    /// ordinary next song, which waits for the internet.
+    static func nextOffline(after index: Int, count: Int, wrap: Bool, isSkipped: (Int) -> Bool,
+                            canPlay: (Int) -> Bool) -> Int? {
+        let after = index + 1 < count ? Array((index + 1)..<count) : []
+        let candidates = (after + (wrap ? Array(0..<count) : [])).filter { !isSkipped($0) }
+        return candidates.first(where: canPlay) ?? candidates.first
+    }
+
     /// Shuffle on: the playing song first, then the user-added songs still to play (in their play
     /// order), then everything else in `shuffled` order (the caller shuffles, Fisher-Yates).
     /// Already played user-added songs are part of the shuffled rest, not replayed next.

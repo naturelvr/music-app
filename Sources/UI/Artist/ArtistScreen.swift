@@ -412,8 +412,7 @@ struct ArtistScreen: View {
     private func play(_ page: ArtistPage, id: String, shuffled: Bool) {
         let songs = allTop(page, id: id).map { Song($0) }
         guard !songs.isEmpty else { return }
-        let start = shuffled ? Int.random(in: songs.indices) : 0
-        services.player.playList(songs, startAt: start, context: page.name, shuffle: shuffled)
+        services.player.playAll(songs, shuffled: shuffled, context: page.name)
         if shuffled { services.toaster.show(ArtistStrings.shuffling(page.name)) }
     }
 

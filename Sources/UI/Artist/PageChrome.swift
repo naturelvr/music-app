@@ -256,7 +256,7 @@ struct BrowseSongRow: View {
     var body: some View {
         typealias R = A.Rows
         return HStack(spacing: 0) {
-            Button(action: onPlay) {
+            Button { OfflineMode.shared.tap(song.videoID, onPlay) } label: {
                 HStack(spacing: 0) {
                     if let number {
                         Text(String(number))
@@ -288,6 +288,7 @@ struct BrowseSongRow: View {
                     }
                 }
                 .frame(height: R.pitch)
+                .opacity(OfflineMode.shared.opacity(song.videoID, isCurrent: isCurrent))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -297,6 +298,23 @@ struct BrowseSongRow: View {
         }
         .frame(width: H.canvasWidth, height: R.pitch)
         .linkAhead(song.videoID)
+    }
+}
+
+extension View {
+    /// The name of an album or playlist on its page, centred at `top`. A long one takes two lines (0.43.0):
+    /// the first goes up over the cover, so nothing below moves. Longer than that it ends in "...".
+    func pageTitle(inset: CGFloat, lineHeight: CGFloat, top: CGFloat) -> some View {
+        lineLimit(2)
+            .truncationMode(.tail)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, inset)
+            .frame(width: HomeValues.canvasWidth)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: lineHeight)
+            .frame(height: lineHeight, alignment: .bottom)
+            .offset(y: top)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

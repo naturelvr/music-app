@@ -13,7 +13,7 @@ private func fixture(_ name: String) throws -> Data {
 
 private func label(_ item: SearchItem) -> String {
     switch item {
-    case let .song(track): "song \(track.title) / \(track.artist)"
+    case let .song(track): "\(track.isVideo ? "video" : "song") \(track.title) / \(track.artist)"
     case let .artist(artist): "artist \(artist.name)"
     case let .album(album): "\(album.release.kind.rawValue) \(album.release.title) / \(album.artist)"
     case let .playlist(playlist): "playlist \(playlist.title) / \(playlist.owner)"
@@ -38,17 +38,17 @@ struct SearchParsingTests {
         #expect(labels.contains("playlist The Weeknd - The Best Of (All The Hits + Best Tracks) / Felipe"))
         #expect(labels.contains("playlist Presenting The Weeknd / YouTube Music"))
         #expect(labels.contains("artist Travis Scott"))
-        #expect(page.items.count == 21)
+        #expect(page.items.filter { !$0.isVideo }.count == 21)
     }
 
-    @Test("Videos, profiles, episodes and podcasts are dropped and counted")
+    @Test("Profiles, episodes and podcasts are dropped and counted; videos are kept")
     func dropped() throws {
         let page = try BrowseParser.search(fixture("search-artist"))
-        #expect(page.dropped.filter { $0 == "Video" }.count == 3)
+        #expect(page.items.filter(\.isVideo).count == 3)
         #expect(page.dropped.filter { $0 == "Profile" }.count == 3)
         #expect(page.dropped.filter { $0 == "Episode" }.count == 3)
         #expect(page.dropped.filter { $0 == "Podcast" }.count == 3)
-        #expect(!page.items.contains { if case let .song(t) = $0 { t.title.contains("Official") } else { false } })
+        #expect(!page.items.contains { $0.track?.isVideo == false && $0.track?.title.contains("Official") == true })
     }
 
     @Test("Rows: ids, explicit badge, plays, artist link, photo")
@@ -160,7 +160,7 @@ struct SearchMergeTests {
 
     @Test("Empty answer: empty list")
     func empty() {
-        #expect(SearchLogic.merge(SearchPage(items: [], dropped: ["Video"]), albumTracks: []).isEmpty)
+        #expect(SearchLogic.merge(SearchPage(items: [], dropped: ["Profile"]), albumTracks: []).isEmpty)
     }
 }
 

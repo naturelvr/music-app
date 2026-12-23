@@ -316,7 +316,7 @@ struct AddableSongRow: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Button(action: onPlay) {
+            Button { OfflineMode.shared.tap(song.videoID, onPlay) } label: {
                 ZStack(alignment: .topLeading) {
                     Color.clear
                     ZStack(alignment: .topLeading) {
@@ -341,6 +341,7 @@ struct AddableSongRow: View {
                         .offset(x: R.textX, y: R.subtitleTop)
                 }
                 .frame(width: HomeValues.canvasWidth, height: R.height, alignment: .topLeading)
+                .opacity(OfflineMode.shared.opacity(song.videoID, isCurrent: isCurrent))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)

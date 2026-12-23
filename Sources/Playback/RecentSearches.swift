@@ -1,34 +1,19 @@
 import Foundation
 import Observation
 
-/// Songs played from the Search tab only (result rows and recent-search rows), newest first, at
-/// most 20. A song already here keeps its place when it is played again (0.34.1). Kept on the phone
-/// (`recent-searches.json` and its second copy in Application Support, `SafeFile`). Separate from the play history:
-/// removing a song here leaves the history and Liked songs alone (Nikola, 15 Dec).
+/// Songs played, and artists, albums and playlists opened (0.43.0), from the Search tab only (result
+/// rows and recent-search rows), newest first, at most 20. What is already here keeps its place when
+/// it is tapped again (0.34.1). Kept on the phone (`recent-searches.json` and its second copy in
+/// Application Support, `SafeFile`). Separate from the play history: removing a song here leaves the
+/// history and Liked songs alone (Nikola, 15 Dec).
 @MainActor
 @Observable
 final class RecentSearches {
-    struct Entry: Codable, Equatable {
-        let videoID: String
-        var title: String
-        var artist: String
-        var album: String?
-        var duration: String?
-        var artworkURL: URL?
-        var isExplicit: Bool
-        var playedAt: Date
-
-        var song: Song {
-            Song(videoID: videoID, title: title, artist: artist, album: album, duration: duration,
-                 artworkURL: artworkURL, isExplicit: isExplicit)
-        }
-    }
-
-    static let maxSongs = 20
+    static let maxCount = 20
 
     /// Newest first.
-    private(set) var entries: [Entry] = []
-    @ObservationIgnored private let file = SafeFile<[Entry]>(folder: .applicationSupportDirectory, name: "recent-searches")
+    private(set) var entries: [RecentSearch] = []
+    @ObservationIgnored private let file = SafeFile<[RecentSearch]>(folder: .applicationSupportDirectory, name: "recent-searches")
 
     init() {
         load()
@@ -43,48 +28,63 @@ final class RecentSearches {
 
     private func load() {
         guard let saved = file.load() else { return }
-        entries = Array(saved.sorted { $0.playedAt > $1.playedAt }.prefix(Self.maxSongs))
+        entries = Array(saved.sorted { $0.playedAt > $1.playedAt }.prefix(Self.maxCount))
     }
 
-    /// One per song (`SameSong`), in the list's order.
-    func groups(isLiked: (String) -> Bool) -> [SameSong.Group<Entry>] {
-        SameSong.groups(entries, key: Self.key, isLiked: { isLiked($0.videoID) })
+    /// One per song (`SameSong`) or page, in the list's order.
+    func groups(isLiked: (String) -> Bool) -> [SameSong.Group<RecentSearch>] {
+        SameSong.groups(entries, key: \.key, isLiked: { isLiked($0.id) })
     }
 
-    private nonisolated static func key(_ entry: Entry) -> String {
-        SameSong.key(title: entry.title, artist: entry.artist, album: entry.album)
-    }
-
-    /// Called when a song is tapped in Search: a new one goes to the top, others stay where they are.
+    /// A song or video was tapped in Search: a new one goes to the top, others stay where they are.
     func add(_ song: Song, isLiked: (String) -> Bool, at date: Date = Date()) {
-        var entry = Entry(videoID: song.videoID, title: song.title, artist: song.artist, album: song.album,
-                          duration: song.duration, artworkURL: song.artworkURL, isExplicit: song.isExplicit,
-                          playedAt: date)
-        switch SameSong.placement(of: entry, in: entries, key: Self.key, isLiked: { isLiked($0.videoID) }) {
+        add(RecentSearch(id: song.videoID, kind: song.isVideo ? .video : .song, title: song.title, artist: song.artist,
+                         album: song.album, duration: song.duration, artworkURL: song.artworkURL,
+                         isExplicit: song.isExplicit, playedAt: date), isLiked: isLiked)
+    }
+
+    /// An artist, album or playlist was opened from Search.
+    func add(page: SearchItem, at date: Date = Date()) {
+        guard let entry = RecentSearch(page: page, openedAt: date) else { return }
+        add(entry, isLiked: { _ in false })
+    }
+
+    private func add(_ new: RecentSearch, isLiked: (String) -> Bool) {
+        var entry = new
+        switch SameSong.placement(of: entry, in: entries, key: \.key, isLiked: { isLiked($0.id) }) {
         case .keep:
             return
         case let .replace(index):
             // The date is the place: the list is sorted by it when it is loaded.
             entry.playedAt = entries[index].playedAt
-            let key = Self.key(entry)
+            let key = entry.key
             entries[index] = entry
-            entries = entries.enumerated().filter { $0.offset == index || Self.key($0.element) != key }.map(\.element)
+            entries = entries.enumerated().filter { $0.offset == index || $0.element.key != key }.map(\.element)
         case .top:
             entries.insert(entry, at: 0)
         }
-        if entries.count > Self.maxSongs {
-            entries.removeLast(entries.count - Self.maxSongs)
+        if entries.count > Self.maxCount {
+            entries.removeLast(entries.count - Self.maxCount)
         }
         save()
     }
 
-    /// The row's X: every copy of the song, this list only.
-    func remove(_ videoIDs: [String]) {
-        entries.removeAll { videoIDs.contains($0.videoID) }
+    /// The row's X: every copy of the song, or the page; this list only.
+    func remove(_ ids: [String]) {
+        entries.removeAll { ids.contains($0.id) }
         save()
     }
 
     private func save() {
         file.save(entries)
+    }
+}
+
+extension Song {
+    /// A song or video of Recent searches.
+    init(_ recent: RecentSearch) {
+        self.init(videoID: recent.id, title: recent.title, artist: recent.artist, album: recent.album,
+                  duration: recent.duration, artworkURL: recent.artworkURL, isExplicit: recent.isExplicit,
+                  isVideo: recent.kind == .video)
     }
 }

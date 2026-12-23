@@ -44,7 +44,7 @@ Already decided for the next build: the last three signs and two small additions
 | Build (proposal) | Items | Before building |
 |---|---|---|
 | 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Built, b96, tested by Nikola 23 Dec |
-| 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Mockups done, scope confirmed (23 Dec) |
+| 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Coded and being built (23 Dec) |
 | 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
@@ -83,6 +83,13 @@ Not in it: 10 (in 0.43.0), 13 and 16 (left as they are), everything in the later
 7. **10A, long names:** two lines on album, YouTube playlist and own playlist pages. The small title after scrolling stays one line.
 
 Not in it: Settings (0.44.0), Home mixes, anything for downloading.
+
+Settled while coding (Claude):
+- A song tapped before the 5 seconds are over waits for the internet. Play, Shuffle, Next and the queue itself go on to a
+  saved song. Previous goes back to a saved one too, or restarts the song.
+- The song in the player stays bright. A saved album or playlist also opens from the phone when YouTube doesn't answer.
+- "Without internet" is what iOS reports: Wi-Fi that is connected but has no internet counts as online.
+- Opened without internet, the app dims at once, not after 5 seconds.
 
 ## Options and what is known
 

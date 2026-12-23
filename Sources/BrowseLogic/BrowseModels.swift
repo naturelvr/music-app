@@ -19,6 +19,8 @@ struct BrowseTrack: Hashable, Sendable, Codable {
     /// "1.6B plays" as YouTube Music writes it.
     var plays: String?
     var isExplicit: Bool = false
+    /// 0.43.0, Search: a video, not a song; `artist` is its channel.
+    var isVideo: Bool = false
 }
 
 enum ReleaseKind: String, Hashable, Sendable, Codable {
@@ -77,7 +79,7 @@ struct ArtistPage: Equatable, Sendable {
     var related: [BrowseArtist]
 }
 
-struct AlbumPage: Equatable, Sendable {
+struct AlbumPage: Equatable, Sendable, Codable {
     var title: String
     var kind: ReleaseKind
     var year: Int?
