@@ -154,7 +154,7 @@ The look is confirmed ("Use your picks", item 12 above). Tried on 23 Dec with ex
    Two per artist at most. Out: videos, live, covers, karaoke, sped up, remixes and Christmas songs (a mix of 30
    Christmas songs came out of the first try; it would have stayed until the end of January).
 4. **When.** Once a day, at the first opening after 4 in the morning, behind everything else. The old mixes stay until the new
-   ones are ready, and without internet. A page that is open and a queue that plays don't change. About 14 to 18 songs of 30
+   ones are ready, and without internet. A page that is open and a queue that plays don't change. About 11 to 16 songs of 30
    changed from one try to the next in the listening mixes, 16 to 22 in the artist mixes.
 5. **"+"** makes an own playlist with today's songs and turns into the check. It can't be tapped off: the playlist is deleted in
    Library like any other. **"..."**: Add to queue, Add to playlist, and Go to artist for an artist mix. No Share: there is no link.
