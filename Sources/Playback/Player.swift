@@ -627,6 +627,14 @@ final class Player {
         return seconds.isFinite ? max(seconds, 0) : 0
     }
 
+    /// For the progress bar (0.39.0): a song that continues somewhere shows that place from the start, not
+    /// 0:00 until the player has got there.
+    var shownSeconds: Double {
+        guard state != .playing, let id = currentEntry?.id,
+              let place = resumeAt[id] ?? (continueAt?.entryID == id ? continueAt?.position : nil) else { return elapsedSeconds }
+        return max(elapsedSeconds, place.seconds)
+    }
+
     /// Restarts the song if it's past 3 s, otherwise goes back one: in shuffle mode through the songs
     /// that really played (history), otherwise the song before in the order.
     func previous() {
@@ -668,7 +676,13 @@ final class Player {
         stopCrossfade()
         var target = max(seconds, 0)
         if let duration = currentDuration { target = min(target, max(duration - 0.5, 0)) }
-        player.seek(to: CMTime(seconds: target, preferredTimescale: 1000)) { [weak self] _ in
+        let place = CMTime(seconds: target, preferredTimescale: 1000)
+        // Not started yet: it continues here now, not where it was (0.39.0).
+        if let id = currentEntry?.id {
+            if resumeAt[id] != nil { resumeAt[id] = place }
+            if continueAt?.entryID == id { continueAt = (id, place) }
+        }
+        player.seek(to: place) { [weak self] _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.updateNowPlaying() } }
         }
         return true

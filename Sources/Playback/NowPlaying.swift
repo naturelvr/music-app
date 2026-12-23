@@ -99,6 +99,7 @@ final class NowPlaying {
             guard let image = await ArtworkLoader.shared.persistentImage(for: url, width: Self.artworkPixels,
                                                                          height: Self.artworkPixels),
                   !Task.isCancelled, self.artworkEntry == entryID else { return }
+            ArtworkLoader.shared.keepCurrent(image, of: url)
             self.artwork = Self.makeArtwork(Self.atMostVideoWide(image))
             if let last = self.last { self.update(last) }
         }

@@ -1,6 +1,7 @@
 import CoreGraphics
 import ImageIO
 import SwiftUI
+import Synchronization
 import UIKit
 
 /// Loads cover art at the size it is shown: requests that size from the
@@ -8,7 +9,7 @@ import UIKit
 /// images in a bounded memory cache. The URL cache keeps the bytes on disk.
 /// Videos (0.39.0): the largest still there is, without the film's black bars.
 final class ArtworkLoader: @unchecked Sendable {
-    // @unchecked: NSCache and URLSession are thread-safe; nothing else is stored.
+    // @unchecked: NSCache, URLSession and Mutex are thread-safe; nothing else is stored.
     static let shared = ArtworkLoader()
 
     enum Answer {
@@ -20,10 +21,13 @@ final class ArtworkLoader: @unchecked Sendable {
     }
 
     private let images = NSCache<NSString, UIImage>()
-    /// One picture per cover, up to the lock screen's size: there at once while a larger one loads (0.39.0).
+    /// The pictures of lists, one per cover: there at once while a larger one loads (0.39.0).
     private let early = NSCache<NSString, UIImage>()
-    /// Decoded bytes of the largest picture kept in `early`: a whole 1280 x 720 still.
-    private static let earlyLimit = 4 * 1024 * 1024
+    /// Decoded bytes of the largest picture kept in `early`, so a few big ones don't push out the rest.
+    private static let earlyLimit = 1024 * 1024
+    /// The current song's picture from the lock screen, kept until the next song: opening the player always
+    /// finds it (0.39.0).
+    private let current = Mutex<(url: URL, image: UIImage)?>(nil)
     private let session: URLSession
     /// The covers on disk (Settings > Storage, 0.23.0).
     private let diskCache = URLCache(memoryCapacity: 0, diskCapacity: 50 * 1024 * 1024)
@@ -45,6 +49,10 @@ final class ArtworkLoader: @unchecked Sendable {
         diskCache.removeAllCachedResponses()
         images.removeAllObjects()
         early.removeAllObjects()
+    }
+
+    func keepCurrent(_ image: UIImage, of url: URL) {
+        current.withLock { $0 = (url, image) }
     }
 
     // MARK: Pictures
@@ -94,7 +102,9 @@ final class ArtworkLoader: @unchecked Sendable {
 
     /// What is in memory already: this size, or the one another place has shown (0.39.0).
     func ready(_ url: URL, width: Int, height: Int) -> UIImage? {
-        images.object(forKey: Self.key(url, width, height)) ?? early.object(forKey: url.absoluteString as NSString)
+        if let exact = images.object(forKey: Self.key(url, width, height)) { return exact }
+        if let kept = current.withLock({ $0 }), kept.url == url { return kept.image }
+        return early.object(forKey: url.absoluteString as NSString)
     }
 
     /// Fetches a cover's file only, into the disk cache; nothing is decoded or kept in memory (0.37.1).

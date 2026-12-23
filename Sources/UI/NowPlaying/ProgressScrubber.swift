@@ -49,7 +49,7 @@ struct ProgressScrubber: View {
         if let held { return held.fraction }
         let duration = length
         guard duration > 0 else { return 0 }
-        let live = min(max(player.elapsedSeconds / duration, 0), 1)
+        let live = min(max(player.shownSeconds / duration, 0), 1)
         if let pending = pendingSeek, pending.song == player.currentEntry?.id, -pending.at.timeIntervalSinceNow < 2,
            abs(live - pending.fraction) * duration > 1.5 {
             return pending.fraction
@@ -61,7 +61,7 @@ struct ProgressScrubber: View {
         TimelineView(.periodic(from: .now, by: 0.5)) { _ in
             let problem = player.problem
             let duration = length
-            let seconds = duration > 0 ? fraction * duration : player.elapsedSeconds
+            let seconds = duration > 0 ? fraction * duration : player.shownSeconds
             ZStack(alignment: .topLeading) {
                 bar
                 if player.showsLoading, problem == nil {

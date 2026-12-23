@@ -14,7 +14,7 @@ enum FilmBars {
         let bottom = rows.reversed().prefix { $0 <= black }.count
         let bar = min(top, bottom)
         let height = Double(rows.count)
-        guard Double(bar) >= height * thinnest, Double(2 * bar) <= height * mostInAll else { return 0 }
+        guard bar > 0, Double(bar) >= height * thinnest, Double(2 * bar) <= height * mostInAll else { return 0 }
         // The bar's edge is soft: a little more goes.
         return bar + max(2, rows.count / 360)
     }
