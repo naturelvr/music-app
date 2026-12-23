@@ -1,6 +1,6 @@
 # 0.39.0
 
-Comes after 0.38.0. More items may be added before it starts.
+Comes after 0.38.0. Everything below is approved.
 
 ## Progress bar like the lock screen (approved 23 Dec: "It feels perfect")
 
@@ -50,7 +50,7 @@ Today there are two pictures: `coverView` (big) and `smallCover`, which fades in
 ## No taps through the controls (approved 23 Dec, with a lower line)
 
 - Cause: the lyrics reach the bottom of the screen; `LyricsPanel`'s mask only hides them and doesn't stop touches. Between the buttons a tap lands on a hidden word and the song jumps there.
-- Where the line is (proposed, waiting for the go-ahead; Nikola found 600 too high): taps on lyrics work down to y 636, where the progress bar's touch area starts. The lyrics are visible down to 648 instead of 600 (`Mask.bottomShown`), like the queue, so no invisible line can be tapped. Demo (local): `build/mockups/lyrics-line-demo.html`.
+- Where the line is (approved 23 Dec; 600 was too high): taps on lyrics work down to y 636, where the progress bar's touch area starts. The lyrics are visible down to 648 instead of 600 (`Mask.bottomShown`), like the queue, so no invisible line can be tapped. Demo (local): `build/mockups/lyrics-line-demo.html`.
 - While the controls show, everything below that line belongs to them. A tap between the buttons does nothing, except that the controls stay for another 4 s.
 - With the controls hidden (full-screen lyrics) everything works as today.
 - The queue already does this (`QueueListContainer.point(inside:)`): nothing to change there.
