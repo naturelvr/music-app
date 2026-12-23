@@ -8,23 +8,43 @@ Already decided for the next build: the last three signs and two small additions
 
 | # | Item | Claude's pick | Nikola's decision |
 |---|---|---|---|
-| 1 | Liked songs and play history can be lost if their file is damaged | B | open |
-| 2 | Long lists do too much work while scrolling | A | open |
-| 3 | E badge missing on songs started from Home or Your listening | A | open |
-| 4 | Your listening counts wrong | A | open |
-| 5 | Songs play at different loudness | A | open |
-| 6 | Offline is half done | A | open |
-| 7 | Search hides videos, also songs that exist only as a video | B | open |
-| 8 | Recent searches remember only songs | A | open |
-| 9 | Covers get only 50 MB on the phone | A | open |
-| 10 | Long album and playlist names are cut off | A | open |
-| 11 | Backup only by hand | A | open |
-| 12 | New releases on Home ignores followed artists | A | open |
-| 13 | One letter in Search shows an empty screen | A | open |
-| 14 | Pages that failed without internet wait for Retry | A | open |
-| 15 | A pasted YouTube link finds nothing in Search | A | open |
-| 16 | Library has no Find | B | open |
-| 17 | Old test tools in the debug screen | A | open |
+| 1 | Liked songs and play history can be lost if their file is damaged | B | **B** (23 Dec) |
+| 2 | Long lists do too much work while scrolling | A | **A** (23 Dec) |
+| 3 | E badge missing on songs started from Home or Your listening | A | **No E badge at all** (23 Dec): "i honestly dont want or need the e badge" |
+| 4 | Your listening counts wrong | A | **B** (23 Dec), mockup first |
+| 5 | Songs play at different loudness | A | **B** (23 Dec), mockup first |
+| 6 | Offline is half done | A | **A** (23 Dec), mockup first |
+| 7 | Search hides videos, also songs that exist only as a video | B | **B** (23 Dec), mockup first |
+| 8 | Recent searches remember only songs | A | **A** (23 Dec), mockup first |
+| 9 | Covers get only 50 MB on the phone | A | **A** (23 Dec) |
+| 10 | Long album and playlist names are cut off | A | Names in Search stay as they are (23 Dec). The page titles this item is about: open, asked again |
+| 11 | Backup only by hand | A | **A** (23 Dec), mockup first |
+| 12 | New releases on Home ignores followed artists | A | **New releases leaves Home** (23 Dec), replaced by mixes. Planned separately, see below |
+| 13 | One letter in Search shows an empty screen | A | **B** (23 Dec) |
+| 14 | Pages that failed without internet wait for Retry | A | **A** (23 Dec) |
+| 15 | A pasted YouTube link finds nothing in Search | A | **A** (23 Dec) |
+| 16 | Library has no Find | B | **B**, no Find in Library (23 Dec) |
+| 17 | Old test tools in the debug screen | A | **A** (23 Dec) |
+
+## After the decisions (23 Dec)
+
+**Nikola: confirm before changing anything.** The builds below are Claude's proposal, not confirmed yet.
+
+- **3, E badge.** Claude's reading, to confirm: it goes everywhere it shows today (Search, player, queue, albums,
+  playlists, liked songs). The app keeps the information in its files, so backups don't change.
+- **4.** The play log began with 0.23.0 (21 Dec), so minutes can only count from there. Older plays have a count, no minutes.
+- **10.** This is the big title on album and playlist pages, not Search.
+- **12, Home mixes.** Nikola's idea: mixes for followed artists and mixes based on listening, instead of New releases. Bigger
+  than the rest, so it gets its own design. New releases stays until the mixes are ready (Claude's proposal).
+- **13.** Tried on YouTube Music with t, k, đ, ж, 2: one letter does give about 30 results, mostly unrelated playlists and
+  videos. Told Nikola; B stands unless changed.
+
+| Build (proposal) | Items | Before building |
+|---|---|---|
+| 0.42.0 | 1B, 2A, 3, 9A, 13B, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Scope confirmed |
+| 0.43.0, Search and offline | 6A, 7B, 8A, 15A | Mockups |
+| 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
+| Own project | 12, Home mixes | Design talk, then mockups |
 
 ## Options and what is known
 
