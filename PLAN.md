@@ -53,20 +53,20 @@ A new chat should be able to continue from this file alone. Read this section, t
    - Demo with sound shown 23 Dec (`46-3-dj.html`). Look from pictures of Apple Music (9to5Mac, iDownloadBlog, Mac Observer): the old song's name stays until the end, the played part of the bar glows, "Mixing" stands between the dimmed times, the covers blend. The movement of the light is a guess: no recording could be watched.
    - Settings > Playback in the demo: under Crossfade a Style (DJ mix or Fade); DJ mix has Sound (Blend, Filter, Echo) and Length (Short, Medium, Long), Fade keeps its slider. A proposal, before Nikola's pictures of Spotify.
    - Differs from today's crossfade, where name and cover change when the fade starts (decided 22 Dec). In the demo Fade keeps that, DJ mix does it Apple's way.
-   - **DJ test build (0.47.0): scope, second proposal 24 Dec, waiting for Nikola.**
+   - **DJ test build (0.47.0): scope confirmed by Nikola on 24 Dec, with one change: the DJ works everywhere. Starts after 0.46.0 is built.**
      - Checked in Apple's documentation: iOS 27 has the Music Understanding framework. On the phone, without internet: every beat and bar, tempo, key, sections, and when each instrument plays. Not stated: how long it takes, and whether it works with the screen locked.
      - No second sound engine after all (Claude said so on 23 Dec). Bass and tempo can be changed in today's two players (`audioMix`, `rate`), but only for songs that are a file on the phone; `audioMix` and Music Understanding both exclude HLS. So with the DJ on, the next song is loaded whole while the current one plays.
-     - **Decided by Nikola, 24 Dec:** the DJ is not a separate feature. It belongs to Crossfade: turning Crossfade on in Settings opens its settings below, and one of them is a switch for the DJ. It has to be smart: it knows how to mix and never makes two songs sound bad together. No excessive mixing, just smooth.
-     - Proposed setting, drawn in `47-1-dj-in-crossfade.html` (laptop only): Crossfade's box gets a third row, "DJ" with a switch, below Length. On from the start, but only works while Crossfade is on. The queue's Crossfade button stays the one switch for both. Text below: "Mixes songs on the beat when they fit together. Others just fade. Not over AirPlay."
+     - **Decided by Nikola, 24 Dec:** the DJ is not a separate feature. It belongs to Crossfade: turning Crossfade on in Settings opens its settings below, and one of them is a switch for the DJ. It has to be smart: it knows how to mix and never makes two songs sound bad together. No excessive mixing, just smooth. While it is on it works everywhere: playlists, albums (also in their own order), mixes, the queue.
+     - Setting, drawn in `47-1-dj-in-crossfade.html` (laptop only): Crossfade's box gets a third row, "DJ" with a switch, below Length. On from the start, but only works while Crossfade is on. The queue's Crossfade button stays the one switch for both. Text below: "Mixes songs on the beat when they fit together. Others just fade. Not over AirPlay."
      - The earlier Style, Sound (Blend, Filter, Echo) and Short / Medium / Long from the first demo are dropped: the DJ picks by itself. Length is the most it may take.
-     - Proposed rules, in this order (the numbers are Claude's picks, to be tuned by ear):
+     - Rules, in this order (the numbers are Claude's picks, to be tuned by ear):
        1. Quiet ending: left out, so the mix happens while the music still plays. Singing is never left out.
        2. Tempos more than 6% apart, or no steady beat: no matching, a fade of 3 s at most, so the two beats hardly meet.
        3. Otherwise the beats line up, the new song starts on a bar, and the bass changes over half-way. As many whole bars as fit into Length. Pitch unchanged.
        4. Two singers never at once: fewer bars until only one sings.
        5. Keys that don't go together: over after one bar.
        6. Not even one bar fits: a fade of 2 s at most.
-     - Today's crossfade with the chosen Length: when a song isn't on the phone yet (mostly the first one), when its data is missing, and for an album played in its own order.
+     - Today's crossfade with the chosen Length: when a song isn't on the phone yet (mostly the first one), or when its data is missing.
      - In the test build the setting is already in its real place. The debug log lists each pair with tempo, key, the decision and its reason, so a bad mix can be traced.
      - Not in it: the look while mixing.
      - First a check on GitHub's Mac (macOS 27.0.1, so the framework is there): made-up music with a known tempo; are the beats found, and how far apart are they in the mix.
