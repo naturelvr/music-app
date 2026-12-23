@@ -40,17 +40,18 @@ Today there are two pictures: `coverView` (big) and `smallCover`, which fades in
   - If that load fails, the player stays grey until it is opened again or the song changes: `loadCover()` doesn't try again.
   - Fix: show the small picture that the list or the mini player already has at once, blend to the sharp one, and try again after a failed load. A cancelled load never clears a newer picture (`CoverArt`, `ArtworkView`, `WideArtwork`).
 
-## Smooth progress bar (asked for 23 Dec, demo sent, waiting for the go-ahead)
+## Smooth progress bar (approved 23 Dec)
 
 - Cause: `ProgressScrubber` redraws every 0.5 s, so the bar moves about 0.7 pt (2 pixels) at a time.
 - The fill moves with every frame while music plays and the player is on screen. Paused, loading or in the background: it stands still and nothing redraws. Low Power Mode: as today, twice a second.
 - Only the fill redraws that often; the times keep their own slow clock.
 - Check in the simulator: processor use with the player open, before and after.
 
-## No taps through the controls (asked for 23 Dec, waiting for the go-ahead)
+## No taps through the controls (approved 23 Dec, with a lower line)
 
 - Cause: the lyrics reach the bottom of the screen; `LyricsPanel`'s mask only hides them and doesn't stop touches. Between the buttons a tap lands on a hidden word and the song jumps there.
-- While the controls show, everything from y 600 down belongs to them. A tap between the buttons does nothing, except that the controls stay for another 4 s.
+- Where the line is (proposed, waiting for the go-ahead; Nikola found 600 too high): taps on lyrics work down to y 636, where the progress bar's touch area starts. The lyrics are visible down to 648 instead of 600 (`Mask.bottomShown`), like the queue, so no invisible line can be tapped. Demo (local): `build/mockups/lyrics-line-demo.html`.
+- While the controls show, everything below that line belongs to them. A tap between the buttons does nothing, except that the controls stay for another 4 s.
 - With the controls hidden (full-screen lyrics) everything works as today.
 - The queue already does this (`QueueListContainer.point(inside:)`): nothing to change there.
 - Swiping down to close the player still works from there.
