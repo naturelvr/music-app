@@ -37,6 +37,13 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Claude's new proposal: keep moving behind lyrics and queue, with Vela's own blur. The blurred copy is made once per album, small, not live (battery): flashes and cuts evened out over about 1 s, never brighter than the still blurred cover. Largest step between two frames for After Hours: 1.0% instead of 13.9%. Small cover still. Blur stays on when the song changes. Demo `46-4-moving-lyrics.html` (laptop only). Waiting for Nikola.
 - Possible addition, not decided: the moving cover on the lock screen. Since iOS 26 other apps may do this too (`MPMediaItemAnimatedArtwork`).
 
+**Order after 0.47.0 (Nikola, 24 Dec). Each build still needs its own scope and go-ahead.**
+1. 0.48.0: finish the DJ: rules tuned by ear after the 0.47.0 test, and the Apple Music look while mixing (needs Nikola's Spotify pictures and a recording of Apple Music mixing). Also the moving cover on the lock screen (`MPMediaItemAnimatedArtwork`; the video must be a file on the phone, which it is; effect on the battery not known). If the DJ fails its test, only the lock screen cover.
+2. 0.49.0: something Nikola has in mind; a video and a description are coming.
+3. 0.50.0: clean-up, no new features, only what bothers in daily use.
+4. Then syncing and the Linux app, with a plan of their own. Syncing first. Proposed by Claude, Nikola didn't object.
+- Claude's advice: leave YouTube's charts and moods out of Search.
+
 **Ideas after 0.45.0 (Nikola, 23 Dec). Order decided 23 Dec ("Yes, that order"): 0.46.0 = lyrics and moving covers, then a test build of the DJ. The exact scope of each build still needs Nikola's go-ahead.**
 1. **Lyrics:** after scrolling by hand they should go back to the playing line smoothly instead of jumping.
    - From the code, not seen on a phone: `LyricsPanel.follow` uses the glide of a line change for the way back too: always 0.5 s, whatever the distance (about 70% of the way in the first 0.1 s), and rows further down start later.
