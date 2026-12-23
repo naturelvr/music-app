@@ -52,6 +52,6 @@ Today there are two pictures: `coverView` (big) and `smallCover`, which fades in
 - Cause: the lyrics reach the bottom of the screen; `LyricsPanel`'s mask only hides them and doesn't stop touches. Between the buttons a tap lands on a hidden word and the song jumps there.
 - While the controls show, everything from y 600 down belongs to them. A tap between the buttons does nothing, except that the controls stay for another 4 s.
 - With the controls hidden (full-screen lyrics) everything works as today.
-- The queue's list also reaches the bottom behind the controls (a mask on its layer), so it gets the same block, from where its rows end.
+- The queue already does this (`QueueListContainer.point(inside:)`): nothing to change there.
 - Swiping down to close the player still works from there.
 - Demo of both (local): `build/mockups/smooth-bar-demo.html`.
