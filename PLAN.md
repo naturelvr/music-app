@@ -8,17 +8,17 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **Next (23 Dec): Audit 2, `design/AUDIT-2.md`: Nikola has decided all 17 items.** Proposed: builds 0.42.0 to 0.44.0, then Home mixes as its own project. 0.42.0 b96 is tested (23 Dec). 0.43.0 b97 is tested (two bugs, fixed in 0.44.0). 0.44.0 b98 is tested (23 Dec). 0.45.0 b99 (Home mixes) is tested (23 Dec); with it the whole audit list is built and tested. After that: "Ideas after 0.45.0" below. Confirm each later build with Nikola first.
 
-**0.46.0, proposed scope (23 Dec), waiting for Nikola's go-ahead. Nothing is built yet.**
+**0.46.0, confirmed by Nikola on 23 Dec ("Start building"). Being built.**
 1. Lyrics go back to the playing line as in the demo (values below, under "Ideas"). Only after scrolling by hand: line changes, taps on a word and Reduce Motion stay as they are.
 2. Moving covers as in the mockup, Apple Music's 3:4 version:
    - The big cover in the player moves; it plays and stops with the song. Mini player, lock screen and the small cover at the top keep the still picture.
    - Behind lyrics and queue: a blurred copy of the moving cover, made once per album. Nikola picks the style in Settings (below).
    - Only when artist and album name match, otherwise the still cover. Also still with Reduce Motion and in Low Power Mode.
    - Loaded on Wi-Fi only (1078 x 1438, 8 MB for each of the two albums measured), then kept on the phone: up to 500 MB, the longest unused go first. Counted in Settings > Storage > Cache and removed by Clear cache.
-3. Setting (Nikola, 23 Dec: a switch to turn it off; the choices show only while it is on; the three need names of their own, not "Like Spotify"). Proposed in `46-5-setting.html`, waiting for his yes:
+3. Setting (Nikola, 23 Dec: a switch to turn it off; the choices show only while it is on; the three need names of their own, not "Like Spotify"). Drawn in `46-5-setting.html`, confirmed 23 Dec:
    - Settings > Appearance: switch "Moving covers", on from the start. Off: still covers everywhere, as in 0.45.0, and nothing is loaded or asked from Apple.
    - Only while it is on, opening as Crossfade's Length does: "Behind lyrics and queue" with Soft (from the start; blur 60 pt, flashes and cuts evened out over about 1 s, never brighter than the still blurred cover), Vivid (as measured in Spotify: blur 24 pt, x 0.48 plus 28, cuts and flashes stay) and Still (the normal blurred cover; the big cover still moves while they are closed).
-   - Queue open (Nikola asked how it looks, 23 Dec). Proposed in `46-6-queue.html` (laptop only), waiting for his yes: the queue itself stays as it is; only the background moves. Same style as behind the lyrics, one setting for both, and it runs on without a break when switching between lyrics and queue. Still while the song is paused.
+   - Queue open (Nikola asked how it looks, 23 Dec). Drawn in `46-6-queue.html` (laptop only), confirmed 23 Dec: the queue itself stays as it is; only the background moves. Same style as behind the lyrics, one setting for both, and it runs on without a break when switching between lyrics and queue. Still while the song is paused.
    - Vivid is 35% darker behind the queue than behind the lyrics. Measured over the loop on two covers, lowest contrast of the small artist lines: today 3.9 (SOS) and 4.1 (After Hours), Soft 3.9 and 4.0, Vivid 2.7 and 3.1, Vivid darker 3.8 and 3.9.
    - To check on the phone: scrolling and dragging in the queue stay as smooth as before.
    - Not in this build: the lock screen, the DJ.
