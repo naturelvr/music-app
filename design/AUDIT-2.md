@@ -45,7 +45,7 @@ Already decided for the next build: the last three signs and two small additions
 |---|---|---|
 | 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Built, b96, tested by Nikola 23 Dec |
 | 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Built and sent as b97 (23 Dec), not tested yet |
-| 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
+| 0.44.0, Settings | 4B, 5B, 11A | Mockups drawn 23 Dec, not confirmed yet |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
 ### 0.42.0 in detail (built as b96; confirmed by Nikola 23 Dec, second copies for all five files included)
@@ -90,6 +90,23 @@ Settled while coding (Claude):
 - The song in the player stays bright. A saved album or playlist also opens from the phone when YouTube doesn't answer.
 - "Without internet" is what iOS reports: Wi-Fi that is connected but has no internet counts as online.
 - Opened without internet, the app dims at once, not after 5 seconds.
+
+### 0.44.0 in detail (Claude's proposal, 23 Dec; NOT confirmed by Nikola yet)
+
+Mockups on the laptop only: `build/mockups/44-*.png`.
+
+1. **4B, Your listening:** a switch at the top, minutes / plays / songs, one row per song (copies joined, `SameSong`). The whole
+   page follows the switch. Plays from before 21 Dec have a count but no minutes; one line under All time says so.
+   Open: "This month" as decided, or "Last 30 days" (Claude's pick: "This month" is empty on the 1st of every month).
+2. **5B, "Even volume"** in Settings > Playback, on from the start. Only turns loud songs down, so music gets quieter overall;
+   quiet songs can't be raised. A saved song without the value gets it for the next play, never in the middle of a song.
+   No value from YouTube: the song plays as now.
+   The check on more songs failed: YouTube answered the laptop with a bot check (23 Dec, 2 of 2 songs, stopped there). Known from
+   one song only. So the debug report gets a line per song with its value, to check on the phone.
+3. **11A, "Weekly backup"** in Settings > Storage, off until a folder is picked (Apple allows keeping access to a picked folder).
+   Runs when the app is opened and the last one is a week old; there is no backup while the app stays closed. Keeps the newest
+   four and deletes only files it made itself, never exported ones. Folder gone: red text there and "Weekly backup stopped"
+   under Storage, no pop-up. After deleting and reinstalling the app the folder has to be picked again.
 
 ## Options and what is known
 
