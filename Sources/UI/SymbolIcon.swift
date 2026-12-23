@@ -26,6 +26,18 @@ enum AppSymbol {
     static let close = "xmark"
     static let plus = "plus"
     static let addSong = "plus.circle"
+    // One by one (0.41.0).
+    static let minus = "minus"
+    static let camera = "camera.fill"
+    static let options = "line.3.horizontal.decrease"
+    static let check = "checkmark"
+    static let saved = "checkmark.circle.fill"
+    static let clear = "xmark.circle.fill"
+    static let edit = "pencil"
+    static let details = "info.circle"
+    static let removeSaved = "minus.circle"
+    static let brush = "paintbrush.fill"
+    static let disk = "internaldrive.fill"
 }
 
 /// A system icon whose DRAWN part is exactly `width` wide and sits in the middle of the view

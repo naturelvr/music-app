@@ -40,23 +40,23 @@ struct LibraryScreen: View {
         var rest: [LibraryItem] = []
         if !likes.isEmpty {
             all.append(LibraryItem(id: "liked", title: LibraryStrings.likedSongs, kind: .liked,
-                                   pinned: true, covers: [], lastChange: likes.lastChange ?? .distantPast))
+                                   covers: [], lastChange: likes.lastChange ?? .distantPast))
         }
         for playlist in playlists.all {
             rest.append(.playlist(playlist, image: playlists.coverImage(playlist.id)))
         }
         for artist in collections.artists {
-            rest.append(LibraryItem(id: "artist:" + artist.id, title: artist.name, kind: .artist, pinned: false,
+            rest.append(LibraryItem(id: "artist:" + artist.id, title: artist.name, kind: .artist,
                                     covers: [artist.photoURL.flatMap(URL.init(string:))], lastChange: artist.savedAt,
                                     browseID: artist.id))
         }
         for album in collections.albums {
-            rest.append(LibraryItem(id: "album:" + album.id, title: album.title, kind: .album, pinned: false,
+            rest.append(LibraryItem(id: "album:" + album.id, title: album.title, kind: .album,
                                     covers: [album.artworkURL.flatMap(URL.init(string:))], lastChange: album.savedAt,
                                     browseID: album.id, owner: album.artist, releaseKind: album.kind))
         }
         for saved in collections.playlists {
-            rest.append(LibraryItem(id: "yt:" + saved.id, title: saved.title, kind: .ytPlaylist, pinned: false,
+            rest.append(LibraryItem(id: "yt:" + saved.id, title: saved.title, kind: .ytPlaylist,
                                     covers: [saved.artworkURL.flatMap(URL.init(string:))], lastChange: saved.savedAt,
                                     browseID: saved.id, owner: saved.owner))
         }
@@ -72,7 +72,6 @@ struct LibraryScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
-                    sortRow
                     if items.isEmpty {
                         Text(LibraryStrings.empty)
                             .font(.system(size: V.Empty.fontSize))
@@ -118,6 +117,7 @@ struct LibraryScreen: View {
                 .padding(.leading, Hd.titleMarginLeft)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
+            optionsMenu
             // Plus: the Create sheet (0.15.0). 0.22.0: the inert search icon is gone (Search is a tab).
             Button(action: onCreate) {
                 SymbolIcon(name: AppSymbol.plus, width: Hd.plusWidth)
@@ -135,65 +135,34 @@ struct LibraryScreen: View {
         .padding(.top, Hd.marginTop)
     }
 
-    // MARK: Sort row
-
-    private var sortRow: some View {
-        typealias S = V.SortRow
-        let toggleIcon = layout == .list ? V.Icon.grid : V.Icon.list
-        return HStack(spacing: 0) {
-            sortMenu
-            Spacer(minLength: 0)
-            Button {
-                layout = layout == .list ? .grid : .list
-            } label: {
-                Image(toggleIcon)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: S.toggleIconSize, height: S.toggleIconSize)
-                    .padding(S.togglePadding)
-                    // 44 pt touch target around the 20 pt box, without moving it.
-                    .contentShape(Rectangle().inset(by: -(S.toggleHitSize - S.toggleIconSize - 2 * S.togglePadding) / 2))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(layout == .list ? LibraryStrings.showGrid : LibraryStrings.showList)
-        }
-        .foregroundStyle(H.Colours.textMain)
-        .frame(height: S.height)
-        .padding(.leading, S.paddingLeft)
-        .padding(.trailing, S.paddingRight)
-        .padding(.top, S.marginTop)
-    }
-
-    /// The current order; tap for the choices (0.25.0).
-    private var sortMenu: some View {
-        typealias S = V.SortRow
-        // 44 pt touch target around the 24 pt row, without moving it.
-        let extra = (S.toggleHitSize - S.height) / 2
+    /// List or grid and the order, in one button (0.41.0); it replaced the row under the title.
+    private var optionsMenu: some View {
+        typealias Hd = V.Header
+        // 44 pt touch target around the 40 pt box, without moving it.
+        let extra = (Hd.optionsHitSize - Hd.buttonSize) / 2
         return Menu {
+            Picker(LibraryStrings.options, selection: $layout) {
+                Text(LibraryStrings.list).tag(Layout.list)
+                Text(LibraryStrings.grid).tag(Layout.grid)
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
             Picker(MyPlaylistStrings.chipSort, selection: $sortRaw) {
                 SortChoices(options: PlaylistSort.libraryOptions)
             }
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            HStack(spacing: S.iconTextGap) {
-                Image(V.Icon.sort)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: S.sortIconWidth, height: S.sortIconHeight)
-                Text(EditStrings.sortName(sort))
-                    .font(.system(size: S.textSize))
-            }
-            .foregroundStyle(H.Colours.textMain)
-            .frame(height: S.height)
-            .padding(extra)
-            .contentShape(.rect)
+            SymbolIcon(name: AppSymbol.options, width: Hd.optionsWidth)
+                .foregroundStyle(H.Colours.textMain)
+                .frame(width: Hd.optionsHitSize, height: Hd.optionsHitSize)
+                .contentShape(.rect)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .padding(-extra)
-        .accessibilityLabel(MyPlaylistStrings.chipSort)
-        .accessibilityValue(EditStrings.sortName(sort))
+        .accessibilityLabel(LibraryStrings.options)
+        .accessibilityValue("\(layout == .list ? LibraryStrings.list : LibraryStrings.grid), \(EditStrings.sortName(sort))")
     }
 
     /// What touch and hold is about; nil if the entry has just gone.
@@ -297,7 +266,6 @@ struct LibraryItem: Identifiable {
     let id: String
     let title: String
     let kind: Kind
-    let pinned: Bool
     /// Playlists: 4 covers = 2 x 2 collage, 1 = that cover alone, none = placeholder.
     let covers: [URL?]
     let lastChange: Date
@@ -318,49 +286,37 @@ struct LibraryItem: Identifiable {
         case let .single(url): covers = [URL(string: url)]
         case let .grid(urls): covers = urls.map { URL(string: $0) }
         }
-        return LibraryItem(id: playlist.id.uuidString, title: playlist.name, kind: .playlist, pinned: false,
+        return LibraryItem(id: playlist.id.uuidString, title: playlist.name, kind: .playlist,
                            covers: covers, lastChange: playlist.createdAt, playlistID: playlist.id, customImage: image)
     }
 }
 
-/// Pin (if pinned) + "Playlist"; my playlists add " • nikola" (Library board).
+/// "Playlist", "Artist" or the kind of album; my playlists add " • nikola" (Library board).
 private struct LibrarySubtitle: View {
     let item: LibraryItem
-    private typealias P = LibraryValues.Pin
 
     var body: some View {
-        HStack(spacing: P.gap) {
-            if item.pinned {
-                Image(LibraryValues.Icon.pin)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: P.size, height: P.size)
-                    .rotationEffect(.degrees(P.rotation))
-                    .foregroundStyle(AppAccent.color)
-                    .accessibilityLabel(LibraryStrings.pinned)
-            }
-            Group {
-                if item.kind == .playlist || item.kind == .album || item.kind == .ytPlaylist {
-                    // Library board: "Playlist", the dot (11 pt, 5 pt each side), the owner.
-                    HStack(spacing: 0) {
-                        Text(item.kind == .album ? ArtistStrings.kind(item.releaseKind ?? .album) : LibraryStrings.typePlaylist)
-                        Text(verbatim: "•")
-                            .font(.system(size: 11))
-                            .baselineOffset(1)
-                            .padding(.horizontal, 5)
-                        Text(verbatim: item.kind == .playlist ? MyPlaylistStrings.ownerName : (item.owner ?? ""))
-                    }
-                } else if item.kind == .artist {
-                    Text(ArtistStrings.artist)
-                } else {
-                    Text(LibraryStrings.typePlaylist)
+        Group {
+            if item.kind == .playlist || item.kind == .album || item.kind == .ytPlaylist {
+                // Library board: "Playlist", the dot (11 pt, 5 pt each side), the owner.
+                HStack(spacing: 0) {
+                    Text(item.kind == .album ? ArtistStrings.kind(item.releaseKind ?? .album) : LibraryStrings.typePlaylist)
+                    Text(verbatim: "•")
+                        .font(.system(size: 11))
+                        .baselineOffset(1)
+                        .padding(.horizontal, 5)
+                    Text(verbatim: item.kind == .playlist ? MyPlaylistStrings.ownerName : (item.owner ?? ""))
                 }
+            } else if item.kind == .artist {
+                Text(ArtistStrings.artist)
+            } else {
+                Text(LibraryStrings.typePlaylist)
             }
-                .font(.system(size: LibraryValues.List.subtitleSize))
-                .foregroundStyle(HomeValues.Colours.textSecondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
         }
+        .font(.system(size: LibraryValues.List.subtitleSize))
+        .foregroundStyle(HomeValues.Colours.textSecondary)
+        .lineLimit(1)
+        .truncationMode(.tail)
     }
 }
 

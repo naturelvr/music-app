@@ -149,7 +149,7 @@ struct DetailsSheet: View {
     }
 }
 
-/// The cover with a pencil badge: tapping it picks a photo.
+/// The cover with a camera badge (0.41.0): tapping it picks a photo.
 private struct CoverPickerLabel: View {
     let image: UIImage?
     let playlist: Playlist
@@ -161,9 +161,8 @@ private struct CoverPickerLabel: View {
                 .clipShape(.rect(cornerRadius: 8))
             ZStack {
                 Circle().fill(.black.opacity(0.45))
-                PencilShape()
-                    .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                    .frame(width: 16, height: 16)
+                SymbolIcon(name: AppSymbol.camera, width: 17)
+                    .foregroundStyle(.white)
             }
             .frame(width: 30, height: 30)
             .padding(8)
@@ -178,21 +177,5 @@ private struct CoverPickerLabel: View {
         } else {
             LibraryCover(item: LibraryItem.playlist(playlist), size: DetailsSheet.coverSize, radius: 8)
         }
-    }
-}
-
-/// Pencil in a 24 grid: M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8 18.5z.
-private struct PencilShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 24
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
-        var p = Path()
-        p.move(to: pt(4, 20))
-        p.addLine(to: pt(5, 15.5))
-        p.addLine(to: pt(16, 4.5))
-        p.addQuadCurve(to: pt(19, 7.5), control: pt(19.6, 3.9))
-        p.addLine(to: pt(8, 18.5))
-        p.closeSubpath()
-        return p
     }
 }

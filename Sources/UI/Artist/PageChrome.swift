@@ -214,26 +214,35 @@ struct PageActionsRow<Third: View>: View {
     }
 }
 
-/// Accent circle with a dark tick (liked song, followed artist, saved album).
+/// Accent circle with Apple's tick, dark (followed artist, saved album or playlist).
 struct AccentCheck: View {
     let size: CGFloat
 
     var body: some View {
         ZStack {
             Circle().fill(AppAccent.color)
-            Path { p in
-                p.move(to: CGPoint(x: size * 0.31, y: size * 0.52))
-                p.addLine(to: CGPoint(x: size * 0.44, y: size * 0.65))
-                p.addLine(to: CGPoint(x: size * 0.69, y: size * 0.38))
-            }
-            .stroke(A.Colours.chipInk, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round, lineJoin: .round))
+            SymbolIcon(name: AppSymbol.check, width: 18)
+                .foregroundStyle(A.Colours.chipInk)
         }
         .frame(width: size, height: size)
     }
 }
 
+/// The filled star of a liked song in a row (0.41.0; was a tick), in the middle of `box`.
+struct LikedMark: View {
+    let box: CGFloat
+
+    var body: some View {
+        SymbolIcon(name: AppSymbol.starFilled, width: 17)
+            .foregroundStyle(AppAccent.color)
+            .frame(width: box, height: box)
+            .accessibilityElement()
+            .accessibilityLabel(PlaylistStrings.likedTitle)
+    }
+}
+
 /// A song row (64 pitch): optional number column (Popular), cover 48, title, subtitle with the E
-/// badge, the liked check and the dots (song menu).
+/// badge, the liked star and the dots (song menu).
 struct BrowseSongRow: View {
     let song: Song
     var number: Int? = nil
@@ -276,9 +285,8 @@ struct BrowseSongRow: View {
                     .padding(.leading, R.textGap)
                     Spacer(minLength: 8)
                     if isLiked {
-                        AccentCheck(size: R.checkSize)
+                        LikedMark(box: R.starBox)
                             .padding(.trailing, 4)
-                            .accessibilityLabel(PlaylistStrings.likedTitle)
                     }
                 }
                 .frame(height: R.pitch)

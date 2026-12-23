@@ -533,12 +533,11 @@ struct SettingsCellText: View {
 
 /// The quiet grey icon square.
 private struct SettingsIcon: View {
-    let glyph: SettingsGlyph.Kind
+    let glyph: SettingsGlyph
 
     var body: some View {
-        SettingsGlyph(kind: glyph)
-            .stroke(C.text, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-            .frame(width: S.Group.glyph, height: S.Group.glyph)
+        SymbolIcon(name: glyph.symbol, width: glyph.width)
+            .foregroundStyle(C.text)
             .frame(width: S.Group.icon, height: S.Group.icon)
             .background(C.iconFill, in: .rect(cornerRadius: S.Group.iconRadius))
     }
@@ -562,7 +561,7 @@ struct SettingsSwitchCell: View {
 
 /// A category: quiet grey icon square, title and subtitle, chevron.
 struct SettingsCategoryCell: View {
-    let glyph: SettingsGlyph.Kind
+    let glyph: SettingsGlyph
     let title: String
     let subtitle: String
     let action: () -> Void
@@ -682,31 +681,24 @@ struct SettingsChevron: View {
     }
 }
 
-/// The category glyphs, drawn in a 24 x 24 box as in the demo.
-struct SettingsGlyph: Shape {
-    enum Kind { case play, brush, disk }
-    let kind: Kind
+/// The categories' signs: Apple's, filled (0.41.0), each with its drawn width.
+enum SettingsGlyph {
+    case play, brush, disk
 
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 24
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
-        var p = Path()
-        switch kind {
-        case .play:
-            p.move(to: pt(7, 4.5))
-            p.addLine(to: pt(19, 12))
-            p.addLine(to: pt(7, 19.5))
-            p.closeSubpath()
-        case .brush:
-            p.addEllipse(in: CGRect(origin: pt(3.5, 3.5), size: CGSize(width: 17 * s, height: 17 * s)))
-            p.addEllipse(in: CGRect(origin: pt(9, 9), size: CGSize(width: 6 * s, height: 6 * s)))
-        case .disk:
-            p.addRoundedRect(in: CGRect(origin: pt(4, 5), size: CGSize(width: 16 * s, height: 14 * s)),
-                             cornerSize: CGSize(width: 3 * s, height: 3 * s))
-            p.move(to: pt(4, 13))
-            p.addLine(to: pt(20, 13))
+    var symbol: String {
+        switch self {
+        case .play: AppSymbol.play
+        case .brush: AppSymbol.brush
+        case .disk: AppSymbol.disk
         }
-        return p
+    }
+
+    var width: CGFloat {
+        switch self {
+        case .play: 13.5
+        case .brush: 17
+        case .disk: 19
+        }
     }
 }
 

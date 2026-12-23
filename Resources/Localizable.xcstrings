@@ -1091,32 +1091,32 @@
         }
       }
     },
-    "library.pinned" : {
+    "library.options" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pinned"
+            "value" : "View and sort"
           }
         }
       }
     },
-    "library.showGrid" : {
+    "library.grid" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show as grid"
+            "value" : "Grid"
           }
         }
       }
     },
-    "library.showList" : {
+    "library.list" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show as list"
+            "value" : "List"
           }
         }
       }

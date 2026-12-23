@@ -20,8 +20,11 @@ enum LibraryValues {
         static let titleWeight: Font.Weight = .bold // 700
         static let titleTracking: CGFloat = -0.3
         static let titleMarginLeft: CGFloat = 12
-        /// Search-in-library and new-playlist buttons (both inert for now).
+        /// The boxes of the options and new-playlist buttons.
         static let buttonSize: CGFloat = 40
+        /// List / grid and the order: three shrinking lines (0.41.0), 44 pt touch target.
+        static let optionsWidth: CGFloat = 20
+        static let optionsHitSize: CGFloat = 44
         static let plusWidth: CGFloat = 18.2
         static let plusMarginLeft: CGFloat = 8
     }
@@ -41,23 +44,6 @@ enum LibraryValues {
         static let height: CGFloat = 27
         static let horizontalPadding: CGFloat = 12
         static let textSize: CGFloat = 13.5
-    }
-
-    enum SortRow {
-        /// With the pills hidden this is measured from the header's bottom.
-        static let marginTop: CGFloat = 16
-        static let height: CGFloat = 24
-        static let paddingLeft: CGFloat = 18
-        static let paddingRight: CGFloat = 20
-        static let sortIconWidth: CGFloat = 13
-        static let sortIconHeight: CGFloat = 14
-        static let iconTextGap: CGFloat = 10
-        static let textSize: CGFloat = 13
-        static let toggleIconSize: CGFloat = 12
-        /// HTML: padding 4 around the toggle icon (12 + 2 x 4 = 20 pt visual box).
-        static let togglePadding: CGFloat = 4
-        /// Real touch target (Nikola: at least 44).
-        static let toggleHitSize: CGFloat = 44
     }
 
     enum List {
@@ -93,13 +79,6 @@ enum LibraryValues {
         static let subtitleLineHeight: CGFloat = 16
     }
 
-    /// Accent (AppAccent.color) pin, 14 pt, rotated 45 degrees, 4 pt before the subtitle.
-    enum Pin {
-        static let size: CGFloat = 14
-        static let rotation: Double = 45
-        static let gap: CGFloat = 4
-    }
-
     enum Cover {
         /// Liked songs: linear-gradient(135deg, #4a1ff0, #6a7df5 62%, #a8e6cf).
         static let likedStops: [Gradient.Stop] = [
@@ -113,20 +92,12 @@ enum LibraryValues {
         static let collageCount = 4
     }
 
-    /// One quiet line under the sort row when the library is empty.
+    /// One quiet line under the header when the library is empty.
     enum Empty {
         static let fontSize: CGFloat = 15
         /// Claude's proposal: same spacing as the list's margin-top.
         static let marginTop: CGFloat = 14
         static let paddingLeft: CGFloat = 16
-    }
-
-    enum Icon {
-        /// Same drawing as the dock's search icon (24 viewBox, stroke 2).
-        static let sort = "sort"
-        static let grid = "view-grid"
-        static let list = "view-list"
-        static let pin = "pin"
     }
 
     /// `@AppStorage` key for list / grid.

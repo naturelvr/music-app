@@ -49,7 +49,9 @@ enum EditSheetValues {
     static let handleTouchMinX: CGFloat = 340
     static let selectedFill = Color.white.opacity(0.07)
     static let ring = Color(hex: 0xF4F6F7, opacity: 0.6)
-    static let minusRing = Color(hex: 0xF4F6F7, opacity: 0.75)
+    /// Remove (0.41.0): Apple's filled circle in grey, white line 10.8 wide.
+    static let minusFill = Color(hex: 0xF4F6F7, opacity: 0.28)
+    static let minusWidth: CGFloat = 10.8
 }
 
 /// Edit playlist: remove (minus), reorder (handle), Select -> Move (To top / To bottom) / Remove.
@@ -153,14 +155,15 @@ struct PlaylistEditSheet: View {
             case .edit:
                 barPill(EditStrings.select, enabled: true, fill: true) { session.startSelecting() }
             case .select:
-                barCircle(symbol: AppSymbol.close, width: V.barCloseWidth) { session.stopSelecting() }
+                barCircle(symbol: AppSymbol.close, width: V.barCloseWidth, weight: .semibold) { session.stopSelecting() }
                     .accessibilityLabel(EditStrings.cancel)
                 barPill(EditStrings.move, enabled: session.actionsEnabled) { session.showMove() }
                 barPill(EditStrings.remove, enabled: session.actionsEnabled) {
                     withAnimation { session.removeSelected() }
                 }
             case .move:
-                barCircle(symbol: AppSymbol.back, width: V.barBackWidth) { session.backFromMove() }
+                barCircle(symbol: AppSymbol.back, width: V.barBackWidth,
+                          weight: PlaylistValues.Back.iconWeight) { session.backFromMove() }
                     .accessibilityLabel(PlaylistStrings.back)
                 barPill(EditStrings.toTop, enabled: true) { withAnimation { session.moveSelected(toTop: true) } }
                 barPill(EditStrings.toBottom, enabled: true) { withAnimation { session.moveSelected(toTop: false) } }
@@ -185,9 +188,10 @@ struct PlaylistEditSheet: View {
     }
 
     /// Close and Back while selecting: Apple's, in small circles.
-    private func barCircle(symbol: String, width: CGFloat, action: @escaping () -> Void) -> some View {
+    private func barCircle(symbol: String, width: CGFloat, weight: UIImage.SymbolWeight,
+                           action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            SymbolIcon(name: symbol, width: width, weight: PlaylistValues.Back.iconWeight)
+            SymbolIcon(name: symbol, width: width, weight: weight)
                 .foregroundStyle(MyPlaylistValues.Colours.text)
                 .frame(width: V.barHeight, height: V.barHeight)
                 .background(V.barFill, in: .circle)
@@ -258,9 +262,11 @@ private struct EditRow: View {
         switch mode {
         case .edit:
             ZStack {
-                Circle().strokeBorder(V.minusRing, lineWidth: 1.6)
-                Capsule().fill(V.minusRing).frame(width: 9, height: 1.6)
+                Circle().fill(V.minusFill)
+                SymbolIcon(name: AppSymbol.minus, width: V.minusWidth, weight: .bold)
+                    .foregroundStyle(.white)
             }
+            .accessibilityElement()
             .accessibilityLabel(EditStrings.remove)
         case .select, .move:
             if selected {

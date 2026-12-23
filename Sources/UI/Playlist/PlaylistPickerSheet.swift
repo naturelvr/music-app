@@ -117,7 +117,7 @@ struct PlaylistPickerSheet: View {
     private var likedRow: some View {
         let isChecked = likedChecked
         return row(cover: LibraryCover(item: LibraryItem(id: "liked", title: PlaylistStrings.likedTitle, kind: .liked,
-                                                         pinned: true, covers: [], lastChange: .distantPast),
+                                                         covers: [], lastChange: .distantPast),
                                        size: P.coverSize, radius: P.coverRadius),
                    name: PlaylistStrings.likedTitle, count: nil, checked: isChecked) {
             guard songs.count == 1, let song = songs.first else { return }

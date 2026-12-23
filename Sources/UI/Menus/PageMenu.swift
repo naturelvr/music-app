@@ -95,12 +95,12 @@ struct PageMenu: View {
         case .sort: "arrow.up.arrow.down"
         case .share: MenuSymbols.share
         case .addToThisPlaylist: "plus.circle"
-        case .editPlaylist: "line.3.horizontal"
-        case .nameAndDetails: "pencil"
+        case .editPlaylist: AppSymbol.edit
+        case .nameAndDetails: AppSymbol.details
         case .deletePlaylist: "trash"
         case .addToQueue: MenuSymbols.queue
         case .addToOtherPlaylist, .addToPlaylist: MenuSymbols.playlist
-        case let .saveToLibrary(saved): saved ? "checkmark.circle" : "plus.circle"
+        case let .saveToLibrary(saved): saved ? AppSymbol.removeSaved : AppSymbol.addSong
         case .goToArtist: MenuSymbols.artist
         case let .follow(following): following ? "person.badge.minus" : "person.badge.plus"
         }

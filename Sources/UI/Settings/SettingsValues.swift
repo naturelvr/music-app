@@ -64,7 +64,7 @@ enum SettingsValues {
     }
 
     /// Grouped cells: 16 from the sides, radius 22; cells at least 52 high, 16 padding, 12 gap;
-    /// icon square 30 (radius 8, glyph 18, stroke 2); title 16, subtitle 13 2 below; chevron 8 x 14.
+    /// icon square 30 (radius 8); title 16, subtitle 13 2 below; chevron 8 x 14.
     enum Group {
         static let gapAbove: CGFloat = 22
         static let side: CGFloat = 16
@@ -76,13 +76,12 @@ enum SettingsValues {
         static let gap: CGFloat = 12
         static let icon: CGFloat = 30
         static let iconRadius: CGFloat = 8
-        static let glyph: CGFloat = 18
         static let titleSize: CGFloat = 16
         static let subtitleSize: CGFloat = 13
         static let subtitleGap: CGFloat = 2
         static let valueSize: CGFloat = 15
         static let chevronWidth: CGFloat = 6.7
-        static let chevronWeight: UIImage.SymbolWeight = .semibold
+        static let chevronWeight: UIImage.SymbolWeight = .bold
         static let chevronBoxWidth: CGFloat = 8
         static let chevronBoxHeight: CGFloat = 14
     }

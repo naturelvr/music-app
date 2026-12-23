@@ -182,18 +182,11 @@ struct SearchScreen: View {
             search.query = ""
             fieldFocused = false
         } label: {
-            ZStack {
-                Circle().fill(H.Colours.textMain.opacity(C.fillOpacity))
-                Image(V.Icon.clear)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: C.crossSize, height: C.crossSize)
-                    .foregroundStyle(H.Colours.screenBase)
-            }
-            .frame(width: C.size, height: C.size)
-            // Bigger touch area without moving the drawn circle.
-            .frame(width: C.size, height: V.Field.height)
-            .contentShape(Rectangle().inset(by: -(C.hitSize - C.size) / 2))
+            SymbolIcon(name: AppSymbol.clear, width: C.iconWidth)
+                .foregroundStyle(H.Colours.textMain.opacity(C.opacity))
+                // Bigger touch area without moving the drawn circle.
+                .frame(width: C.size, height: V.Field.height)
+                .contentShape(Rectangle().inset(by: -(C.hitSize - C.size) / 2))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(SearchStrings.clear)
@@ -452,16 +445,14 @@ private struct SearchRow: View {
     private var removeButton: some View {
         typealias X = V.Recent
         return Button(action: onRemove) {
-            RecentClearCross()
-                .stroke(H.Colours.textMain.opacity(X.clearOpacity),
-                        style: StrokeStyle(lineWidth: X.clearStroke, lineCap: .round))
-                .frame(width: X.clearSize, height: X.clearSize)
+            SymbolIcon(name: AppSymbol.close, width: X.clearWidth)
+                .foregroundStyle(H.Colours.textMain.opacity(X.clearOpacity))
                 .frame(width: X.hitSize, height: X.hitSize)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(SearchStrings.removeRecent)
-        .offset(x: X.clearCentreX - X.hitSize / 2, y: X.clearTop + X.clearSize / 2 - X.hitSize / 2)
+        .offset(x: X.clearCentreX - X.hitSize / 2, y: X.clearCentreY - X.hitSize / 2)
     }
 }
 
@@ -567,20 +558,20 @@ private struct CatalogRow: View {
         return Button(action: onTrailing) {
             Group {
                 if saved {
-                    AccentCheckCircle(size: L.size)
+                    // The tick is a hole in Apple's circle: dark behind it.
+                    SymbolIcon(name: AppSymbol.saved, width: L.saveWidth)
+                        .foregroundStyle(AppAccent.color)
+                        .background { Circle().fill(H.Colours.screenBase).padding(2) }
                 } else {
-                    Image(V.Icon.add)
-                        .renderingMode(.template)
-                        .resizable()
+                    SymbolIcon(name: AppSymbol.addSong, width: L.saveWidth)
                         .foregroundStyle(H.Colours.textMain.opacity(L.plusOpacity))
                 }
             }
-            .frame(width: L.size, height: L.size)
             .frame(width: L.hitSize, height: L.hitSize)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(saved ? ArtistStrings.removedFromLibrary : ArtistStrings.addToLibrary)
+        .accessibilityLabel(saved ? EditStrings.removeFromLibrary : ArtistStrings.addToLibrary)
         .offset(x: L.centreX - L.hitSize / 2, y: L.y + L.size / 2 - L.hitSize / 2)
     }
 
@@ -602,18 +593,5 @@ private struct CatalogRow: View {
         }
         .buttonStyle(.plain)
         .frame(width: H.canvasWidth - F.right, height: R.height, alignment: .trailing)
-    }
-}
-
-/// The 12 x 12 X of a recent-search row: (1,1)-(11,11) and (11,1)-(1,11).
-private struct RecentClearCross: Shape {
-    func path(in rect: CGRect) -> Path {
-        let i = SearchValues.Recent.clearInset * rect.width / SearchValues.Recent.clearSize
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + i, y: rect.minY + i))
-        path.addLine(to: CGPoint(x: rect.maxX - i, y: rect.maxY - i))
-        path.move(to: CGPoint(x: rect.maxX - i, y: rect.minY + i))
-        path.addLine(to: CGPoint(x: rect.minX + i, y: rect.maxY - i))
-        return path
     }
 }

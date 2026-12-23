@@ -258,7 +258,7 @@ struct CollectionPage: View {
                 .contentShape(.circle)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isSaved ? ArtistStrings.removedFromLibrary : ArtistStrings.addToLibrary)
+            .accessibilityLabel(isSaved ? EditStrings.removeFromLibrary : ArtistStrings.addToLibrary)
             .offset(x: V.saveX, y: V.buttonsTop)
 
             Button {
@@ -338,9 +338,8 @@ private struct CollectionRow: View {
                     .frame(width: R.textRight - textX, height: R.subtitleLineHeight, alignment: .leading)
                     .offset(x: textX, y: R.subtitleTop)
                     if isLiked {
-                        AccentCheck(size: R.checkSize)
-                            .offset(x: R.checkX, y: R.checkTop)
-                            .accessibilityLabel(PlaylistStrings.likedTitle)
+                        LikedMark(box: R.starBox)
+                            .offset(x: R.starX, y: R.starTop)
                     }
                 }
                 .frame(width: H.canvasWidth, height: R.pitch)
@@ -427,9 +426,9 @@ enum CollectionValues {
         static let subtitleLineHeight: CGFloat = 16
         static let subtitleOpacity: Double = 0.62
         static let badgeGap: CGFloat = 6
-        static let checkX: CGFloat = 313
-        static let checkTop: CGFloat = 23
-        static let checkSize: CGFloat = 18
+        static let starX: CGFloat = 313
+        static let starTop: CGFloat = 23
+        static let starBox: CGFloat = 18
         static let dotsX: CGFloat = 348
         static let dotsTop: CGFloat = 10
         static let dotsSize: CGFloat = 44

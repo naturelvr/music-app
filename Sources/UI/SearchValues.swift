@@ -30,11 +30,11 @@ enum SearchValues {
 
     /// Grey clear-circle X, only while there is text.
     enum ClearButton {
+        /// Its place in the field; Apple's sign is drawn 17 wide in the middle of it (0.41.0).
         static let size: CGFloat = 16
+        static let iconWidth: CGFloat = 17
         /// rgba(244,246,247,0.55)
-        static let fillOpacity: Double = 0.55
-        /// The X: 8 x 8, stroke #121416 (HomeValues.Colours.screenBase) 3.2 in a 24 viewBox.
-        static let crossSize: CGFloat = 8
+        static let opacity: Double = 0.55
         /// Claude's proposal: 44 pt touch area around the 16 pt circle.
         static let hitSize: CGFloat = 44
     }
@@ -118,6 +118,8 @@ enum SearchValues {
         static let size: CGFloat = 16.5
         /// Songs: the like star (0.35.0), drawn this wide in the circle's place.
         static let starWidth: CGFloat = 18
+        /// Albums and playlists: Apple's plus and tick in a circle (0.41.0), same centre.
+        static let saveWidth: CGFloat = 18
         static let x: CGFloat = 402 - 16.8 - 16.5
         static let y: CGFloat = 15.7
         static let centreX: CGFloat = 377
@@ -141,14 +143,12 @@ enum SearchValues {
         static let textWidth: CGFloat = 229
         /// Like circle (16.5 pt, same top 15.7 as results), centre x 329.7 (Nikola).
         static let likeCentreX: CGFloat = 329.7
-        /// X: 12 x 12, lines (1,1)-(11,11) and (11,1)-(1,11), stroke 1.7, round caps, 85% white.
-        static let clearSize: CGFloat = 12
-        static let clearInset: CGFloat = 1
-        static let clearStroke: CGFloat = 1.7
+        /// Apple's X (0.41.0), 85% white.
+        static let clearWidth: CGFloat = 12.6
         static let clearOpacity: Double = 0.85
-        /// Centre x 377.6 (Nikola); HTML top 18 -> centre y 24.
+        /// Centre x 377.6 (Nikola), y 24 (HTML).
         static let clearCentreX: CGFloat = 377.6
-        static let clearTop: CGFloat = 18
+        static let clearCentreY: CGFloat = 24
         /// 44 pt touch areas for the like circle and the X.
         static let hitSize: CGFloat = 44
         // Title of the row whose song is the player's current song: AppAccent.color (0.15.0).
@@ -159,11 +159,5 @@ enum SearchValues {
         static let fontSize: CGFloat = 15
         static let marginTop: CGFloat = 16
         static let sidePadding: CGFloat = 16
-    }
-
-    enum Icon {
-        /// Same drawing as Now Playing's `add` (circle r10, stroke 2.4).
-        static let add = "add"
-        static let clear = "clear-x"
     }
 }

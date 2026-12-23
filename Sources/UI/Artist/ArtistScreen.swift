@@ -173,9 +173,8 @@ struct ArtistScreen: View {
                     if followed {
                         AccentCheck(size: P.Actions.circleSize)
                     } else {
-                        PersonPlus()
-                            .stroke(A.Colours.text, style: StrokeStyle(lineWidth: 2.1, lineCap: .round, lineJoin: .round))
-                            .frame(width: A.Actions.followIconSize, height: A.Actions.followIconSize)
+                        SymbolIcon(name: AppSymbol.plus, width: A.Actions.plusWidth)
+                            .foregroundStyle(A.Colours.text)
                             .frame(width: P.Actions.circleSize, height: P.Actions.circleSize)
                             .glassEffect(.regular, in: .circle)
                     }
@@ -424,19 +423,4 @@ struct ArtistScreen: View {
 func releaseMenu(_ release: BrowseRelease, artist: String, artistID: String, services: PageServices) -> PageMenu {
     PageMenu(subject: .album(SearchAlbum(release: release, artist: artist, artistID: artistID, isExplicit: false)),
              services: services, onArtistPage: true)
-}
-
-/// Person with a plus (Follow), in a 24 grid.
-struct PersonPlus: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 24
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
-        var p = Path()
-        p.addEllipse(in: CGRect(x: rect.minX + 6 * s, y: rect.minY + 4 * s, width: 8 * s, height: 8 * s))
-        p.move(to: pt(3, 20))
-        p.addCurve(to: pt(14.2, 15.6), control1: pt(3.8, 16.4), control2: pt(8.5, 14))
-        p.move(to: pt(18.5, 13)); p.addLine(to: pt(18.5, 21))
-        p.move(to: pt(14.5, 17)); p.addLine(to: pt(22.5, 17))
-        return p
-    }
 }

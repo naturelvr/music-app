@@ -34,7 +34,7 @@ enum PlaylistValues {
         static let size: CGFloat = 44
         /// Apple's arrow, 10.5 x 18, 1 left of the middle (measured in Apple Music, 0.40.0).
         static let iconWidth: CGFloat = 10.5
-        static let iconWeight: UIImage.SymbolWeight = .semibold
+        static let iconWeight: UIImage.SymbolWeight = .medium
         static let iconShift: CGFloat = -1
     }
 

@@ -48,7 +48,8 @@ enum ArtistValues {
         static let height: CGFloat = 64
         static let artistGap: CGFloat = 4
         /// Circles and pill are centred in the row.
-        static let followIconSize: CGFloat = 22
+        /// Follow: the same plus as Save on an album (0.41.0).
+        static let plusWidth: CGFloat = 18.2
     }
 
     enum Section {
@@ -75,7 +76,7 @@ enum ArtistValues {
         static let titleSize: CGFloat = 16
         static let subtitleSize: CGFloat = 14
         /// Liked check 20 (accent circle, dark tick), 4 before the dots' 44 pt area.
-        static let checkSize: CGFloat = 20
+        static let starBox: CGFloat = 20
         static let dotsArea: CGFloat = 44
         static let dotsRight: CGFloat = 6
     }
