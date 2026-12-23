@@ -46,6 +46,12 @@ Already decided for the next build: the last three signs and two small additions
     radio (radio was dropped on 21 Dec). Listening mixes: half known songs, half new ones. Artist mixes: half by the artist,
     half similar. New once a day; without internet the last ones stay. A tap opens a page like a playlist's.
   - Open: after a fresh install there is no listening and nobody followed, so Home would be empty without New releases.
+  - Nikola, 23 Dec: "Draw it". Drawn: `build/mockups/45-1-where.png`, `45-2-covers.png`, `45-3-pages.png` (laptop only). Waiting for the picks,
+    nothing is built before that:
+    1. Place: A, where New releases was (behind the mini player when Home opens), or B, second row, above On repeat (Claude's pick).
+    2. Covers: A, four covers for a listening mix and the artist's photo for an artist mix (Claude's pick), or B, photos only.
+    3. Page: the YouTube playlist page. "+" keeps today's songs as an own playlist, because the mix is a new one tomorrow.
+    4. Names (Claude's proposal): "Arctic Monkeys / with The Cranberries" and "The Weeknd / Artist mix"; "… and more" got cut off.
 - **13.** Tried on YouTube Music with t, k, đ, ж, 2: one letter gives about 30 results, mostly unrelated playlists and
   videos. Nikola then chose to leave it as it is.
 
