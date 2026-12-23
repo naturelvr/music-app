@@ -109,6 +109,15 @@ Mockups on the laptop only: `build/mockups/44-*.png`.
    under Storage, no pop-up. After deleting and reinstalling the app the folder has to be picked again.
 4. **One bug from 0.43.0**, reported by Nikola 23 Dec; what it is follows.
 
+Settled while coding (Claude; 1 to 3 are coded, not compiled yet):
+- Even volume: the value is kept for songs that are saved on the phone. A saved song without one is asked for once, after 30
+  seconds of listening. Songs start at their level; when songs follow each other without crossfade the change can come a
+  tiny moment late, because iOS has one volume for the whole player.
+- Weekly backup: the first one is made as soon as a folder is picked, later ones about 5 seconds after the app is opened. The files
+  are called "Vela weekly backup 2026-12-23.json"; only files with exactly such a name are ever deleted.
+- A folder in Recently Deleted counts as deleted. If the folder is fine but the file couldn't be saved, the line under the
+  switch says "The last backup wasn’t saved. Vela tries again when you open it." (not in the mockup).
+
 ## Options and what is known
 
 **1. Liked songs and play history.** `LikedSongs` and `PlayHistory` start empty when their file can't be read, and the
