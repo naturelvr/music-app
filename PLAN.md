@@ -53,6 +53,14 @@ A new chat should be able to continue from this file alone. Read this section, t
    - Demo with sound shown 23 Dec (`46-3-dj.html`). Look from pictures of Apple Music (9to5Mac, iDownloadBlog, Mac Observer): the old song's name stays until the end, the played part of the bar glows, "Mixing" stands between the dimmed times, the covers blend. The movement of the light is a guess: no recording could be watched.
    - Settings > Playback in the demo: under Crossfade a Style (DJ mix or Fade); DJ mix has Sound (Blend, Filter, Echo) and Length (Short, Medium, Long), Fade keeps its slider. A proposal, before Nikola's pictures of Spotify.
    - Differs from today's crossfade, where name and cover change when the fade starts (decided 22 Dec). In the demo Fade keeps that, DJ mix does it Apple's way.
+   - **DJ test build (0.47.0): scope, proposed 24 Dec, waiting for Nikola.**
+     - Checked in Apple's documentation: iOS 27 has the Music Understanding framework. On the phone, without internet: every beat and bar, tempo, key, sections, and when each instrument plays. Not stated: how long it takes, and whether it works with the screen locked.
+     - No second sound engine after all (Claude said so on 23 Dec). Bass and tempo can be changed in today's two players (`audioMix`, `rate`), but only for songs that are a file on the phone; `audioMix` and Music Understanding both exclude HLS. So with the DJ on, the next song is loaded whole while the current one plays.
+     - In it: a switch on the debug screen only. Sound Blend: beats on top of each other, the bass changes over half-way, 4 bars. The tempo is matched up to 6% (Claude's pick), pitch unchanged.
+     - Today's crossfade steps in when a song isn't on the phone yet (mostly the first one), has no steady beat, or the tempos are too far apart. The reason goes into the debug log.
+     - Not in it: the look while mixing, settings, Filter and Echo.
+     - First a check on GitHub's Mac (macOS 27.0.1, so the framework is there): made-up music with a known tempo; are the beats found, and how far apart are they in the mix.
+     - Stop rule, as for crossfade: beats audibly apart or not working with the screen locked after one fix: the DJ stops there and Crossfade stays as it is.
 
 **0.45.0 b99 (23 Dec, CI run 51441364205, 345 tests in 69 suites passed, no Swift warnings): Home mixes. Tested by Nikola 23 Dec: "all tests pass".**
 - What is in it, and what was settled while coding: "0.45.0, Home mixes: scope" in `design/AUDIT-2.md`.
