@@ -14,7 +14,7 @@ A new chat should be able to continue from this file alone. Read this section, t
    - The big cover in the player moves; it plays and stops with the song. Mini player, lock screen and the small cover at the top keep the still picture.
    - Behind lyrics and queue: a blurred copy of the moving cover, made once per album. Nikola picks the style in Settings (below).
    - Only when artist and album name match, otherwise the still cover. Also still with Reduce Motion and in Low Power Mode.
-   - **Wi-Fi and mobile data (Nikola, 24 Dec, changed before the build was sent; it was Wi-Fi only). This holds for every feature of the app, now and later: nothing may work on Wi-Fi only.** The moving covers were the only place that did.
+   - **Wi-Fi and mobile data (Nikola, 24 Dec; it was Wi-Fi only). The fix comes with the DJ build, 0.47.0: no extra build for it alone (Nikola, 24 Dec). The 0.46.0 build that was already queued (b101) still loads them on Wi-Fi only. This holds for every feature of the app, now and later: nothing may work on Wi-Fi only.** The moving covers were the only place that did.
    - Loaded once per album (1078 x 1438, 8 MB for each of the two albums measured), after 20 s of the song are loaded ahead, so the song isn't held up. Then kept on the phone: up to 500 MB, the longest unused go first. Counted in Settings > Storage > Cache and removed by Clear cache.
 3. Setting (Nikola, 23 Dec: a switch to turn it off; the choices show only while it is on; the three need names of their own, not "Like Spotify"). Drawn in `46-5-setting.html`, confirmed 23 Dec:
    - Settings > Appearance: switch "Moving covers", on from the start. Off: still covers everywhere, as in 0.45.0, and nothing is loaded or asked from Apple.
