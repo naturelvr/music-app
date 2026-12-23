@@ -12,14 +12,19 @@ A new chat should be able to continue from this file alone. Read this section, t
 1. **Lyrics:** after scrolling by hand they should go back to the playing line smoothly instead of jumping.
    - From the code, not seen on a phone: `LyricsPanel.follow` uses the glide of a line change for the way back too: always 0.5 s, whatever the distance (about 70% of the way in the first 0.1 s), and rows further down start later.
    - Claude's proposal: slower the longer the way, all rows together. Interactive demo first.
+   - Demo shown 23 Dec (`build/mockups/46-1-lyrics-return.html`, laptop only): 0.55 s plus 1 s per 2600 pt, 1.15 s at most, curve (.45, 0, .15, 1), blur back at the end; a line change on the way is taken along. For the same way the largest step per frame is 63 pt instead of about 165.
 2. **Moving covers** (like Spotify's 8-second Canvas).
    - Spotify's own need a Spotify login and may break its terms (Paxsenix0/Spotify-Canvas-API says so itself): Claude advises against it.
    - Apple Music's need no login: the address stands in the public album page. Tried on 23 Dec: 5 of 12 albums had one, about 20 s long, square and 3:4, about 5 MB at 768 x 768. They belong to the album, not the song. Unofficial.
    - Claude's proposal: in the cover's place, loaded on Wi-Fi only, kept on the phone, otherwise the still cover. Mockup first.
+   - Mockup shown 23 Dec (`46-2-moving-cover.html`): Apple's 3:4 version fits the player's cover (402 x 540) almost exactly. It blends in over the still cover in 0.6 s, stops with the song, and is still in lyrics and queue.
 3. **DJ, part of Crossfade:** songs mixed smoothly, with settings. Nikola has pictures of Spotify's and will send them.
    - Styles that change only the volume work with today's player. Changing the bass or the tempo by the beat needs a second sound engine: Apple has no way to process the sound of HLS, which direct links play through (`PieceAssets`).
    - Nikola, 23 Dec: it should look just like Apple Music while it mixes: the player shows that it is mixing, with the progress bar lit up.
    - Claude's proposal: a few styles next to Length, no editor per pair of songs; a small test build first, as for crossfade.
+   - Demo with sound shown 23 Dec (`46-3-dj.html`). Look from pictures of Apple Music (9to5Mac, iDownloadBlog, Mac Observer): the old song's name stays until the end, the played part of the bar glows, "Mixing" stands between the dimmed times, the covers blend. The movement of the light is a guess: no recording could be watched.
+   - Settings > Playback in the demo: under Crossfade a Style (DJ mix or Fade); DJ mix has Sound (Blend, Filter, Echo) and Length (Short, Medium, Long), Fade keeps its slider. A proposal, before Nikola's pictures of Spotify.
+   - Differs from today's crossfade, where name and cover change when the fade starts (decided 22 Dec). In the demo Fade keeps that, DJ mix does it Apple's way.
 
 **0.45.0 b99 (23 Dec, CI run 51441364205, 345 tests in 69 suites passed, no Swift warnings): Home mixes. Tested by Nikola 23 Dec: "all tests pass".**
 - What is in it, and what was settled while coding: "0.45.0, Home mixes: scope" in `design/AUDIT-2.md`.
