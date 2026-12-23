@@ -28,7 +28,7 @@ Already decided for the next build: the last three signs and two small additions
 
 ## After the decisions (23 Dec)
 
-**Nikola: confirm before changing anything.** 0.42.0 to 0.44.0 were confirmed; Home mixes is not planned yet.
+**Nikola: confirm before changing anything.** 0.42.0 to 0.44.0 were confirmed; the look of Home mixes is confirmed (23 Dec), the build not yet.
 
 - **3, E badge.** Confirmed: it goes everywhere it shows today (Search, player, queue, albums,
   playlists, liked songs). The app keeps the information in its files, so backups don't change.
@@ -38,20 +38,19 @@ Already decided for the next build: the last three signs and two small additions
   Dimmed songs: cover and text at 35%, the dots stay normal, a tap does nothing, bright again when the internet is back.
 - **12, Home mixes.** Nikola's idea: mixes for followed artists and mixes based on listening, instead of New releases. Bigger
   than the rest, so it gets its own design. New releases stays until the mixes are ready (Claude's proposal).
-  Design talk started 23 Dec, nothing confirmed yet:
+  Design talk 23 Dec:
   - Checked live (three artists, signed out): YouTube's own artist mix has 50 songs, only 14 of them by the artist, 37 artists in all.
     About half of it changes with every call. Some songs fit loosely. YouTube sends no genres and nothing personal.
-  - Proposal: one row "Mixes" in the place of New releases, 6 at most: up to 3 from the listening of the last 30 days, named after
+  - One row "Mixes", 6 at most: up to 3 from the listening of the last 30 days, named after
     their artists, and up to 3 for the followed artists played most lately. 30 songs each, a fixed list and not an endless
     radio (radio was dropped on 21 Dec). Listening mixes: half known songs, half new ones. Artist mixes: half by the artist,
     half similar. New once a day; without internet the last ones stay. A tap opens a page like a playlist's.
-  - Open: after a fresh install there is no listening and nobody followed, so Home would be empty without New releases.
-  - Nikola, 23 Dec: "Draw it". Drawn: `build/mockups/45-1-where.png`, `45-2-covers.png`, `45-3-pages.png` (laptop only). Waiting for the picks,
-    nothing is built before that:
-    1. Place: A, where New releases was (behind the mini player when Home opens), or B, second row, above On repeat (Claude's pick).
-    2. Covers: A, four covers for a listening mix and the artist's photo for an artist mix (Claude's pick), or B, photos only.
-    3. Page: the YouTube playlist page. "+" keeps today's songs as an own playlist, because the mix is a new one tomorrow.
-    4. Names (Claude's proposal): "Arctic Monkeys / with The Cranberries" and "The Weeknd / Artist mix"; "… and more" got cut off.
+  - Mockups `build/mockups/45-1-where.png`, `45-2-covers.png`, `45-3-pages.png` (laptop only). **Nikola, 23 Dec: "Use your picks":**
+    1. **Place: B.** "Mixes" is the second row, above On repeat. New releases goes.
+    2. **Covers: A.** Four covers for a listening mix, the artist's photo for an artist mix.
+    3. **Page:** the YouTube playlist page. "+" keeps today's songs as an own playlist, because the mix is a new one tomorrow.
+    4. **Names:** "Arctic Monkeys / with The Cranberries" and "The Weeknd / Artist mix".
+    5. **Fresh install:** New releases shows until there is enough listening for the first mixes, then never again.
 - **13.** Tried on YouTube Music with t, k, đ, ж, 2: one letter gives about 30 results, mostly unrelated playlists and
   videos. Nikola then chose to leave it as it is.
 
