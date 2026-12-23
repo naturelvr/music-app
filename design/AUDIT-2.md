@@ -46,6 +46,23 @@ Already decided for the next build: the last three signs and two small additions
 | 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
+### 0.42.0 in detail (sent to Nikola 23 Dec, waiting for the yes)
+
+1. **1B:** Liked songs and play history are written one change at a time, in order; a damaged file is kept aside; a second good
+   copy is loaded instead. A file that is there but can't be read is not treated as "no file yet". Claude's addition, to
+   confirm: the same second copy for playlists, Library and recent searches.
+2. **2A:** `CollectionPage` builds only the rows near the screen; the scroll position no longer redoes the rows on
+   `CollectionPage`, `LikedSongsScreen` and `MyPlaylistScreen`. Looks and moves the same.
+3. **3:** no E badge in Search, player, queue, albums, playlists, Liked songs; the artist's name moves into its place.
+   `isExplicit` stays in the files and backups.
+4. **9A:** 500 MB for covers (was 50). Clear cache and the size in Settings > Storage include them, as now.
+5. **14A:** Search, artist, album, playlist, Home's New releases and lyrics load again by themselves when the internet is back.
+   Retry stays.
+6. **17A:** `LinkTest`, `FamilyHTTP` and the "Old playback" switch go. The debug report and `ConnectionProbe` stay.
+7. **Signs:** "Last three signs (23 Dec)" in `design/player-0.35/ICONS.md`.
+
+Not in it: 10 (open), 13 and 16 (left as they are), everything in the later builds.
+
 ## Options and what is known
 
 **1. Liked songs and play history.** `LikedSongs` and `PlayHistory` start empty when their file can't be read, and the
