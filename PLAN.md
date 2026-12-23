@@ -8,7 +8,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **Next (23 Dec): Audit 2, `design/AUDIT-2.md`: Nikola has decided all 17 items.** Proposed: builds 0.42.0 to 0.44.0, then Home mixes as its own project. 0.42.0 b96 is tested (23 Dec). 0.43.0 b97 is tested (two bugs, fixed in 0.44.0). 0.44.0 b98 is tested (23 Dec). 0.45.0 b99 (Home mixes) is tested (23 Dec); with it the whole audit list is built and tested. After that: "Ideas after 0.45.0" below. Confirm each later build with Nikola first.
 
-**Ideas after 0.45.0 (Nikola, 23 Dec). Go-ahead for a demo of each ("Make all 3 demos"); nothing is confirmed for building yet.**
+**Ideas after 0.45.0 (Nikola, 23 Dec). Order decided 23 Dec ("Yes, that order"): 0.46.0 = lyrics and moving covers, then a test build of the DJ. The exact scope of each build still needs Nikola's go-ahead.**
 1. **Lyrics:** after scrolling by hand they should go back to the playing line smoothly instead of jumping.
    - From the code, not seen on a phone: `LyricsPanel.follow` uses the glide of a line change for the way back too: always 0.5 s, whatever the distance (about 70% of the way in the first 0.1 s), and rows further down start later.
    - Claude's proposal: slower the longer the way, all rows together. Interactive demo first.
