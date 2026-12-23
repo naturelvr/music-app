@@ -8,7 +8,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **Next (23 Dec): Audit 2, `design/AUDIT-2.md`: Nikola has decided all 17 items.** Proposed: builds 0.42.0 to 0.44.0, then Home mixes as its own project. 0.42.0 b96 is tested (23 Dec). 0.43.0 b97 is built and sent (23 Dec), waiting for Nikola's test. Then 0.44.0 Settings: confirmed as drawn (23 Dec), being coded ("0.44.0 in detail" in `design/AUDIT-2.md`), with one bug fix from 0.43.0 that Nikola will describe. Confirm each later build with Nikola first.
 
-**0.43.0 b97 (23 Dec, CI run 51378615424, 313 tests in 63 suites passed, no Swift warnings): Search and offline, the seven confirmed points. Sent, not tested by Nikola yet.**
+**0.43.0 b97 (23 Dec, CI run 51378615424, 313 tests in 63 suites passed, no Swift warnings): Search and offline, the seven confirmed points. Tested by Nikola: two bugs on the album page, see "0.44.0 in detail" in `design/AUDIT-2.md`.**
 - What is in it, and what was settled while coding: "0.43.0 in detail" in `design/AUDIT-2.md`.
 - NOT seen running before sending: no simulator run. Not covered by tests: the switch to offline, the player's part of the queue rule, the dimming and the two-line names.
 - New files: `OfflineMode` (5 seconds without internet), `SavedPages` (song lists in Application Support, `SavedPages/`), `PastedLink`, `VideoRepeat`, `RecentSearch`.
