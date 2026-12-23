@@ -35,4 +35,7 @@ Today there are two pictures: `coverView` (big) and `smallCover`, which fades in
 
 - Sharp covers for videos (1280x720, else the next best size; check the HTTP status), black film bars cut off, also for saved songs.
 - Long names scroll in the player, in the header above lyrics and queue, and in the mini player. Not in lists. The soft edge on the left is gone before the name comes back. Demo (local): `build/mockups/covers-and-names-demo.html`.
-- Grey cover after a recent search: cause still being looked for.
+- Grey cover after a recent search. Not reproduced: in the simulator (run 51204419154, 23 Dec) 9 of 9 recent searches after a playlist song showed the cover in the mini player and the player, with no failed or cancelled load. Two weak points found:
+  - The player starts without a picture every time it opens and shows the grey-blue fallback until the large one is there: 0.3 to 2.4 s in the simulator, longer on a slow connection.
+  - If that load fails, the player stays grey until it is opened again or the song changes: `loadCover()` doesn't try again.
+  - Fix: show the small picture that the list or the mini player already has at once, blend to the sharp one, and try again after a failed load. A cancelled load never clears a newer picture (`CoverArt`, `ArtworkView`, `WideArtwork`).
