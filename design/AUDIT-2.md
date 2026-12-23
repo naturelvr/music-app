@@ -28,7 +28,7 @@ Already decided for the next build: the last three signs and two small additions
 
 ## After the decisions (23 Dec)
 
-**Nikola: confirm before changing anything.** 0.42.0 is confirmed; the later builds are Claude's proposal, not confirmed yet.
+**Nikola: confirm before changing anything.** 0.42.0 and 0.43.0 are confirmed; the later builds are Claude's proposal, not confirmed yet.
 
 - **3, E badge.** Confirmed: it goes everywhere it shows today (Search, player, queue, albums,
   playlists, liked songs). The app keeps the information in its files, so backups don't change.
@@ -44,7 +44,7 @@ Already decided for the next build: the last three signs and two small additions
 | Build (proposal) | Items | Before building |
 |---|---|---|
 | 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Scope confirmed |
-| 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Mockups done (23 Dec); full list to confirm |
+| 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Mockups done, scope confirmed (23 Dec) |
 | 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
@@ -65,12 +65,12 @@ Already decided for the next build: the last three signs and two small additions
 
 Not in it: 10 (in 0.43.0), 13 and 16 (left as they are), everything in the later builds.
 
-### 0.43.0 in detail (Claude's proposal, waiting for Nikola's yes)
+### 0.43.0 in detail (confirmed by Nikola 23 Dec; coding starts after Nikola has tested 0.42.0)
 
 1. **6A, dimmed songs:** without internet, songs that aren't saved on the phone show cover and text at 35%, everywhere a song
    can be tapped (Liked songs, playlists, albums, artist pages, queue, Home, Recent searches). Dots as now, a tap does nothing.
 2. **6A, queue:** without internet the queue, Next, Play and Shuffle go to the next saved song. If none is left it waits, as now.
-   Proposal: only after 10 seconds without internet, so a short tunnel doesn't skip songs.
+   Only after 5 seconds without internet (Nikola; Claude proposed 10), so a short tunnel doesn't skip songs.
 3. **6A, saved albums and playlists:** the song list of everything saved in Library is kept on the phone and used only without
    internet. Those saved before the update are fetched once. Only the list: songs are saved by playing them, as now.
 4. **7B, videos:** row "Video", then the channel. A video that is YouTube's best match stays first, the others go to the end.
@@ -78,7 +78,8 @@ Not in it: 10 (in 0.43.0), 13 and 16 (left as they are), everything in the later
 5. **8A, recent searches:** artists, albums and playlists opened from Search join the list, with only the cross. Still 20 at
    most, fixed order, no "Clear all". Songs keep the star.
 6. **15A, links:** a pasted link to a song, video, album or playlist shows just that as the result. Tried on 23 Dec: YouTube
-   Music answers for all of them. Proposal: artist links too.
+   Music answers for all of them. Artist links too (confirmed). Tried with one
+   artist: channel links open; `@name` links must be asked for as `music.youtube.com/@name` (`navigation/resolve_url`).
 7. **10A, long names:** two lines on album, YouTube playlist and own playlist pages. The small title after scrolling stays one line.
 
 Not in it: Settings (0.44.0), Home mixes, anything for downloading.
