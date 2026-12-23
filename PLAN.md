@@ -8,6 +8,17 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **Next (23 Dec): Audit 2, `design/AUDIT-2.md`: Nikola has decided all 17 items.** Proposed: builds 0.42.0 to 0.44.0, then Home mixes as its own project. 0.42.0 b96 is tested (23 Dec). 0.43.0 b97 is tested (two bugs, fixed in 0.44.0). 0.44.0 b98 is tested (23 Dec). 0.45.0 b99 (Home mixes) is tested (23 Dec); with it the whole audit list is built and tested. After that: "Ideas after 0.45.0" below. Confirm each later build with Nikola first.
 
+**0.46.0, proposed scope (23 Dec), waiting for Nikola's go-ahead. Nothing is built yet.**
+1. Lyrics go back to the playing line as in the demo (values below, under "Ideas"). Only after scrolling by hand: line changes, taps on a word and Reduce Motion stay as they are.
+2. Moving covers as in the mockup, Apple Music's 3:4 version:
+   - Only the big cover in the player. Lyrics, queue, mini player and lock screen keep the still picture. It plays and stops with the song.
+   - Only when artist and album name match, otherwise the still cover. Also still with Reduce Motion and in Low Power Mode.
+   - Loaded on Wi-Fi only (1078 x 1438, 8 MB for each of the two albums measured), then kept on the phone: up to 500 MB, the longest unused go first. Counted in Settings > Storage > Cache and removed by Clear cache.
+   - One switch, "Moving covers", in Settings > Appearance, on from the start.
+- Measured 23 Dec with 48 popular songs by 8 artists: 13 had one (about 1 in 4), one of those only through a live album. The first search result is often a single or another edition without one, so look for the song's own album.
+- To watch when building: a second `AVPlayer` must not keep the screen on (`preventsDisplaySleepDuringVideoPlayback`), take over AirPlay (`allowsExternalPlayback`) or touch the sound. The end of the loop doesn't always meet its start (After Hours: about 7 times the change between two frames), so blend it. In the loaded file check where the picture starts: the SOS file says 33 s, its playlist 23 s.
+- Unofficial: if Apple changes its album page, the still covers simply stay.
+
 **Ideas after 0.45.0 (Nikola, 23 Dec). Order decided 23 Dec ("Yes, that order"): 0.46.0 = lyrics and moving covers, then a test build of the DJ. The exact scope of each build still needs Nikola's go-ahead.**
 1. **Lyrics:** after scrolling by hand they should go back to the playing line smoothly instead of jumping.
    - From the code, not seen on a phone: `LyricsPanel.follow` uses the glide of a line change for the way back too: always 0.5 s, whatever the distance (about 70% of the way in the first 0.1 s), and rows further down start later.
