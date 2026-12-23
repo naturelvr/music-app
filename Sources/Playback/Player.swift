@@ -2113,11 +2113,16 @@ final class Player {
         }
     }
 
-    private func isLoadedEnough(_ item: AVPlayerItem) -> Bool {
+    /// Enough of the current song is loaded for a moving cover's download not to hold it up (0.46.0).
+    var isReadyForCoverDownload: Bool {
+        player.currentItem.map { isLoadedEnough($0, ahead: SavedSongRules.coverLoadedAhead) } ?? false
+    }
+
+    private func isLoadedEnough(_ item: AVPlayerItem, ahead: Double = SavedSongRules.loadedAhead) -> Bool {
         let now = item.currentTime()
         guard let length = currentDuration,
               let range = item.loadedTimeRanges.map(\.timeRangeValue).first(where: { $0.containsTime(now) }) else { return false }
-        return SavedSongRules.isLoadedEnough(position: now.seconds, loadedUntil: range.end.seconds, length: length)
+        return SavedSongRules.isLoadedEnough(position: now.seconds, loadedUntil: range.end.seconds, length: length, ahead: ahead)
     }
 
     private func tidySavedSongs() async {

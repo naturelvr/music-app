@@ -34,7 +34,7 @@ struct MovingCover: Equatable, Sendable {
 }
 
 /// Moving album covers from Apple Music (0.46.0): found by artist and album name (`MovingCoverSource`), loaded
-/// on Wi-Fi only, one folder per album. Without a match, or when anything fails, the still cover stays.
+/// on Wi-Fi and mobile data, one folder per album. Without a match, or when anything fails, the still cover stays.
 /// In Caches: iOS may remove them when the phone runs low on space.
 actor MovingCovers {
     static let shared = MovingCovers()
@@ -70,9 +70,6 @@ actor MovingCovers {
         configuration.urlCache = nil
         configuration.httpCookieAcceptPolicy = .never
         configuration.timeoutIntervalForRequest = 20
-        configuration.allowsCellularAccess = false
-        configuration.allowsExpensiveNetworkAccess = false
-        configuration.allowsConstrainedNetworkAccess = false
         configuration.httpAdditionalHeaders = ["User-Agent": "Mozilla/5.0"]
         return URLSession(configuration: configuration)
     }()
@@ -94,9 +91,9 @@ actor MovingCovers {
     func load(_ key: String, artist: String, album: String) async -> Answer {
         if let cover = saved(key) { return Answer(cover: cover) }
         guard failures[key, default: 0] < Self.maxFailures, !isKnownStill(key) else { return Answer() }
-        let isAllowed = await Connectivity.isOnWiFi()
+        let isOnline = await Connectivity.isOnline()
         if let running = loading[key] { return Answer(cover: await running.value.cover) }
-        guard isAllowed else { return Answer() }
+        guard isOnline else { return Answer() }
         let task = Task(priority: .utility) { await fetch(key, artist: artist, album: album) }
         loading[key] = task
         let answer = await task.value
@@ -146,7 +143,8 @@ actor MovingCovers {
             return Answer(note: "\(name): none (\(ids.count) albums match)")
         } catch {
             guard !Task.isCancelled else { return Answer() }
-            failures[key, default: 0] += 1
+            // A weak connection isn't the album's fault: it may try again.
+            if !(error is URLError) { failures[key, default: 0] += 1 }
             return Answer(note: "\(name) failed: \(error.localizedDescription)")
         }
     }

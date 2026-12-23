@@ -466,8 +466,11 @@ struct NowPlayingScreen: View {
         var found: MovingCover?
         if let key { found = await MovingCovers.shared.saved(key) }
         if found == nil {
-            try? await Task.sleep(for: .seconds(V.Motion.movingCoverAfter))
-            guard !Task.isCancelled else { return }
+            // The song itself comes first, above all on a slow mobile connection.
+            repeat {
+                try? await Task.sleep(for: .seconds(V.Motion.movingCoverAfter))
+                guard !Task.isCancelled else { return }
+            } while !player.isReadyForCoverDownload
             found = await loadMovingCover(of: song)
         }
         guard !Task.isCancelled else { return }
@@ -480,7 +483,7 @@ struct NowPlayingScreen: View {
     private func loadMovingCover(of song: Song) async -> MovingCover? {
         guard !song.isVideo else { return nil }
         var name = song.album ?? ""
-        if name.isEmpty, await Connectivity.isOnWiFi() {
+        if name.isEmpty, await Connectivity.isOnline() {
             name = (try? await services.browse.links(for: song))?.albumTitle ?? ""
         }
         guard let key = MovingCoverSource.key(artist: song.artist, album: name) else { return nil }

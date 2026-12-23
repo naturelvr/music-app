@@ -15,6 +15,8 @@ enum SavedSongRules {
     static let listenedFor: Double = 30
     /// Saving waits until this much is loaded ahead, or the rest of the song.
     static let loadedAhead: Double = 60
+    /// A moving cover (0.46.0) waits until this much of the song is loaded ahead: the song comes first.
+    static let coverLoadedAhead: Double = 20
 
     /// The songs to remove: first those not played for too long, then the longest unplayed until the
     /// rest fits. `inUse` songs are never removed.
@@ -29,8 +31,8 @@ enum SavedSongRules {
         return removed
     }
 
-    static func isLoadedEnough(position: Double, loadedUntil: Double, length: Double) -> Bool {
-        loadedUntil >= min(position + loadedAhead, length - 1)
+    static func isLoadedEnough(position: Double, loadedUntil: Double, length: Double, ahead: Double = loadedAhead) -> Bool {
+        loadedUntil >= min(position + ahead, length - 1)
     }
 
     /// A video ID that is safe as a file name.

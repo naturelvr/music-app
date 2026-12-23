@@ -83,7 +83,7 @@ enum SettingsStrings {
 
     static let movingCovers = String(localized: "settings.movingCovers", defaultValue: "Moving covers")
     static let movingCoversFoot = String(localized: "settings.movingCoversFoot",
-                                         defaultValue: "Some album covers move while the song plays. They load on Wi-Fi.")
+                                         defaultValue: "Some album covers move while the song plays.")
     static let movingBehind = String(localized: "settings.movingBehind", defaultValue: "Behind lyrics and queue")
     static let movingSoft = String(localized: "settings.movingSoft", defaultValue: "Soft")
     static let movingSoftSub = String(localized: "settings.movingSoftSub", defaultValue: "Blurred and calm, flashes are softened")
