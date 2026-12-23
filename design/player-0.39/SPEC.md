@@ -19,6 +19,18 @@ Today `ProgressScrubber.scrub` sets the position from where the finger is, so th
 - The position rule goes into its own small type with logic tests: tap, slide both ways, both ends, unknown length.
 - Demo (local): `build/mockups/progress-bar-demo.html`.
 
+## One picture into the queue and lyrics (approved 23 Dec: "add it like that")
+
+Today there are two pictures: `coverView` (big) and `smallCover`, which fades in place over 0.3 s. While the queue closes, the small square is still visible on top of the big picture. This replaces the fade that was copied from Apple's recording in 0.35.0.
+
+- One picture moves between the big cover (0, 0, 402x540, square corners, faded bottom edge) and the header square (25, 86.5, 73x73, radius 8). The picture always fills its frame, cropped, never stretched.
+- Spring, damping 0.95: response 0.25 when opening, 0.40 when closing. Name, artist, star and dots keep theirs (0.32), so they follow the picture up and lead it down.
+- With p from 0 (big) to 1 (square): corner radius reaches 8 at p 0.625; the faded bottom edge is solid from p 0.45; the blurred background lies behind the picture and is fully there from p 0.35.
+- A tap half-way turns it around from where it is, with its speed. Same for lyrics. Lyrics to queue and back: the square stays still.
+- Reduce Motion: the fade as today.
+- Check in the simulator before the build is sent: no dropped frames while it moves, and a song change during the movement.
+- Demo (local): `build/mockups/queue-picture-demo.html`.
+
 ## Proposed, not approved yet
 
 - Sharp covers for videos (1280x720, else the next best size; check the HTTP status), black film bars cut off, also for saved songs.
