@@ -28,9 +28,9 @@ Already decided for the next build: the last three signs and two small additions
 
 ## After the decisions (23 Dec)
 
-**Nikola: confirm before changing anything.** The builds below are Claude's proposal, not confirmed yet.
+**Nikola: confirm before changing anything.** 0.42.0 is confirmed; the later builds are Claude's proposal, not confirmed yet.
 
-- **3, E badge.** Claude's reading, to confirm: it goes everywhere it shows today (Search, player, queue, albums,
+- **3, E badge.** Confirmed: it goes everywhere it shows today (Search, player, queue, albums,
   playlists, liked songs). The app keeps the information in its files, so backups don't change.
 - **4.** The play log began with 0.23.0 (21 Dec), so minutes can only count from there. Older plays have a count, no minutes.
 - **10.** This is the big title on album and playlist pages, not Search.
@@ -46,11 +46,11 @@ Already decided for the next build: the last three signs and two small additions
 | 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
-### 0.42.0 in detail (sent to Nikola 23 Dec, waiting for the yes)
+### 0.42.0 in detail (confirmed by Nikola 23 Dec, second copies for all five files included)
 
 1. **1B:** Liked songs and play history are written one change at a time, in order; a damaged file is kept aside; a second good
-   copy is loaded instead. A file that is there but can't be read is not treated as "no file yet". Claude's addition, to
-   confirm: the same second copy for playlists, Library and recent searches.
+   copy is loaded instead. A file that is there but can't be read is not treated as "no file yet". Also confirmed:
+   the same second copy for playlists, Library and recent searches.
 2. **2A:** `CollectionPage` builds only the rows near the screen; the scroll position no longer redoes the rows on
    `CollectionPage`, `LikedSongsScreen` and `MyPlaylistScreen`. Looks and moves the same.
 3. **3:** no E badge in Search, player, queue, albums, playlists, Liked songs; the artist's name moves into its place.
