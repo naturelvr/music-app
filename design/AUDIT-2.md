@@ -44,7 +44,7 @@ Already decided for the next build: the last three signs and two small additions
 | Build (proposal) | Items | Before building |
 |---|---|---|
 | 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Built, b96, tested by Nikola 23 Dec |
-| 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Coded and being built (23 Dec) |
+| 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Built and sent as b97 (23 Dec), not tested yet |
 | 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
