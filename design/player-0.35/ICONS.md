@@ -1,7 +1,7 @@
 # Every icon in Vela (22 Dec 2026)
 
 68 icons, from the code. Picture: `build/mockups/icons-status.png` (laptop only).
-Group 1 is built (0.35.0, 0.36.0). From group 3, the icons where Apple Music has the same sign are in 0.40.0 (23 Dec, see the end). **The rest of groups 2 and 3 waits: Nikola wants to go through them one icon at a time. Do not build or change them before that.**
+Group 1 is built (0.35.0, 0.36.0). From group 3, the icons where Apple Music has the same sign are in 0.40.0 (23 Dec). **The rest was decided by Nikola one by one on 23 Dec: see the table at the end. It is built only after Nikola confirms the whole list.**
 SF Symbol names are to be checked on the Mac runner before use.
 
 ## 1. Changed: decided by Nikola (23)
@@ -78,7 +78,7 @@ Sources: Apple's App Store screenshots and iPhone guide for iOS 27. Picture: `bu
 - **Different (7):**
   - Change cover: a camera (`camera.fill` in a circle), not a pencil.
   - Remove while editing: a filled red circle with a minus (`minus.circle.fill`).
-  - Home: a solid house with a tiny chimney, almost Vela's. Suggestion: keep Vela's.
+  - Home: a solid house, a bit rounder than Vela's (no chimney; `house.fill` in the older icon set has one). Suggestion: keep Vela's.
   - Pinned: no pin, big covers at the top. Suggestion: keep a pin.
   - Sort, List, Grid: no separate buttons seen; Grid is in the three dots menu (iOS 26 video).
 - **Not found in Apple's material (9):** Follow, Followed / saved, Remove recent, Clear text, Edit playlist, Name & details, Remove from Library, Settings: Appearance, Storage.
@@ -105,7 +105,7 @@ Pictures: `build/mockups/14-icons-before-after.png`, `14-icons-on-the-pages.png`
 - Back, dots, Search, Find, Close and the Settings arrow were measured in Apple's own pictures; the plus signs keep Vela's size.
 - The Queue's drag lines stay as they are: they already copy Apple's.
 - "Autoplay as `infinity`" no longer applies: since 0.38.0 that row is called Playback. It goes to the one-by-one group.
-- Still open, one by one: Home and Library.
+- The rest was decided one by one on 23 Dec, see below.
 
 ## One by one: Nikola's decisions (since 23 Dec), all for the next build
 Every decision is written here and pushed as soon as it is made. Nothing is built before Nikola confirms the whole list.
@@ -120,5 +120,8 @@ Every decision is written here and pushed as soon as it is made. Nothing is buil
 | 6 | The two crosses in Search | Apple's: Remove a recent search `xmark`, 12.6 wide, 85%, same place; Clear text `xmark.circle.fill`, 17 wide, 55%, same place. Almost the same as before (12 and 16). Picture: `build/mockups/icon-6-search-crosses.png`, right | 23 Dec |
 | 7 | Three signs in the menus (`PageMenu.symbol`) | Edit playlist `pencil` (was `line.3.horizontal`), Name & details `info.circle` (was `pencil`), Remove from Your Library `minus.circle` (was `checkmark.circle`). The other lines stay. Picture: `build/mockups/icon-7-menus.png`, right | 23 Dec |
 | 8 | The three signs in Settings | Apple's, filled, white on the same grey squares (30, radius 8): Playback `play.fill` 13.5 wide, Appearance `paintbrush.fill` 17, Storage `internaldrive.fill` 19. Were thin drawn lines. Not `circle.lefthalf.filled`: it stands for light and dark. Picture (brush from an older set, disk redrawn): `build/mockups/icon-8-settings.png`, right | 23 Dec |
+| 9 | Home and Library, bottom bar | Keep Vela's own: the house and the three bars. Picture: `build/mockups/icon-9-home-library.png`, left | 23 Dec |
 
 - To confirm with the list: line width of the back arrow (perhaps too thick) and the Settings arrow (perhaps too thin), see 0.40.0 in `PLAN.md`.
+- To confirm with the list, left over from 0.35.0: a liked song still shows a tick instead of the star on the album, YouTube playlist and artist pages (`BrowseSongRow`, `CollectionPage`). The small plus and tick for saving an album or playlist in Search are still drawn (`SearchScreen.saveButton`).
+- Clean-up in the same build: drawings nobody uses any more (`PersonPlus`, the pin, sort, clear-x and add assets, `MyPlaylistShapes.Chip*`), and VoiceOver's "Removed from your Library" on something that is still saved.
