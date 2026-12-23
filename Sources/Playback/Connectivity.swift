@@ -28,6 +28,18 @@ enum Connectivity {
         return label.withLock { $0 } ?? "unknown"
     }
 
+    /// Wi-Fi or cable, also with a VPN on top. Not a phone's hotspot, not Low Data Mode (0.46.0).
+    static func isOnWiFi() async -> Bool {
+        let answer = OSAllocatedUnfairLock(initialState: false)
+        _ = await firstStatus { _ in true } onPath: { path in
+            // The first one is the one in use; a VPN's own comes before it.
+            let type = path.availableInterfaces.first { $0.type != .other }?.type
+            let isFree = path.status == .satisfied && !path.isExpensive && !path.isConstrained
+            answer.withLock { $0 = isFree && (type == .wifi || type == .wiredEthernet) }
+        }
+        return answer.withLock { $0 }
+    }
+
     private static func typeName(_ type: NWInterface.InterfaceType) -> String {
         switch type {
         case .wifi: "wifi"

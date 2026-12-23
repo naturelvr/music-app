@@ -409,6 +409,8 @@ struct AppearanceSettingsScreen: View {
             SettingsFoot(text: SettingsStrings.accentFoot)
             AppIconPicker()
                 .padding(.top, S.IconPicker.gapAbove)
+            MovingCoverSection()
+                .padding(.top, S.Group.gapAbove)
         }
     }
 
@@ -446,6 +448,58 @@ struct AppearanceSettingsScreen: View {
                         .background(S.Swatch.ownRingColour, in: .circle)
                 }
             }
+    }
+}
+
+/// Moving covers on or off; only while on, what they do behind lyrics and queue (0.46.0, `46-5-setting.html`).
+private struct MovingCoverSection: View {
+    @AppStorage(MovingCoverSettings.isOnKey) private var isOn = true
+    @AppStorage(MovingCoverSettings.styleKey) private var style = MovingCoverStyle.soft
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsGroup {
+                SettingsSwitchCell(title: SettingsStrings.movingCovers, hint: SettingsStrings.movingCoversFoot, isOn: $isOn)
+            }
+            SettingsFoot(text: SettingsStrings.movingCoversFoot)
+            if isOn {
+                VStack(alignment: .leading, spacing: 0) {
+                    SettingsGroupLabel(text: SettingsStrings.movingBehind)
+                    SettingsGroup {
+                        row(.soft, SettingsStrings.movingSoft, SettingsStrings.movingSoftSub)
+                        SettingsDivider()
+                        row(.vivid, SettingsStrings.movingVivid, SettingsStrings.movingVividSub)
+                        SettingsDivider()
+                        row(.still, SettingsStrings.movingStill, SettingsStrings.movingStillSub)
+                    }
+                }
+                .padding(.top, S.Group.gapAbove)
+                .transition(.opacity)
+            }
+        }
+        .animation(.smooth(duration: S.Playback.openDuration), value: isOn)
+        .onChange(of: isOn) {
+            guard !isOn else { return }
+            Task { await MovingCovers.shared.stopLoading() }
+        }
+    }
+
+    private func row(_ choice: MovingCoverStyle, _ title: String, _ subtitle: String) -> some View {
+        Button { style = choice } label: {
+            HStack(spacing: S.Group.gap) {
+                SettingsCellText(title: title, subtitle: subtitle)
+                Spacer(minLength: 0)
+                if style == choice {
+                    SymbolIcon(name: AppSymbol.check, width: S.Group.checkWidth)
+                        .foregroundStyle(AppAccent.color)
+                }
+            }
+            .padding(.horizontal, S.Group.padding)
+            .frame(minHeight: S.Group.tallCellHeight)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(style == choice ? .isSelected : [])
     }
 }
 

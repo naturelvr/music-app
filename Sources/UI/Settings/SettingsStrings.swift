@@ -75,11 +75,22 @@ enum SettingsStrings {
 
     static let accentFoot = String(localized: "settings.accentFoot",
                                    defaultValue: "Selected tab, shuffle and repeat, checks, the playing song.")
-    static let appearanceSub = String(localized: "settings.appearanceSub", defaultValue: "Accent colour, app icon")
+    static let appearanceSub = String(localized: "settings.appearanceSub", defaultValue: "Accent colour, app icon, covers")
     static let appIcon = String(localized: "settings.appIcon", defaultValue: "App icon")
     static let appIconBlue = String(localized: "settings.appIcon.blue", defaultValue: "Blue Ribbon")
     static let appIconAudio = String(localized: "settings.appIcon.audio", defaultValue: "Audio Ribbon")
     static let customColour = String(localized: "settings.customColour", defaultValue: "Custom colour")
+
+    static let movingCovers = String(localized: "settings.movingCovers", defaultValue: "Moving covers")
+    static let movingCoversFoot = String(localized: "settings.movingCoversFoot",
+                                         defaultValue: "Some album covers move while the song plays. They load on Wi-Fi.")
+    static let movingBehind = String(localized: "settings.movingBehind", defaultValue: "Behind lyrics and queue")
+    static let movingSoft = String(localized: "settings.movingSoft", defaultValue: "Soft")
+    static let movingSoftSub = String(localized: "settings.movingSoftSub", defaultValue: "Blurred and calm, flashes are softened")
+    static let movingVivid = String(localized: "settings.movingVivid", defaultValue: "Vivid")
+    static let movingVividSub = String(localized: "settings.movingVividSub", defaultValue: "Less blur, keeps every flash and cut")
+    static let movingStill = String(localized: "settings.movingStill", defaultValue: "Still")
+    static let movingStillSub = String(localized: "settings.movingStillSub", defaultValue: "The normal blurred cover")
 
     static let cache = String(localized: "settings.cache", defaultValue: "Cache")
     static let clearCache = String(localized: "settings.clearCache", defaultValue: "Clear cache")

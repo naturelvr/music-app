@@ -47,6 +47,9 @@ struct BackupSettings: Codable, Sendable {
     var crossfadeLength: Int?
     /// 0.44.0.
     var evenVolume: Bool?
+    /// 0.46.0.
+    var movingCovers: Bool?
+    var movingCoverStyle: String?
     /// Accent colour, Library's list or grid, and the sort of each list, by UserDefaults key.
     var values: [String: String]
 
@@ -62,6 +65,8 @@ struct BackupSettings: Codable, Sendable {
                               crossfade: stored[PlaybackSettings.crossfadeKey] as? Bool,
                               crossfadeLength: stored[PlaybackSettings.crossfadeLengthKey] as? Int,
                               evenVolume: stored[PlaybackSettings.evenVolumeKey] as? Bool,
+                              movingCovers: stored[MovingCoverSettings.isOnKey] as? Bool,
+                              movingCoverStyle: stored[MovingCoverSettings.styleKey] as? String,
                               values: stored.filter { isKnown($0.key) }.compactMapValues { $0 as? String })
     }
 
@@ -80,6 +85,12 @@ struct BackupSettings: Codable, Sendable {
         }
         if let evenVolume, defaults.object(forKey: PlaybackSettings.evenVolumeKey) == nil {
             defaults.set(evenVolume, forKey: PlaybackSettings.evenVolumeKey)
+        }
+        if let movingCovers, defaults.object(forKey: MovingCoverSettings.isOnKey) == nil {
+            defaults.set(movingCovers, forKey: MovingCoverSettings.isOnKey)
+        }
+        if let style = movingCoverStyle.flatMap(MovingCoverStyle.init), defaults.object(forKey: MovingCoverSettings.styleKey) == nil {
+            defaults.set(style.rawValue, forKey: MovingCoverSettings.styleKey)
         }
         for (key, value) in values where Self.isKnown(key) && defaults.object(forKey: key) == nil {
             if key == AppAccent.defaultsKey {

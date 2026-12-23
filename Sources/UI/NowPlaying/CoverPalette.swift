@@ -117,6 +117,8 @@ struct CoverAnalysis: Sendable {
     /// Rows at the top and bottom that are nearly black across the whole width (in a 64 px sample).
     var darkRowsTop: Int
     var darkRowsBottom: Int
+    /// Average of all colours, 0 to 1 (0.46.0). 1 while unknown.
+    var brightness: Double = 1
 }
 
 enum CoverColourExtractor {
@@ -210,7 +212,8 @@ enum CoverColourExtractor {
         }
         return CoverAnalysis(palette: CoverPalette(c1: adjusted[0], c2: adjusted[1], c3: adjusted[2]),
                              fallbackReason: nil, lowColour: lowColour, colourShare: colourShare, distinctFound: found,
-                             darkRowsTop: top, darkRowsBottom: bottom)
+                             darkRowsTop: top, darkRowsBottom: bottom,
+                             brightness: sum.reduce(0) { $0 + $1.0 + $1.1 + $1.2 } / Double(3 * total))
     }
 
     /// The whole image squeezed into 64 x 64 sRGB pixels (RGBA, not premultiplied by much: art is opaque).

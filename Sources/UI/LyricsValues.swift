@@ -5,7 +5,7 @@ import SwiftUI
 /// Nikola on 20 Dec 2026. Positions from the screen's top-left (402 x 874), as in Now Playing.
 /// Timing rules (gaps, blur steps, word fill and lift) are in `LyricsTiming`.
 enum LyricsValues {
-    /// Opening and closing (0.35.0), measured from Nikola's recording of Apple Music (22 Dec).
+    /// Opening and closing (0.35.0), measured from Nikola's recording of Spotify (22 Dec).
     enum Motion {
         /// Name, artist, star and dots slide as one piece, both ways.
         static let slideResponse: Double = 0.32
@@ -39,6 +39,16 @@ enum LyricsValues {
         static let roundAt: CGFloat = 0.625
         static let solidAt: CGFloat = 0.45
         static let blurredAt: CGFloat = 0.35
+    }
+
+    /// The moving cover (0.46.0, `46-6-queue.html`).
+    enum MovingCover {
+        static let framesPerSecond: Float = 30
+        /// Lyrics or queue closed: the still cover comes back sharp, the moving one over it.
+        static let returnFade: Double = 0.3
+        /// Vivid is this much darker behind the queue, for its small artist lines.
+        static let queueShade: Double = 0.35
+        static let shadeFade: Double = 0.3
     }
 
     enum Thumbnail {
@@ -140,8 +150,11 @@ enum LyricsValues {
         static let glideDuration: Double = 0.5
         static let staggerDelay: Double = 0.045
         static let staggerRows = 6
-        /// Auto-scroll comes back 3 s after scrolling by hand.
+        /// Auto-scroll comes back 3 s after scrolling by hand (`LyricsReturn`); the blur comes back at the
+        /// end of that way (0.46.0).
         static let manualResume: Double = 3
+        static let returnBlurDelay: Double = 0.3
+        static let returnBlurFade: Double = 0.5
         /// Controls hide after 4 s without a touch while playing (synced lyrics only); a tap on the
         /// lyrics outside the words shows / hides them.
         static let controlsHide: Double = 4

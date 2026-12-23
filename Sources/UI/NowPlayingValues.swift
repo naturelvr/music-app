@@ -265,6 +265,8 @@ enum NowPlayingValues {
         static let nameIn: Double = 0.32
         /// Seconds into a song before the next cover is fetched.
         static let nextCoverAfter: Double = 5
+        /// Seconds into a song before Apple Music is asked for a moving cover (0.46.0); skipped songs aren't.
+        static let movingCoverAfter: Double = 1
         /// Song change with a slow connection: after this many seconds the small cover shows instead of the
         /// last song's (0.39.0).
         static let earlyCoverAfter: Double = 0.6

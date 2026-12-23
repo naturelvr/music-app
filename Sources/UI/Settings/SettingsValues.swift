@@ -80,6 +80,8 @@ enum SettingsValues {
         static let subtitleSize: CGFloat = 13
         static let subtitleGap: CGFloat = 2
         static let valueSize: CGFloat = 15
+        /// Appearance, moving covers: the chosen row's tick (0.46.0).
+        static let checkWidth: CGFloat = 15
         static let chevronWidth: CGFloat = 6.7
         static let chevronWeight: UIImage.SymbolWeight = .bold
         static let chevronBoxWidth: CGFloat = 8

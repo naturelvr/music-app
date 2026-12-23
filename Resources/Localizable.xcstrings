@@ -2028,7 +2028,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accent colour, app icon"
+            "value" : "Accent colour, app icon, covers"
           }
         }
       }
@@ -2209,6 +2209,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Most played"
+          }
+        }
+      }
+    },
+    "settings.movingBehind" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind lyrics and queue"
+          }
+        }
+      }
+    },
+    "settings.movingCovers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving covers"
+          }
+        }
+      }
+    },
+    "settings.movingCoversFoot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some album covers move while the song plays. They load on Wi-Fi."
+          }
+        }
+      }
+    },
+    "settings.movingSoft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soft"
+          }
+        }
+      }
+    },
+    "settings.movingSoftSub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blurred and calm, flashes are softened"
+          }
+        }
+      }
+    },
+    "settings.movingStill" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still"
+          }
+        }
+      }
+    },
+    "settings.movingStillSub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The normal blurred cover"
+          }
+        }
+      }
+    },
+    "settings.movingVivid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vivid"
+          }
+        }
+      }
+    },
+    "settings.movingVividSub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less blur, keeps every flash and cut"
           }
         }
       }

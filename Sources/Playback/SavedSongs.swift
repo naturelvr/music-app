@@ -16,7 +16,7 @@ actor SavedSongs {
     private static let partLength = 1 << 20
     /// Enough of a file to hold its index.
     private static let startLength = 1 << 16
-    private static let freeSpaceKept: Int64 = 1_000_000_000
+    static let freeSpaceKept: Int64 = 1_000_000_000
 
     private struct Failed: LocalizedError {
         let errorDescription: String?
@@ -106,7 +106,7 @@ actor SavedSongs {
     }
 
     /// Off the actor: iOS may take a while to work this out, and a tapped song must not wait for it.
-    private static func freeSpace() async -> Int64? {
+    static func freeSpace() async -> Int64? {
         await Task.detached(priority: .utility) {
             try? URL.cachesDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
                 .volumeAvailableCapacityForImportantUsage
