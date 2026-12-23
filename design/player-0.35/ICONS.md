@@ -135,6 +135,6 @@ Decided by Nikola on 23 Dec. No build of their own: they go into the next build,
 | 2 | Tick on added and selected songs | Apple's `checkmark.circle.fill` in the accent colour, dark behind the tick, as in Search: 21.6 wide in Add to Playlist (`AddableSongRow`, same as the plus) and 22 in Edit playlist (`EditRow.mark`). Also in the playlist picker (`PlaylistPickerSheet.mark`, 21.6). `AccentCheckCircle` and `PickerCheck` then go |
 | 3 | Follow in the menus (`PageMenu.symbol`) | Plain `plus` (was `person.badge.plus`), as on the artist page |
 
-Claude's own additions, Nikola has not answered them; confirm with the next build:
+Two small additions, confirmed by Nikola on 23 Dec ("i like the 2 small fixes"):
 - Unfollow in the menus becomes a plain `minus` (is `person.badge.minus`), to match 3.
 - The small drawn plus in the white "Add to this playlist" button becomes Apple's `plus`, same size (`MyPlaylistShapes.SmallPlus`).
