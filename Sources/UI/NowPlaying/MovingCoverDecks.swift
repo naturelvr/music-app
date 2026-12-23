@@ -131,7 +131,7 @@ final class MovingCoverDecks {
         decks.forEach { $0.player.pause() }
         rewind(1 - front)
         arrange()
-        decks[front].player.seek(to: time(target), toleranceBefore: .zero, toleranceAfter: .zero) { _ in
+        decks[front].player.seek(to: time(target), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
             Task { @MainActor [weak self] in self?.arrived(number) }
         }
     }

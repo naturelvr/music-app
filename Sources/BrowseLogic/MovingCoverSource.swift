@@ -30,7 +30,8 @@ enum MovingCoverSource {
             URLQueryItem(name: "term", value: SameSong.artistKey(artist) + " " + album),
         ]
         // A plain "+" would arrive as a space.
-        parts?.percentEncodedQuery = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        let query = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        parts?.percentEncodedQuery = query
         return parts?.url
     }
 
