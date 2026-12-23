@@ -43,7 +43,7 @@ Already decided for the next build: the last three signs and two small additions
 
 | Build (proposal) | Items | Before building |
 |---|---|---|
-| 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Built, b96 (23 Dec); waits for Nikola's test |
+| 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Built, b96, tested by Nikola 23 Dec |
 | 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Mockups done, scope confirmed (23 Dec) |
 | 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
 | Own project | 12, Home mixes | Design talk, then mockups |
@@ -65,7 +65,7 @@ Already decided for the next build: the last three signs and two small additions
 
 Not in it: 10 (in 0.43.0), 13 and 16 (left as they are), everything in the later builds.
 
-### 0.43.0 in detail (confirmed by Nikola 23 Dec; coding starts after Nikola has tested 0.42.0)
+### 0.43.0 in detail (confirmed by Nikola 23 Dec)
 
 1. **6A, dimmed songs:** without internet, songs that aren't saved on the phone show cover and text at 35%, everywhere a song
    can be tapped (Liked songs, playlists, albums, artist pages, queue, Home, Recent searches). Dots as now, a tap does nothing.

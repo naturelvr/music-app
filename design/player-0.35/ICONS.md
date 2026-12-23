@@ -127,7 +127,7 @@ Every decision is written here and pushed as soon as it is made. **Nikola confir
 - Clean-up in the same build: drawings nobody uses any more (`PersonPlus`, the pin, sort, clear-x and add assets, `MyPlaylistShapes.Chip*`), and VoiceOver's "Removed from your Library" on something that is still saved.
 
 ## Last three signs (23 Dec)
-Decided by Nikola on 23 Dec. Built in 0.42.0 b96 (23 Dec), not tested by Nikola yet. Picture: `build/mockups/icon-11-last-three.png`.
+Decided by Nikola on 23 Dec. Built in 0.42.0 b96, tested by Nikola 23 Dec. Picture: `build/mockups/icon-11-last-three.png`.
 
 | Nr | Sign | Decision |
 |---|---|---|
