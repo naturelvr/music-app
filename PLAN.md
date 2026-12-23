@@ -12,7 +12,8 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Line width, measured afterwards in Apple's own drawings (medium): back 2.4 at our size (Apple Music 2.45), Settings arrow 1.5 (Apple Music about 1.95). The app draws both semibold, so the back arrow may be a little too thick and the Settings arrow a little too thin. Decide after Nikola's test (`PlaylistValues.Back.iconWeight`, `SettingsValues.Group.chevronWeight`).
 - To check on the phone: the icons on all pages, too thin or too thick; the small Close and Back while selecting in Edit playlist; nothing freezes.
 - The simulator test is changed to build before the simulator starts, on the laptop only (branch `test/queue-scroll`, not pushed). Suggested by Claude, not confirmed by Nikola: use the simulator only for crashes, lag, movement and playback, and judge looks on the phone.
-- Then: the other icons one by one (`design/player-0.35/ICONS.md`).
+- 23 Dec, Nikola: go on now, test 0.40.0 together with the next build. The next build is the other icons, decided one by one; the decisions stand at the end of `design/player-0.35/ICONS.md`.
+- Rule (Nikola, 23 Dec): every decision is written into this repository and pushed at once, so nothing depends on a chat.
 
 **0.39.0 b93 (23 Dec, CI run 51296513109, 285 tests in 57 suites passed, no Swift warnings): progress bar like the lock screen, one moving cover, sharp video covers, long names. Tested by Nikola 23 Dec: "it's perfect".**
 - New: a touch thickens the bar and moves nothing, sliding moves the song from where it is; the fill runs smoothly with the music; one picture moves between the player and the queue or lyrics header; video covers in the largest size there is, without black film bars; long names scroll in the player, the header and the mini player; a cover that didn't load is tried again after 2, 5, 15 and then every 30 s; taps behind the lyrics controls do nothing. Spec: `design/player-0.39/SPEC.md`.
