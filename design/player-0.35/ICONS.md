@@ -105,7 +105,7 @@ Pictures: `build/mockups/14-icons-before-after.png`, `14-icons-on-the-pages.png`
 - Back, dots, Search, Find, Close and the Settings arrow were measured in Apple's own pictures; the plus signs keep Vela's size.
 - The Queue's drag lines stay as they are: they already copy Apple's.
 - "Autoplay as `infinity`" no longer applies: since 0.38.0 that row is called Playback. It goes to the one-by-one group.
-- Still open, one by one: Home, Library, Edit playlist, Name & details, Remove from Library, and the three Settings icons.
+- Still open, one by one: Home, Library, and the three Settings icons.
 
 ## One by one: Nikola's decisions (since 23 Dec), all for the next build
 Every decision is written here and pushed as soon as it is made. Nothing is built before Nikola confirms the whole list.
@@ -118,5 +118,6 @@ Every decision is written here and pushed as soon as it is made. Nothing is buil
 | 4 | Sort, List and Grid, Library | One button with three shrinking lines (`line.3.horizontal.decrease`, 20 wide) left of the plus. It opens an iOS menu: List / Grid, a line, Recently added / Title, with ticks. The row under the title goes, the content starts 40 higher. Picture: `build/mockups/icon-4-library-order.png`, 2 | 23 Dec |
 | 5 | Follow, artist page; Followed / saved | Follow is a plus (`plus`, 18.2 wide), the same as Save on an album. After a tap: Apple's thinner tick (`checkmark`, dark, 18 wide) in the accent circle, also on saved albums and playlists. Was a person with a plus and a thick drawn tick. The Follow line in the menus was not part of this. Picture: `build/mockups/icon-5-follow.png`, 2 | 23 Dec |
 | 6 | The two crosses in Search | Apple's: Remove a recent search `xmark`, 12.6 wide, 85%, same place; Clear text `xmark.circle.fill`, 17 wide, 55%, same place. Almost the same as before (12 and 16). Picture: `build/mockups/icon-6-search-crosses.png`, right | 23 Dec |
+| 7 | Three signs in the menus (`PageMenu.symbol`) | Edit playlist `pencil` (was `line.3.horizontal`), Name & details `info.circle` (was `pencil`), Remove from Your Library `minus.circle` (was `checkmark.circle`). The other lines stay. Picture: `build/mockups/icon-7-menus.png`, right | 23 Dec |
 
 - To confirm with the list: line width of the back arrow (perhaps too thick) and the Settings arrow (perhaps too thin), see 0.40.0 in `PLAN.md`.
