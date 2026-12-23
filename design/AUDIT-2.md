@@ -163,6 +163,18 @@ The look is confirmed ("Use your picks", item 12 above). Tried on 23 Dec with ex
 
 Known limit: about 30 requests a day to YouTube. If it refuses some, yesterday's mix stays.
 
+Settled while coding (Claude):
+- The first time, "Mixes" shows grey covers in its place while the mixes are made; the listening mixes come first. New releases
+  shows only when there is nothing to make a mix from, or when making the first ones failed.
+- Fewer than 15 known songs from the last 30 days: older plays and liked songs by the same artists fill up. A mix with fewer than
+  10 songs isn't shown.
+- The second line names the artists that joined the mix; if none did, the one with the most songs in it.
+- "+" names the playlist "Arctic Monkeys mix, 23 Dec", so two days can be told apart. When that playlist is deleted, the plus is back.
+- If YouTube doesn't answer for some mixes, only those are tried again: the next time the app is opened, at most every 10 minutes,
+  or when the internet is back.
+- "Clear cache" also removes the saved mixes; those on screen stay until the app is closed.
+- Each mix writes a line in the debug report (how many known and new songs, from how many radios).
+
 ## Options and what is known
 
 **1. Liked songs and play history.** `LikedSongs` and `PlayHistory` start empty when their file can't be read, and the

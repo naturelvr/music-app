@@ -9,7 +9,7 @@ enum AppCache {
     static func size() async -> Int {
         let covers = ArtworkLoader.shared.diskBytes
         let files = await Task.detached(priority: .utility) {
-            fileBytes(HomeFeedStore.cacheURL) + folderBytes(LyricsCache.cacheFolder)
+            fileBytes(HomeFeedStore.cacheURL) + fileBytes(Mixes.cacheURL) + folderBytes(LyricsCache.cacheFolder)
                 + folderBytes(SavedSongs.folder)
         }.value
         return covers + files
@@ -22,6 +22,7 @@ enum AppCache {
         await Task.detached(priority: .utility) {
             let manager = FileManager.default
             try? manager.removeItem(at: HomeFeedStore.cacheURL)
+            try? manager.removeItem(at: Mixes.cacheURL)
             try? manager.removeItem(at: LyricsCache.cacheFolder)
         }.value
     }

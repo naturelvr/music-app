@@ -67,6 +67,8 @@ extension PageServices {
             SharePresenter.share(ShareLinks.artist(artist.id))
         case let (.goToArtist, .album(album)):
             goToArtist(of: album)
+        case let (.goToArtist, .mix(mix)):
+            open(.artist(ArtistRef(id: mix.artistID, name: mix.artist)))
         default:
             break // Not in that subject's menu (`PageMenuLogic`).
         }
@@ -103,6 +105,13 @@ extension PageServices {
             collections.togglePlaylist(known)
             saved(ArtistStrings.addedToLibrary)
         }
+    }
+
+    /// "+" on a mix: today's songs as one of my playlists.
+    func keep(_ mix: Mix) {
+        guard !mixes.isKept(mix) else { return }
+        mixes.keep(mix)
+        saved(ArtistStrings.addedToLibrary)
     }
 
     private func goToArtist(of album: SearchAlbum) {
@@ -151,6 +160,8 @@ extension PageServices {
                 guard let page = await loaded(browse.playlist(playlist.id)), !page.tracks.isEmpty else { return }
                 use(page.songs(storedSort(PlaylistSort.storageKey(playlist.id), else: .custom)), page.title)
             }
+        case let .mix(mix):
+            use(mix.songs, MixStrings.name(mix))
         case .artist:
             break // An artist's menu has nothing with songs.
         }

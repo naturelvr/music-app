@@ -12,6 +12,8 @@ enum AppRoute: Hashable {
     case album(AlbumRef)
     /// 0.19.0: a YouTube Music playlist (Search, the artist page's playlist tiles, Library).
     case ytPlaylist(YTPlaylistRef)
+    /// 0.45.0: a mix on Home, as it was when it was opened.
+    case mix(Mix)
     /// "See discography" / "Show all": the artist's releases with the chips.
     case releases(artistID: String)
     /// The About card's page.
@@ -60,6 +62,7 @@ struct PageServices {
     let toaster: Toaster
     let browse: BrowseStore
     let collections: SavedCollections
+    let mixes: Mixes
     /// Pushes a page on the current tab.
     let open: (AppRoute) -> Void
     /// Back button.

@@ -42,6 +42,11 @@ enum PageMenuLogic {
         [[.follow(following: following), .share]]
     }
 
+    /// A mix (0.45.0): no Share, it has no link. `isArtistMix`: also Go to artist.
+    static func mix(isArtistMix: Bool) -> [[PageMenuItem]] {
+        [[.addToOtherPlaylist, .addToQueue]] + (isArtistMix ? [[.goToArtist]] : [])
+    }
+
     private static func sort(_ onPage: Bool) -> [[PageMenuItem]] { onPage ? [[.sort]] : [] }
 }
 

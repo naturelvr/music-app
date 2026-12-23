@@ -1,12 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// Home (0.34.0, mockup "A, Three calm rows", chosen by Nikola 22 Dec): Recently played and On
-/// repeat from the play history, then YouTube Music's New releases. Tapping a song plays it, then
-/// its radio; touch and hold opens the menus (no dots). A section with nothing in it is left out.
+/// Home (0.34.0, mockup "A, Three calm rows", chosen by Nikola 22 Dec): Recently played, the mixes
+/// (0.45.0) and On repeat; YouTube Music's New releases only until there are mixes. Tapping a song plays
+/// it, then its radio; touch and hold opens the menus (no dots). A section with nothing in it is left out.
 struct HomeScreen: View {
     let player: Player
     let history: PlayHistory
+    let mixes: Mixes
     let feed: HomeFeedStore
     let services: PageServices
     let onOpen: (AppRoute) -> Void
@@ -23,8 +24,10 @@ struct HomeScreen: View {
     private typealias S = HomeValues.Shelf
 
     private var hasFailed: Bool {
-        if case .failed = feed.status { recent.isEmpty } else { false }
+        if case .failed = feed.status { recent.isEmpty && !showsMixes } else { false }
     }
+
+    private var showsMixes: Bool { !mixes.all.isEmpty || mixes.isMakingFirst }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -37,11 +40,12 @@ struct HomeScreen: View {
                         title(HomeStrings.recentlyPlayed, top: S.firstTop, below: S.titleBelow)
                         coverRow { ForEach(recent) { recentCover($0) } }
                     }
+                    if showsMixes { mixRow }
                     if !onRepeat.isEmpty {
                         title(HomeStrings.onRepeat, top: S.onRepeatTop, below: S.onRepeatBelow)
                         ForEach(onRepeat) { repeatRow($0) }
                     }
-                    newReleases
+                    if !showsMixes { newReleases }
                 }
                 .padding(.top, V.Content.paddingTop)
                 .padding(.bottom, V.Content.paddingBottom)
@@ -149,6 +153,25 @@ struct HomeScreen: View {
     }
 
     @ViewBuilder
+    private var mixRow: some View {
+        title(HomeStrings.mixes, top: recent.isEmpty ? S.firstTop : S.releasesTop, below: S.titleBelow)
+        if mixes.all.isEmpty {
+            GreyCovers()
+        } else {
+            coverRow {
+                ForEach(mixes.all) { mix in
+                    Button { onOpen(.mix(mix)) } label: {
+                        HomeCover(artworkURL: mix.covers.first.flatMap(URL.init(string:)), grid: mix.covers, title: mix.artist,
+                                  subtitle: MixStrings.line(mix), isCurrent: false)
+                    }
+                    .buttonStyle(PressScaleStyle())
+                    .holdMenu(tile: PageMenu(subject: .mix(mix), services: services))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
     private var newReleases: some View {
         let top = recent.isEmpty ? S.firstTop : S.releasesTop
         if !feed.releases.isEmpty {
@@ -227,6 +250,8 @@ private struct HomeSong: Identifiable {
 /// A cover with its title and artist, one line each.
 private struct HomeCover: View {
     let artworkURL: URL?
+    /// A mix: four covers in its place.
+    var grid: [String] = []
     let title: String
     let subtitle: String
     /// The song in the player: its title is in the accent colour.
@@ -235,7 +260,7 @@ private struct HomeCover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CoverArt(url: artworkURL, size: S.cardSize)
+            CoverOrGrid(url: artworkURL, grid: grid, size: S.cardSize)
                 .clipShape(.rect(cornerRadius: S.cardRadius))
             Text(HomeLayout.shortTitle(title))
                 .font(.system(size: S.cardTitleSize, weight: .medium))
@@ -291,7 +316,7 @@ private struct HomeSubtitle: View {
     }
 }
 
-/// Grey covers while New releases loads, pulsing.
+/// Grey covers while New releases or the first mixes load, pulsing.
 private struct GreyCovers: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lit = false
@@ -372,5 +397,27 @@ struct CoverArt: View {
 
     var body: some View {
         WideArtwork(url: url, width: size, height: size)
+    }
+}
+
+/// A cover, or four as 2 x 2 without gaps (a mix, 0.45.0). The caller clips it.
+struct CoverOrGrid: View {
+    let url: URL?
+    let grid: [String]
+    let size: CGFloat
+
+    var body: some View {
+        if grid.count == 4 {
+            VStack(spacing: 0) {
+                HStack(spacing: 0) { quarter(grid[0]); quarter(grid[1]) }
+                HStack(spacing: 0) { quarter(grid[2]); quarter(grid[3]) }
+            }
+        } else {
+            CoverArt(url: url, size: size)
+        }
+    }
+
+    private func quarter(_ address: String) -> some View {
+        CoverArt(url: URL(string: address), size: size / 2)
     }
 }

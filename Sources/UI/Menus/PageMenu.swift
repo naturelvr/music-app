@@ -10,6 +10,7 @@ enum PageMenuSubject {
     /// `owner` empty: not known where it was held.
     case ytPlaylist(SearchPlaylist)
     case artist(BrowseArtist)
+    case mix(Mix)
 }
 
 /// The menu's rows for an album, playlist, artist or Liked songs (0.25.0): behind the page's "..."
@@ -51,6 +52,8 @@ struct PageMenu: View {
             return PageMenuLogic.ytPlaylist(saved: services.collections.hasPlaylist(playlist.id), onPage: onPage)
         case let .artist(artist):
             return PageMenuLogic.artist(following: services.collections.follows(artist.id))
+        case let .mix(mix):
+            return PageMenuLogic.mix(isArtistMix: mix.kind == .artist)
         }
     }
 
@@ -69,7 +72,7 @@ struct PageMenu: View {
         switch subject {
         case .liked: PlaylistSort.likedOptions
         case .playlist: PlaylistSort.options(hasAddedDates: true)
-        case .album, .ytPlaylist, .artist: PlaylistSort.options(hasAddedDates: false)
+        case .album, .ytPlaylist, .artist, .mix: PlaylistSort.options(hasAddedDates: false)
         }
     }
 

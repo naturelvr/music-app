@@ -47,6 +47,12 @@ struct MenuTests {
         #expect(PageMenuLogic.artist(following: true) == [[.follow(following: true), .share]])
     }
 
+    @Test("A mix has no Share; Go to artist only for an artist's mix")
+    func mix() {
+        #expect(PageMenuLogic.mix(isArtistMix: false) == [[.addToOtherPlaylist, .addToQueue]])
+        #expect(PageMenuLogic.mix(isArtistMix: true) == [[.addToOtherPlaylist, .addToQueue], [.goToArtist]])
+    }
+
     @Test("Share links")
     func links() {
         #expect(ShareLinks.song("abc123") == "https://music.youtube.com/watch?v=abc123")

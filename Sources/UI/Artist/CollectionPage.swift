@@ -17,10 +17,14 @@ struct CollectionPage: View {
     var onLine2: (() -> Void)? = nil
     let meta: String
     let artworkURL: String?
+    /// A mix: four covers instead of one (0.45.0).
+    let covers: [String]
     let songs: [Song]
     /// Playlists: 48 covers on the rows, the find bar.
     let isPlaylist: Bool
     let isSaved: Bool
+    /// VoiceOver on the check.
+    let savedLabel: String
     /// Queue context name.
     let context: String
     let services: PageServices
@@ -41,17 +45,20 @@ struct CollectionPage: View {
     private typealias H = HomeValues
     private typealias P = PlaylistValues
 
-    init(title: String, line2: String, onLine2: (() -> Void)? = nil, meta: String, artworkURL: String?, songs: [Song],
-         isPlaylist: Bool, isSaved: Bool, context: String, services: PageServices, onToggleSave: @escaping () -> Void,
+    init(title: String, line2: String, onLine2: (() -> Void)? = nil, meta: String, artworkURL: String?,
+         covers: [String] = [], songs: [Song], isPlaylist: Bool, isSaved: Bool,
+         savedLabel: String = EditStrings.removeFromLibrary, context: String, services: PageServices, onToggleSave: @escaping () -> Void,
          menu: PageMenu) {
         self.title = title
         self.line2 = line2
         self.onLine2 = onLine2
         self.meta = meta
         self.artworkURL = artworkURL
+        self.covers = covers
         self.songs = songs
         self.isPlaylist = isPlaylist
         self.isSaved = isSaved
+        self.savedLabel = savedLabel
         self.context = context
         self.services = services
         self.onToggleSave = onToggleSave
@@ -189,7 +196,7 @@ struct CollectionPage: View {
     /// The cover 402 x 402 at the page's top with a shade into the page colour at its bottom.
     private var hero: some View {
         ZStack(alignment: .bottom) {
-            CoverArt(url: artworkURL.flatMap(URL.init(string:)), size: V.heroSize)
+            CoverOrGrid(url: artworkURL.flatMap(URL.init(string:)), grid: covers, size: V.heroSize)
             LinearGradient(colors: [pageColour.opacity(0), pageColour], startPoint: .top,
                            endPoint: UnitPoint(x: 0.5, y: V.shadeSolidAt))
                 .frame(width: V.heroSize, height: V.shadeHeight)
@@ -254,7 +261,7 @@ struct CollectionPage: View {
                 .contentShape(.circle)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isSaved ? EditStrings.removeFromLibrary : ArtistStrings.addToLibrary)
+            .accessibilityLabel(isSaved ? savedLabel : ArtistStrings.addToLibrary)
             .offset(x: V.saveX, y: V.buttonsTop)
 
             Button {

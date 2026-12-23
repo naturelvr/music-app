@@ -16,8 +16,9 @@ struct RootView: View {
     /// Artist and album pages (0.18.0).
     let browse: BrowseStore
     let collections: SavedCollections
-    /// Home's New releases (0.34.0).
+    /// Home's New releases (0.34.0), until there are mixes.
     let home: HomeFeedStore
+    let mixes: Mixes
 
     @State private var tab: AppTab = .home
     /// Bumped when the Search tab is tapped while already selected: the field takes focus.
@@ -110,7 +111,7 @@ struct RootView: View {
     private var homeScreen: some View {
         PageNavigation(
             path: $homePath,
-            root: AnyView(HomeScreen(player: player, history: history, feed: home, services: services, onOpen: { open($0) },
+            root: AnyView(HomeScreen(player: player, history: history, mixes: mixes, feed: home, services: services, onOpen: { open($0) },
                                      topRequest: homeTopRequest)),
             page: { page($0) })
         .ignoresSafeArea()
@@ -178,6 +179,8 @@ struct RootView: View {
             AnyView(AlbumScreen(ref: ref, services: services))
         case let .ytPlaylist(ref):
             AnyView(YTPlaylistScreen(ref: ref, services: services))
+        case let .mix(mix):
+            AnyView(MixScreen(mix: mix, services: services))
         case let .releases(artistID):
             AnyView(ReleasesScreen(artistID: artistID, services: services))
         case let .artistAbout(artistID):
@@ -204,7 +207,7 @@ struct RootView: View {
 
     private func makeServices(open: @escaping (AppRoute) -> Void) -> PageServices {
         PageServices(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
-                     toaster: toaster, browse: browse, collections: collections, open: open, back: { goBack() })
+                     toaster: toaster, browse: browse, collections: collections, mixes: mixes, open: open, back: { goBack() })
     }
 
     /// Pushes a page on the tab in front.

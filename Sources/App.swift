@@ -40,8 +40,11 @@ final class AppModel {
     let collections = SavedCollections()
     /// Artist and album pages, loaded once per session (0.18.0).
     private(set) lazy var browse = BrowseStore(metrics: metrics, collections: collections)
-    /// Home's YouTube Music shelves (0.21.0).
+    /// Home's New releases, until there are mixes.
     private(set) lazy var home = HomeFeedStore(metrics: metrics)
+    /// Home's mixes (0.45.0).
+    private(set) lazy var mixes = Mixes(radio: YTMusicRadio(), history: history, likes: likes, collections: collections,
+                                        playlists: playlists, metrics: metrics)
     /// Lyrics of the song playing (0.17.0).
     private(set) lazy var lyrics = LyricsService(metrics: metrics)
     private(set) lazy var recommendations = PlaylistRecommendations(
@@ -120,7 +123,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         AppModel.shared.browse.keepSaved()
         AppModel.shared.backUpLater()
         AppModel.shared.player.appBecameActive()
-        AppModel.shared.home.refreshIfStale()
+        AppModel.shared.mixes.refreshIfDue()
+        // New releases are only there until the first mixes are (0.45.0).
+        if AppModel.shared.mixes.all.isEmpty { AppModel.shared.home.refreshIfStale() }
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
@@ -141,7 +146,7 @@ struct AppRoot: View {
         RootView(player: model.player, metrics: model.metrics, search: model.search, history: model.history,
                  likes: model.likes, recents: model.recents, playlists: model.playlists,
                  recommendations: model.recommendations, lyrics: model.lyrics, browse: model.browse,
-                 collections: model.collections, home: model.home)
+                 collections: model.collections, home: model.home, mixes: model.mixes)
             .environment(\.scenePhase, model.phase.value)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()

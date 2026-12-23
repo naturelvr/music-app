@@ -24,9 +24,13 @@ enum SameSong {
     /// artist. A song from a live or acoustic album stays apart also when its title doesn't say so.
     static func key(title: String, artist: String, album: String? = nil) -> String {
         let name = fold(HomeLayout.shortTitle(title))
-        let lead = [", ", " & ", " • "].reduce(artist) { $0.components(separatedBy: $1)[0] }
         let version = words(name).isDisjoint(with: versions) ? words(fold(album ?? "")).intersection(versions).sorted() : []
-        return ([name, fold(lead)] + version).joined(separator: "\n")
+        return ([name, artistKey(artist)] + version).joined(separator: "\n")
+    }
+
+    /// The first artist of "A, B & C", equal however it is written.
+    static func artistKey(_ artist: String) -> String {
+        fold([", ", " & ", " • "].reduce(artist) { $0.components(separatedBy: $1)[0] })
     }
 
     /// One group per song, in the place of its first copy. Shown: the liked copy, else the first

@@ -5,6 +5,7 @@ enum HomeStrings {
     static let homeTitle = String(localized: "home.title", defaultValue: "Home")
     static let recentlyPlayed = String(localized: "home.recentlyPlayed", defaultValue: "Recently played")
     static let onRepeat = String(localized: "home.onRepeat", defaultValue: "On repeat")
+    static let mixes = String(localized: "home.mixes", defaultValue: "Mixes")
     static let newReleases = String(localized: "home.newReleases", defaultValue: "New releases")
 
     /// No plays yet, nothing cached and Home couldn't load.

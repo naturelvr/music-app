@@ -29,6 +29,13 @@ struct SameSongTests {
         #expect(SameSong.key(title: "Fireside", artist: "Arctic Monkeys") != song)
     }
 
+    @Test("The first artist, however it is written")
+    func artist() {
+        #expect(SameSong.artistKey("Kendrick Lamar & SZA") == SameSong.artistKey("kendrick lamar"))
+        #expect(SameSong.artistKey("Beyoncé, JAY-Z") == SameSong.artistKey("Beyonce"))
+        #expect(SameSong.artistKey("SZA") != SameSong.artistKey("Kendrick Lamar"))
+    }
+
     @Test("One group per song in the first copy's place, the liked copy shown")
     func groups() {
         let list = [Copy(id: "1", title: "505"), Copy(id: "2", title: "Les"), Copy(id: "3", title: "505", liked: true),

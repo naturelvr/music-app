@@ -1011,6 +1011,16 @@
         }
       }
     },
+    "home.mixes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixes"
+          }
+        }
+      }
+    },
     "home.newReleases" : {
       "localizations" : {
         "en" : {
@@ -1289,6 +1299,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unfollow"
+          }
+        }
+      }
+    },
+    "mix.artistMix" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artist mix"
+          }
+        }
+      }
+    },
+    "mix.kept" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In your Library"
+          }
+        }
+      }
+    },
+    "mix.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mix"
+          }
+        }
+      }
+    },
+    "mix.newEveryDay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New every day"
+          }
+        }
+      }
+    },
+    "mix.with" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "with %@"
+          }
+        }
+      }
+    },
+    "mix.withMore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "with %@ and more"
           }
         }
       }
