@@ -127,7 +127,14 @@ Every decision is written here and pushed as soon as it is made. **Nikola confir
 - Clean-up in the same build: drawings nobody uses any more (`PersonPlus`, the pin, sort, clear-x and add assets, `MyPlaylistShapes.Chip*`), and VoiceOver's "Removed from your Library" on something that is still saved.
 
 ## Last three signs (23 Dec)
-Nikola: draw them, and build them together with whatever comes next (no build of their own). Not decided yet, waiting for the picture:
-- The clear cross in the search field of Add to playlist (`AddToPlaylistSheet`).
-- The tick on added songs there, and on selected songs in Edit playlist (`AccentCheckCircle`).
-- The Follow line in the menus (`person.badge.plus`). Suggestion: keep.
+Decided by Nikola on 23 Dec. No build of their own: they go into the next build, whatever that is. Picture: `build/mockups/icon-11-last-three.png`.
+
+| Nr | Sign | Decision |
+|---|---|---|
+| 1 | Clear cross in Find, inside Add to Playlist (`AddToPlaylistSheet.ClearCross`) | Keep it as it is: the plain cross, not the grey circle from Search |
+| 2 | Tick on added and selected songs | Apple's `checkmark.circle.fill` in the accent colour, dark behind the tick, as in Search: 21.6 wide in Add to Playlist (`AddableSongRow`, same as the plus) and 22 in Edit playlist (`EditRow.mark`). Also in the playlist picker (`PlaylistPickerSheet.mark`, 21.6). `AccentCheckCircle` and `PickerCheck` then go |
+| 3 | Follow in the menus (`PageMenu.symbol`) | Plain `plus` (was `person.badge.plus`), as on the artist page |
+
+Claude's own additions, Nikola has not answered them; confirm with the next build:
+- Unfollow in the menus becomes a plain `minus` (is `person.badge.minus`), to match 3.
+- The small drawn plus in the white "Add to this playlist" button becomes Apple's `plus`, same size (`MyPlaylistShapes.SmallPlus`).
