@@ -125,3 +125,9 @@ Every decision is written here and pushed as soon as it is made. **Nikola confir
 - Confirmed with the list: the back arrow a little thinner, the Settings arrow a little thicker, as in Apple Music (see 0.40.0 in `PLAN.md`).
 - Confirmed with the list, left over from 0.35.0: a liked song shows the star instead of a tick on the album, YouTube playlist and artist pages (`BrowseSongRow`, `CollectionPage`). Saving an album or playlist in Search: Apple's plus in a circle and tick, 18 instead of 16.5 (`SearchScreen.saveButton`). Picture: `build/mockups/icon-10-leftovers.png`, right.
 - Clean-up in the same build: drawings nobody uses any more (`PersonPlus`, the pin, sort, clear-x and add assets, `MyPlaylistShapes.Chip*`), and VoiceOver's "Removed from your Library" on something that is still saved.
+
+## Last three signs (23 Dec)
+Nikola: draw them, and build them together with whatever comes next (no build of their own). Not decided yet, waiting for the picture:
+- The clear cross in the search field of Add to playlist (`AddToPlaylistSheet`).
+- The tick on added songs there, and on selected songs in Edit playlist (`AccentCheckCircle`).
+- The Follow line in the menus (`person.badge.plus`). Suggestion: keep.
