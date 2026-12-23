@@ -91,3 +91,10 @@ Two builds; title and cover change when the fade starts.
 - [Apple: Music guide for Mac](https://support.apple.com/guide/music/muse5e9ec085/mac): albums play without transitions in AutoMix.
 - [Apple: AVPlayerItem.audioMix](https://developer.apple.com/documentation/avfoundation/avplayeritem/audiomix): no HLS. Read through a search result; the page itself didn't load.
 - [Apple developer forum 107836](https://developer.apple.com/forums/thread/107836): two players and AirPlay 2.
+
+## Queue rows slide over each other at the bottom (found 23 Dec in b91, proposed for 0.38.0, waiting for the go-ahead)
+
+- Measured in Nikola's recording, about 640 frames: a row is in its place until its lower edge reaches the home bar's area (y 840). From there it is drawn too high, up to 17 pt at the bottom of the screen: half of that area's 34 pt. It drops into place while it scrolls up, so it lies over the row above it first.
+- Cause: 0.37.1 (`59d1302`) gave the cells a fixed height, which stopped the endless measuring. The SwiftUI content inside still gets the home bar's 34 pt added, is then taller than its cell, and iOS centres it, so it moves up by half. `fromCellTop()` was meant to prevent that and doesn't.
+- Fix: the row's content no longer takes the home bar's area into account and stays at the cell's top. The fixed height stays (it fixed the lag and the crash).
+- Test in the simulator, before and after, with the same measurement: every row within 0.5 pt of its place down to the screen's edge, and the fast-scroll test from 0.37.1 still passes.
