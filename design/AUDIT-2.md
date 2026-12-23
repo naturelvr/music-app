@@ -13,11 +13,11 @@ Already decided for the next build: the last three signs and two small additions
 | 3 | E badge missing on songs started from Home or Your listening | A | **No E badge at all** (23 Dec): "i honestly dont want or need the e badge" |
 | 4 | Your listening counts wrong | A | **B** (23 Dec), mockup first |
 | 5 | Songs play at different loudness | A | **B** (23 Dec), mockup first |
-| 6 | Offline is half done | A | **A** (23 Dec), mockup first |
-| 7 | Search hides videos, also songs that exist only as a video | B | **B** (23 Dec), mockup first |
-| 8 | Recent searches remember only songs | A | **A** (23 Dec), mockup first |
+| 6 | Offline is half done | A | **A** (23 Dec), dimming confirmed from the mockup |
+| 7 | Search hides videos, also songs that exist only as a video | B | **B** (23 Dec), changed the same day from the mockup: a video that is YouTube's best match stays first, the others go to the end, repeats hidden |
+| 8 | Recent searches remember only songs | A | **A** (23 Dec), from the mockup: only the cross on artists, albums and playlists |
 | 9 | Covers get only 50 MB on the phone | A | **A** (23 Dec) |
-| 10 | Long album and playlist names are cut off | A | Names in Search stay as they are (23 Dec). The page titles this item is about: open, asked again |
+| 10 | Long album and playlist names are cut off | A | **A**, two lines (23 Dec, from the mockup). Names in Search stay as they are |
 | 11 | Backup only by hand | A | **A** (23 Dec), mockup first |
 | 12 | New releases on Home ignores followed artists | A | **New releases leaves Home** (23 Dec), replaced by mixes. Planned separately, see below |
 | 13 | One letter in Search shows an empty screen | A | **C**, leave it (23 Dec; first B, changed the same day) |
@@ -33,7 +33,9 @@ Already decided for the next build: the last three signs and two small additions
 - **3, E badge.** Confirmed: it goes everywhere it shows today (Search, player, queue, albums,
   playlists, liked songs). The app keeps the information in its files, so backups don't change.
 - **4.** The play log began with 0.23.0 (21 Dec), so minutes can only count from there. Older plays have a count, no minutes.
-- **10.** This is the big title on album and playlist pages, not Search.
+- **10.** This is the big title on album and playlist pages, not Search. The first line goes up over the cover, nothing else moves.
+- **Mockups for 6, 7, 8 and 10** shown 23 Dec, Nikola: "Yeah i like your picks". Kept on the laptop only (`build/mockups/43-*.png`).
+  Dimmed songs: cover and text at 35%, the dots stay normal, a tap does nothing, bright again when the internet is back.
 - **12, Home mixes.** Nikola's idea: mixes for followed artists and mixes based on listening, instead of New releases. Bigger
   than the rest, so it gets its own design. New releases stays until the mixes are ready (Claude's proposal).
 - **13.** Tried on YouTube Music with t, k, đ, ж, 2: one letter gives about 30 results, mostly unrelated playlists and
@@ -42,7 +44,7 @@ Already decided for the next build: the last three signs and two small additions
 | Build (proposal) | Items | Before building |
 |---|---|---|
 | 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Scope confirmed |
-| 0.43.0, Search and offline | 6A, 7B, 8A, 15A | Mockups |
+| 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Mockups done (23 Dec); full list to confirm |
 | 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
@@ -61,7 +63,25 @@ Already decided for the next build: the last three signs and two small additions
 6. **17A:** `LinkTest`, `FamilyHTTP` and the "Old playback" switch go. The debug report and `ConnectionProbe` stay.
 7. **Signs:** "Last three signs (23 Dec)" in `design/player-0.35/ICONS.md`.
 
-Not in it: 10 (open), 13 and 16 (left as they are), everything in the later builds.
+Not in it: 10 (in 0.43.0), 13 and 16 (left as they are), everything in the later builds.
+
+### 0.43.0 in detail (Claude's proposal, waiting for Nikola's yes)
+
+1. **6A, dimmed songs:** without internet, songs that aren't saved on the phone show cover and text at 35%, everywhere a song
+   can be tapped (Liked songs, playlists, albums, artist pages, queue, Home, Recent searches). Dots as now, a tap does nothing.
+2. **6A, queue:** without internet the queue, Next, Play and Shuffle go to the next saved song. If none is left it waits, as now.
+   Proposal: only after 10 seconds without internet, so a short tunnel doesn't skip songs.
+3. **6A, saved albums and playlists:** the song list of everything saved in Library is kept on the phone and used only without
+   internet. Those saved before the update are fetched once. Only the list: songs are saved by playing them, as now.
+4. **7B, videos:** row "Video", then the channel. A video that is YouTube's best match stays first, the others go to the end.
+   Hidden when the same song is already in the results.
+5. **8A, recent searches:** artists, albums and playlists opened from Search join the list, with only the cross. Still 20 at
+   most, fixed order, no "Clear all". Songs keep the star.
+6. **15A, links:** a pasted link to a song, video, album or playlist shows just that as the result. Tried on 23 Dec: YouTube
+   Music answers for all of them. Proposal: artist links too.
+7. **10A, long names:** two lines on album, YouTube playlist and own playlist pages. The small title after scrolling stays one line.
+
+Not in it: Settings (0.44.0), Home mixes, anything for downloading.
 
 ## Options and what is known
 
