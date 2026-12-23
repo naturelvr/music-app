@@ -29,8 +29,10 @@ struct NowPlayingScreen: View {
     @State private var visible = false
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var cover: UIImage?
-    /// The same cover, already blurred: shown over it while lyrics are open.
+    /// The same cover, already blurred: shown behind it while lyrics or queue are open.
     @State private var softCover: UIImage?
+    /// Whose picture `cover` is, and whether it is the large one (0.39.0).
+    @State private var coverSource: CoverSource?
     @State private var palette = CoverPalette.fallback
     /// The song's name on screen: the old one until it has faded out (0.37.1).
     @State private var shownName: SongName?
@@ -44,6 +46,8 @@ struct NowPlayingScreen: View {
     /// While lyrics are open the controls hide after 4 s without a touch (synced lyrics, playing).
     @State private var controlsShown = true
     @State private var controlsTouch = 0
+    /// A finger on the progress bar: the controls stay for as long as it does (0.39.0).
+    @State private var barHeld = false
     /// Debug: live readout of the drift conditions (toggle on the debug screen).
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
 
@@ -62,6 +66,11 @@ struct NowPlayingScreen: View {
         let title: String
         let artist: String
         let isExplicit: Bool
+    }
+
+    private struct CoverSource: Equatable {
+        let url: URL
+        let isLarge: Bool
     }
 
     private var currentName: SongName {
@@ -99,11 +108,13 @@ struct NowPlayingScreen: View {
                     .transition(panelTransition)
             }
             topLine
-            smallCover
             titleBlock
             songActions
+            if lyricsOpen, controlsVisible { lyricsStop }
             Group {
-                ProgressScrubber(player: player, highlight: highlight.bright.color)
+                ProgressScrubber(player: player, highlight: highlight.bright.color,
+                                 smooth: isPlaying && isSeen && controlsVisible && !lowPower,
+                                 onHeld: { barHeld = $0 })
                 transportRow
                 bottomRow
             }
@@ -151,6 +162,7 @@ struct NowPlayingScreen: View {
         .onAppear {
             shownName = currentName
             nameOpacity = 1
+            openWithCover()
             visible = true
             reopenLyricsIfNeeded()
         }
@@ -163,6 +175,7 @@ struct NowPlayingScreen: View {
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         .task(id: player.nowPlaying?.artworkURL) { await loadCover() }
+        .task(id: player.nowPlaying?.artworkURL) { await bridgeSlowCover() }
         .onChange(of: currentName) { old, new in changeName(from: old, to: new) }
         // The next cover's file is there before the song changes, so it blends in with the name (0.37.1).
         .task(id: entryID) {
@@ -171,8 +184,9 @@ struct NowPlayingScreen: View {
             await ArtworkLoader.shared.prefetch(url, pixels: V.Cover.requestPixels)
         }
         // Controls hide 4 s after the last touch while lyrics are open, synced and playing.
-        .task(id: ControlsTimer(touch: controlsTouch, open: lyricsOpen, playing: isPlaying, synced: lyricsSynced)) {
-            guard lyricsOpen, isPlaying, lyricsSynced else {
+        .task(id: ControlsTimer(touch: controlsTouch, open: lyricsOpen, playing: isPlaying, synced: lyricsSynced,
+                                held: barHeld)) {
+            guard lyricsOpen, isPlaying, lyricsSynced, !barHeld else {
                 if !controlsShown { controlsShown = true }
                 return
             }
@@ -189,6 +203,7 @@ struct NowPlayingScreen: View {
         let open: Bool
         let playing: Bool
         let synced: Bool
+        let held: Bool
     }
 
     private var controlsVisible: Bool {
@@ -272,19 +287,16 @@ struct NowPlayingScreen: View {
         }
     }
 
-    /// The small cover of the lyrics and queue header: fades in place, never moves or grows.
-    private var smallCover: some View {
-        ZStack {
-            V.Colours.screenBase
-            BlendingCover(image: cover, blends: isSeen)
-        }
-        .frame(width: L.Thumbnail.size, height: L.Thumbnail.size)
-        .clipShape(.rect(cornerRadius: L.Thumbnail.cornerRadius))
-        .opacity(headerOpen ? 1 : 0)
-        .animation(.easeInOut(duration: L.Motion.thumbnailFade), value: headerOpen)
-        .offset(x: L.Thumbnail.x, y: L.Thumbnail.y)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    /// The lyrics go on behind the controls, out of sight. What is tapped there isn't meant for them: the
+    /// song stays where it is, the controls stay for another 4 s (0.39.0).
+    private var lyricsStop: some View {
+        Color.clear
+            .frame(width: V.canvasWidth, height: V.canvasHeight - L.Mask.touchBottom)
+            .contentShape(.rect)
+            .onTapGesture { touchedLyrics() }
+            .offset(y: L.Mask.touchBottom)
+            .transition(.identity)
+            .accessibilityHidden(true)
     }
 
     /// Debug readout: the exact values the drift gate uses.
@@ -305,67 +317,106 @@ struct NowPlayingScreen: View {
 
     // MARK: Cover
 
+    /// One picture that moves between the player and the header (0.39.0).
     private var coverView: some View {
-        BlendingCover(image: cover, blends: isSeen)
-            .frame(width: V.Cover.width, height: V.Cover.height)
-            .overlay {
-                // Lyrics or queue open: blurred and darkened into the background. The blurred picture is made
-                // once per song (`CoverSoftener`), so opening only fades it in.
-                BlendingCover(image: softCover, blends: isSeen, interpolation: .high)
-                    .colorMultiply(Color(white: L.Cover.brightness))
-                    .opacity(headerOpen ? 1 : 0)
-                    .animation(headerOpen ? .linear(duration: L.Motion.blurIn) : .easeInOut(duration: L.Motion.blurOut),
-                               value: headerOpen)
+        Group {
+            if reduceMotion {
+                FadingPlayerCover(cover: cover, softCover: softCover, blends: isSeen, open: headerOpen)
+            } else {
+                PlayerCover(cover: cover, softCover: softCover, blends: isSeen, progress: headerOpen ? 1 : 0)
+                    .animation(.spring(response: headerOpen ? L.CoverMove.openResponse : L.CoverMove.closeResponse,
+                                       dampingFraction: L.CoverMove.damping), value: headerOpen)
             }
-            .clipped()
-            .mask {
-                LinearGradient(stops: [.init(color: .black, location: V.Cover.fadeStart),
-                                       .init(color: .clear, location: V.Cover.fadeEnd)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .offset(x: V.Cover.x, y: V.Cover.y)
-            .accessibilityHidden(true)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
-    /// Loads the art at 1620 px, then the colours. Keeps the old art until the new one is there.
+    /// The player opens with the picture that a list, the mini player or the lock screen already has, not
+    /// with none until the large one is there (0.39.0).
+    private func openWithCover() {
+        guard cover == nil, let url = player.nowPlaying?.artworkURL,
+              let known = ArtworkLoader.shared.ready(url, width: V.Cover.requestPixels, height: V.Cover.requestPixels) else { return }
+        cover = known
+        coverSource = CoverSource(url: url, isLarge: false)
+        palette = CoverColourExtractor.analyse(known).palette
+    }
+
+    /// Loads the art at 1620 px, then the colours. Keeps the old art until the new one is there, and tries
+    /// again after a failure (0.39.0).
     private func loadCover() async {
-        guard let song = player.nowPlaying, let url = song.artworkURL else {
-            cover = nil
-            softCover = nil
-            palette = .fallback
-            return
-        }
-        guard let image = await ArtworkLoader.shared.image(for: url, pixels: V.Cover.requestPixels),
-              !Task.isCancelled else {
-            if !Task.isCancelled {
-                cover = nil
-                softCover = nil
-                palette = .fallback
-                metrics.recordQueueEvent("Cover art \(song.videoID): failed to load, fallback colours")
+        guard let song = player.nowPlaying, let url = song.artworkURL else { return clearCover() }
+        // Opened with a known picture: its blurred one comes now.
+        if let cover, softCover == nil, coverSource?.url == url { await show(cover, of: url, isLarge: false) }
+        var attempt = 0
+        while !Task.isCancelled {
+            switch await ArtworkLoader.shared.load(url, width: V.Cover.requestPixels, height: V.Cover.requestPixels) {
+            case let .image(image):
+                guard let analysis = await show(image, of: url, isLarge: true) else { return }
+                record(image, analysis, of: song)
+                return
+            case .missing:
+                guard !Task.isCancelled else { return }
+                if coverSource?.url != url { clearCover() }
+                metrics.recordQueueEvent("Cover art \(song.videoID): no such picture")
+                return
+            case .failed:
+                guard !Task.isCancelled else { return }
+                if attempt == 0 {
+                    // Not the last song's cover any longer.
+                    if coverSource?.url != url {
+                        let isKnown = await showKnown(url)
+                        if !isKnown { clearCover() }
+                    }
+                    metrics.recordQueueEvent("Cover art \(song.videoID): failed to load, trying again")
+                }
+                try? await Task.sleep(for: ArtworkLoader.retryDelay(attempt))
             }
-            return
+            attempt += 1
         }
+    }
+
+    /// Song change with a slow connection: after a moment the small picture, not the last song's (0.39.0).
+    private func bridgeSlowCover() async {
+        guard let url = player.nowPlaying?.artworkURL, cover != nil, coverSource?.url != url else { return }
+        try? await Task.sleep(for: .seconds(V.Motion.earlyCoverAfter))
+        guard !Task.isCancelled, coverSource?.url != url else { return }
+        await showKnown(url)
+    }
+
+    @discardableResult
+    private func showKnown(_ url: URL) async -> Bool {
+        guard let known = ArtworkLoader.shared.ready(url, width: V.Cover.requestPixels, height: V.Cover.requestPixels) else { return false }
+        await show(known, of: url, isLarge: false)
+        return true
+    }
+
+    /// Picture, blurred picture and colours together. Nil if the song changed meanwhile, or the large one is there.
+    @discardableResult
+    private func show(_ image: UIImage, of url: URL, isLarge: Bool) async -> CoverAnalysis? {
         let (analysis, soft) = await Task.detached(priority: .userInitiated) {
             (CoverColourExtractor.analyse(image), CoverSoftener.soften(image, blurShare: LyricsValues.Cover.blurShare))
         }.value
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, isLarge || coverSource != CoverSource(url: url, isLarge: true) else { return nil }
         cover = image
         softCover = soft
         palette = analysis.palette
+        coverSource = CoverSource(url: url, isLarge: isLarge)
+        return analysis
+    }
 
-        // Cover test (debug log): delivered size, original size, letterbox rows, colours.
-        let original = await CoverArtProbe.originalSize(of: url)
-        guard !Task.isCancelled else { return }
-        let delivered = image.cgImage.map { "\($0.width)x\($0.height)" } ?? "?"
-        let originalText = original.map { "\($0.width)x\($0.height)" } ?? "unknown"
-        let bars = analysis.darkRowsTop + analysis.darkRowsBottom > 0
-            ? "black rows top \(analysis.darkRowsTop)/64, bottom \(analysis.darkRowsBottom)/64"
-            : "no black bars"
+    private func clearCover() {
+        cover = nil
+        softCover = nil
+        coverSource = nil
+        palette = .fallback
+    }
+
+    private func record(_ image: UIImage, _ analysis: CoverAnalysis, of song: Song) {
+        let size = image.cgImage.map { "\($0.width)x\($0.height)" } ?? "?"
         let colours = analysis.fallbackReason.map { "fallback colours (\($0))" }
             ?? "\(analysis.distinctFound) distinct colour(s)\(analysis.lowColour ? ", low-colour art (kept desaturated)" : "")"
-        let share = String(format: "colour share %.1f%% (limit %.0f%%)", analysis.colourShare * 100,
-                           NowPlayingValues.CoverColours.lowColourShare * 100)
-        metrics.recordQueueEvent("Cover art \(song.videoID): got \(delivered) px (asked 1620), original \(originalText), \(bars), \(colours), \(share), host \(url.host ?? "?")")
+        metrics.recordQueueEvent("Cover art \(song.videoID): \(size) px, black rows top \(analysis.darkRowsTop)/64, bottom \(analysis.darkRowsBottom)/64, \(colours)")
     }
 
     // MARK: Top line
@@ -411,11 +462,9 @@ struct NowPlayingScreen: View {
     private var titleBlock: some View {
         let name = shownName ?? currentName
         return ZStack(alignment: .topLeading) {
-            Text(name.title)
+            ScrollingName(text: name.title, runs: isSeen)
                 .font(.system(size: V.SongTitle.fontSize, weight: V.SongTitle.fontWeight))
                 .foregroundStyle(V.Colours.textMain)
-                .lineLimit(1)
-                .truncationMode(.tail)
                 .frame(width: V.SongTitle.width, height: V.SongTitle.lineHeight, alignment: .leading)
                 .scaleEffect(headerOpen ? L.Header.titleScale : 1, anchor: .topLeading)
 
@@ -639,122 +688,4 @@ struct RoutePicker: UIViewRepresentable {
     }
 
     func updateUIView(_ view: AVRoutePickerView, context: Context) {}
-}
-
-/// Progress bar and times. Draggable (Nikola): thickens to 12 pt with a spring, fully round,
-/// no knob, seeks on release. Polls the player twice a second, only while on screen.
-struct ProgressScrubber: View {
-    let player: Player
-    /// Fill and times, from the cover (0.35.0).
-    let highlight: Color
-
-    private typealias P = NowPlayingValues.Progress
-    private typealias T = NowPlayingValues.Times
-    private typealias C = NowPlayingValues.Colours
-
-    /// Fraction while dragging.
-    @State private var dragFraction: Double?
-    /// At a song change the bar glides to its new place (0.37.1). A box: written while drawing.
-    @State private var glide = GlideBox()
-    /// While it glides, the bar is drawn 60 times a second instead of twice.
-    @State private var gliding = false
-    /// After release, shown until the player has caught up, so the bar doesn't jump back.
-    @State private var pendingSeek: (fraction: Double, at: Date)?
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: gliding ? 1 / 60 : 0.5)) { context in
-            // While the song loads: the length from the list.
-            let duration = player.currentDuration ?? player.nowPlaying?.durationSeconds ?? 0
-            let elapsed = player.elapsedSeconds
-            let fraction = shownFraction(elapsed: elapsed, duration: duration, now: context.date)
-            let shownSeconds = duration > 0 ? fraction * duration : elapsed
-            let problem = player.problem
-            let barFraction = dragFraction ?? glide.value.fraction(
-                song: player.currentEntry?.id, live: fraction,
-                now: Date.now.timeIntervalSinceReferenceDate, // the tick can be half a second old
-                ease: { CubicBezier.value($0, x1: 0.4, y1: 0, x2: 0.2, y2: 1) })
-            let height = dragFraction == nil ? P.height : P.draggingHeight
-            let radius = dragFraction == nil ? P.cornerRadius : P.draggingCornerRadius
-
-            ZStack(alignment: .topLeading) {
-                // Bar: grows around its centre line (y 654 + 3.5).
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: radius).fill(C.progressTrack)
-                    // Slides out from the left inside the bar: round at both ends from the first second.
-                    RoundedRectangle(cornerRadius: radius).fill(highlight)
-                        .offset(x: P.width * (barFraction - 1))
-                }
-                .frame(width: P.width, height: height)
-                .clipShape(.rect(cornerRadius: radius))
-                .frame(width: P.width, height: P.height) // keep the centre line
-                .animation(.spring, value: dragFraction == nil)
-                .frame(width: P.width, height: 44) // 44 pt touch target around the bar
-                .contentShape(.rect)
-                .gesture(scrub(duration: player.currentDuration ?? 0))
-                .offset(x: P.x, y: P.y + P.height / 2 - 22)
-
-                if player.showsLoading, problem == nil {
-                    LoadingSweep().offset(x: P.x, y: P.y)
-                }
-
-                HStack {
-                    if let problem {
-                        Text(PlaybackStrings.sentence(problem))
-                            .foregroundStyle(C.textMain)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                    } else {
-                        Text(formatLength(shownSeconds))
-                    }
-                    Spacer(minLength: 0)
-                    if problem == nil {
-                        Text("-" + formatLength(max(duration - shownSeconds.rounded(.down), 0)))
-                    }
-                }
-                .font(.system(size: T.fontSize, weight: T.fontWeight))
-                .foregroundStyle(highlight.opacity(T.opacity))
-                .frame(width: NowPlayingValues.canvasWidth - T.leftX - T.rightInset, height: T.lineHeight)
-                .offset(x: T.leftX, y: T.y)
-                .allowsHitTesting(false)
-            }
-            .animation(.easeInOut(duration: NowPlayingValues.Motion.highlightFade), value: highlight)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Song position")
-            .accessibilityValue(problem.map(PlaybackStrings.sentence) ?? "\(formatLength(shownSeconds)) of \(formatLength(duration))")
-        }
-        .task(id: player.currentEntry?.id) {
-            gliding = true
-            try? await Task.sleep(for: .seconds(ProgressGlide.duration + 0.05))
-            if !Task.isCancelled { gliding = false }
-        }
-    }
-
-    private final class GlideBox {
-        var value = ProgressGlide()
-    }
-
-    private func shownFraction(elapsed: Double, duration: Double, now: Date) -> Double {
-        if let dragFraction { return dragFraction }
-        guard duration > 0 else { return 0 }
-        let live = min(max(elapsed / duration, 0), 1)
-        if let pending = pendingSeek, now.timeIntervalSince(pending.at) < 2, abs(live - pending.fraction) * duration > 1.5 {
-            return pending.fraction
-        }
-        return live
-    }
-
-    private func scrub(duration: Double) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                guard duration > 0 else { return }
-                dragFraction = min(max(value.location.x / P.width, 0), 1)
-            }
-            .onEnded { value in
-                guard duration > 0 else { dragFraction = nil; return }
-                let fraction = Double(min(max(value.location.x / P.width, 0), 1))
-                player.seek(to: fraction * duration)
-                pendingSeek = (fraction, Date())
-                dragFraction = nil
-            }
-    }
 }

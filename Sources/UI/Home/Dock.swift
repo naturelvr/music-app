@@ -63,9 +63,12 @@ struct DockPlayPauseButton: View {
 struct NativeMiniPlayer: View {
     let player: Player
     let zoom: Namespace.ID
+    /// Now Playing covers it: a long name stands still.
+    let isCovered: Bool
     let onOpenPlayer: () -> Void
 
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    @Environment(\.scenePhase) private var scenePhase
 
     private typealias M = HomeValues.MiniPlayer
     private typealias A = HomeValues.Accessory
@@ -76,9 +79,9 @@ struct NativeMiniPlayer: View {
             CoverArt(url: player.nowPlaying?.artworkURL, size: inline ? A.inlineCoverSize : A.coverSize)
                 .clipShape(.circle) // 0.34.1, Nikola
             VStack(alignment: .leading, spacing: 0) {
-                Text(HomeLayout.shortTitle(player.nowPlaying?.title ?? player.currentEntry?.title ?? ""))
+                ScrollingName(text: HomeLayout.shortTitle(player.nowPlaying?.title ?? player.currentEntry?.title ?? ""),
+                              runs: !isCovered && scenePhase == .active)
                     .font(.system(size: M.titleSize, weight: M.titleWeight))
-                    .lineLimit(1)
                 if !inline {
                     Text(player.problem.map(PlaybackStrings.short) ?? player.nowPlaying?.artist ?? "")
                         .font(.system(size: M.artistSize, weight: M.artistWeight))
@@ -86,7 +89,8 @@ struct NativeMiniPlayer: View {
                         .lineLimit(1)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, A.gap)
             DockPlayPauseButton(player: player)
             if !inline {
                 Button { player.next() } label: {

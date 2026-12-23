@@ -244,22 +244,3 @@ enum CoverColourExtractor {
         return (top, bottom)
     }
 }
-
-/// Debug only (cover test), REMOVE after the cover test (Nikola): the art's original pixel size, read from the image header.
-/// YouTube Music art URLs (lh3.googleusercontent.com) carry their size, e.g. `=w120-h120-l90-rj`;
-/// `=s0` asks for the original. The server may upscale on request, so the size of the
-/// 1620 px request alone does not say how sharp the art really is.
-enum CoverArtProbe {
-    static func originalSize(of url: URL) async -> (width: Int, height: Int)? {
-        let string = url.absoluteString
-        guard url.host?.contains("googleusercontent") == true,
-              let range = string.range(of: "=w", options: .backwards),
-              let original = URL(string: String(string[..<range.lowerBound]) + "=s0") else { return nil }
-        guard let (data, _) = try? await URLSession.shared.data(from: original),
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let w = props[kCGImagePropertyPixelWidth] as? Int,
-              let h = props[kCGImagePropertyPixelHeight] as? Int else { return nil }
-        return (w, h)
-    }
-}

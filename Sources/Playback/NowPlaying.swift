@@ -96,11 +96,24 @@ final class NowPlaying {
         artworkTask?.cancel()
         guard let url = snapshot.artworkURL, let entryID = snapshot.entryID else { return }
         artworkTask = Task {
-            guard let image = await ArtworkLoader.shared.image(for: url, pixels: Self.artworkPixels),
+            guard let image = await ArtworkLoader.shared.persistentImage(for: url, width: Self.artworkPixels,
+                                                                         height: Self.artworkPixels),
                   !Task.isCancelled, self.artworkEntry == entryID else { return }
-            self.artwork = Self.makeArtwork(image)
+            self.artwork = Self.makeArtwork(Self.atMostVideoWide(image))
             if let last = self.last { self.update(last) }
         }
+    }
+
+    /// A film without its black bars is wider than 16:9: its sides go, so a video keeps its shape on the
+    /// lock screen (0.39.0).
+    private static func atMostVideoWide(_ image: UIImage) -> UIImage {
+        guard let full = image.cgImage else { return image }
+        let width = (Double(full.height) * 16 / 9).rounded()
+        let side = ((Double(full.width) - width) / 2).rounded(.down)
+        guard side >= 1, let middle = full.cropping(to: CGRect(x: side, y: 0, width: width, height: Double(full.height))) else {
+            return image
+        }
+        return UIImage(cgImage: middle)
     }
 
     /// iOS calls the request handler off the main thread; a handler tied to the

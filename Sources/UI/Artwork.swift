@@ -1,3 +1,4 @@
+import CoreGraphics
 import ImageIO
 import SwiftUI
 import UIKit
@@ -5,17 +6,31 @@ import UIKit
 /// Loads cover art at the size it is shown: requests that size from the
 /// server, decodes it at that size off the main thread, and keeps decoded
 /// images in a bounded memory cache. The URL cache keeps the bytes on disk.
+/// Videos (0.39.0): the largest still there is, without the film's black bars.
 final class ArtworkLoader: @unchecked Sendable {
     // @unchecked: NSCache and URLSession are thread-safe; nothing else is stored.
     static let shared = ArtworkLoader()
 
+    enum Answer {
+        case image(UIImage)
+        /// The server has no such picture: asking again doesn't help.
+        case missing
+        /// No connection or a passing error.
+        case failed
+    }
+
     private let images = NSCache<NSString, UIImage>()
+    /// One picture per cover, up to the lock screen's size: there at once while a larger one loads (0.39.0).
+    private let early = NSCache<NSString, UIImage>()
+    /// Decoded bytes of the largest picture kept in `early`: a whole 1280 x 720 still.
+    private static let earlyLimit = 4 * 1024 * 1024
     private let session: URLSession
     /// The covers on disk (Settings > Storage, 0.23.0).
     private let diskCache = URLCache(memoryCapacity: 0, diskCapacity: 50 * 1024 * 1024)
 
     private init() {
         images.totalCostLimit = 16 * 1024 * 1024 // decoded bytes
+        early.totalCostLimit = 6 * 1024 * 1024
         let config = URLSessionConfiguration.default
         config.urlCache = diskCache
         config.requestCachePolicy = .returnCacheDataElseLoad
@@ -29,96 +44,188 @@ final class ArtworkLoader: @unchecked Sendable {
     func clear() {
         diskCache.removeAllCachedResponses()
         images.removeAllObjects()
+        early.removeAllObjects()
     }
 
-    func image(for url: URL, pixels: Int) async -> UIImage? {
-        let sized = Self.resized(url, pixels: pixels)
-        let key = sized.absoluteString as NSString
-        if let cached = images.object(forKey: key) { return cached }
+    // MARK: Pictures
 
-        guard let (data, _) = try? await session.data(from: sized),
-              !Task.isCancelled,
-              let image = Self.decode(data, maxPixels: pixels) else { return nil }
-        images.setObject(image, forKey: key, cost: pixels * pixels * 4)
+    /// 0.18.0: also a non-square size (artist photos). With the address's `-p` flag the image server
+    /// returns a centre crop at exactly this size (checked 20 Dec on a 12:5 artist photo).
+    func load(_ url: URL, width: Int, height: Int) async -> Answer {
+        let key = Self.key(url, width, height)
+        if let known = images.object(forKey: key) { return .image(known) }
+        switch await file(CoverAddress.candidates(url.absoluteString, width: width, height: height)) {
+        case let .found(data, address, isBest):
+            guard !Task.isCancelled else { return .failed }
+            let isStill = CoverAddress.stillID(address) != nil
+            guard let image = Self.decode(data, pixels: max(width, height), isStill: isStill) else { return .missing }
+            keep(image, key: isBest ? key : nil, of: url)
+            return .image(image)
+        case .missing: return .missing
+        case .failed: return .failed
+        }
+    }
+
+    /// One try.
+    func image(for url: URL, pixels: Int) async -> UIImage? {
+        guard case let .image(image) = await load(url, width: pixels, height: pixels) else { return nil }
         return image
+    }
+
+    /// Tries again after a failed load, until the task is cancelled (0.39.0). Nil: cancelled, or no such picture.
+    func persistentImage(for url: URL, width: Int, height: Int) async -> UIImage? {
+        var attempt = 0
+        while !Task.isCancelled {
+            switch await load(url, width: width, height: height) {
+            case let .image(image): return image
+            case .missing: return nil
+            case .failed: try? await Task.sleep(for: Self.retryDelay(attempt))
+            }
+            attempt += 1
+        }
+        return nil
+    }
+
+    /// After 2, 5 and 15 s, then every 30 s.
+    static func retryDelay(_ attempt: Int) -> Duration {
+        let delays: [Duration] = [.seconds(2), .seconds(5), .seconds(15)]
+        return attempt < delays.count ? delays[attempt] : .seconds(30)
+    }
+
+    /// What is in memory already: this size, or the one another place has shown (0.39.0).
+    func ready(_ url: URL, width: Int, height: Int) -> UIImage? {
+        images.object(forKey: Self.key(url, width, height)) ?? early.object(forKey: url.absoluteString as NSString)
     }
 
     /// Fetches a cover's file only, into the disk cache; nothing is decoded or kept in memory (0.37.1).
     func prefetch(_ url: URL, pixels: Int) async {
-        let sized = Self.resized(url, pixels: pixels)
-        guard images.object(forKey: sized.absoluteString as NSString) == nil else { return }
-        _ = try? await session.data(from: sized)
+        guard images.object(forKey: Self.key(url, pixels, pixels)) == nil else { return }
+        _ = await file(CoverAddress.candidates(url.absoluteString, width: pixels, height: pixels))
     }
 
-    /// 0.18.0: a non-square size (artist photos). With the URL's `-p` flag the image server
-    /// returns a centre crop at exactly this size (checked 20 Dec on a 12:5 artist photo).
-    func image(for url: URL, width: Int, height: Int) async -> UIImage? {
-        let string = url.absoluteString.replacing(/=w\d+-h\d+/, with: "=w\(width)-h\(height)")
-        let sized = URL(string: string) ?? url
-        let key = sized.absoluteString as NSString
-        if let cached = images.object(forKey: key) { return cached }
-        guard let (data, _) = try? await session.data(from: sized),
-              !Task.isCancelled,
-              let image = Self.decode(data, maxPixels: max(width, height)) else { return nil }
-        images.setObject(image, forKey: key, cost: width * height * 4)
-        return image
+    private static func key(_ url: URL, _ width: Int, _ height: Int) -> NSString {
+        "\(width)x\(height) \(url.absoluteString)" as NSString
     }
 
-    /// YouTube image URLs carry their size, e.g. `=w120-h120-l90-rj`.
-    private static func resized(_ url: URL, pixels: Int) -> URL {
-        let string = url.absoluteString
-        let replaced = string.replacing(/=w\d+-h\d+/, with: "=w\(pixels)-h\(pixels)")
-        return URL(string: replaced) ?? url
+    /// - Parameter key: nil for a picture that a better one should replace next time.
+    private func keep(_ image: UIImage, key: NSString?, of url: URL) {
+        let bytes = image.cgImage.map { $0.width * $0.height * 4 } ?? 0
+        if let key { images.setObject(image, forKey: key, cost: bytes) }
+        let name = url.absoluteString as NSString
+        let known = early.object(forKey: name)?.size.width ?? 0
+        if bytes <= Self.earlyLimit, image.size.width > known { early.setObject(image, forKey: name, cost: bytes) }
     }
 
-    private static func decode(_ data: Data, maxPixels: Int) -> UIImage? {
+    // MARK: Files
+
+    private enum File {
+        /// Not the best: what is on disk while the better ones can't be reached.
+        case found(Data, address: String, isBest: Bool)
+        case missing
+        case failed
+    }
+
+    /// The first address that has a picture.
+    private func file(_ addresses: [String]) async -> File {
+        // On disk already: the better ones before it don't exist, so nothing is asked, also without a network.
+        for address in addresses.dropLast() {
+            if let data = saved(address) { return .found(data, address: address, isBest: true) }
+        }
+        for address in addresses {
+            guard let url = URL(string: address) else { continue }
+            guard let (data, response) = try? await session.data(from: url) else { return lastSaved(addresses) }
+            // A still that doesn't exist comes as a grey picture with a 404.
+            switch Self.status(response) {
+            case 200:
+                return .found(data, address: address, isBest: true)
+            case 408, 429, 500...:
+                diskCache.removeCachedResponse(for: URLRequest(url: url))
+                return lastSaved(addresses)
+            default:
+                continue
+            }
+        }
+        return .missing
+    }
+
+    private func lastSaved(_ addresses: [String]) -> File {
+        guard let address = addresses.last, let data = saved(address) else { return .failed }
+        return .found(data, address: address, isBest: false)
+    }
+
+    private func saved(_ address: String) -> Data? {
+        guard let url = URL(string: address), let known = diskCache.cachedResponse(for: URLRequest(url: url)),
+              Self.status(known.response) == 200 else { return nil }
+        return known.data
+    }
+
+    private static func status(_ response: URLResponse) -> Int {
+        (response as? HTTPURLResponse)?.statusCode ?? 200
+    }
+
+    // MARK: Decoding
+
+    /// - Parameter pixels: the longer side of the place it is shown in.
+    private static func decode(_ data: Data, pixels: Int, isStill: Bool) -> UIImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else {
             return nil
         }
+        // A still is wide and its middle is shown, at most a film's 2.4:1: that long for enough height.
+        let longest = isStill ? Int((Double(pixels) * 2.4).rounded(.up)) : pixels
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+            kCGImageSourceThumbnailMaxPixelSize: longest,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
         ]
-        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return UIImage(cgImage: cgImage)
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: isStill ? withoutFilmBars(image) : image)
     }
-}
 
-struct ArtworkView: View {
-    let url: URL?
-    let size: CGFloat
+    private static func withoutFilmBars(_ image: CGImage) -> CGImage {
+        let cut = FilmBars.cut(rows: brightestPerRow(image))
+        guard cut > 0 else { return image }
+        return image.cropping(to: CGRect(x: 0, y: cut, width: image.width, height: image.height - 2 * cut)) ?? image
+    }
 
-    @Environment(\.displayScale) private var displayScale
-    @State private var image: UIImage?
-
-    var body: some View {
-        ZStack {
-            Rectangle().fill(.quaternary)
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill()
-            }
+    /// Only the middle half of the width: a logo often sits in the corner of the lower bar.
+    private static func brightestPerRow(_ image: CGImage) -> [UInt8] {
+        let columns = 64, rows = image.height
+        var pixels = [UInt8](repeating: 0, count: columns * rows)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: columns, height: rows, bitsPerComponent: 8,
+                                          bytesPerRow: columns, space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: -columns / 2, y: 0, width: columns * 2, height: rows))
+            return true
         }
-        .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: 4))
-        .task(id: url) {
-            image = nil
-            guard let url else { return }
-            image = await ArtworkLoader.shared.image(for: url, pixels: Int((size * displayScale).rounded()))
-        }
+        guard drawn else { return [] }
+        return (0..<rows).map { row in pixels[(row * columns)..<((row + 1) * columns)].max() ?? 0 }
     }
 }
 
 /// 0.18.0: an image filling `width` x `height` (artist photos are cropped by the image server
 /// to this size; others are scaled to fill and clipped).
+/// 0.39.0: what is in memory shows at once, a failed load is tried again, and a picture stays until the
+/// address changes.
 struct WideArtwork: View {
     let url: URL?
     let width: CGFloat
     let height: CGFloat
 
     @Environment(\.displayScale) private var displayScale
-    @State private var image: UIImage?
+    @State private var loaded: (url: URL, image: UIImage)?
+
+    private var pixels: (width: Int, height: Int) {
+        (Int((width * displayScale).rounded()), Int((height * displayScale).rounded()))
+    }
+
+    private var image: UIImage? {
+        guard let url else { return nil }
+        if let loaded, loaded.url == url { return loaded.image }
+        return ArtworkLoader.shared.ready(url, width: pixels.width, height: pixels.height)
+    }
 
     var body: some View {
         ZStack {
@@ -130,10 +237,10 @@ struct WideArtwork: View {
         .frame(width: width, height: height)
         .clipped()
         .task(id: url) {
-            image = nil
-            guard let url else { return }
-            image = await ArtworkLoader.shared.image(for: url, width: Int((width * displayScale).rounded()),
-                                                     height: Int((height * displayScale).rounded()))
+            guard let url, loaded?.url != url,
+                  let image = await ArtworkLoader.shared.persistentImage(for: url, width: pixels.width, height: pixels.height),
+                  !Task.isCancelled else { return }
+            loaded = (url, image)
         }
     }
 }

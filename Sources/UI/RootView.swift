@@ -343,7 +343,7 @@ struct RootView: View {
         .tint(AppAccent.color)
         .tabBarMinimizeBehavior(.onScrollDown)
         .miniPlayerAccessory(shown: hasSong) {
-            NativeMiniPlayer(player: player, zoom: playerZoom, onOpenPlayer: openPlayer)
+            NativeMiniPlayer(player: player, zoom: playerZoom, isCovered: showPlayer, onOpenPlayer: openPlayer)
         }
     }
 

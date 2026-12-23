@@ -21,6 +21,7 @@ struct NowPlayingBackground: View {
     /// so the timeline is re-evaluated and can pause again.
     @State private var fadeChanges = 0
     @State private var fadeEnds = 0
+    @State private var openedAt: Date?
 
     var body: some View {
         let _ = fadeEnds // read, so the end of a cross-fade re-evaluates `paused`
@@ -50,11 +51,14 @@ struct NowPlayingBackground: View {
         }
         .onAppear {
             fade = ColourFade(palette: palette)
+            openedAt = Date()
             clock.setRunning(running && !reduceMotion, at: Date())
         }
         .onChange(of: running) { _, on in clock.setRunning(on && !reduceMotion, at: Date()) }
         .onChange(of: palette) { _, new in
-            fade.change(to: new, at: Date(), instant: reduceMotion)
+            // Colours that are known when the player opens are there at once (0.39.0).
+            let opening = openedAt.map { -$0.timeIntervalSinceNow < 0.1 } ?? true
+            fade.change(to: new, at: Date(), instant: reduceMotion || opening)
             fadeChanges += 1
         }
         .task(id: fadeChanges) {

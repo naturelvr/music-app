@@ -10,7 +10,8 @@ enum LyricsValues {
         /// Name, artist, star and dots slide as one piece, both ways.
         static let slideResponse: Double = 0.32
         static let slideDamping: Double = 0.95
-        /// The small cover fades in place; the big one blurs fast and clears slowly.
+        /// Reduce Motion only (0.39.0, else `CoverMove`): the small cover fades in place; the big one blurs
+        /// fast and clears slowly.
         static let thumbnailFade: Double = 0.3
         static let blurIn: Double = 0.12
         static let blurOut: Double = 0.3
@@ -26,6 +27,18 @@ enum LyricsValues {
         /// 60 pt on the 540 pt cover: strong enough that a bright spot doesn't glow behind the text.
         static let blurShare: CGFloat = 60.0 / 540
         static let brightness: Double = 0.6
+    }
+
+    /// One picture shrinks from the big cover into the header's square and back (0.39.0, approved in
+    /// `queue-picture-demo.html`). The shares are of the way: 0 = big, 1 = square.
+    enum CoverMove {
+        static let openResponse: Double = 0.25
+        static let closeResponse: Double = 0.4
+        static let damping: Double = 0.95
+        /// Round corners, solid lower edge and blurred background are complete from here on.
+        static let roundAt: CGFloat = 0.625
+        static let solidAt: CGFloat = 0.45
+        static let blurredAt: CGFloat = 0.35
     }
 
     enum Thumbnail {
@@ -111,10 +124,14 @@ enum LyricsValues {
         /// Lines fade out above the header: clear until 163, opaque from 203.
         static let topClear: CGFloat = 163
         static let topOpaque: CGFloat = 203
-        /// Bottom edge: above the controls (600), or near the bottom while they are hidden (830).
-        static let bottomShown: CGFloat = 600
+        /// Bottom edge: above the progress bar (648 as the queue, 0.39.0; 600 before), or near the bottom
+        /// while the controls are hidden (830).
+        static let bottomShown: CGFloat = 648
         static let bottomHidden: CGFloat = 830
         static let bottomFade: CGFloat = 40
+        /// Below this line touches belong to the controls while they show (0.39.0): the top of the progress
+        /// bar's touch area.
+        static let touchBottom: CGFloat = 636
     }
 
     enum Timing {

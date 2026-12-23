@@ -368,22 +368,7 @@ struct CoverArt: View {
     let url: URL?
     let size: CGFloat
 
-    @Environment(\.displayScale) private var displayScale
-    @State private var image: UIImage?
-
     var body: some View {
-        ZStack {
-            HomeValues.Colours.coverPlaceholder
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill()
-            }
-        }
-        .frame(width: size, height: size)
-        .clipped()
-        .task(id: url) {
-            image = nil
-            guard let url else { return }
-            image = await ArtworkLoader.shared.image(for: url, pixels: Int((size * displayScale).rounded()))
-        }
+        WideArtwork(url: url, width: size, height: size)
     }
 }

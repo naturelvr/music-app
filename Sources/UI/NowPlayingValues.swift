@@ -205,12 +205,13 @@ enum NowPlayingValues {
         static let width: CGFloat = 352
         static let height: CGFloat = 7
         static let cornerRadius: CGFloat = 4
-        /// Nikola: while dragging the bar thickens to "about 12" pt with a spring; no knob; seek on release.
-        /// Spring parameters were not given: SwiftUI's default `.spring` unless Nikola sets them.
-        /// Open: does it grow around its centre line or downwards from y 654? (assumed: centre)
-        static let draggingHeight: CGFloat = 12
-        /// Nikola: fully round while dragging (12 / 2).
-        static let draggingCornerRadius: CGFloat = 6
+        /// As on iOS's lock screen (0.39.0, measured from Nikola's recording): while a finger is on it the bar
+        /// is 12 pt, around its centre line, fully round, no knob; the times go to full opacity.
+        static let heldHeight: CGFloat = 12
+        static let heldChange: Double = 0.2
+        static let hitHeight: CGFloat = 44
+        /// The fill moves about 2 pt a second: more pictures a second show nothing more.
+        static let maxFramesPerSecond: Double = 30
         /// Loading sign (0.26.0, PlayerDemo "Moving bar"): a light 120 wide, 1.3 s from end to end.
         static let sweepWidth: CGFloat = 120
         static let sweepDuration: Double = 1.3
@@ -225,8 +226,10 @@ enum NowPlayingValues {
         static let fontWeight: Font.Weight = .regular // 400
         /// Nikola: 16 pt.
         static let lineHeight: CGFloat = 16
-        /// Highlight colour at 65% (0.35.0).
+        /// Highlight colour at 65% (0.35.0); full while a finger is on the bar, and back a moment later (0.39.0).
         static let opacity: Double = 0.65
+        static let heldFade: Double = 0.15
+        static let heldFadeBackDelay: Double = 0.3
         // Elapsed on the left; remaining, negative ("-2:19"), on the right.
     }
 
@@ -275,6 +278,9 @@ enum NowPlayingValues {
         static let nameIn: Double = 0.32
         /// Seconds into a song before the next cover is fetched.
         static let nextCoverAfter: Double = 5
+        /// Song change with a slow connection: after this many seconds the small cover shows instead of the
+        /// last song's (0.39.0).
+        static let earlyCoverAfter: Double = 0.6
     }
 
     // MARK: - Bottom row
