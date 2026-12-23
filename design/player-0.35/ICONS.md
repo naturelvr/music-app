@@ -108,7 +108,7 @@ Pictures: `build/mockups/14-icons-before-after.png`, `14-icons-on-the-pages.png`
 - The rest was decided one by one on 23 Dec, see below.
 
 ## One by one: Nikola's decisions (since 23 Dec), all in 0.41.0
-Every decision is written here and pushed as soon as it is made. **Nikola confirmed the whole list on 23 Dec: build it as 0.41.0, without a simulator run; tested together with 0.40.0. Built and sent on 23 Dec as 0.41.0 b95.**
+Every decision is written here and pushed as soon as it is made. **Nikola confirmed the whole list on 23 Dec: build it as 0.41.0, without a simulator run; tested together with 0.40.0. Built on 23 Dec as 0.41.0 b95 and tested by Nikola the same day.**
 
 | Nr | Icon | Decision | Date |
 |---|---|---|---|
