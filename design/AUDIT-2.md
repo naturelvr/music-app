@@ -28,7 +28,7 @@ Already decided for the next build: the last three signs and two small additions
 
 ## After the decisions (23 Dec)
 
-**Nikola: confirm before changing anything.** 0.42.0 to 0.44.0 were confirmed; the look of Home mixes is confirmed (23 Dec), the build not yet.
+**Nikola: confirm before changing anything.** 0.42.0 to 0.44.0 were confirmed; the look of Home mixes is confirmed (23 Dec), the build (0.45.0) not yet.
 
 - **3, E badge.** Confirmed: it goes everywhere it shows today (Search, player, queue, albums,
   playlists, liked songs). The app keeps the information in its files, so backups don't change.
@@ -139,6 +139,29 @@ Settled while coding (Claude):
   are called "Vela weekly backup 2026-12-23.json"; only files with exactly such a name are ever deleted.
 - A folder in Recently Deleted counts as deleted. If the folder is fine but the file couldn't be saved, the line under the
   switch says "The last backup wasn’t saved. Vela tries again when you open it." (not in the mockup).
+
+### 0.45.0, Home mixes: scope (proposed 23 Dec, waiting for Nikola's go-ahead)
+
+The look is confirmed ("Use your picks", item 12 above). Tried on 23 Dec with example listening and live songs, two "days":
+
+1. **Which mixes.** Listening mixes: the three artists played most in the last 30 days, each with at least 4 different songs played.
+   The other artists played join the mix they fit best (YouTube's "Fans might also like" and the similar songs), two at most.
+   Artist mixes: three followed artists, the ones played last first. An artist leads one mix only, as long as there are others.
+   Fewer artists: fewer mixes, never filled up with something random.
+2. **Songs of a listening mix:** up to 15 the user knows, the most played ones most often, and new ones up to 30. New = never played,
+   not liked. **Of an artist mix:** 15 of the artist's 100 top songs, the popular ones more often, and 15 similar ones.
+3. **Which similar songs.** Sorted by: in the radio of more than one song, an artist YouTube calls similar or one the user plays.
+   Two per artist at most. Out: videos, live, covers, karaoke, sped up, remixes and Christmas songs (a mix of 30
+   Christmas songs came out of the first try; it would have stayed until the end of January).
+4. **When.** Once a day, at the first opening after 4 in the morning, behind everything else. The old mixes stay until the new
+   ones are ready, and without internet. A page that is open and a queue that plays don't change. About 14 to 18 songs of 30
+   changed from one try to the next in the listening mixes, 16 to 22 in the artist mixes.
+5. **"+"** makes an own playlist with today's songs and turns into the check. It can't be tapped off: the playlist is deleted in
+   Library like any other. **"..."**: Add to queue, Add to playlist, and Go to artist for an artist mix. No Share: there is no link.
+   Touch and hold on a cover opens the same menu.
+6. **Home:** "Mixes" above On repeat. New releases only until the first mixes exist. Mixes are not in the backup.
+
+Known limit: about 30 requests a day to YouTube. If it refuses some, yesterday's mix stays.
 
 ## Options and what is known
 
