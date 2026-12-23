@@ -18,6 +18,13 @@ A new chat should be able to continue from this file alone. Read this section, t
 - Measured 23 Dec with 48 popular songs by 8 artists: 13 had one (about 1 in 4), one of those only through a live album. The first search result is often a single or another edition without one, so look for the song's own album.
 - To watch when building: a second `AVPlayer` must not keep the screen on (`preventsDisplaySleepDuringVideoPlayback`), take over AirPlay (`allowsExternalPlayback`) or touch the sound. The end of the loop doesn't always meet its start (After Hours: about 7 times the change between two frames), so blend it. In the loaded file check where the picture starts: the SOS file says 33 s, its playlist 23 s.
 - Unofficial: if Apple changes its album page, the still covers simply stay.
+- **Moving cover while lyrics or queue are open** (Nikola asked how Apple does it, 23 Dec):
+  - Apple, phone upright: no source found that shows or describes it. Not settled.
+  - Apple, phone on its side: iOS 27 puts cover and lyrics side by side; the iOS 27.3 beta lets the movement of the cover run on softly behind the lyrics (Design Compass, 30 Nov 2026, with video). Nothing found about the queue.
+  - Spotify (Nikola's recording of 22 Dec): the Canvas stays where it is, blurs and darkens behind the lyrics; the small picture at the top is the normal album cover. The song was paused, so the recording doesn't show whether it keeps moving. The queue isn't in it.
+  - Tried on two of Apple's covers with Vela's own blur: only soft colours are left, which change slowly.
+  - Claude's proposal: still behind lyrics and queue, small cover still. Waiting for Nikola.
+- Possible addition, not decided: the moving cover on the lock screen. Since iOS 26 other apps may do this too (`MPMediaItemAnimatedArtwork`).
 
 **Ideas after 0.45.0 (Nikola, 23 Dec). Order decided 23 Dec ("Yes, that order"): 0.46.0 = lyrics and moving covers, then a test build of the DJ. The exact scope of each build still needs Nikola's go-ahead.**
 1. **Lyrics:** after scrolling by hand they should go back to the playing line smoothly instead of jumping.
