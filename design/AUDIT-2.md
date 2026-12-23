@@ -43,12 +43,12 @@ Already decided for the next build: the last three signs and two small additions
 
 | Build (proposal) | Items | Before building |
 |---|---|---|
-| 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Scope confirmed |
+| 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Built, b96 (23 Dec); waits for Nikola's test |
 | 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Mockups done, scope confirmed (23 Dec) |
 | 0.44.0, Settings | 4B, 5B, 11A | Mockups; for 5, check the level on more songs |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
-### 0.42.0 in detail (confirmed by Nikola 23 Dec, second copies for all five files included)
+### 0.42.0 in detail (built as b96; confirmed by Nikola 23 Dec, second copies for all five files included)
 
 1. **1B:** Liked songs and play history are written one change at a time, in order; a damaged file is kept aside; a second good
    copy is loaded instead. A file that is there but can't be read is not treated as "no file yet". Also confirmed:
