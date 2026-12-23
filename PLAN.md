@@ -8,7 +8,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **Next (23 Dec): Audit 2, `design/AUDIT-2.md`: Nikola has decided all 17 items.** Proposed: builds 0.42.0 to 0.44.0, then Home mixes as its own project. 0.42.0 b96 is tested (23 Dec). 0.43.0 b97 is tested (two bugs, fixed in 0.44.0). 0.44.0 b98 is tested (23 Dec). 0.45.0 b99 (Home mixes) is tested (23 Dec); with it the whole audit list is built and tested. After that: "Ideas after 0.45.0" below. Confirm each later build with Nikola first.
 
-**0.46.0, confirmed by Nikola on 23 Dec ("Start building"). Being built.**
+**0.46.0, confirmed by Nikola on 23 Dec ("Start building"). Built as b101 on 24 Dec, sent to Nikola, not tested on the phone yet.** Logic tests pass. Checked on GitHub's Mac: the covers of SOS, After Hours and Tragic Kingdom are found, loaded and blurred in 3 to 4 s each, Born To Die has none. Still open: four deprecation warnings for `AVAssetReader` in `MovingCoverMaker.swift`.
 1. Lyrics go back to the playing line as in the demo (values below, under "Ideas"). Only after scrolling by hand: line changes, taps on a word and Reduce Motion stay as they are.
 2. Moving covers as in the mockup, Apple Music's 3:4 version:
    - The big cover in the player moves; it plays and stops with the song. Mini player, lock screen and the small cover at the top keep the still picture.
@@ -39,10 +39,25 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **Order after 0.47.0 (Nikola, 24 Dec). Each build still needs its own scope and go-ahead.**
 1. 0.48.0: finish the DJ: rules tuned by ear after the 0.47.0 test, and the Apple Music look while mixing (needs Nikola's Spotify pictures and a recording of Apple Music mixing). Also the moving cover on the lock screen (`MPMediaItemAnimatedArtwork`; the video must be a file on the phone, which it is; effect on the battery not known). If the DJ fails its test, only the lock screen cover.
-2. 0.49.0: something Nikola has in mind; a video and a description are coming.
+2. 0.49.0: Nikola's idea (24 Dec): autoplay that learns, and an option for the bottom of the player. Details below ("0.49.0").
 3. 0.50.0: clean-up, no new features, only what bothers in daily use.
 4. Then syncing and the Linux app, with a plan of their own. Syncing first. Proposed by Claude, Nikola didn't object.
 - Claude's advice: leave YouTube's charts and moods out of Search.
+
+**0.49.0 (Nikola, 24 Dec, with a recording of Spotify). Wishes; nothing below marked "Claude's proposal" is decided.**
+1. **Autoplay learns Nikola's taste and gets better over time.**
+   - Today: YouTube Music's radio of the first song, in YouTube's order, asked without a sign-in. Vela uses nothing it knows about the listening.
+   - Known already: every play with the seconds heard (`PlayLog`, since 21 Dec), likes, play counts. Not noted: whether autoplay or Nikola picked a song, and whether Next ended it. A short play alone doesn't say "skipped".
+   - Spotify says it uses searching, listening, skipping and saving; Apple names songs played and for how long. Neither gives a number of seconds.
+   - Claude's proposal: YouTube still finds the songs, asked for more than one song; Vela sorts them and leaves some out. Finished, repeated and liked count for a song and its artist, an early Next against it; one skip counts little, several in a row a lot, old ones fade. Two skips of an artist in a row take the artist's other songs out of the queue. About a third known favourites, the rest new. Only on the phone and in the backup. No new screen.
+   - Claude's proposal: note the two missing things from 0.47.0 on, so that there is something to learn from by 0.49.0.
+2. **Option: the bottom of the player clear, the cover blurred like glass, instead of fading into its colours.**
+   - Spotify in the recording (8 songs, 44 s), three ways: a Canvas fills the whole screen and goes on under the buttons, blurred and darker, moving along; a normal or moving square cover ends above the name and its last line is pulled down in stripes, and that part stays still while the cover moves; one cover stands sharp with hard edges over a blurred copy.
+   - Its cover for Blinding Lights is the moving one Vela gets from Apple.
+   - Apple Music, iOS 17 (picture on MacRumors): the cover fills the top and fades softly into one dark colour, as Vela does today. Nothing found that shows the upright player of iOS 27; the articles only name the sideways one. Waiting for a recording.
+   - Vela has no video for the whole screen: Apple's are 3:4 and end at 540 pt.
+   - Claude's proposal: the cover goes on mirrored under the buttons, blurred and darker, for still covers too. It uses the style chosen for "Behind lyrics and queue", so opening the lyrics changes nothing below. Bright covers darker than in Spotify: on white, white text would only have a contrast of 3.0, the artist line 1.6. Setting in Appearance: Colour or Clear.
+   - Demo `49-1-clear-bottom.html` (laptop only). Waiting for Nikola.
 
 **Ideas after 0.45.0 (Nikola, 23 Dec). Order decided 23 Dec ("Yes, that order"): 0.46.0 = lyrics and moving covers, then a test build of the DJ. The exact scope of each build still needs Nikola's go-ahead.**
 1. **Lyrics:** after scrolling by hand they should go back to the playing line smoothly instead of jumping.
