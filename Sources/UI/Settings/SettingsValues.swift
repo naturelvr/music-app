@@ -114,7 +114,14 @@ enum SettingsValues {
         static let gapAbove: CGFloat = 22
     }
 
-    /// Your listening: two stat tiles (gap 10, radius 20, padding 14 / 12, value 24 bold, label 12.5).
+    /// "Last 30 days" / "All time" (0.44.0): iOS's own switch, 36 high, 14 above the tiles.
+    enum Period {
+        static let height: CGFloat = 36
+        static let side: CGFloat = 16
+        static let gapBelow: CGFloat = 14
+    }
+
+    /// Your listening: three stat tiles (gap 10, radius 20, padding 14 / 12, value 24 bold, label 12.5).
     enum Stats {
         static let gap: CGFloat = 10
         static let side: CGFloat = 16

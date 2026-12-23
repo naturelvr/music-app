@@ -54,6 +54,23 @@ struct DirectLinkTests {
         #expect(audio.indexEnd == 991)
     }
 
+    private func loudness(_ answer: DirectLink.Answer) -> Double? {
+        if case let .audio(audio) = answer { return audio.loudness }
+        return nil
+    }
+
+    @Test func readsTheLoudness() throws {
+        let config = { (audio: [String: Any]) in ["playerConfig": ["audioConfig": audio]] as [String: Any] }
+        // The chosen format's own value first, then the song's, then its level against the target.
+        let own = try loudness(answer([format(extra: ["loudnessDb": 3.25])], extra: config(["loudnessDb": 9.5])))
+        #expect(own == 3.25)
+        #expect(try loudness(answer([format()], extra: config(["loudnessDb": -4.5]))) == -4.5)
+        let measured = try loudness(answer([format()], extra: config(["trackAbsoluteLoudnessLkfs": -13.5, "loudnessTargetLkfs": -14])))
+        #expect(measured == 0.5)
+        #expect(try loudness(answer([format()])) == nil)
+        #expect(try loudness(answer([format()], extra: config(["loudnessTargetLkfs": -14]))) == nil)
+    }
+
     @Test func prefersNormalVolumeRangeAndOriginalLanguage() throws {
         #expect(itag(try answer([
             format(itag: 1, bitrate: 130_000, extra: ["isDrc": true]),

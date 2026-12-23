@@ -35,6 +35,9 @@ final class LikedSongs {
 
     var loadNote: String { file.note }
 
+    /// False while the file can't be opened yet (`SafeFile`).
+    var isLoaded: Bool { !file.isWaiting }
+
     /// The app came to the front: once more if the file couldn't be opened at launch.
     func loadIfWaiting() {
         if file.isWaiting { load() }

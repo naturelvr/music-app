@@ -12,6 +12,8 @@ enum DirectLink {
         let bitrate: Int?
         /// Last byte of the index of the song's pieces, near the start of the file.
         let indexEnd: Int?
+        /// dB above the level YouTube plays everything at (0.44.0). Below 0: quieter.
+        var loudness: Double?
     }
 
     enum Answer: Equatable, Sendable {
@@ -96,8 +98,22 @@ enum DirectLink {
             if a.compressed != b.compressed { return a.compressed }
             return (a.audio.bitrate ?? 0) < (b.audio.bitrate ?? 0)
         }
-        guard let best else { return .noLink("no usable m4a link in \(formats.count) formats") }
-        return .audio(best.audio)
+        guard var audio = best?.audio else { return .noLink("no usable m4a link in \(formats.count) formats") }
+        audio.loudness = audio.loudness ?? loudness(of: root)
+        return .audio(audio)
+    }
+
+    /// The song's level when the format doesn't say it.
+    private static func loudness(of root: [String: Any]) -> Double? {
+        let config = (root["playerConfig"] as? [String: Any])?["audioConfig"] as? [String: Any]
+        if let loudness = number(config?["loudnessDb"]) { return loudness }
+        guard let level = number(config?["trackAbsoluteLoudnessLkfs"]),
+              let target = number(config?["loudnessTargetLkfs"]) else { return nil }
+        return level - target
+    }
+
+    private static func number(_ value: Any?) -> Double? {
+        value as? Double ?? (value as? Int).map(Double.init)
     }
 
     private static func audio(from format: [String: Any]) -> Audio? {
@@ -112,7 +128,8 @@ enum DirectLink {
         // YouTube writes byte positions as text.
         let indexEnd = ((format["indexRange"] as? [String: Any])?["end"] as? String).flatMap(Int.init)
         return Audio(url: url, codec: codec, itag: itag,
-                     bitrate: format["averageBitrate"] as? Int ?? format["bitrate"] as? Int, indexEnd: indexEnd)
+                     bitrate: format["averageBitrate"] as? Int ?? format["bitrate"] as? Int, indexEnd: indexEnd,
+                     loudness: number(format["loudnessDb"]))
     }
 
     /// False for dubbed audio tracks.

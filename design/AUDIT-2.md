@@ -44,8 +44,8 @@ Already decided for the next build: the last three signs and two small additions
 | Build (proposal) | Items | Before building |
 |---|---|---|
 | 0.42.0 | 1B, 2A, 3, 9A, 14A, 17A, and the last signs with the two small additions (`design/player-0.35/ICONS.md`) | Built, b96, tested by Nikola 23 Dec |
-| 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Sent as b97; Nikola found two bugs on the album page (23 Dec), fixes proposed for 0.44.0 |
-| 0.44.0, Settings | 4B, 5B, 11A | Confirmed as drawn (23 Dec), being coded, with the album page fixes once confirmed |
+| 0.43.0, Search and offline | 6A, 7B, 8A, 10A, 15A | Sent as b97; Nikola found two bugs on the album page (23 Dec), fixed in 0.44.0 |
+| 0.44.0, Settings | 4B, 5B, 11A | Confirmed as drawn (23 Dec), being coded, with the album page fixes |
 | Own project | 12, Home mixes | Design talk, then mockups |
 
 ### 0.42.0 in detail (built as b96; confirmed by Nikola 23 Dec, second copies for all five files included)
@@ -107,7 +107,7 @@ Mockups on the laptop only: `build/mockups/44-*.png`.
    Runs when the app is opened and the last one is a week old; there is no backup while the app stays closed. Keeps the newest
    four and deletes only files it made itself, never exported ones. Folder gone: red text there and "Weekly backup stopped"
    under Storage, no pop-up. After deleting and reinstalling the app the folder has to be picked again.
-4. **Two bugs on the album page**, reported by Nikola with a recording on 23 Dec. Causes found, fixes proposed, not confirmed yet:
+4. **Two bugs on the album page**, reported by Nikola with a recording on 23 Dec. Fixes confirmed by Nikola the same day:
    - **A two-line name runs into the artist's name** (since 0.43.0; albums, YouTube playlists, own playlists). In `pageTitle` the inner
      frame reports one line's height with the text in its middle, so the name sits 13 pt too low (measured: baseline at 377.7
      instead of 364.7). Fix: that frame keeps the text's own height, so the first line goes up as drawn and confirmed for 0.43.0.

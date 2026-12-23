@@ -310,8 +310,9 @@ extension View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, inset)
             .frame(width: HomeValues.canvasWidth)
-            .fixedSize(horizontal: false, vertical: true)
             .frame(minHeight: lineHeight)
+            // Outside the frame above: else that one is only a line high, with two lines in its middle (0.44.0).
+            .fixedSize(horizontal: false, vertical: true)
             .frame(height: lineHeight, alignment: .bottom)
             .offset(y: top)
             .accessibilityAddTraits(.isHeader)

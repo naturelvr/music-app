@@ -1,12 +1,13 @@
 import Foundation
 
-/// Every play, kept from 0.23.0 on for future analytics (Nikola, 21 Dec). Not shown anywhere yet.
+/// Every play, kept from 0.23.0 on (Nikola, 21 Dec). Read by `Listening` for Your listening (0.44.0).
 /// Unlike `PlayHistory` (one row per song, newest 500) nothing is merged or dropped, and the
 /// artist's id is kept.
 ///
 /// `play-log.jsonl` in Application Support, one JSON object per line, appended in order off the
 /// main thread:
-/// - a play: `{"play": id, "videoID", "title", "artist", "artistID", "albumID", "at"}` when the song
+/// - a play: `{"play": id, "videoID", "title", "artist", "artistID", "albumID", "album", "artworkURL", "at"}` (album and
+///   cover since 0.44.0) when the song
 ///   is recorded in the history (first sound; Search taps at the tap);
 /// - its listening time: `{"heard": id, "seconds"}`, the seconds actually playing so far, written
 ///   when it pauses, when the next play starts and when the app goes to the background. A play
@@ -19,6 +20,8 @@ final class PlayLog: Sendable {
         let artist: String
         let artistID: String?
         let albumID: String?
+        let album: String?
+        let artworkURL: URL?
         let at: Date
     }
 
@@ -40,7 +43,8 @@ final class PlayLog: Sendable {
     func start(_ song: Song, at date: Date = Date()) -> UUID {
         let id = UUID()
         write(Play(play: id, videoID: song.videoID, title: song.title, artist: song.artist,
-                   artistID: song.artistID, albumID: song.albumID, at: date))
+                   artistID: song.artistID, albumID: song.albumID, album: song.album,
+                   artworkURL: song.artworkURL, at: date))
         return id
     }
 

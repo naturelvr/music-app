@@ -24,6 +24,8 @@ struct ResolvedStream: Sendable, Equatable {
     let fallbacks: [ResolvedStream]
     /// The pieces of the file, for a quick start. Nil: AVPlayer gets the whole file.
     var pieces: PieceList?
+    /// dB above YouTube's level (`EvenVolume`). Nil: not known, as with YouTubeKit's links.
+    var loudness: Double?
 
     /// Saved on the phone (`SavedSongs`): no link, no network.
     var isSaved: Bool { url.isFileURL }
@@ -33,7 +35,7 @@ struct ResolvedStream: Sendable, Equatable {
     /// This stream with other fallbacks, e.g. when it is promoted from a fallback.
     func withFallbacks(_ fallbacks: [ResolvedStream]) -> ResolvedStream {
         ResolvedStream(url: url, codec: codec, bitrate: bitrate, expiresAt: expiresAt, duration: duration,
-                       timing: timing, source: source, availableAt: availableAt, fallbacks: fallbacks, pieces: pieces)
+                       timing: timing, source: source, availableAt: availableAt, fallbacks: fallbacks, pieces: pieces, loudness: loudness)
     }
 }
 

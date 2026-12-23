@@ -20,4 +20,11 @@ enum PlaybackSettings {
     static var crossfadeLength: Double {
         CrossfadeRules.length(stored: UserDefaults.standard.object(forKey: crossfadeLengthKey) as? Int)
     }
+
+    /// Even volume (0.44.0): louder songs are turned down. Default on.
+    static let evenVolumeKey = "playback.evenVolume"
+
+    static var evenVolume: Bool {
+        UserDefaults.standard.object(forKey: evenVolumeKey) as? Bool ?? true
+    }
 }

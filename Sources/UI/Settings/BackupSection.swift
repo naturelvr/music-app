@@ -9,8 +9,7 @@ struct BackupSection: View {
     private typealias S = SettingsValues
     private typealias C = SettingsValues.Colours
 
-    /// Seconds since 1970 of the last export; 0: never.
-    @AppStorage("backup.lastExport") private var lastExport: Double = 0
+    @AppStorage(Backup.lastExportKey) private var lastExport: Double = 0
     @State private var document: BackupDocument?
     @State private var showExporter = false
     @State private var showImporter = false

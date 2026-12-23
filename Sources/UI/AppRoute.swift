@@ -21,7 +21,8 @@ enum AppRoute: Hashable {
     /// 0.23.0: Settings (the "N" on Your Library) and its pages.
     case settings
     case settingsListening
-    case settingsRecent
+    /// "Show all" under Recently played.
+    case settingsRecent(ListeningPeriod)
     /// 0.38.0: Autoplay and Crossfade.
     case settingsPlayback
     case settingsAppearance

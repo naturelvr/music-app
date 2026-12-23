@@ -20,8 +20,36 @@ enum BackupStrings {
 
     /// "Music backup 2026-12-22"
     static func fileName(_ date: Date = Date()) -> String {
-        let day = date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
-        return String(format: String(localized: "backup.fileName", defaultValue: "Music backup %@"), day)
+        String(format: String(localized: "backup.fileName", defaultValue: "Music backup %@"), isoDay(date))
+    }
+
+    /// "2026-12-22"
+    static func isoDay(_ date: Date) -> String {
+        date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
+    }
+
+    static let weekly = String(localized: "backup.weekly", defaultValue: "Weekly backup")
+    static let folder = String(localized: "backup.folder", defaultValue: "Folder")
+    static let folderGone = String(localized: "backup.folderGone", defaultValue: "Can’t be opened")
+    /// Under Storage on the Settings page.
+    static let weeklyStopped = String(localized: "backup.weeklyStopped", defaultValue: "Weekly backup stopped")
+
+    @MainActor
+    static func weeklyFoot(_ weekly: WeeklyBackup) -> String {
+        switch weekly.problem {
+        case .folder:
+            String(localized: "backup.weeklyFoot.folder",
+                   defaultValue: "The folder was moved or deleted. Pick it again and the backups go on.")
+        case .saving:
+            String(localized: "backup.weeklyFoot.saving",
+                   defaultValue: "The last backup wasn’t saved. Vela tries again when you open it.")
+        case nil:
+            weekly.isOn
+                ? String(localized: "backup.weeklyFoot.on",
+                         defaultValue: "A backup every week in this folder. The newest four are kept.")
+                : String(localized: "backup.weeklyFoot.off",
+                         defaultValue: "A backup every week in a folder you pick. The newest four are kept.")
+        }
     }
 
     /// "Last backup: never" / "today, 14:32" / "yesterday, 14:32" / "22 Dec 2026"

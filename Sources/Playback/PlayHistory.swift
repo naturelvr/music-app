@@ -27,14 +27,19 @@ final class PlayHistory {
     private(set) var entries: [Entry] = []
 
     @ObservationIgnored private let file = SafeFile<[Entry]>(folder: .applicationSupportDirectory, name: "play-history")
-    /// Every play with the seconds heard, for future analytics (0.23.0). Written by `Player`.
+    /// Every play with the seconds heard (0.23.0). Written by `Player`.
     let log = PlayLog()
+    /// Your listening's numbers (0.44.0).
+    let listening = Listening()
 
     init() {
         load()
     }
 
     var loadNote: String { file.note }
+
+    /// False while the file can't be opened yet (`SafeFile`).
+    var isLoaded: Bool { !file.isWaiting }
 
     /// The app came to the front: once more if the file couldn't be opened at launch.
     func loadIfWaiting() {

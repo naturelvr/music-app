@@ -27,6 +27,21 @@ enum SettingsStrings {
     }
 
     static let listening = String(localized: "settings.listening", defaultValue: "Your listening")
+    static func period(_ period: ListeningPeriod) -> String {
+        switch period {
+        case .month: String(localized: "settings.period.month", defaultValue: "Last 30 days")
+        case .allTime: String(localized: "settings.period.allTime", defaultValue: "All time")
+        }
+    }
+    /// Plays from before 0.23.0 have a count, but no date and no minutes.
+    static func countedSince(_ day: Date, _ period: ListeningPeriod) -> String {
+        let format = switch period {
+        case .month: String(localized: "settings.countedSince", defaultValue: "Counted since %@.")
+        case .allTime: String(localized: "settings.minutesSince", defaultValue: "Minutes are counted since %@.")
+        }
+        return String(format: format, day.formatted(date: .abbreviated, time: .omitted))
+    }
+    static let minutesLabel = String(localized: "settings.minutesLabel", defaultValue: "minutes")
     static let playsLabel = String(localized: "settings.playsLabel", defaultValue: "plays")
     static let songsLabel = String(localized: "settings.songsLabel", defaultValue: "songs")
     static let recentlyPlayed = String(localized: "settings.recentlyPlayed", defaultValue: "Recently played")
@@ -37,12 +52,15 @@ enum SettingsStrings {
                                        defaultValue: "Songs you play show up here.")
 
     static let playback = String(localized: "settings.playback", defaultValue: "Playback")
-    static let playbackSub = String(localized: "settings.playbackSub", defaultValue: "Autoplay, crossfade")
+    static let playbackSub = String(localized: "settings.playbackSub", defaultValue: "Autoplay, crossfade, volume")
     static let autoplay = String(localized: "settings.autoplay", defaultValue: "Autoplay")
     static let autoplayFoot = String(localized: "settings.autoplayFoot", defaultValue: "Similar songs when your music ends.")
     static let crossfade = String(localized: "settings.crossfade", defaultValue: "Crossfade")
     static let crossfadeFoot = String(localized: "settings.crossfadeFoot",
                                       defaultValue: "Songs fade into each other. Not over AirPlay.")
+    static let evenVolume = String(localized: "settings.evenVolume", defaultValue: "Even volume")
+    static let evenVolumeFoot = String(localized: "settings.evenVolumeFoot",
+                                       defaultValue: "Turns loud songs down to match the rest.")
     static let crossfadeLength = String(localized: "settings.crossfadeLength", defaultValue: "Length")
     /// "6 s"
     static func seconds(_ count: Int) -> String {

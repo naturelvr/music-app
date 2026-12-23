@@ -170,6 +170,16 @@ actor DirectLinkSource {
         }
     }
 
+    /// The loudness of a song that is saved on the phone (0.44.0): its file doesn't say it. One careful
+    /// try, as for a link ahead.
+    func loudness(of videoID: String) async -> Double? {
+        guard gate.isOpen(at: Date()), let visitor = try? await currentVisitor(checkedWith: videoID),
+              let body = try? DirectLink.playerBody(videoID: videoID),
+              let reply = try? await Self.ask(videoID, body: body, visitorID: visitor.id, over: session),
+              case let .audio(audio) = reply.answer else { return nil }
+        return audio.loudness
+    }
+
     /// A direct link made sound.
     func linkPlayed() { gate.played() }
 
@@ -391,7 +401,8 @@ actor DirectLinkSource {
             source: sourceName,
             availableAt: Date(),
             fallbacks: [],
-            pieces: pieces
+            pieces: pieces,
+            loudness: audio.loudness
         )
     }
 }

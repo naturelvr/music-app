@@ -288,6 +288,8 @@ private struct HeroMotion: ViewModifier {
         return content
             .scaleEffect(pull ? 1 - offset / V.heroSize : 1, anchor: .top)
             .offset(y: pull ? offset : offset * V.heroSpeed)
+            // As one picture (0.44.0): else a half transparent shade no longer hides the cover's end.
+            .compositingGroup()
             .opacity(pull ? 1 : 1 - min(max(offset / V.heroFadeEnd, 0), 1))
     }
 }

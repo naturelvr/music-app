@@ -17,16 +17,6 @@ struct ListeningStatsTests {
         song("e", "", plays: 50, minutesAgo: 60),
     ]
 
-    @Test func totalsCountEveryPlay() {
-        #expect(ListeningStats.totalPlays(songs) == 76)
-        #expect(ListeningStats.totalPlays([]) == 0)
-    }
-
-    @Test func recentIsNewestFirst() {
-        #expect(ListeningStats.recent(songs, limit: 3).map(\.id) == ["a", "d", "b"])
-        #expect(ListeningStats.recent(songs).count == 5)
-    }
-
     @Test func mostPlayedBreaksTiesByLatest() {
         let tied = [song("x", "A", plays: 5, minutesAgo: 10), song("y", "B", plays: 5, minutesAgo: 1)]
         #expect(ListeningStats.mostPlayed(tied, limit: 2).map(\.id) == ["y", "x"])

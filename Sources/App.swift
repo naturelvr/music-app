@@ -78,10 +78,20 @@ final class AppModel {
         recents.loadIfWaiting()
     }
 
+    /// The weekly backup (0.44.0), a little after the app was opened, when the start is done.
+    func backUpLater() {
+        guard WeeklyBackup.shared.isOn else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            guard phase.value == .active else { return }
+            WeeklyBackup.shared.runIfDue(Backup(playlists: playlists, likes: likes, collections: collections, history: history))
+        }
+    }
+
     /// Debug report: what each file did at launch.
     var filesLine: String {
         "Files at launch: liked \(likes.loadNote); history \(history.loadNote); playlists \(playlists.loadNote); "
-            + "Library \(collections.loadNote); recent searches \(recents.loadNote)"
+            + "Library \(collections.loadNote); recent searches \(recents.loadNote); weekly backup \(WeeklyBackup.shared.isOn ? WeeklyBackup.shared.note : "off")"
     }
 }
 
@@ -108,6 +118,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         AppModel.shared.phase.value = .active
         AppModel.shared.loadWaitingFiles()
         AppModel.shared.browse.keepSaved()
+        AppModel.shared.backUpLater()
         AppModel.shared.player.appBecameActive()
         AppModel.shared.home.refreshIfStale()
     }

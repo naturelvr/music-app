@@ -353,10 +353,19 @@ final class Player {
     @ObservationIgnored private var standby: (player: AVQueuePlayer, item: AVPlayerItem, entryID: UUID, after: UUID)?
     @ObservationIgnored private var standbyTask: Task<Void, Never>?
     /// The old song while it fades out. `player` is already the new song's.
-    @ObservationIgnored private var tail: (player: AVQueuePlayer, videoID: String, level: Float)?
+    @ObservationIgnored private var tail: (player: AVQueuePlayer, videoID: String, level: Float, even: Float)?
     @ObservationIgnored private var tailTask: Task<Void, Never>?
     /// The crossfade's part of the volume of `player`.
     @ObservationIgnored private var fadeInLevel: Float = 1
+    // Even volume (0.44.0)
+    @ObservationIgnored private var loudness = SongLoudness()
+    /// The current song's part of the volume. Set when it starts and never changed in the middle of it.
+    @ObservationIgnored private var evenLevel: (entryID: UUID, level: Float)?
+    /// What the player has now: the same, except around a song change.
+    @ObservationIgnored private var evenNow: Float = 1
+    @ObservationIgnored private var evenGlide: Task<Void, Never>?
+    @ObservationIgnored private var evenEnd: (player: AVQueuePlayer, token: Any)?
+
     /// The song and reason last logged for "No crossfade".
     @ObservationIgnored private var crossfadeNote: String?
 
@@ -635,6 +644,8 @@ final class Player {
         if next != index, queue[next].status == .ready, player.items().count > 1 {
             previousEnded = nil
             queue[index].status = .played
+            let level = songLevel(of: queue[next])
+            if level < evenNow { setEvenNow(level) }
             player.advanceToNextItem()
         } else {
             startEntry(next, userInitiated: true)
@@ -1023,7 +1034,7 @@ final class Player {
 
     /// Logs the current play's seconds so far (still playing: counted up to now), unless that
     /// total is already logged (pause events repeat).
-    private func writeHeard() {
+    func writeHeard() {
         guard var play = loggedPlay, let log = history?.log else { return }
         var seconds = play.seconds
         if let since = heardSince { seconds += Self.seconds(ContinuousClock.now - since) }
@@ -1187,6 +1198,7 @@ final class Player {
         queue[index].status = .ready
         waitsForNetwork = false
         register(item, for: entry.id)
+        setEvenLevel(for: entry, atOnce: true)
         player.insert(item, after: nil)
         if let keptNext, let nextIndex = self.index(of: keptNext.entryID) {
             if player.canInsert(keptNext.item, after: item) {
@@ -1497,6 +1509,8 @@ final class Player {
         currentDuration = entryDuration[entryID]?.seconds
         soundStartedAt = nil
         restoredPosition = nil
+        setEvenLevel(for: queue[index])
+        watchEvenEnd(of: item)
         updateActionAtEnd()
         if continueAt?.entryID != entryID { continueAt = nil }
         if let position = resumeAt.removeValue(forKey: entryID) {
@@ -2076,6 +2090,7 @@ final class Player {
         let songs = SavedSongs.shared
         if stream.isSaved {
             Task { await songs.played(entry.videoID) }
+            askLoudness(entry.videoID, while: item)
             return
         }
         saveWait = Task {
@@ -2114,6 +2129,8 @@ final class Player {
             metrics.recordQueueEvent("Saved songs removed (not played for 60 days, or over the limit): \(result.removed.joined(separator: ", "))")
         }
         savedDebugLine = "Saved songs: \(result.summary)"
+        let saved = await SavedSongs.shared.all()
+        loudness.keep(only: saved.union(inUse))
     }
 
     private func makeItem(_ stream: ResolvedStream, for entry: QueueEntry) -> AVPlayerItem {
@@ -3257,7 +3274,7 @@ extension Player {
         queue[index].status = .played
         watchdog?.cancel()
         previousEnded = nil
-        tail = (old, oldVideoID, 1)
+        tail = (old, oldVideoID, 1, evenLevel?.entryID == oldID ? evenLevel?.level ?? 1 : 1)
         fadeInLevel = 0
 
         // Before play(): the player's first events must find the new song in place.
@@ -3320,9 +3337,107 @@ extension Player {
         endTail()
     }
 
-    /// The only place that sets the volume: the sleep timer's fade and the crossfade together.
+    /// The only place that sets the volume: the sleep timer's fade, the crossfade and even volume together.
     fileprivate func applyVolume() {
-        player.volume = sleepLevel * fadeInLevel
-        if let tail { tail.player.volume = sleepLevel * tail.level }
+        let isEven = PlaybackSettings.evenVolume
+        player.volume = sleepLevel * fadeInLevel * (isEven ? evenNow : 1)
+        if let tail { tail.player.volume = sleepLevel * tail.level * (isEven ? tail.even : 1) }
+    }
+}
+
+// MARK: - Even volume (0.44.0)
+
+extension Player {
+    /// The switch in Settings: heard at once.
+    func evenVolumeChanged() {
+        applyVolume()
+    }
+
+    private func songLevel(of entry: QueueEntry) -> Float {
+        EvenVolume.level(loudness: entryStream[entry.id]?.loudness ?? loudness[entry.videoID])
+    }
+
+    /// A song starts, or goes on with another link (then its level stays).
+    private func setEvenLevel(for entry: QueueEntry, atOnce: Bool = false) {
+        if let known = entryStream[entry.id]?.loudness { loudness.set(known, for: entry.videoID) }
+        if evenLevel?.entryID != entry.id {
+            let value = loudness[entry.videoID]
+            let level = songLevel(of: entry)
+            evenLevel = (entry.id, level)
+            metrics.recordQueueEvent("Loudness \(entry.videoID): "
+                + (value.map { String(format: "%+.1f dB, volume %.0f %%", $0, level * 100) } ?? "not known"))
+        }
+        let level = evenLevel?.level ?? 1
+        if atOnce || tail != nil || level <= evenNow {
+            setEvenNow(level)
+        } else {
+            evenGlide?.cancel()
+            evenGlide = Task { await self.glideEven(to: level, over: EvenVolume.rise) }
+        }
+    }
+
+    private func setEvenNow(_ level: Float) {
+        evenGlide?.cancel()
+        evenGlide = nil
+        evenNow = level
+        applyVolume()
+    }
+
+    private func glideEven(to level: Float, over seconds: Double) async {
+        let from = evenNow
+        let started = ContinuousClock.now
+        while !Task.isCancelled {
+            let progress = (ContinuousClock.now - started).milliseconds / 1000 / seconds
+            evenNow = EvenVolume.glide(from: from, to: level, progress: progress)
+            applyVolume()
+            if progress >= 1 { return }
+            try? await Task.sleep(for: .milliseconds(15))
+        }
+    }
+
+    private func watchEvenEnd(of item: AVPlayerItem) {
+        if let old = evenEnd { old.player.removeTimeObserver(old.token) }
+        evenEnd = nil
+        let end = item.forwardPlaybackEndTime.seconds
+        guard end.isFinite, end > EvenVolume.lead else { return }
+        let time = CMTime(seconds: end - EvenVolume.lead, preferredTimescale: 1000)
+        let id = ObjectIdentifier(item)
+        let token = player.addBoundaryTimeObserver(forTimes: [NSValue(time: time)], queue: .main) { [weak self] in
+            MainActor.assumeIsolated { self?.lowerForNext(after: id) }
+        }
+        evenEnd = (player, token)
+    }
+
+    /// Just before a song's end: down to the next song's level, if that one is turned down more.
+    private func lowerForNext(after id: ObjectIdentifier) {
+        guard let item = player.currentItem, ObjectIdentifier(item) == id, player.actionAtItemEnd == .advance,
+              let following = player.items().dropFirst().first, let nextID = itemEntry[ObjectIdentifier(following)],
+              let next = index(of: nextID) else { return }
+        let level = songLevel(of: queue[next])
+        guard level < evenNow else { return }
+        evenGlide?.cancel()
+        evenGlide = Task {
+            await self.glideEven(to: level, over: EvenVolume.fall)
+            // Still the same song: someone went back in it, or the next one was taken away.
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, let own = self.evenLevel?.level else { return }
+            await self.glideEven(to: own, over: EvenVolume.rise)
+        }
+    }
+
+    /// A saved song without a value gets it for its next play, once it has been listened to for a while.
+    private func askLoudness(_ videoID: String, while item: AVPlayerItem) {
+        guard PlaybackSettings.evenVolume, loudness[videoID] == nil else { return }
+        saveWait = Task {
+            try? await Task.sleep(for: .seconds(SavedSongRules.listenedFor))
+            guard !Task.isCancelled, self.player.currentItem === item, !OfflineMode.shared.isOn, !self.backoff.isActive(),
+                  self.loudness.shouldAsk(videoID) else { return }
+            let directLinks = self.directLinks
+            Task {
+                guard let value = await directLinks.loudness(of: videoID) else { return }
+                self.loudness.set(value, for: videoID)
+                self.metrics.recordQueueEvent(String(format: "Loudness %@: %+.1f dB, from its next play", videoID, value))
+            }
+        }
     }
 }

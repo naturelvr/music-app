@@ -18,6 +18,16 @@ struct Backup {
         var played = 0
     }
 
+    /// Seconds since 1970 of the last backup, exported or weekly; 0: never.
+    static let lastExportKey = "backup.lastExport"
+
+    var isLoaded: Bool { playlists.isLoaded && likes.isLoaded && collections.isLoaded && history.isLoaded }
+
+    var isEmpty: Bool {
+        playlists.all.isEmpty && likes.isEmpty && history.entries.isEmpty
+            && collections.artists.isEmpty && collections.albums.isEmpty && collections.playlists.isEmpty
+    }
+
     /// The file's contents. Read back once before it is handed out: a backup that can't be
     /// imported must fail here, not on the day it is needed.
     func make() async throws -> Data {

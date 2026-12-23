@@ -1,7 +1,7 @@
 import Foundation
 
-/// Settings > Your listening (0.23.0): totals and rankings from the play history, which keeps one
-/// row per song (play count and last play; newest 500 songs). Pure, Foundation only: tested on
+/// The rankings of Settings > Your listening (0.23.0) and Home's On repeat, from one row per song
+/// (`ListeningTotals`, or the play history on Home). Pure, Foundation only: tested on
 /// Ubuntu (`Tests/PlaylistLogicTests`).
 enum ListeningStats {
     struct Song: Equatable {
@@ -19,16 +19,6 @@ enum ListeningStats {
         let topSongID: String
     }
 
-    static func totalPlays(_ songs: [Song]) -> Int {
-        songs.reduce(0) { $0 + max($1.playCount, 0) }
-    }
-
-    /// Newest first.
-    static func recent(_ songs: [Song], limit: Int? = nil) -> [Song] {
-        let sorted = songs.sorted { $0.lastPlayed > $1.lastPlayed }
-        return limit.map { Array(sorted.prefix($0)) } ?? sorted
-    }
-
     /// Most plays first; ties: the latest played first.
     static func mostPlayed(_ songs: [Song], limit: Int) -> [Song] {
         Array(songs.sorted { lhs, rhs in
@@ -44,7 +34,7 @@ enum ListeningStats {
 
     /// Artists by the sum of their songs' plays; ties: the latest played first. The name is
     /// matched trimmed and case-insensitively ("Arctic Monkeys" = "arctic monkeys "); a song
-    /// credited "A, B" counts for one artist named "A, B" (the history keeps names only).
+    /// credited "A, B" counts for one artist named "A, B" (the names are kept, not each artist).
     /// Empty names are skipped.
     static func topArtists(_ songs: [Song], limit: Int) -> [Artist] {
         struct Group {
@@ -54,7 +44,7 @@ enum ListeningStats {
             var top: Song
         }
         var groups: [String: Group] = [:]
-        for song in recent(songs) {
+        for song in songs.sorted(by: { $0.lastPlayed > $1.lastPlayed }) {
             let name = song.artist.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { continue }
             let key = name.lowercased()
