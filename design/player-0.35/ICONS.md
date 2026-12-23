@@ -105,7 +105,7 @@ Pictures: `build/mockups/14-icons-before-after.png`, `14-icons-on-the-pages.png`
 - Back, dots, Search, Find, Close and the Settings arrow were measured in Apple's own pictures; the plus signs keep Vela's size.
 - The Queue's drag lines stay as they are: they already copy Apple's.
 - "Autoplay as `infinity`" no longer applies: since 0.38.0 that row is called Playback. It goes to the one-by-one group.
-- Still open, one by one: Home, Library, Pinned, Sort, List, Grid, Follow, Followed / saved, Remove recent, Clear text, Edit playlist, Name & details, Remove from Library, and the three Settings icons.
+- Still open, one by one: Home, Library, Sort, List, Grid, Follow, Followed / saved, Remove recent, Clear text, Edit playlist, Name & details, Remove from Library, and the three Settings icons.
 
 ## One by one: Nikola's decisions (since 23 Dec), all for the next build
 Every decision is written here and pushed as soon as it is made. Nothing is built before Nikola confirms the whole list.
@@ -114,5 +114,6 @@ Every decision is written here and pushed as soon as it is made. Nothing is buil
 |---|---|---|---|
 | 1 | Remove, Edit playlist | Apple's shape (`minus.circle.fill`) in grey, not red: circle 22, #F4F6F7 at 28%, white line. Was a thin ring. Picture: `build/mockups/icon-1-remove.png`, right | 23 Dec |
 | 2 | Change cover, Name & details | Apple's camera (`camera.fill`), white, 17 wide, in the same dark circle (30, black 45%). Was a pencil. A tap opens the photos as before. Picture: `build/mockups/icon-2-change-cover.png`, right | 23 Dec |
+| 3 | Pin under Liked songs, Library | Removed: only the word Playlist. Liked songs is the only pinned thing, always first, and nothing can be pinned or unpinned. The pin can come back with a pin feature. Picture: `build/mockups/icon-3-pinned.png`, right | 23 Dec |
 
 - To confirm with the list: line width of the back arrow (perhaps too thick) and the Settings arrow (perhaps too thin), see 0.40.0 in `PLAN.md`.
