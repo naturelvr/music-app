@@ -17,6 +17,39 @@ struct DragHandleShape: Shape {
     }
 }
 
+/// Crossfade (0.38.0): the old song's line falls, the new one's rises over it.
+struct CrossfadeIcon: View {
+    private typealias B = QueueValues.Buttons
+
+    var body: some View {
+        let style = StrokeStyle(lineWidth: B.crossfadeStroke, lineCap: .round, lineJoin: .round)
+        ZStack {
+            CrossfadeLine(rises: false).stroke(style: style).opacity(B.crossfadeFalling)
+            CrossfadeLine(rises: true).stroke(style: style)
+        }
+        .frame(width: B.crossfadeWidth, height: B.crossfadeHeight)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One of the two lines, in the drawing's 19.6 x 14.6 box.
+private struct CrossfadeLine: Shape {
+    let rises: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let s = rect.width / 19.6
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * s, y: rect.minY + (rises ? 14.6 - y : y) * s)
+        }
+        var p = Path()
+        p.move(to: pt(1.03, 1.03))
+        p.addLine(to: pt(2.5, 1.03))
+        p.addCurve(to: pt(17.1, 13.57), control1: pt(7.7, 1.03), control2: pt(11.9, 13.57))
+        p.addLine(to: pt(18.57, 13.57))
+        return p
+    }
+}
+
 /// Video badge frame, 24 grid: rect (3, 4, 18 x 16) radius 2.5 (stroked 2.2).
 struct VideoFrameShape: Shape {
     func path(in rect: CGRect) -> Path {

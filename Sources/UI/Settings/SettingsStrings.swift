@@ -36,8 +36,24 @@ enum SettingsStrings {
     static let listeningEmpty = String(localized: "settings.listeningEmpty",
                                        defaultValue: "Songs you play show up here.")
 
+    static let playback = String(localized: "settings.playback", defaultValue: "Playback")
+    static let playbackSub = String(localized: "settings.playbackSub", defaultValue: "Autoplay, crossfade")
     static let autoplay = String(localized: "settings.autoplay", defaultValue: "Autoplay")
-    static let autoplaySub = String(localized: "settings.autoplaySub", defaultValue: "Similar songs when your music ends")
+    static let autoplayFoot = String(localized: "settings.autoplayFoot", defaultValue: "Similar songs when your music ends.")
+    static let crossfade = String(localized: "settings.crossfade", defaultValue: "Crossfade")
+    static let crossfadeFoot = String(localized: "settings.crossfadeFoot",
+                                      defaultValue: "Songs fade into each other. Not over AirPlay.")
+    static let crossfadeLength = String(localized: "settings.crossfadeLength", defaultValue: "Length")
+    /// "6 s"
+    static func seconds(_ count: Int) -> String {
+        String(localized: "settings.seconds", defaultValue: "\(count) s")
+    }
+    /// VoiceOver: "6 seconds"
+    static func secondsSpoken(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "settings.secondsSpoken.one", defaultValue: "1 second")
+            : String(localized: "settings.secondsSpoken.other", defaultValue: "\(count) seconds")
+    }
 
     static let accentFoot = String(localized: "settings.accentFoot",
                                    defaultValue: "Selected tab, shuffle and repeat, checks, the playing song.")

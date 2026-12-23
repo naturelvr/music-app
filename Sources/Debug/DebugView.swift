@@ -13,7 +13,6 @@ struct DebugView: View {
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
     @AppStorage(DirectLinkSource.oldPlaybackKey) private var oldPlayback = false
-    @AppStorage(PlaybackSettings.crossfadeKey) private var crossfade = false
     @State private var playLogCount: Int?
     @Environment(\.dismiss) private var dismiss
     @State private var confirmClear = false
@@ -57,14 +56,9 @@ struct DebugView: View {
 
                 Section {
                     Toggle("Show drift diagnostics on Now Playing", isOn: $showDriftDiagnostics)
+                        .tint(AppAccent.color)
                 } header: { Text("Now Playing") } footer: {
                     Text("A live readout over the Now Playing screen: each condition that gates the background animation, and how many frames were drawn in the last second.")
-                }
-
-                Section {
-                    Toggle("Crossfade (test)", isOn: $crossfade)
-                } header: { Text("Crossfade") } footer: {
-                    Text("Songs that end by themselves fade into the next one over 6 seconds. Not over AirPlay. Every fade is in the queue log; Copy all includes it.")
                 }
 
                 Section {
@@ -74,6 +68,7 @@ struct DebugView: View {
                         Text(line).font(.caption.monospaced())
                     }
                     Toggle("Old playback (0.28.0 way)", isOn: $oldPlayback)
+                        .tint(AppAccent.color)
                 } header: { Text("Link test") } footer: {
                     Text("Pause first and keep this screen open. Tries 10 songs over IPv4 and IPv6 and in the iPhone's player, without sound. Takes about 1 to 2 minutes and up to about 50 MB. Copy all includes the result. Don't run it often: many requests can trigger YouTube's bot check. Old playback applies from the next song you tap.")
                 }
@@ -369,6 +364,7 @@ struct DebugView: View {
         lines.append(player.aheadDebugLine)
         lines.append(player.sleepDebugLine(at: Date()))
         lines.append("Accent: #\(AppAccent.shared.hex)")
+        lines.append("Crossfade: \(PlaybackSettings.crossfade ? "on" : "off"), \(Int(PlaybackSettings.crossfadeLength)) s")
         lines.append("Playlists: \(playlists.all.count) (\(playlists.loadNote)); last seeds \(recommendations.lastSeeds.joined(separator: ", ")); last fetch \(recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–"), \(recommendations.lastCount) songs; fallback \(recommendations.lastFallback ?? "not used"); \(recommendations.lastNote)")
         lines.append("Lyrics (newest first):")
         lines.append(contentsOf: metrics.lyricsLog.map { "  " + $0 })

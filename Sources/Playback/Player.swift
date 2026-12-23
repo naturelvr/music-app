@@ -3076,7 +3076,8 @@ extension Player {
         guard PlaybackSettings.crossfade, standby == nil, tail == nil, let current = currentEntry,
               let length = currentDuration else { return }
         let left = length - elapsedSeconds
-        guard left <= CrossfadeRules.prepareWithin, left > CrossfadeRules.shortest else { return }
+        let fade = PlaybackSettings.crossfadeLength
+        guard left <= CrossfadeRules.prepareWithin(for: fade), left > CrossfadeRules.shortest(for: fade) else { return }
         let target = crossfadeTarget()
         guard target.obstacle == nil, let next = target.next, let stream = entryStream[next.id] else {
             let note = "No crossfade after \(current.videoID): \(target.obstacle ?? "no link")"
@@ -3110,7 +3111,7 @@ extension Player {
             return false
         }
         let loaded = standby.item.status == .readyToPlay && standby.item.isPlaybackLikelyToKeepUp
-        switch CrossfadeRules.step(left: length - elapsedSeconds, loaded: loaded) {
+        switch CrossfadeRules.step(left: length - elapsedSeconds, length: PlaybackSettings.crossfadeLength, loaded: loaded) {
         case .wait:
             return true
         case .giveUp:

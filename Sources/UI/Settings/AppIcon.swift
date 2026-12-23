@@ -34,38 +34,15 @@ final class AppIcon {
         current = Choice.allCases.first { $0.alternateName == name } ?? .blueRibbon
     }
 
+    /// iOS says "You have changed the icon" each time (Nikola, 23 Dec: fine), so only when it changes.
     func select(_ choice: Choice) {
         guard choice != current else { return }
         current = choice
-        if !changeSilently(to: choice) { changeOfficially(to: choice) }
+        change(to: choice)
     }
 
-    /// The official call always shows "You have changed the icon". UIKit's own method below it
-    /// doesn't (Nikola, 22 Dec: no pop-up). It is private: fine with SideStore, not for the
-    /// App Store. False when this iOS doesn't have it.
-    private func changeSilently(to choice: Choice) -> Bool {
-        typealias Completion = @convention(block) @Sendable (NSError?) -> Void
-        typealias Method = @convention(c) (UIApplication, Selector, NSString?, @escaping Completion) -> Void
-        let app = UIApplication.shared
-        let selector = NSSelectorFromString("_setAlternateIconName:completionHandler:")
-        guard app.responds(to: selector), let implementation = app.method(for: selector) else { return false }
-        let method = unsafeBitCast(implementation, to: Method.self)
-        // Sendable: UIKit may call it off the main thread.
-        let completion: Completion = { error in
-            guard let message = error?.localizedDescription else { return }
-            Task { @MainActor in
-                let icon = AppIcon.shared
-                icon.log.error("Silent icon change failed: \(message, privacy: .public)")
-                // Not when another icon was picked meanwhile.
-                if icon.current == choice { icon.changeOfficially(to: choice) }
-            }
-        }
-        method(app, selector, choice.alternateName.map { $0 as NSString }, completion)
-        return true
-    }
-
-    /// With iOS's pop-up. On an error the ring goes back to the icon that is really set.
-    private func changeOfficially(to choice: Choice) {
+    /// On an error the ring goes back to the icon that is really set.
+    private func change(to choice: Choice) {
         Task {
             do {
                 try await UIApplication.shared.setAlternateIconName(choice.alternateName)

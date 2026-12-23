@@ -26,6 +26,7 @@ enum QueueStrings {
     static let title = String(localized: "queue.title", defaultValue: "Queue")
     static let clear = String(localized: "queue.clear", defaultValue: "Clear")
     static let autoplay = String(localized: "queue.autoplay", defaultValue: "AutoPlay")
+    static let crossfade = String(localized: "queue.crossfade", defaultValue: "Crossfade")
     static let remove = String(localized: "queue.remove", defaultValue: "Remove")
     static let video = String(localized: "queue.video", defaultValue: "Video")
     static let dragHandle = String(localized: "queue.dragHandle", defaultValue: "Reorder")

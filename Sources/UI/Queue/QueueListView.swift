@@ -339,9 +339,12 @@ private final class QueueCell: UICollectionViewListCell {
 }
 
 private extension View {
-    /// Placed from the cell's top, also where the cell is over the home bar's area.
+    /// Placed from the cell's top, also where the cell is over the home bar's area (0.38.0). iOS adds
+    /// that area to a cell's content; a content with a height of its own then was taller than its
+    /// cell, was centred in it and slid up to 17 pt over the row above. Clear has no height, so it
+    /// only fills what is left, and the row hangs from its top.
     func fromCellTop() -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).ignoresSafeArea()
+        Color.clear.overlay(alignment: .topLeading) { self }
     }
 }
 

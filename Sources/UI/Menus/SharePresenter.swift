@@ -22,7 +22,7 @@ enum SharePresenter {
     }
 
     /// The front view controller; nil while a menu or a sheet is still coming or going.
-    private static func settledTop() -> UIViewController? {
+    static func settledTop() -> UIViewController? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first,
               var top = scene.keyWindow?.rootViewController else { return nil }

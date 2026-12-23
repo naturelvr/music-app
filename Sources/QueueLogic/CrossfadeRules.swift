@@ -3,12 +3,19 @@ import Foundation
 /// Crossfade (0.37.0, `design/player-0.35/CROSSFADE.md`): when a song fades into the next one, and
 /// how loud both are. Pure; tested on Ubuntu.
 enum CrossfadeRules {
-    /// Seconds.
-    static let length: Double = 6
+    /// Whole seconds, chosen in Settings > Playback (0.38.0).
+    static let lengths = 1...12
+    static let defaultLength = 6
+
+    /// The stored length, in range; missing: 6 s.
+    static func length(stored: Int?) -> Double {
+        Double(min(max(stored ?? defaultLength, lengths.lowerBound), lengths.upperBound))
+    }
+
     /// Started late (the next song loaded slowly), a fade is shorter, but never below this.
-    static let shortest: Double = 3
-    /// The next song loads into the second player when no more than this is left.
-    static let prepareWithin: Double = 16
+    static func shortest(for length: Double) -> Double { min(3, length / 2) }
+    /// The next song loads into the second player when no more than this is left: 10 s before the fade.
+    static func prepareWithin(for length: Double) -> Double { length + 10 }
     /// Shorter songs never fade.
     static let shortestSong: Double = 30
     /// How long the old song stays at full volume while the new one doesn't sound yet.
@@ -48,9 +55,10 @@ enum CrossfadeRules {
         case giveUp
     }
 
-    /// While the next song waits in the second player. `left`: seconds until the song's end.
-    static func step(left: Double, loaded: Bool) -> Step {
-        if left < shortest || left > prepareWithin + 1 { return .giveUp }
+    /// While the next song waits in the second player. `left`: seconds until the song's end; `length`:
+    /// the fade's.
+    static func step(left: Double, length: Double, loaded: Bool) -> Step {
+        if left < shortest(for: length) || left > prepareWithin(for: length) + 1 { return .giveUp }
         if left > length { return .wait }
         return loaded ? .fade(left) : .wait
     }

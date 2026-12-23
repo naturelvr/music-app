@@ -69,7 +69,7 @@ Nikola tests:
 - Switches are in the accent colour instead of green, and so is the slider. Same for every switch added later.
 - The grey accent becomes #A0A0A5 everywhere instead of #E0E0E0, which looked like white (Nikola, 23 Dec). A saved #E0E0E0, also from a backup, becomes the new grey by itself.
 - The rainbow circle in Appearance (own colour) doesn't work (Nikola, 23 Dec); go-ahead "Add it":
-  - Likely cause, not proven: the real `ColorPicker` lies over the drawn wheel at opacity 0.02 and never gets the tap. First repeat it in the simulator (tap; does the sheet open, does the colour change), then fix it, then run the same test on the new button.
+  - Cause, proven in the simulator (CI run 51212900922): the real `ColorPicker` lies over the drawn wheel at opacity 0.02, and iOS gives it no touches; they go to the page behind it. At full opacity the same picker opens.
   - New: the wheel is a normal button that opens Apple's colour sheet (`UIColorPickerViewController`, no opacity). The accent changes while choosing.
   - The chosen colour shows in the middle of the wheel (18 wide, 2 dark ring around it). It is remembered: after a swatch, the sheet opens on the last own colour.
   - Very dark and very light own colours are nudged just enough to stay readable on black and next to white; the hue stays. All others stay exactly as picked. The rule goes into `AccentHex`, with tests.
@@ -92,9 +92,10 @@ Two builds; title and cover change when the fade starts.
 - [Apple: AVPlayerItem.audioMix](https://developer.apple.com/documentation/avfoundation/avplayeritem/audiomix): no HLS. Read through a search result; the page itself didn't load.
 - [Apple developer forum 107836](https://developer.apple.com/forums/thread/107836): two players and AirPlay 2.
 
-## Queue rows slide over each other at the bottom (found 23 Dec in b91, proposed for 0.38.0, waiting for the go-ahead)
+## Queue rows slide over each other at the bottom (found 23 Dec in b91; approved for 0.38.0 on 23 Dec)
 
 - Measured in Nikola's recording, about 640 frames: a row is in its place until its lower edge reaches the home bar's area (y 840). From there it is drawn too high, up to 17 pt at the bottom of the screen: half of that area's 34 pt. It drops into place while it scrolls up, so it lies over the row above it first.
 - Cause: 0.37.1 (`59d1302`) gave the cells a fixed height, which stopped the endless measuring. The SwiftUI content inside still gets the home bar's 34 pt added, is then taller than its cell, and iOS centres it, so it moves up by half. `fromCellTop()` was meant to prevent that and doesn't.
 - Fix: the row's content no longer takes the home bar's area into account and stays at the cell's top. The fixed height stays (it fixed the lag and the crash).
+- **Done, checked in the simulator (CI run 51212900922, 23 Dec).** Old: the rows leave their place from y 810 on, up to 17.3 pt too high, the same as in the recording. Four fixes were tried side by side and all four keep every row in place to the screen's edge (largest difference 0.4 pt, the same as higher up). Built: the simplest, `Color.clear` with the row as its overlay (`fromCellTop()`).
 - Test in the simulator, before and after, with the same measurement: every row within 0.5 pt of its place down to the screen's edge, and the fast-scroll test from 0.37.1 still passes.

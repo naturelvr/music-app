@@ -84,6 +84,14 @@ enum SettingsValues {
         static let chevronHeight: CGFloat = 14
     }
 
+    /// Playback (0.38.0): a switch's box, its text, 22 to the next box; Crossfade's Length row: 14
+    /// between label, slider and "6 s" (36 wide). It opens and closes in 0.35 s.
+    enum Playback {
+        static let lengthGap: CGFloat = 14
+        static let secondsWidth: CGFloat = 36
+        static let openDuration: Double = 0.35
+    }
+
     /// Footnote under a group: 12.5, 36 from the sides, 8 below the group.
     enum Foot {
         static let size: CGFloat = 12.5
@@ -174,9 +182,12 @@ enum SettingsValues {
         static let side: CGFloat = 16
         static let ring: CGFloat = 2
         static let ringOutside: CGFloat = 5
-        /// #0091ff (the default), #7fa8e0 (until 0.34.6), #e07f9c, #7fd0b0, #e0b47f, #b49be0, #e0e0e0.
-        static let hexes = [AccentHex.defaultHex, "7FA8E0", "E07F9C", "7FD0B0", "E0B47F", "B49BE0", "E0E0E0"]
-        /// The custom swatch's colour wheel.
+        /// The own colour in the middle of the wheel: 18 wide, a dark ring of 2 around it (0.38.0).
+        static let ownSize: CGFloat = 18
+        static let ownRing: CGFloat = 2
+        /// The group's fill on black.
+        static let ownRingColour = Color(hex: 0x121212)
+        /// The own colour's wheel.
         static let wheel: [Color] = ([0xE07F7F, 0xE0D07F, 0x7FE0A0, 0x7FC8E0, 0x9A7FE0, 0xE07FC8, 0xE07F7F] as [UInt32])
             .map { Color(hex: $0) }
 

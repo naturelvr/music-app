@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The queue inside the player (0.36.0, `design/player-0.35/SPEC.md`): Shuffle, Repeat and AutoPlay,
-/// then the songs to come in one list: added songs first, then the rest of the list or autoplay's
+/// The queue inside the player (0.36.0, `design/player-0.35/SPEC.md`): Shuffle, Repeat, AutoPlay and
+/// Crossfade, then the songs to come in one list: added songs first, then the rest of the list or autoplay's
 /// similar songs. Positions are the screen's.
 struct QueuePanel: View {
     let player: Player
@@ -9,6 +9,7 @@ struct QueuePanel: View {
     let onControlsHidden: (Bool) -> Void
 
     @AppStorage(PlaybackSettings.autoplayKey) private var autoplay = true
+    @AppStorage(PlaybackSettings.crossfadeKey) private var crossfade = false
     @State private var window = QueueValues.List.window
     @State private var look = QueueLook()
 
@@ -62,6 +63,9 @@ struct QueuePanel: View {
             }
             button(on: autoplay, label: QueueStrings.autoplay) { autoplay.toggle() } icon: {
                 SymbolIcon(name: AppSymbol.autoplay, width: B.autoplayWidth)
+            }
+            button(on: crossfade, label: QueueStrings.crossfade) { crossfade.toggle() } icon: {
+                CrossfadeIcon()
             }
         }
         .frame(width: B.width, height: B.height)

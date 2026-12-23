@@ -22,6 +22,8 @@ enum AppRoute: Hashable {
     case settings
     case settingsListening
     case settingsRecent
+    /// 0.38.0: Autoplay and Crossfade.
+    case settingsPlayback
     case settingsAppearance
     case settingsStorage
 }

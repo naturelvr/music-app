@@ -290,4 +290,56 @@ struct AccentHexTests {
             #expect(AccentHex.parse(bad) == nil)
         }
     }
+
+    @Test("The old grey becomes the new one; every other saved colour stays")
+    func oldGrey() {
+        #expect(AccentHex.saved("E0E0E0") == 0xA0A0A5)
+        #expect(AccentHex.saved("#e0e0e0") == 0xA0A0A5)
+        #expect(AccentHex.saved("E0E0E1") == 0xE0E0E1)
+        #expect(AccentHex.saved("7FA8E0") == 0x7FA8E0)
+        #expect(AccentHex.saved("grey") == nil)
+    }
+
+    @Test("Swatches and normal own colours stay exactly as picked")
+    func readableStays() throws {
+        for hex in AccentHex.swatches + ["FF6A4D", "FF0000", "00C853", "FF2D92"] {
+            let value = try #require(AccentHex.parse(hex))
+            #expect(AccentHex.readable(value) == value, "\(hex)")
+        }
+    }
+
+    @Test("Very dark and very light colours become readable; the hue stays",
+          arguments: [0x000000, 0x010000, 0x200008, 0x0000FF, 0x000040, 0x102010, 0x5856D6, 0xFFFFFF, 0xFFFF00, 0xE8FFE8, 0xFFF0F5, 0xE0E0E0] as [UInt32])
+    func readableMoves(_ value: UInt32) {
+        let moved = AccentHex.readable(value)
+        #expect(moved != value)
+        #expect(AccentHex.readableRange.contains(AccentHex.luminance(moved)))
+        // Picked again, it doesn't move any further.
+        #expect(AccentHex.readable(moved) == moved)
+        // Only just inside.
+        let edge = AccentHex.luminance(value) < 0.3 ? AccentHex.readableRange.lowerBound : AccentHex.readableRange.upperBound
+        #expect(abs(AccentHex.luminance(moved) - edge) < 0.01)
+        if let before = hue(value), let after = hue(moved) {
+            let apart = abs(before - after)
+            #expect(min(apart, 360 - apart) < 4, "\(before) became \(after)")
+        } else {
+            #expect(hue(value) == nil && hue(moved) == nil)
+        }
+    }
+
+    @Test("Luminance: black 0, white 1")
+    func luminance() {
+        #expect(AccentHex.luminance(0x000000) == 0)
+        #expect(abs(AccentHex.luminance(0xFFFFFF) - 1) < 0.0001)
+    }
+
+    /// Degrees; nil for greys.
+    private func hue(_ value: UInt32) -> Double? {
+        let c = AccentHex.components(value)
+        let top = max(c.red, c.green, c.blue), span = top - min(c.red, c.green, c.blue)
+        guard span > 0 else { return nil }
+        let sixth = top == c.red ? (c.green - c.blue) / span
+            : top == c.green ? 2 + (c.blue - c.red) / span : 4 + (c.red - c.green) / span
+        return (sixth * 60 + 360).truncatingRemainder(dividingBy: 360)
+    }
 }

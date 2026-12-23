@@ -190,6 +190,8 @@ struct RootView: View {
             AnyView(ListeningScreen(history: history, player: player, services: services, onOpen: { open($0) }, onBack: goBack))
         case .settingsRecent:
             AnyView(RecentlyPlayedScreen(history: history, player: player, services: services, onBack: goBack))
+        case .settingsPlayback:
+            AnyView(PlaybackSettingsScreen(onBack: goBack))
         case .settingsAppearance:
             AnyView(AppearanceSettingsScreen(onBack: goBack))
         case .settingsStorage:

@@ -24,7 +24,7 @@ enum QueueValues {
 
     // MARK: - Queue in the player (0.36.0, design/player-0.35/SPEC.md)
 
-    /// Shuffle, Repeat, AutoPlay. From the screen's top-left.
+    /// Shuffle, Repeat, AutoPlay, Crossfade (0.38.0): each 77.7 wide. From the screen's top-left.
     enum Buttons {
         static let x: CGFloat = 25
         static let y: CGFloat = 175
@@ -35,6 +35,11 @@ enum QueueValues {
         static let shuffleWidth: CGFloat = 19.9
         static let repeatWidth: CGFloat = 19
         static let autoplayWidth: CGFloat = 22.1
+        /// Our own drawing (`CrossfadeIcon`): stroke 2.05, the falling line at 45%.
+        static let crossfadeWidth: CGFloat = 19.6
+        static let crossfadeHeight: CGFloat = 14.6
+        static let crossfadeStroke: CGFloat = 2.05
+        static let crossfadeFalling: Double = 0.45
         static let changeFade: Double = 0.35
         static let pressedScale: CGFloat = 0.94
         static let pressDuration: Double = 0.25

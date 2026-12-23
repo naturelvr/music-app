@@ -42,6 +42,9 @@ struct BackupFile: Codable, Sendable {
 /// The settings a person chose; nil or missing: still the default.
 struct BackupSettings: Codable, Sendable {
     var autoplay: Bool?
+    /// 0.38.0.
+    var crossfade: Bool?
+    var crossfadeLength: Int?
     /// Accent colour, Library's list or grid, and the sort of each list, by UserDefaults key.
     var values: [String: String]
 
@@ -54,6 +57,8 @@ struct BackupSettings: Codable, Sendable {
     static func current() -> BackupSettings {
         let stored = UserDefaults.standard.dictionaryRepresentation()
         return BackupSettings(autoplay: stored[PlaybackSettings.autoplayKey] as? Bool,
+                              crossfade: stored[PlaybackSettings.crossfadeKey] as? Bool,
+                              crossfadeLength: stored[PlaybackSettings.crossfadeLengthKey] as? Int,
                               values: stored.filter { isKnown($0.key) }.compactMapValues { $0 as? String })
     }
 
@@ -63,6 +68,12 @@ struct BackupSettings: Codable, Sendable {
         let defaults = UserDefaults.standard
         if let autoplay, defaults.object(forKey: PlaybackSettings.autoplayKey) == nil {
             defaults.set(autoplay, forKey: PlaybackSettings.autoplayKey)
+        }
+        if let crossfade, defaults.object(forKey: PlaybackSettings.crossfadeKey) == nil {
+            defaults.set(crossfade, forKey: PlaybackSettings.crossfadeKey)
+        }
+        if let crossfadeLength, defaults.object(forKey: PlaybackSettings.crossfadeLengthKey) == nil {
+            defaults.set(Int(CrossfadeRules.length(stored: crossfadeLength)), forKey: PlaybackSettings.crossfadeLengthKey)
         }
         for (key, value) in values where Self.isKnown(key) && defaults.object(forKey: key) == nil {
             if key == AppAccent.defaultsKey {

@@ -46,7 +46,6 @@ struct SettingsScreen: View {
     let onOpen: (AppRoute) -> Void
     let onBack: () -> Void
 
-    @AppStorage(PlaybackSettings.autoplayKey) private var autoplay = true
     private var cache: AppCache.Usage { .shared }
 
     var body: some View {
@@ -69,8 +68,10 @@ struct SettingsScreen: View {
                 .padding(.top, S.Card.gapAbove)
 
             SettingsGroup {
-                SettingsSwitchCell(glyph: .play, title: SettingsStrings.autoplay, subtitle: SettingsStrings.autoplaySub,
-                                   isOn: $autoplay)
+                SettingsCategoryCell(glyph: .play, title: SettingsStrings.playback,
+                                     subtitle: SettingsStrings.playbackSub) {
+                    onOpen(.settingsPlayback)
+                }
                 SettingsDivider()
                 SettingsCategoryCell(glyph: .brush, title: SettingsStrings.appearance,
                                      subtitle: SettingsStrings.appearanceSub) {
@@ -257,6 +258,77 @@ struct RecentlyPlayedScreen: View {
     }
 }
 
+// MARK: - Playback
+
+/// Autoplay and Crossfade (0.38.0), the same switches as in the queue.
+struct PlaybackSettingsScreen: View {
+    let onBack: () -> Void
+
+    @AppStorage(PlaybackSettings.autoplayKey) private var autoplay = true
+    @AppStorage(PlaybackSettings.crossfadeKey) private var crossfade = false
+
+    var body: some View {
+        SettingsPage(title: SettingsStrings.playback, onBack: onBack) {
+            SettingsGroup {
+                SettingsSwitchCell(title: SettingsStrings.autoplay, hint: SettingsStrings.autoplayFoot, isOn: $autoplay)
+            }
+            SettingsFoot(text: SettingsStrings.autoplayFoot)
+
+            VStack(alignment: .leading, spacing: 0) {
+                SettingsGroup {
+                    SettingsSwitchCell(title: SettingsStrings.crossfade, hint: SettingsStrings.crossfadeFoot, isOn: $crossfade)
+                    if crossfade {
+                        VStack(spacing: 0) {
+                            SettingsDivider()
+                            CrossfadeLengthRow()
+                        }
+                        .transition(.opacity)
+                    }
+                }
+                SettingsFoot(text: SettingsStrings.crossfadeFoot)
+            }
+            .animation(.smooth(duration: S.Playback.openDuration), value: crossfade)
+            .padding(.top, S.Group.gapAbove)
+        }
+    }
+}
+
+/// "Length", 1 to 12 s in whole seconds.
+private struct CrossfadeLengthRow: View {
+    @AppStorage(PlaybackSettings.crossfadeLengthKey) private var length = CrossfadeRules.defaultLength
+    /// The knob follows the finger and settles on the second when it lets go.
+    @State private var knob = PlaybackSettings.crossfadeLength
+
+    private static let range = Double(CrossfadeRules.lengths.lowerBound)...Double(CrossfadeRules.lengths.upperBound)
+
+    var body: some View {
+        HStack(spacing: S.Playback.lengthGap) {
+            Text(SettingsStrings.crossfadeLength)
+                .font(.system(size: S.Group.titleSize))
+                .accessibilityHidden(true)
+            Slider(value: $knob, in: Self.range) {
+                Text(SettingsStrings.crossfadeLength)
+            } onEditingChanged: { editing in
+                if !editing { withAnimation(.snappy) { knob = Double(length) } }
+            }
+            .tint(AppAccent.color)
+            .accessibilityValue(SettingsStrings.secondsSpoken(length))
+            Text(SettingsStrings.seconds(length))
+                .font(.system(size: S.Group.valueSize))
+                .monospacedDigit()
+                .foregroundStyle(C.secondary)
+                .frame(width: S.Playback.secondsWidth, alignment: .trailing)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, S.Group.padding)
+        .frame(minHeight: S.Group.cellHeight)
+        .onChange(of: knob) { _, new in
+            let seconds = Int(new.rounded())
+            if seconds != length { length = seconds }
+        }
+    }
+}
+
 // MARK: - Appearance
 
 struct AppearanceSettingsScreen: View {
@@ -264,12 +336,12 @@ struct AppearanceSettingsScreen: View {
 
     var body: some View {
         let current = AppAccent.shared.hex
-        let custom = !S.Swatch.hexes.contains(current)
+        let own = !AccentHex.swatches.contains(current)
         SettingsPage(title: SettingsStrings.appearance, onBack: onBack) {
             SettingsGroupLabel(text: SettingsStrings.accentColour)
             SettingsGroup {
                 HStack(spacing: S.Swatch.gap) {
-                    ForEach(S.Swatch.hexes, id: \.self) { hex in
+                    ForEach(AccentHex.swatches, id: \.self) { hex in
                         Button { _ = AppAccent.shared.set(hex: hex) } label: {
                             swatch(Circle().fill(S.Swatch.colour(hex)), selected: current == hex)
                         }
@@ -277,15 +349,12 @@ struct AppearanceSettingsScreen: View {
                         .accessibilityLabel("#\(hex)")
                         .accessibilityAddTraits(current == hex ? .isSelected : [])
                     }
-                    ZStack {
-                        swatch(Circle().fill(AngularGradient(colors: S.Swatch.wheel, center: .center)), selected: custom)
-                        // The system colour picker takes the tap; nearly invisible over our wheel.
-                        ColorPicker(SettingsStrings.customColour, selection: customBinding, supportsOpacity: false)
-                            .labelsHidden()
-                            .scaleEffect(1.4)
-                            .opacity(0.02)
+                    Button { OwnColourSheet.shared.show() } label: {
+                        swatch(wheel(showsOwn: own), selected: own)
                     }
-                    .accessibilityElement(children: .contain)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(SettingsStrings.customColour)
+                    .accessibilityAddTraits(own ? .isSelected : [])
                     Spacer(minLength: 0)
                 }
                 .padding(.top, S.Swatch.top)
@@ -313,15 +382,19 @@ struct AppearanceSettingsScreen: View {
             .contentShape(.circle)
     }
 
-    private var customBinding: Binding<Color> {
-        Binding(
-            get: { AppAccent.color },
-            set: { colour in
-                var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-                guard UIColor(colour).getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return }
-                func byte(_ v: CGFloat) -> UInt32 { UInt32((min(max(v, 0), 1) * 255).rounded()) }
-                _ = AppAccent.shared.set(hex: AccentHex.format(byte(red) << 16 | byte(green) << 8 | byte(blue)))
-            })
+    /// The rainbow circle opens iOS's colour sheet; a chosen own colour shows in its middle.
+    private func wheel(showsOwn: Bool) -> some View {
+        Circle()
+            .fill(AngularGradient(colors: S.Swatch.wheel, center: .center))
+            .overlay {
+                if showsOwn {
+                    Circle()
+                        .fill(AppAccent.color)
+                        .frame(width: S.Swatch.ownSize, height: S.Swatch.ownSize)
+                        .padding(S.Swatch.ownRing)
+                        .background(S.Swatch.ownRingColour, in: .circle)
+                }
+            }
     }
 }
 
@@ -464,26 +537,19 @@ private struct SettingsIcon: View {
     }
 }
 
-/// A setting that is only a switch (Autoplay; 0.26.0, before on a page of its own).
+/// A setting that is only a switch, in the accent colour (0.38.0). `hint`: the text under its box.
 struct SettingsSwitchCell: View {
-    let glyph: SettingsGlyph.Kind
     let title: String
-    let subtitle: String
+    let hint: String
     @Binding var isOn: Bool
 
     var body: some View {
-        HStack(spacing: S.Group.gap) {
-            SettingsIcon(glyph: glyph)
-            SettingsCellText(title: title, subtitle: subtitle)
-                .accessibilityHidden(true)
-            Spacer(minLength: 0)
-            Toggle(title, isOn: $isOn)
-                .labelsHidden()
-                .tint(Color(uiColor: .systemGreen))
-                .accessibilityHint(subtitle)
-        }
-        .padding(.horizontal, S.Group.padding)
-        .frame(minHeight: S.Group.cellHeight)
+        Toggle(title, isOn: $isOn)
+            .font(.system(size: S.Group.titleSize))
+            .tint(AppAccent.color)
+            .accessibilityHint(hint)
+            .padding(.horizontal, S.Group.padding)
+            .frame(minHeight: S.Group.cellHeight)
     }
 }
 
