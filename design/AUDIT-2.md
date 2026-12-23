@@ -28,7 +28,7 @@ Already decided for the next build: the last three signs and two small additions
 
 ## After the decisions (23 Dec)
 
-**Nikola: confirm before changing anything.** 0.42.0 to 0.44.0 were confirmed; the look of Home mixes is confirmed (23 Dec), the build (0.45.0) not yet.
+**Nikola: confirm before changing anything.** 0.42.0 to 0.44.0 were confirmed; Home mixes (0.45.0) too (23 Dec).
 
 - **3, E badge.** Confirmed: it goes everywhere it shows today (Search, player, queue, albums,
   playlists, liked songs). The app keeps the information in its files, so backups don't change.
@@ -140,7 +140,7 @@ Settled while coding (Claude):
 - A folder in Recently Deleted counts as deleted. If the folder is fine but the file couldn't be saved, the line under the
   switch says "The last backup wasn’t saved. Vela tries again when you open it." (not in the mockup).
 
-### 0.45.0, Home mixes: scope (proposed 23 Dec, waiting for Nikola's go-ahead)
+### 0.45.0, Home mixes: scope (confirmed by Nikola 23 Dec: "Start building")
 
 The look is confirmed ("Use your picks", item 12 above). Tried on 23 Dec with example listening and live songs, two "days":
 
