@@ -11,7 +11,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 - NOT seen running before sending. The simulator run (51307973299) waited about an hour for a Mac, then hung in its test step until GitHub's one-hour limit; no log and no photos, cause unknown. The code change has nothing that waits or repeats, and the build confirmed that all 21 icon names exist.
 - Line width, measured afterwards in Apple's own drawings (medium): back 2.4 at our size (Apple Music 2.45), Settings arrow 1.5 (Apple Music about 1.95). The app draws both semibold, so the back arrow may be a little too thick and the Settings arrow a little too thin. Decide after Nikola's test (`PlaylistValues.Back.iconWeight`, `SettingsValues.Group.chevronWeight`).
 - To check on the phone: the icons on all pages, too thin or too thick; the small Close and Back while selecting in Edit playlist; nothing freezes.
-- The simulator test is changed to build before the simulator starts, on the laptop only (branch `test/queue-scroll`, not pushed). Simulator only for crashes, lag, movement and playback; looks are judged on the phone.
+- The simulator test is changed to build before the simulator starts, on the laptop only (branch `test/queue-scroll`, not pushed). Suggested by Claude, not confirmed by Nikola: use the simulator only for crashes, lag, movement and playback, and judge looks on the phone.
 - Then: the other icons one by one (`design/player-0.35/ICONS.md`).
 
 **0.39.0 b93 (23 Dec, CI run 51296513109, 285 tests in 57 suites passed, no Swift warnings): progress bar like the lock screen, one moving cover, sharp video covers, long names. Tested by Nikola 23 Dec: "it's perfect".**
