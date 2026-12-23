@@ -149,7 +149,6 @@ enum HomeValues {
 
     enum Icon {
         static let home = "home"
-        static let search = "search"
         static let library = "library"
     }
 

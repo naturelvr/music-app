@@ -131,6 +131,6 @@ enum QueueValues {
         static let buttonX: CGFloat = 342
         static let buttonY: CGFloat = 62
         static let buttonSize: CGFloat = 44
-        static let iconSize: CGFloat = 22
+        static let dotsWidth: CGFloat = 19.2
     }
 }

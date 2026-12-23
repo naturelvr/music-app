@@ -159,17 +159,3 @@ struct YTPlaylistScreen: View {
     }
 
 }
-
-/// Circle with a plus, in a 22 box.
-struct PlusCircle: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 22
-        var p = Path()
-        p.addEllipse(in: rect.insetBy(dx: 1.1 * s, dy: 1.1 * s))
-        p.move(to: CGPoint(x: rect.minX + 6.5 * s, y: rect.midY))
-        p.addLine(to: CGPoint(x: rect.minX + 15.5 * s, y: rect.midY))
-        p.move(to: CGPoint(x: rect.midX, y: rect.minY + 6.5 * s))
-        p.addLine(to: CGPoint(x: rect.midX, y: rect.minY + 15.5 * s))
-        return p
-    }
-}

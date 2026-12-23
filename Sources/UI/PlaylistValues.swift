@@ -1,5 +1,6 @@
 import CoreGraphics
 import SwiftUI
+import UIKit
 
 /// Every value of the Liked songs page, from Nikola's brief (16 Dec) and `design/Playlist.dc.html`
 /// (top), `design/LikedFind.dc.html` (Find shown), `design/LikedScrolled.dc.html` (scrolled)
@@ -31,10 +32,10 @@ enum PlaylistValues {
         static let x: CGFloat = 16
         static let y: CGFloat = 62
         static let size: CGFloat = 44
-        /// Chevron 12 x 20, stroke 2.4, round caps and joins (brief; the board's is smaller).
-        static let chevronWidth: CGFloat = 12
-        static let chevronHeight: CGFloat = 20
-        static let chevronStroke: CGFloat = 2.4
+        /// Apple's arrow, 10.5 x 18, 1 left of the middle (measured in Apple Music, 0.40.0).
+        static let iconWidth: CGFloat = 10.5
+        static let iconWeight: UIImage.SymbolWeight = .semibold
+        static let iconShift: CGFloat = -1
     }
 
     enum Title {
@@ -121,8 +122,6 @@ enum PlaylistValues {
 
     enum Icon {
         static let shuffle = "shuffle"
-        static let search = "search"
-        static let more = "row-more"
     }
 }
 

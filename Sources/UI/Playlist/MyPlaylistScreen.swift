@@ -419,23 +419,14 @@ struct MyPlaylistScreen: View {
     }
 
     private var backButton: some View {
-        glassCircle {
-            MyPlaylistShapes.Back()
-                .stroke(C.text, style: StrokeStyle(lineWidth: V.Glass.backStroke * V.Glass.backIconSize / 24,
-                                                  lineCap: .round, lineJoin: .round))
-                .frame(width: V.Glass.backIconSize, height: V.Glass.backIconSize)
-        } action: { onBack() }
-        .accessibilityLabel(PlaylistStrings.back)
-        .offset(x: V.Glass.backX, y: V.Glass.y)
+        PageBackButton(action: onBack)
     }
 
     private var moreButton: some View {
         GlassMenuButton {
             PageMenu(subject: .playlist(id), services: services, sort: $sortRaw)
         } icon: {
-            MyPlaylistShapes.Dots()
-                .fill(C.text)
-                .frame(width: V.Glass.dotsWidth, height: V.Glass.dotsHeight)
+            PageDotsIcon()
         }
         .offset(x: V.Glass.moreX, y: V.Glass.y)
     }
@@ -556,9 +547,7 @@ private struct RecommendationRow: View {
             .accessibilityElement(children: .combine)
 
             Button(action: onAdd) {
-                MyPlaylistShapes.CircledPlus()
-                    .stroke(C.ring, style: StrokeStyle(lineWidth: R.plusStroke * R.plusSize / R.plusGrid, lineCap: .round))
-                    .frame(width: R.plusSize, height: R.plusSize)
+                AddSongIcon()
                     .frame(width: R.hitSize, height: R.hitSize)
                     .contentShape(.rect)
             }

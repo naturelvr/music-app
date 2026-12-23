@@ -300,13 +300,6 @@ enum NowPlayingValues {
         static let litSize: CGFloat = 39
         static let litFade: Double = 0.2
     }
-
-    // MARK: - Icons (asset names = SVG file names in design/icons/)
-
-    /// Drawn icons still used on other pages; the player's own are Apple's (`AppSymbol`).
-    enum Icon {
-        static let more = "more"
-    }
 }
 
 private extension Color {

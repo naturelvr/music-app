@@ -18,9 +18,7 @@ struct PageBackButton: View {
 
     var body: some View {
         Button(action: action) {
-            PageChevron()
-                .stroke(A.Colours.text, style: StrokeStyle(lineWidth: P.Back.chevronStroke, lineCap: .round, lineJoin: .round))
-                .frame(width: P.Back.chevronWidth, height: P.Back.chevronHeight)
+            BackIcon()
                 .frame(width: P.Back.size, height: P.Back.size)
                 .glassEffect(.regular, in: .circle)
                 .contentShape(.circle)
@@ -53,14 +51,12 @@ struct PageShareButton: View {
     }
 }
 
-private struct PageChevron: Shape {
-    func path(in rect: CGRect) -> Path {
-        let i = P.Back.chevronStroke / 2
-        var p = Path()
-        p.move(to: CGPoint(x: rect.maxX - i, y: rect.minY + i))
-        p.addLine(to: CGPoint(x: rect.minX + i, y: rect.midY))
-        p.addLine(to: CGPoint(x: rect.maxX - i, y: rect.maxY - i))
-        return p
+/// Apple's back arrow, one size everywhere (0.40.0). Apple sets it a little left of the middle.
+struct BackIcon: View {
+    var body: some View {
+        SymbolIcon(name: AppSymbol.back, width: P.Back.iconWidth, weight: P.Back.iconWeight)
+            .foregroundStyle(A.Colours.text)
+            .offset(x: P.Back.iconShift)
     }
 }
 

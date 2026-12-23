@@ -199,18 +199,7 @@ struct LikedSongsScreen: View {
     // MARK: Pinned header and back button
 
     private var backButton: some View {
-        typealias B = V.Back
-        return Button { onBack() } label: {
-            BackChevron()
-                .stroke(V.Colours.text, style: StrokeStyle(lineWidth: B.chevronStroke, lineCap: .round, lineJoin: .round))
-                .frame(width: B.chevronWidth, height: B.chevronHeight)
-                .frame(width: B.size, height: B.size)
-                .glassEffect(.regular, in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(PlaylistStrings.back)
-        .offset(x: B.x, y: B.y)
+        PageBackButton(action: onBack)
     }
 }
 
@@ -280,17 +269,5 @@ struct LikedRow: View {
         }
         .font(.system(size: R.subtitleSize))
         .foregroundStyle(C.subtitle)
-    }
-}
-
-/// Back chevron, drawn inside its 12 x 20 box (stroke kept inside the box).
-private struct BackChevron: Shape {
-    func path(in rect: CGRect) -> Path {
-        let i = PlaylistValues.Back.chevronStroke / 2
-        var p = Path()
-        p.move(to: CGPoint(x: rect.maxX - i, y: rect.minY + i))
-        p.addLine(to: CGPoint(x: rect.minX + i, y: rect.midY))
-        p.addLine(to: CGPoint(x: rect.maxX - i, y: rect.maxY - i))
-        return p
     }
 }

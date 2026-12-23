@@ -120,28 +120,19 @@ struct LibraryScreen: View {
                 .accessibilityAddTraits(.isHeader)
             // Plus: the Create sheet (0.15.0). 0.22.0: the inert search icon is gone (Search is a tab).
             Button(action: onCreate) {
-                headerIcon(V.Icon.plus, label: LibraryStrings.newPlaylist)
+                SymbolIcon(name: AppSymbol.plus, width: Hd.plusWidth)
+                    .foregroundStyle(H.Colours.textMain)
+                    .frame(width: Hd.buttonSize, height: Hd.buttonSize)
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(LibraryStrings.newPlaylist)
             .padding(.leading, Hd.plusMarginLeft)
         }
         .frame(height: Hd.height)
         .padding(.leading, Hd.paddingLeft)
         .padding(.trailing, Hd.paddingRight)
         .padding(.top, Hd.marginTop)
-    }
-
-    private func headerIcon(_ name: String, label: String) -> some View {
-        typealias Hd = V.Header
-        return Image(name)
-            .renderingMode(.template)
-            .resizable()
-            .frame(width: Hd.iconSize, height: Hd.iconSize)
-            .foregroundStyle(H.Colours.textMain)
-            .frame(width: Hd.buttonSize, height: Hd.buttonSize)
-            .accessibilityLabel(label)
-            .accessibilityAddTraits(.isButton)
     }
 
     // MARK: Sort row

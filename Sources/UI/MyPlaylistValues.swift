@@ -1,5 +1,6 @@
 import CoreGraphics
 import SwiftUI
+import UIKit
 
 /// Every value of my playlists' pages and the Create sheet (0.15.0), from Nikola's Phase 4 brief
 /// ("EXACT VALUES") and the boards in `design/` (PlaylistEmpty, PlaylistEmptyScrolled,
@@ -33,18 +34,9 @@ enum MyPlaylistValues {
     /// Glass circles (back, "...", shuffle): 44, `.glassEffect` as on every other screen.
     enum Glass {
         static let size: CGFloat = 44
-        static let backX: CGFloat = 16
         static let moreX: CGFloat = 341.6
         /// Pinned.
         static let y: CGFloat = 62
-        /// Back: chevron (polyline 5,9 12,16 19,9 in 24) turned to point left, 22 pt, stroke 2.6.
-        static let backIconSize: CGFloat = 22
-        static let backStroke: CGFloat = 2.6
-        /// "...": three dots in 16.3 x 4, r 1.7 at x 2, 8.15, 14.3.
-        static let dotsWidth: CGFloat = 16.3
-        static let dotsHeight: CGFloat = 4
-        static let dotRadius: CGFloat = 1.7
-        static let dotCentres: [CGFloat] = [2, 8.15, 14.3]
     }
 
     /// Song rows (every list on these pages): pitch 64.
@@ -68,14 +60,13 @@ enum MyPlaylistValues {
         static let badgeRadius: CGFloat = 2.5
         static let badgeLetterSize: CGFloat = 10
         static let badgeGap: CGFloat = 5
-        /// Circled "+": 22.1 ring, stroke 1.7, arms 9 long (6.5...15.5 in the 22 grid), right edge
-        /// 384.7 -> x 362.6, top 13 inside the row. Touch area 44 around it.
+        /// Circled "+": Apple's, 21.6 wide in a 22.1 box (0.40.0), right edge 384.7 -> x 362.6,
+        /// top 13 inside the row. Touch area 44 around it.
         static let plusSize: CGFloat = 22.1
+        static let plusWidth: CGFloat = 21.6
+        /// The accent tick that takes its place: ring radius in a 22 grid.
         static let plusGrid: CGFloat = 22
         static let plusRingRadius: CGFloat = 9.9
-        static let plusStroke: CGFloat = 1.7
-        static let plusArmFrom: CGFloat = 6.5
-        static let plusArmTo: CGFloat = 15.5
         static let plusX: CGFloat = 384.7 - 22.1
         static let plusTop: CGFloat = 13
         static let hitSize: CGFloat = 44
@@ -192,10 +183,9 @@ enum MyPlaylistValues {
         static let borderWidth: CGFloat = 1
         static let paddingLeft: CGFloat = 12
         static let gap: CGFloat = 8
-        /// Magnifier 16 x 16 (24 grid: circle (10.5, 10.5) r 6.5, line (15.5, 15.5)-(21, 21)),
-        /// stroke 2.6 in the grid, #F4F6F7 at 72%.
+        /// Apple's magnifier, 16 wide (measured in Apple Music, 0.40.0), #F4F6F7 at 72%.
         static let iconSize: CGFloat = 16
-        static let iconStroke: CGFloat = 2.6
+        static let iconWeight: UIImage.SymbolWeight = .medium
         static let icon = Color(hex: 0xF4F6F7, opacity: 0.72)
         /// Placeholder 14 pt, #F4F6F7 at 70%. Typed text: same size, full #F4F6F7 (no board value).
         static let textSize: CGFloat = 14
@@ -365,11 +355,10 @@ enum MyPlaylistValues {
             .init(color: Color(hex: 0x2B2B2B), location: 0.45),
             .init(color: Color(hex: 0x1C1C1E), location: 1),
         ]
-        /// X: 24 pt box at (358, 20) inside (centre 370, 94 on the screen), stroke 2, white.
+        /// X: Apple's, 17 wide (0.40.0), in a 24 pt box at (358, 20) inside (centre 370, 94 on the screen).
         static let closeX: CGFloat = 358
         static let closeTop: CGFloat = 20
-        static let closeSize: CGFloat = 24
-        static let closeStroke: CGFloat = 2
+        static let closeWidth: CGFloat = 17
         /// Title: top 162, 20 bold, line 26, centred.
         static let titleTop: CGFloat = 162
         static let titleSize: CGFloat = 20

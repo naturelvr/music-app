@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Settings (0.23.0), copied from `design/phase5/SettingsOption2.html`, phone 2c ("Plain black,
 /// quiet icons"): plain black, no glow, grey icon squares, centred titles. Points on the
@@ -80,8 +81,10 @@ enum SettingsValues {
         static let subtitleSize: CGFloat = 13
         static let subtitleGap: CGFloat = 2
         static let valueSize: CGFloat = 15
-        static let chevronWidth: CGFloat = 8
-        static let chevronHeight: CGFloat = 14
+        static let chevronWidth: CGFloat = 6.7
+        static let chevronWeight: UIImage.SymbolWeight = .semibold
+        static let chevronBoxWidth: CGFloat = 8
+        static let chevronBoxHeight: CGFloat = 14
     }
 
     /// Playback (0.38.0): a switch's box, its text, 22 to the next box; Crossfade's Length row: 14

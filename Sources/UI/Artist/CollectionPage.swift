@@ -249,9 +249,8 @@ struct CollectionPage: View {
                     if isSaved {
                         AccentCheck(size: V.circleSize)
                     } else {
-                        PlusCircle()
-                            .stroke(A.Colours.text, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                            .frame(width: V.plusSize, height: V.plusSize)
+                        SymbolIcon(name: AppSymbol.plus, width: V.plusWidth)
+                            .foregroundStyle(A.Colours.text)
                             .frame(width: V.circleSize, height: V.circleSize)
                             .glassEffect(.regular, in: .circle)
                     }
@@ -389,7 +388,7 @@ enum CollectionValues {
 
     static let buttonsTop: CGFloat = 432
     static let circleSize: CGFloat = 42
-    static let plusSize: CGFloat = 22
+    static let plusWidth: CGFloat = 18.2
     static let shuffleX: CGFloat = 24
     static let saveX: CGFloat = 82
     static let playX: CGFloat = 234

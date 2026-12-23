@@ -338,7 +338,7 @@ struct RootView: View {
             // 0.24.1: the system's search tab, so it keeps its own circle in the minimised bar (Nikola's
             // Apple Music screenshot). Needs the iOS 27 SDK: there it sits inside the full bar; built
             // with Xcode 26 it is a separate circle there too (b62).
-            Tab(HomeStrings.tabSearch, image: V.Icon.search, value: AppTab.search, role: .search) { searchScreen }
+            Tab(HomeStrings.tabSearch, systemImage: AppSymbol.search, value: AppTab.search, role: .search) { searchScreen }
         }
         .tint(AppAccent.color)
         .tabBarMinimizeBehavior(.onScrollDown)

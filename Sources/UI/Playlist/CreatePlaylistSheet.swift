@@ -23,9 +23,8 @@ struct CreatePlaylistSheet: View {
             LinearGradient(stops: V.stops, startPoint: .top, endPoint: .bottom)
 
             Button(action: onClose) {
-                CloseCross()
-                    .stroke(C.text, style: StrokeStyle(lineWidth: V.closeStroke, lineCap: .round, lineJoin: .round))
-                    .frame(width: V.closeSize, height: V.closeSize)
+                SymbolIcon(name: AppSymbol.close, width: V.closeWidth)
+                    .foregroundStyle(C.text)
                     .frame(width: 44, height: 44)
                     .contentShape(.rect)
             }
@@ -72,18 +71,6 @@ struct CreatePlaylistSheet: View {
         guard !created else { return }
         created = true
         onCreate(text)
-    }
-
-    /// X: M5 5l14 14 M19 5L5 19 in a 24 box.
-    private struct CloseCross: Shape {
-        func path(in rect: CGRect) -> Path {
-            let s = rect.width / 24
-            func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
-            var p = Path()
-            p.move(to: pt(5, 5)); p.addLine(to: pt(19, 19))
-            p.move(to: pt(19, 5)); p.addLine(to: pt(5, 19))
-            return p
-        }
     }
 }
 

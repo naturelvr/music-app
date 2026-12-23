@@ -46,10 +46,8 @@ struct FindField: View {
 
     var body: some View {
         HStack(spacing: F.gap) {
-            Magnifier()
-                .stroke(F.icon, style: StrokeStyle(lineWidth: F.iconStroke * F.iconSize / 24, lineCap: .round))
-                .frame(width: F.iconSize, height: F.iconSize)
-                .accessibilityHidden(true)
+            FindIcon()
+                .foregroundStyle(F.icon)
             TextField(placeholder, text: $query, prompt: Text(placeholder).foregroundStyle(F.placeholder))
                 .font(.system(size: F.textSize))
                 .foregroundStyle(F.typed)
@@ -190,14 +188,12 @@ struct FindPinning: ViewModifier {
     }
 }
 
-/// Magnifier in a 24 box: circle (10.5, 10.5) r 6.5, line (15.5, 15.5)-(21, 21).
-struct Magnifier: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 24
-        var p = Path()
-        p.addEllipse(in: CGRect(x: rect.minX + 4 * s, y: rect.minY + 4 * s, width: 13 * s, height: 13 * s))
-        p.move(to: CGPoint(x: rect.minX + 15.5 * s, y: rect.minY + 15.5 * s))
-        p.addLine(to: CGPoint(x: rect.minX + 21 * s, y: rect.minY + 21 * s))
-        return p
+/// Apple's magnifier in a field, in its 16 pt place (0.40.0).
+struct FindIcon: View {
+    private typealias F = MyPlaylistValues.FindBar
+
+    var body: some View {
+        SymbolIcon(name: AppSymbol.search, width: F.iconSize, weight: F.iconWeight)
+            .frame(width: F.iconSize, height: F.iconSize)
     }
 }

@@ -22,7 +22,7 @@ enum LibraryValues {
         static let titleMarginLeft: CGFloat = 12
         /// Search-in-library and new-playlist buttons (both inert for now).
         static let buttonSize: CGFloat = 40
-        static let iconSize: CGFloat = 22
+        static let plusWidth: CGFloat = 18.2
         static let plusMarginLeft: CGFloat = 8
     }
 
@@ -123,8 +123,6 @@ enum LibraryValues {
 
     enum Icon {
         /// Same drawing as the dock's search icon (24 viewBox, stroke 2).
-        static let search = "search"
-        static let plus = "plus"
         static let sort = "sort"
         static let grid = "view-grid"
         static let list = "view-list"

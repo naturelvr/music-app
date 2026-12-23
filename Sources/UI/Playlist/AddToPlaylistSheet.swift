@@ -240,9 +240,8 @@ struct AddToPlaylistSheet: View {
         } else {
             Button { enterFind() } label: {
                 HStack(spacing: A.restGap) {
-                    Magnifier()
-                        .stroke(A.restInk, style: StrokeStyle(lineWidth: 2.6 * 16 / 24, lineCap: .round))
-                        .frame(width: 16, height: 16)
+                    FindIcon()
+                        .foregroundStyle(A.restInk)
                     Text(MyPlaylistStrings.addSheetField)
                         .font(.system(size: A.restTextSize))
                         .foregroundStyle(A.restInk)
@@ -259,10 +258,7 @@ struct AddToPlaylistSheet: View {
 
     private var backButton: some View {
         Button { leaveFind() } label: {
-            MyPlaylistShapes.Back()
-                .stroke(C.text, style: StrokeStyle(lineWidth: MyPlaylistValues.Glass.backStroke * MyPlaylistValues.Glass.backIconSize / 24,
-                                                  lineCap: .round, lineJoin: .round))
-                .frame(width: MyPlaylistValues.Glass.backIconSize, height: MyPlaylistValues.Glass.backIconSize)
+            BackIcon()
                 .frame(width: MyPlaylistValues.Glass.size, height: MyPlaylistValues.Glass.size)
                 .glassEffect(.regular, in: .circle)
                 .contentShape(.circle)
@@ -355,8 +351,7 @@ struct AddableSongRow: View {
                     if added {
                         AccentCheckCircle(size: R.plusSize, radius: R.plusRingRadius * 24 / R.plusGrid)
                     } else {
-                        MyPlaylistShapes.CircledPlus()
-                            .stroke(C.ring, style: StrokeStyle(lineWidth: R.plusStroke * R.plusSize / R.plusGrid, lineCap: .round))
+                        AddSongIcon()
                     }
                 }
                 .frame(width: R.plusSize, height: R.plusSize)

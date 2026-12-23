@@ -28,6 +28,8 @@ enum EditSheetValues {
     static let barGap: CGFloat = 8
     static let barPadding: CGFloat = 16
     static let barFill = Color.white.opacity(0.12)
+    static let barCloseWidth: CGFloat = 14.2
+    static let barBackWidth: CGFloat = 8.2
     static let offText = Color(hex: 0xF4F6F7, opacity: 0.35)
     /// Rows: pitch 64. Mark (minus / circle) 22 centred at x 31; cover 48 at (50, 8), radius 4, white
     /// play triangle 20 on it; title 17 / 21 at (110, 12), artist 14 / 17 at 60% at (110, 36), to 60
@@ -151,14 +153,14 @@ struct PlaylistEditSheet: View {
             case .edit:
                 barPill(EditStrings.select, enabled: true, fill: true) { session.startSelecting() }
             case .select:
-                barCircle(icon: .close) { session.stopSelecting() }
+                barCircle(symbol: AppSymbol.close, width: V.barCloseWidth) { session.stopSelecting() }
                     .accessibilityLabel(EditStrings.cancel)
                 barPill(EditStrings.move, enabled: session.actionsEnabled) { session.showMove() }
                 barPill(EditStrings.remove, enabled: session.actionsEnabled) {
                     withAnimation { session.removeSelected() }
                 }
             case .move:
-                barCircle(icon: .back) { session.backFromMove() }
+                barCircle(symbol: AppSymbol.back, width: V.barBackWidth) { session.backFromMove() }
                     .accessibilityLabel(PlaylistStrings.back)
                 barPill(EditStrings.toTop, enabled: true) { withAnimation { session.moveSelected(toTop: true) } }
                 barPill(EditStrings.toBottom, enabled: true) { withAnimation { session.moveSelected(toTop: false) } }
@@ -182,24 +184,14 @@ struct PlaylistEditSheet: View {
         .disabled(!enabled)
     }
 
-    private enum BarIcon { case close, back }
-
-    private func barCircle(icon: BarIcon, action: @escaping () -> Void) -> some View {
+    /// Close and Back while selecting: Apple's, in small circles.
+    private func barCircle(symbol: String, width: CGFloat, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Path { p in
-                switch icon {
-                case .close:
-                    p.move(to: CGPoint(x: 1, y: 1)); p.addLine(to: CGPoint(x: 13, y: 13))
-                    p.move(to: CGPoint(x: 13, y: 1)); p.addLine(to: CGPoint(x: 1, y: 13))
-                case .back:
-                    p.move(to: CGPoint(x: 9.5, y: 1)); p.addLine(to: CGPoint(x: 3.5, y: 7)); p.addLine(to: CGPoint(x: 9.5, y: 13))
-                }
-            }
-            .stroke(MyPlaylistValues.Colours.text, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-            .frame(width: 14, height: 14)
-            .frame(width: V.barHeight, height: V.barHeight)
-            .background(V.barFill, in: .circle)
-            .contentShape(.circle)
+            SymbolIcon(name: symbol, width: width, weight: PlaylistValues.Back.iconWeight)
+                .foregroundStyle(MyPlaylistValues.Colours.text)
+                .frame(width: V.barHeight, height: V.barHeight)
+                .background(V.barFill, in: .circle)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
     }
@@ -220,6 +212,7 @@ private struct EditRow: View {
     let mode: PlaylistEditSession.Mode
     let selected: Bool
     private typealias V = EditSheetValues
+    private typealias Q = QueueValues.Rows
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -247,14 +240,11 @@ private struct EditRow: View {
                 .lineLimit(1)
                 .frame(width: HomeValues.canvasWidth - V.textX - V.textRight, height: 17, alignment: .leading)
                 .offset(x: V.textX, y: V.artistRowTop)
-            Path { p in
-                for y in [1.0, 7.0, 13.0] {
-                    p.move(to: CGPoint(x: 2, y: y)); p.addLine(to: CGPoint(x: 20, y: y))
-                }
-            }
-            .stroke(V.ring, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-            .frame(width: 22, height: 14)
-            .offset(x: V.handleCentreX - 11, y: (V.rowHeight - 14) / 2)
+            // The queue's drag lines (0.40.0).
+            DragHandleShape()
+                .stroke(V.ring, style: StrokeStyle(lineWidth: Q.handleStroke, lineCap: .round))
+                .frame(width: Q.handleWidth, height: Q.handleHeight)
+                .offset(x: V.handleCentreX - Q.handleWidth / 2, y: (V.rowHeight - Q.handleHeight) / 2)
             .accessibilityLabel(QueueStrings.dragHandle)
         }
         .frame(width: HomeValues.canvasWidth, height: V.rowHeight, alignment: .topLeading)

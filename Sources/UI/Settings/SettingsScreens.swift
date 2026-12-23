@@ -676,14 +676,9 @@ struct SettingsChevron: View {
     let colour: Color
 
     var body: some View {
-        Path { p in
-            p.move(to: CGPoint(x: 1.5, y: 1.5))
-            p.addLine(to: CGPoint(x: 6.5, y: 7))
-            p.addLine(to: CGPoint(x: 1.5, y: 12.5))
-        }
-        .stroke(colour, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-        .frame(width: S.Group.chevronWidth, height: S.Group.chevronHeight)
-        .accessibilityHidden(true)
+        SymbolIcon(name: AppSymbol.open, width: S.Group.chevronWidth, weight: S.Group.chevronWeight)
+            .foregroundStyle(colour)
+            .frame(width: S.Group.chevronBoxWidth, height: S.Group.chevronBoxHeight)
     }
 }
 

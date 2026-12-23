@@ -60,6 +60,14 @@ struct GlassMenuButton<Icon: View, Content: View>: View {
     }
 }
 
+/// Apple's three dots in a page's glass circle, one size everywhere (0.40.0).
+struct PageDotsIcon: View {
+    var body: some View {
+        SymbolIcon(name: AppSymbol.more, width: QueueValues.Menu.dotsWidth)
+            .foregroundStyle(ArtistValues.Colours.text)
+    }
+}
+
 /// The page's "...": glass circle at (342, 62).
 struct PageMoreButton<Content: View>: View {
     @ViewBuilder let content: () -> Content
@@ -67,11 +75,7 @@ struct PageMoreButton<Content: View>: View {
 
     var body: some View {
         GlassMenuButton(content: content) {
-            Image(NowPlayingValues.Icon.more)
-                .renderingMode(.template)
-                .resizable()
-                .frame(width: M.iconSize, height: M.iconSize)
-                .foregroundStyle(ArtistValues.Colours.text)
+            PageDotsIcon()
         }
         .offset(x: M.buttonX, y: M.buttonY)
     }
@@ -89,10 +93,7 @@ struct SongDotsMenu: View {
         Menu {
             menu
         } label: {
-            Image(PlaylistValues.Icon.more)
-                .renderingMode(.template)
-                .resizable()
-                .frame(width: PlaylistValues.Rows.dotsWidth, height: PlaylistValues.Rows.dotsHeight)
+            SymbolIcon(name: AppSymbol.more, width: PlaylistValues.Rows.dotsWidth)
                 .foregroundStyle(colour)
                 .frame(width: width, height: height)
                 .contentShape(.rect)

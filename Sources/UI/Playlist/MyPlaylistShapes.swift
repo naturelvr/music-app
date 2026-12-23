@@ -3,15 +3,6 @@ import SwiftUI
 /// Icons of my playlists' pages, drawn from the boards' SVG (all in a 24 x 24 grid unless noted),
 /// so strokes are exact and no asset carries a colour.
 enum MyPlaylistShapes {
-    /// Back: polyline 5,9 12,16 19,9 turned 90 degrees (pointing left) -> 15,5 8,12 15,19.
-    struct Back: Shape {
-        func path(in rect: CGRect) -> Path {
-            grid(rect) { p, pt in
-                p.move(to: pt(15, 5)); p.addLine(to: pt(8, 12)); p.addLine(to: pt(15, 19))
-            }
-        }
-    }
-
     /// "+ Add to this playlist" plus, 14 grid: M7 1.5v11 M1.5 7h11.
     struct SmallPlus: Shape {
         func path(in rect: CGRect) -> Path {
@@ -20,21 +11,6 @@ enum MyPlaylistShapes {
             var p = Path()
             p.move(to: pt(7, 1.5)); p.addLine(to: pt(7, 12.5))
             p.move(to: pt(1.5, 7)); p.addLine(to: pt(12.5, 7))
-            return p
-        }
-    }
-
-    /// Circled "+" of the recommendation rows, 22 grid: circle r 9.9 at 11,11; arms 6.5...15.5.
-    struct CircledPlus: Shape {
-        func path(in rect: CGRect) -> Path {
-            typealias R = MyPlaylistValues.Row
-            let s = rect.width / R.plusGrid
-            func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
-            var p = Path()
-            p.addEllipse(in: CGRect(x: rect.minX + (11 - R.plusRingRadius) * s, y: rect.minY + (11 - R.plusRingRadius) * s,
-                                    width: R.plusRingRadius * 2 * s, height: R.plusRingRadius * 2 * s))
-            p.move(to: pt(11, R.plusArmFrom)); p.addLine(to: pt(11, R.plusArmTo))
-            p.move(to: pt(R.plusArmFrom, 11)); p.addLine(to: pt(R.plusArmTo, 11))
             return p
         }
     }
@@ -94,20 +70,6 @@ enum MyPlaylistShapes {
             }
         }
     }
-
-    /// "...": three dots of radius 1.7 at x 2, 8.15, 14.3 in a 16.3 x 4 box.
-    struct Dots: Shape {
-        func path(in rect: CGRect) -> Path {
-            typealias G = MyPlaylistValues.Glass
-            let s = rect.width / G.dotsWidth
-            var p = Path()
-            for x in G.dotCentres {
-                p.addEllipse(in: CGRect(x: rect.minX + (x - G.dotRadius) * s, y: rect.minY + (2 - G.dotRadius) * s,
-                                        width: G.dotRadius * 2 * s, height: G.dotRadius * 2 * s))
-            }
-            return p
-        }
-    }
 }
 
 /// Draws in a 24 x 24 grid scaled to `rect`.
@@ -117,4 +79,15 @@ private func grid(_ rect: CGRect, _ draw: (inout Path, (CGFloat, CGFloat) -> CGP
     var p = Path()
     draw(&p, pt)
     return p
+}
+
+/// Apple's circled plus on a song that can be added (0.40.0).
+struct AddSongIcon: View {
+    private typealias R = MyPlaylistValues.Row
+
+    var body: some View {
+        SymbolIcon(name: AppSymbol.addSong, width: R.plusWidth)
+            .foregroundStyle(MyPlaylistValues.Colours.ring)
+            .frame(width: R.plusSize, height: R.plusSize)
+    }
 }

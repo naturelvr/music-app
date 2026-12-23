@@ -19,6 +19,13 @@ enum AppSymbol {
     static let star = "star"
     static let starFilled = "star.fill"
     static let more = "ellipsis"
+    // On the pages (0.40.0).
+    static let back = "chevron.left"
+    static let open = "chevron.right"
+    static let search = "magnifyingglass"
+    static let close = "xmark"
+    static let plus = "plus"
+    static let addSong = "plus.circle"
 }
 
 /// A system icon whose DRAWN part is exactly `width` wide and sits in the middle of the view

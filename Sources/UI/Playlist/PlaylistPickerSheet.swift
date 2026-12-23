@@ -187,10 +187,7 @@ struct PlaylistPickerSheet: View {
             }
             .frame(width: P.markSize, height: P.markSize)
         } else {
-            MyPlaylistShapes.CircledPlus()
-                .stroke(C.ring, style: StrokeStyle(lineWidth: MyPlaylistValues.Row.plusStroke * MyPlaylistValues.Row.plusSize
-                                                   / MyPlaylistValues.Row.plusGrid, lineCap: .round))
-                .frame(width: MyPlaylistValues.Row.plusSize, height: MyPlaylistValues.Row.plusSize)
+            AddSongIcon()
         }
     }
 

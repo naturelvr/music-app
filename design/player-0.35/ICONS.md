@@ -1,7 +1,7 @@
 # Every icon in Vela (22 Dec 2026)
 
 68 icons, from the code. Picture: `build/mockups/icons-status.png` (laptop only).
-Group 1 is decided. **Groups 2 and 3 are parked (22 Dec): Nikola wants to go through them later, one icon at a time. Do not build or change them before that.** Nothing here is built yet.
+Group 1 is built (0.35.0, 0.36.0). From group 3, the icons where Apple Music has the same sign are in 0.40.0 (23 Dec, see the end). **The rest of groups 2 and 3 waits: Nikola wants to go through them one icon at a time. Do not build or change them before that.**
 SF Symbol names are to be checked on the Mac runner before use.
 
 ## 1. Changed: decided by Nikola (23)
@@ -84,3 +84,25 @@ Sources: Apple's App Store screenshots and iPhone guide for iOS 27. Picture: `bu
 - **Not found in Apple's material (9):** Follow, Followed / saved, Remove recent, Clear text, Edit playlist, Name & details, Remove from Library, Settings: Appearance, Storage.
 - **Library in the bottom bar:** Apple uses a stack with a note. Suggestion: keep Vela's.
 - **List in Library:** Nikola picked the three shrinking lines (`line.3.horizontal.decrease`). In Apple's Photos that is "Sort and Filter", so Claude suggests it as one button for Grid, List and the order. Not decided.
+
+## 0.40.0: the same sign as Apple Music (Nikola, 23 Dec: "Build them")
+Pictures: `build/mockups/14-icons-before-after.png`, `14-icons-on-the-pages.png` (laptop only). Sizes in points, drawn part only (`SymbolIcon`).
+
+| Icon | Symbol | Size | Was |
+|---|---|---|---|
+| Back, all pages | `chevron.left` | 10.5 x 18, 1 left of the middle | 12 x 20; on my playlists about 9 x 15 |
+| Three dots, pages | `ellipsis` | 19.2 wide | 15.8 and 15.7 wide |
+| Three dots, songs | `ellipsis` | 16.3 wide, 60% | same width, smaller dots |
+| Search, bottom bar | `magnifyingglass` | the system's own | 20 |
+| Find, and the field in Add songs | `magnifyingglass` | 16 wide | 13 |
+| New playlist | `plus` | 18.2 | same |
+| Save album | `plus` | 18.2 | a plus in a second circle |
+| Add song | `plus.circle` | 21.6 | same |
+| Close | `xmark` | 17; 14.2 in the small circle of Edit playlist | 16; 14.2 |
+| Drag lines, Edit playlist | the Queue's own drawing | 22 x 13, line 1.4 | 20 x 14, line 1.8 |
+| Settings arrow | `chevron.right` | 6.7 wide | 7 |
+
+- Back, dots, Search, Find, Close and the Settings arrow were measured in Apple's own pictures; the plus signs keep Vela's size.
+- The Queue's drag lines stay as they are: they already copy Apple's.
+- "Autoplay as `infinity`" no longer applies: since 0.38.0 that row is called Playback. It goes to the one-by-one group.
+- Still open, one by one: Home, Library, Change cover, Remove, Pinned, Sort, List, Grid, Follow, Followed / saved, Remove recent, Clear text, Edit playlist, Name & details, Remove from Library, and the three Settings icons.
