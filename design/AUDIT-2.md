@@ -1,0 +1,100 @@
+# Audit 2 (23 Dec 2026, after 0.41.0): what is worth improving
+
+Found by reading the code of all the main screens and the player. Nothing was measured on the phone.
+**Claude's pick** is only a recommendation. **Nikola's decision** is what counts; "open" means nothing is
+planned or built. After the last decision: group them into builds and confirm the scope with Nikola first.
+
+Already decided for the next build: the last three signs and two small additions, `design/player-0.35/ICONS.md`.
+
+| # | Item | Claude's pick | Nikola's decision |
+|---|---|---|---|
+| 1 | Liked songs and play history can be lost if their file is damaged | B | open |
+| 2 | Long lists do too much work while scrolling | A | open |
+| 3 | E badge missing on songs started from Home or Your listening | A | open |
+| 4 | Your listening counts wrong | A | open |
+| 5 | Songs play at different loudness | A | open |
+| 6 | Offline is half done | A | open |
+| 7 | Search hides videos, also songs that exist only as a video | B | open |
+| 8 | Recent searches remember only songs | A | open |
+| 9 | Covers get only 50 MB on the phone | A | open |
+| 10 | Long album and playlist names are cut off | A | open |
+| 11 | Backup only by hand | A | open |
+| 12 | New releases on Home ignores followed artists | A | open |
+| 13 | One letter in Search shows an empty screen | A | open |
+| 14 | Pages that failed without internet wait for Retry | A | open |
+| 15 | A pasted YouTube link finds nothing in Search | A | open |
+| 16 | Library has no Find | B | open |
+| 17 | Old test tools in the debug screen | A | open |
+
+## Options and what is known
+
+**1. Liked songs and play history.** `LikedSongs` and `PlayHistory` start empty when their file can't be read, and the
+next save overwrites it. Their saves also run unordered. `Playlists` and `SavedCollections` keep the damaged file aside
+and save in order. The chance is small, the loss would be big.
+- A: the same protection as playlists. B: A, plus a second good copy that comes back by itself. C: leave it.
+
+**2. Long lists.** `CollectionPage` builds every row at once (`VStack`, up to 2,000 songs) with all covers, and redoes
+them on every scroll step, because the page reads the scroll position. Liked songs and my playlists sort again on
+every scroll step. Lag is likely on very long lists, not measured.
+- A: fix all lists. B: only YouTube playlists. C: leave it. No visible change.
+
+**3. E badge.** `PlayHistory.Entry` doesn't keep `isExplicit`; the Add sheet's Recently played tab passes the gap on.
+- A: remember it from now on (older songs get it when they are next played from Search, an album or a playlist).
+  B: leave it.
+
+**4. Your listening.** Copies of a song count separately (Home already joins them, `SameSong`), and the history keeps
+500 songs. `PlayLog` has every play since 0.23.0.
+- A: join copies and count from the full log. B: A, plus minutes listened and This month / All time (mockup first).
+  C: leave it.
+
+**5. Loudness.** The answer the app already gets per song has YouTube's level (seen on one song: -13.0, target -14,
+`loudnessDb` 0.99). The app ignores it. It can only turn loud songs down. Links from YouTubeKit don't carry the value,
+and songs already saved on the phone need it asked once.
+- A: always on, no switch. B: on, with a switch in Settings > Playback. C: leave it.
+
+**6. Offline.** The queue waits at the first song that isn't saved; lists don't show which songs play; saved albums and
+YouTube playlists are kept only until the app restarts.
+- A: the queue goes on to the next saved song, songs that can't play are dimmed, saved albums and playlists open
+  (mockup for the dimming). B: A without the dimming. C: leave it.
+
+**7. Videos in Search.** YouTube sends about 3 per search. Tested with 12 searches on 23 Dec: hiding the ones whose song
+is already in the results removes 10 of 39; the rest are songs that aren't in the results, live sets and re-uploads.
+- A: where YouTube puts them, marked "Video". B: at the end of the results, repeats hidden. C: leave it.
+
+**8. Recent searches.**
+- A: artists, albums and playlists opened from Search join the same list. The order stays fixed, no "Clear all".
+  B: only artists. C: leave it.
+
+**9. Covers.** `ArtworkLoader`'s disk cache is 50 MB, about 140 large covers (16 measured, median 377 KB). 5 GB of songs
+is about 1,250 songs.
+- A: 500 MB, enough covers for those songs. B: 200 MB. C: leave it.
+
+**10. Long names** (album and YouTube playlist pages, my playlists). One line, then "…".
+- A: two lines, the second one goes up over the cover, nothing else moves. B: slides like in the player.
+  C: smaller letters. D: leave it. Mockup first.
+
+**11. Backup.**
+- A: once a week by itself into a folder picked once, the newest four are kept. B: only a sign in Settings when the last
+  one is older than a month. C: leave it.
+
+**12. New releases.** The row is YouTube's general list for the region. YouTube gives a release's year, not its date, so
+the app has to remember what it has seen: only what comes out after the update counts as new. One request per followed
+artist a day.
+- A: followed artists first in the same row, then YouTube's list. B: a row of their own. C: leave it.
+
+**13. One letter in Search.**
+- A: Recent searches stay until the second letter. B: search from the first letter. C: leave it.
+
+**14. Failed pages.** Songs already continue by themselves.
+- A: pages and lyrics load by themselves when the internet is back. B: leave it.
+
+**15. Pasted link.**
+- A: a YouTube or YouTube Music link in the Search field shows that song, album or playlist. B: leave it.
+
+**16. Find in Library.**
+- A: pull down for Find, as on playlists. B: leave it (worth it only for a long Library).
+
+**17. Clean-up.** `LinkTest`, `FamilyHTTP` and the "Old playback" switch, about 400 lines.
+- A: remove them, keep the debug report. B: leave it.
+
+Left out on purpose: widgets, Siri, equalizer, Spotify import, YouTube's mixes on Home, CarPlay (needs Apple's permission).
