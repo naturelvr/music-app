@@ -124,7 +124,14 @@ struct StatsCover: View {
         }
         .clipShape(.rect(cornerRadius: radius))
         .task(id: copy?.key) {
-            if let copy, copy.artworkURL == nil { await FoundSongs.shared.find(copy) }
+            guard let copy, copy.artworkURL == nil else { return }
+            // Without an answer it is tried again while the cover is on the screen.
+            for wait in [0, 20, 60, 60] {
+                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+                guard !Task.isCancelled else { return }
+                await FoundSongs.shared.find(copy)
+                if FoundSongs.shared.cover(of: copy) != nil || FoundSongs.shared.missing.contains(copy.key) { return }
+            }
         }
     }
 }
