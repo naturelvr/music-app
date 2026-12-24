@@ -72,8 +72,10 @@ enum QueueTest {
         let saved = QueueStore.Saved(context: QueueContext(kind: .list, name: "Test"), entries: entries, playOrder: entries.map(\.id),
                                      currentID: current, history: [], position: position, shuffle: false, repeatMode: .off, radio: nil)
         let store = QueueStore()
-        log("saved queue: \(store.save(saved) ?? "ok")")
+        store.save(saved) { QueueTest.log("the queue wasn't saved: \($0)") }
         store.savePosition(.init(currentID: current, position: position))
+        store.finishWriting()
+        log("saved queue")
         watchLockScreen()
         if let text = env["PASTE"] { UIPasteboard.general.string = text }
         if AutoplayLab.isOn { Task { await AutoplayLab.run() } }
