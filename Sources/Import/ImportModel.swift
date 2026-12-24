@@ -292,7 +292,7 @@ final class ImportModel {
                     change(id) { $0.correct(place, seconds: known.seconds, isExplicit: known.isExplicit) }
                 }
             }
-            let choices = try await ImportRequests.find(song)
+            let choices = try await ImportLab.find(song)
             guard !Task.isCancelled else { return }
             change(id) { $0.answer(place, with: choices) }
             worked()
