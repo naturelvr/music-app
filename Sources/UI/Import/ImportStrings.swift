@@ -51,6 +51,17 @@ enum ImportStrings {
         }
     }
 
+    static func pasteProblem(_ problem: PasteLinkButton.Problem) -> (what: String, help: String) {
+        switch problem {
+        case .nothing:
+            (String(localized: "import.paste.nothing", defaultValue: "Nothing to paste."),
+             String(localized: "import.paste.nothingHelp", defaultValue: "Copy the playlist’s link in the other app first."))
+        case .notAllowed:
+            (String(localized: "import.paste.notAllowed", defaultValue: "iOS didn’t let Vela paste."),
+             String(localized: "import.paste.notAllowedHelp", defaultValue: "Hold the field and choose Paste."))
+        }
+    }
+
     static func fileProblem(_ error: any Error) -> (what: String, help: String) {
         switch error as? ImportFileProblem {
         case .unknown:

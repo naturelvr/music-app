@@ -4122,6 +4122,46 @@
           }
         }
       }
+    },
+    "import.paste.nothing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to paste."
+          }
+        }
+      }
+    },
+    "import.paste.nothingHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the playlist’s link in the other app first."
+          }
+        }
+      }
+    },
+    "import.paste.notAllowed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS didn’t let Vela paste."
+          }
+        }
+      }
+    },
+    "import.paste.notAllowedHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the field and choose Paste."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
