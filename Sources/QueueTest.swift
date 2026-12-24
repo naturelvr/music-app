@@ -41,6 +41,8 @@ enum QueueTest {
             where file.lastPathComponent.hasPrefix("import") { try? FileManager.default.removeItem(at: file) }
         }
         BigLab.begin()
+        // These tests begin on Home.
+        Profile.shared.finishFirstStart()
         let defaults = UserDefaults.standard
         defaults.set(AutoplayLab.isOn, forKey: PlaybackSettings.autoplayKey)
         defaults.set(env["CROSSFADE"] == "1", forKey: PlaybackSettings.crossfadeKey)

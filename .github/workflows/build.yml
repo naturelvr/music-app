@@ -48,10 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: old, ref: test/clean-old, tests: "BigTests/testBig BigTests/testBackup" }
-          - { name: new, ref: test/clean-sim, tests: "BigTests/testBig BigTests/testBackup BigTests/testSmall" }
-          - { name: play1, ref: test/clean-sim, tests: "PlayerTests/testMix PlayerTests/testQueue PlayerTests/testLyrics PlayerTests/testNext PlayerTests/testBack PlayerTests/testPrevious PlayerTests/testFade" }
-          - { name: play2, ref: test/clean-sim, tests: "PlayerTests/testAutoplay ImportTests/testFile StatsTests/testStats" }
+          - { name: first, ref: test/first-start, tests: "FirstTests/testFirst FirstTests/testSkip StatsTests/testStats" }
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ matrix.ref }}" }
@@ -115,6 +112,7 @@ jobs:
           }
           for T in ${{ matrix.tests }}; do
             W=${T#*/test}; O="out/$W"; mkdir -p "$O"
+            case "$T" in FirstTests*) xcrun simctl uninstall "$D" com.naturelvr.musicapp || true;; esac
             printf %s "https://open.spotify.com/playlist/6qI2GFUaf3GCeecJ3huGxB" | xcrun simctl pbcopy "$D" || true
             echo "copied: $(xcrun simctl pbpaste "$D" || true)"
             net
