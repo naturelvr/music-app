@@ -17,6 +17,21 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
 starts on 21 Dec 2026.
 
+## How the next builds are made (Nikola, 24 Dec)
+
+As soon as a build is finished, the next one is started, up to and with 0.51.0. After each build Nikola is told what to test. **Then it
+stops, before the clean-up:** Nikola gets one list for 0.49.0 to 0.51.0 and tests the whole app; the bugs and changes found go into 0.52.0.
+
+**Approved by Nikola on 24 Dec ("I approve of everything"):**
+1. Stats: tapping a song in the top lists opens its stats page, which has a Play button. Recently played still plays at once.
+2. A play counts from 30 seconds, also Vela's own ones. The numbers shown until now drop a little.
+3. Imported history is used for stats and for autoplay, not for Home.
+4. Clean-up: speed, texts, spacing and outdated code. Splitting `Player.swift` waits for the test results.
+5. Clean-up: the old test recordings (about 4.4 GB on the laptop) and Claude's finished test branches are deleted. IPAs and drawings stay.
+6. When GitHub has no free Mac, the same run is asked for again until it starts, instead of giving up after an hour.
+7. Small parts that weren't drawn: what is closest to the drawings, listed for Nikola afterwards.
+8. Bugs reported on the way go into the next build in line, no build of their own.
+
 ## 0.47.0 (done, b105; tested by Nikola 24 Dec: "everything works perfectly")
 
 - **DJ** in Settings > Playback > Crossfade: mixes on the beat when two songs fit, otherwise fades.
@@ -151,10 +166,14 @@ Formats: [Google's own description](https://developers.google.com/data-portabili
 2. **It starts with the imported history**, so it knows the taste from the first day.
 3. **Album version instead of the music video**, when autoplay brings a video and YouTube has the song: videos often have
    intros, talking or noises in them. This is what is left of "sound quality", see below.
+   Cause found on 24 Dec: a radio that starts from a music video brings only music videos (3 of 3 tried, 50 of 50 songs); one that starts
+   from a song brings 47 to 50 songs of 50 (5 of 5). YouTube's answer doesn't name the album version, so Vela looks it up before it asks.
 4. The debug report says for each song why it was chosen, and how many autoplay songs were skipped early, week by week.
    That number has to go down, otherwise the rules change.
 
 ## 0.51.0: Full stats
+
+**Drawn and approved by Nikola on 24 Dec:** `build/mock51/51-1-listening.png` and `51-2-pages.png` (on the laptop only).
 
 In Settings > Your listening, which exists already. No new tab. Drawn first.
 
@@ -172,8 +191,8 @@ later).
 
 ## 0.52.0: Clean-up
 
-No new features. The list is made just before, from what bothers Nikola in daily use. Known already:
-- `Player.swift` (3,700 lines) and the player screen are split into smaller parts.
+No new features. Starts only after Nikola has tested the whole app (24 Dec): the bugs and changes found then come first. Known already:
+- `Player.swift` (3,800 lines) and the player screen are split into smaller parts, once the test results are in.
 - The outdated Apple calls in `MovingCoverMaker.swift` are replaced.
 - Speed and memory with a large history and many playlists.
 - Texts, spacing and menus of the new pages checked against the rest of the app.
