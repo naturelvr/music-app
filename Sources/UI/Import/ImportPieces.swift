@@ -1,4 +1,3 @@
-import Combine
 import SwiftUI
 import UIKit
 
@@ -212,81 +211,36 @@ struct ImportSongRow: View {
     }
 }
 
-/// iOS's own paste button: it takes the link without asking "Allow Paste?".
-struct PasteLinkButton: UIViewRepresentable {
-    let onPaste: (String) -> Void
+/// "Paste" in the link field. iOS's own button for it (`UIPasteControl`) would save its question "Allow Paste?", but
+/// it often stays blank and dead on a page that was opened from another one.
+struct PasteLinkButton: View {
+    let onPaste: @MainActor (String) -> Void
 
-    func makeUIView(context: Context) -> PasteTarget {
-        PasteTarget(onPaste: onPaste)
-    }
-
-    func updateUIView(_ view: PasteTarget, context: Context) {
-        view.onPaste = onPaste
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: PasteTarget, context: Context) -> CGSize? {
-        uiView.needed
-    }
-}
-
-final class PasteTarget: UIView {
-    var onPaste: (String) -> Void
-    private let control: UIPasteControl
-    private var returning: AnyCancellable?
-
-    init(onPaste: @escaping (String) -> Void) {
-        self.onPaste = onPaste
-        let look = UIPasteControl.Configuration()
-        look.displayMode = .labelOnly
-        look.cornerStyle = .capsule
-        look.baseBackgroundColor = ImportValues.Colours.paste
-        look.baseForegroundColor = ImportValues.Colours.pasteText
-        control = UIPasteControl(configuration: look)
-        super.init(frame: .zero)
-        let accepted = UIPasteConfiguration(forAccepting: NSURL.self)
-        accepted.addTypeIdentifiers(forAccepting: NSString.self)
-        pasteConfiguration = accepted
-        control.target = self
-        control.maximumContentSizeCategory = .large
-        addSubview(control)
-        // It can stay grey after something was copied in another app; setting the target again wakes it up.
-        returning = NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification).sink { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.control.target = nil
-                self?.control.target = self
-            }
+    var body: some View {
+        Button(action: paste) {
+            Text(ImportStrings.paste)
+                .font(.system(size: V.Paste.textSize, weight: .medium))
+                .frame(width: V.Paste.width, height: V.Paste.height)
+                .background(V.Colours.paste, in: .capsule)
+                .contentShape(Rectangle().inset(by: -10))
         }
+        .buttonStyle(.plain)
     }
 
-    /// iOS turns the button off, without its text, when it gets less space than it wants.
-    var needed: CGSize {
-        let most = CGSize(width: V.Paste.mostWidth, height: V.Paste.mostHeight)
-        let own = control.intrinsicContentSize, fitting = control.sizeThatFits(most)
-        return CGSize(width: min(max(own.width, fitting.width, V.Paste.width), most.width).rounded(.up),
-                      height: min(max(own.height, fitting.height, V.Paste.height), most.height).rounded(.up))
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("not used") }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        control.frame = bounds
-    }
-
-    override func paste(itemProviders: [NSItemProvider]) {
-        for provider in itemProviders {
+    private func paste() {
+        let onPaste = onPaste
+        for provider in UIPasteboard.general.itemProviders {
             if provider.canLoadObject(ofClass: NSURL.self) {
-                provider.loadObject(ofClass: NSURL.self) { @Sendable [weak self] object, _ in
+                provider.loadObject(ofClass: NSURL.self) { @Sendable object, _ in
                     guard let text = (object as? NSURL)?.absoluteString else { return }
-                    Task { @MainActor [weak self] in self?.onPaste(text) }
+                    Task { @MainActor in onPaste(text) }
                 }
                 return
             }
             if provider.canLoadObject(ofClass: NSString.self) {
-                provider.loadObject(ofClass: NSString.self) { @Sendable [weak self] object, _ in
+                provider.loadObject(ofClass: NSString.self) { @Sendable object, _ in
                     guard let text = object as? String else { return }
-                    Task { @MainActor [weak self] in self?.onPaste(text) }
+                    Task { @MainActor in onPaste(text) }
                 }
                 return
             }

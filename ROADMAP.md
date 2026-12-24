@@ -134,6 +134,13 @@ Not in it: signing in to a service; keeping playlists up to date; export to othe
 shows what is in it.
 
 **Found and settled while building (Claude, 24 Dec):**
+- **"Paste" is Vela's own button, drawn as on the board.** iOS's own one would paste without asking, but it often stayed blank and dead in the
+  test, and developers report the same from real iPhones ([pushed pages](https://developer.apple.com/forums/thread/745337),
+  [iOS 26](https://developer.apple.com/forums/thread/808914)). So iOS asks "Allow Paste?" when the link comes from another app. That can be turned
+  off in iOS's Settings > Apps > Vela > Paste from Other Apps, and holding the field and choosing Paste never asks.
+- **When YouTube refuses** (seen on GitHub's Mac: "Sorry...", HTTP 403), the import waits 5, 15, 45, then 60 s, says so, and goes on with one
+  search at a time instead of four. Nothing is lost.
+- A song that two rows of a playlist lead to is added once; the list says so.
 - **Apple by link stops at 300 songs**, and the page doesn't say how many there are in all. So Apple's playlists are read from the file
   after all. A private or deleted playlist looks the same as one that never existed: "not found".
 - **Spotify by link:** the real number of songs is read too, so the list can say how many are left out.
