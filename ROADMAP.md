@@ -10,8 +10,8 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Tested 24 Dec (b109): lock screen and lyrics good; line changes and the mixing look are fixed in 0.49.0 |
 | 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | Done (b117), tested by Nikola 24 Dec |
 | 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
-| 0.51.0 | Your listening becomes full stats | Built (b120), Nikola tests it |
-| 0.52.0 | Clean-up, no new features | |
+| 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
+| 0.52.0 | Clean-up, no new features | Nikola's OK for the list below |
 | later | Syncing, then the Linux app | A plan of its own |
 
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
@@ -23,6 +23,7 @@ As soon as a build is finished, the next one is started, up to and with 0.51.0. 
 stops, before the clean-up:** Nikola gets one list for 0.49.0 to 0.51.0 and tests the whole app; the bugs and changes found go into 0.52.0.
 **24 Dec, evening:** 0.49.0 and 0.50.0 are tested, no bugs. Nikola tests 0.51.0 when it is built. Without bugs the clean-up goes on after that;
 bugs that are found go into it.
+**24 Dec, later:** 0.51.0 is tested, too ("I tested everything and it works perfectly"). No bugs go into 0.52.0; its list is agreed next.
 
 **Approved by Nikola on 24 Dec ("I approve of everything"):**
 1. Stats: tapping a song in the top lists opens its stats page, which has a Play button. Recently played still plays at once.
@@ -226,12 +227,24 @@ later).
 
 ## 0.52.0: Clean-up
 
-No new features. Starts only after Nikola has tested the whole app (24 Dec): the bugs and changes found then come first. Known already:
-- `Player.swift` (3,800 lines) and the player screen are split into smaller parts, once the test results are in.
-- The outdated Apple calls in `MovingCoverMaker.swift` are replaced.
-- Speed and memory with a large history and many playlists.
-- Texts, spacing and menus of the new pages checked against the rest of the app.
-- Old test branches and leftover files, after showing Nikola the list.
+No new features. Nikola's test of 0.49.0 to 0.51.0 found no bugs (24 Dec). **The list below is Claude's proposal after going through the
+code (24 Dec); not approved yet.**
+
+1. **Speed with a lot of music.** Measured first with a made-up big library (100 playlists, 20,000 songs, 100,000 imported plays), then only
+   what is slow is changed. Seen in the code already: the weekly backup and the Import music page read the imported history on the main
+   thread, so the app can stop for a moment; at launch all playlists and all own playlist covers are read before the first screen.
+2. **One wording everywhere:** "Liked Songs" (now also "Liked songs"), "Try again" (now also "Retry"), "Autoplay" (now also "AutoPlay"),
+   "Vela" (now also "this app"), one kind of dot between details, one kind of apostrophe. Storage's note names saved songs, too.
+3. **Spacing and menus** of Import and the stats pages compared with the other pages. A visible difference is shown to Nikola before it is changed.
+4. **Finished test tools leave the app:** battery test, stream probe, the readout over Now Playing, the find bar and sheet drag logs. The
+   hidden Debug page and its report stay.
+5. **Unused code goes:** about 15 values and functions that nothing uses.
+6. **`Player.swift` (3,953 lines) becomes about ten files.** Code is only moved, not rewritten. Last step, so that it can be left out.
+7. **Left as they are:** the calls in `MovingCoverMaker.swift` (Apple calls them outdated from iOS 27 on, they still work, and that code
+   caused the loading bug fixed in 0.49.0); `NowPlayingScreen.swift` (803 lines).
+8. **Leftovers, once 0.52.0 is tested:** about 5.8 GB of test recordings and copies in `build/`, the finished branches here and on GitHub,
+   and the unused draft of 0.30.0. IPAs and drawings stay, and one branch with the test tools, for later builds.
+9. **`PLAN.md`** keeps what is true now; the finished builds move to a file of their own.
 
 ## Later: syncing, then the Linux app
 
