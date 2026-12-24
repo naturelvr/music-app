@@ -6,7 +6,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 
 | Build | What | Waits for |
 |---|---|---|
-| 0.47.0 | DJ in Crossfade, better moving covers, Player setting | Being built |
+| 0.47.0 | DJ in Crossfade, better moving covers, Player setting | Built (b105), Nikola's test |
 | 0.48.0 | DJ finished, moving cover on the lock screen, better lyrics | Nikola's test of 0.47.0; pictures and a recording of the mixing look |
 | 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history | A real export file of each, to test with |
 | 0.50.0 | Autoplay that learns | 0.49.0 |
@@ -17,7 +17,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
 starts on 21 Dec 2026.
 
-## 0.47.0 (approved, checked on GitHub, being built)
+## 0.47.0 (built, b105; Nikola's test is next)
 
 - **DJ** in Settings > Playback > Crossfade: mixes on the beat when two songs fit, otherwise fades.
 - **Moving covers:** found by song, too; shown sooner; also on mobile data; the whole screen moves behind lyrics and queue.
