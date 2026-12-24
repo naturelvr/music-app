@@ -34,6 +34,7 @@ enum QueueTest {
         let env = ProcessInfo.processInfo.environment
         guard let scenario = env["QUEUE_TEST"] else { return }
         log("=== \(scenario) ===")
+        StuckWatch.start()
         // Nothing left from the test before.
         if env["KEEP"] != "1" {
             for file in (try? FileManager.default.contentsOfDirectory(at: .applicationSupportDirectory, includingPropertiesForKeys: nil)) ?? []
