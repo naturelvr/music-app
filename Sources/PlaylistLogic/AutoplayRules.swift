@@ -2,7 +2,7 @@ import Foundation
 
 /// Which songs autoplay plays next (0.50.0). YouTube finds them, in the radios of several songs; the rules sort
 /// them by the person's taste and leave some out. About a third are favourites, the rest is new. Pure; tested on
-/// Ubuntu. `AutoplayPicker` fetches what the rules need.
+/// Ubuntu. `AutoplayMaker` fetches what the rules need.
 enum AutoplayRules {
     /// Chosen from the first radio alone, so that there is a next song at once.
     static let firstSongs = 3
@@ -58,17 +58,18 @@ enum AutoplayRules {
 
     // MARK: Which songs
 
+    private struct Offer {
+        let song: MixSong
+        var value: Double
+        var radios: Int
+    }
+
     /// `radios`: the first one belongs to the song autoplay started from. `favourites` can be songs that aren't in any
     /// radio. `excluding`: keys of songs in the queue or taken out of it. `muted`: artists skipped just now. `after`: the
     /// artists of the queue's last songs.
     static func picks<G: RandomNumberGenerator>(first: MixSong?, radios: [[MixSong]], favourites: [MixSong], taste: Taste,
                                                 excluding: Set<String>, muted: Set<String> = [], after: [String] = [], count: Int, now: Date = Date(),
                                                 using rng: inout G) -> [Pick] {
-        struct Offer {
-            let song: MixSong
-            var value: Double
-            var radios: Int
-        }
         let isChristmas = first.map(MixRules.isChristmas) ?? false
         let rest = now.addingTimeInterval(-restHours * 3600)
         func fits(_ song: MixSong) -> Bool {
@@ -130,12 +131,12 @@ enum AutoplayRules {
         }
         while picks.count < count {
             let wantsFavourite = picks.count % favouriteEvery == favouriteEvery - 1
-            var offer = wantsFavourite ? take(&known, strictly: true) ?? take(&fresh, strictly: true)
+            var best = wantsFavourite ? take(&known, strictly: true) ?? take(&fresh, strictly: true)
                 : take(&fresh, strictly: true) ?? take(&known, strictly: true)
-            if offer == nil { offer = take(&fresh, strictly: false) ?? take(&known, strictly: false) }
+            if best == nil { best = take(&fresh, strictly: false) ?? take(&known, strictly: false) }
             // Only one artist is left.
-            if offer == nil { offer = !fresh.isEmpty ? fresh.removeFirst() : !known.isEmpty ? known.removeFirst() : nil }
-            guard let offer else { break }
+            if best == nil { best = !fresh.isEmpty ? fresh.removeFirst() : !known.isEmpty ? known.removeFirst() : nil }
+            guard let offer = best else { break }
             let song = offer.song
             lately.append(song.artistKey)
             times[song.artistKey, default: 0] += 1

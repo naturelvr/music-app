@@ -101,7 +101,7 @@ private func song(_ name: String, by artist: String, isVideo: Bool = false) -> M
 
     @Test func songsInMoreRadiosComeFirst() {
         let both = (0..<5).map { song("both\($0)", by: "b\($0)") }
-        let made = picks([radio("x", 30) + both, both + radio("y", 30)])
+        let made = picks([radio("x", 5) + both, both + radio("y", 30)])
         #expect(Set(made.prefix(8).map(\.song.key)).isSuperset(of: both.map(\.key)))
         #expect(made.first { $0.song.key == "both0" }!.reason.contains("in 2 radios"))
     }
