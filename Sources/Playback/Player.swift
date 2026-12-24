@@ -178,6 +178,30 @@ final class Player {
         return waitsForNetwork && (state == .resolving || state == .buffering) ? .offline : nil
     }
 
+    /// While two songs are mixed on the beat (0.48.0). The new one is already `currentEntry`; the old one stays
+    /// the song on screen until the mix is over.
+    struct Mixing: Equatable {
+        enum Part { case ahead, first, second }
+
+        let entry: QueueEntry
+        let duration: Double?
+        /// How long both play, in seconds.
+        let length: Double
+        /// `ahead` until the new song sounds. In the second half the covers blend.
+        var part = Part.ahead
+    }
+
+    private(set) var mixing: Mixing?
+
+    /// The song that is shown: player, mini player, lock screen, lists.
+    var shownEntry: QueueEntry? { mixing?.entry ?? currentEntry }
+    var shownSong: Song? { shownEntry?.song }
+    var shownDuration: Double? { if let mixing { mixing.duration } else { currentDuration } }
+    /// The song whose cover fills the player.
+    var coverEntry: QueueEntry? { mixing?.part == .second ? currentEntry : shownEntry }
+    /// It plays, or the old song of a mix does.
+    var isSounding: Bool { state == .playing || mixing != nil }
+
     var currentEntry: QueueEntry? { currentIndex.flatMap { queue.indices.contains($0) ? queue[$0] : nil } }
     var nowPlaying: Song? { currentEntry?.song }
     var lastVideoID: String? { currentEntry?.videoID }
@@ -417,7 +441,7 @@ final class Player {
                 return self.state == .playing || self.state == .buffering ? self.remotePause() : self.remotePlay()
             },
             next: { [weak self] in
-                guard let self, self.hasNext else { return false }
+                guard let self, self.hasNext || self.mixing != nil else { return false }
                 self.next()
                 return true
             },
@@ -650,6 +674,12 @@ final class Player {
 
     /// The next song in play order (also with repeat one: only a natural end repeats).
     func next() {
+        if mixing != nil {
+            // The next song is the one that is coming in: it goes on alone.
+            metrics.recordQueueEvent("DJ: Next during the mix")
+            stopCrossfade()
+            return
+        }
         guard let index = currentIndex, let next = nextPlayableIndex(after: index) else { return }
         logEndedByNext()
         stopCrossfade()
@@ -672,11 +702,17 @@ final class Player {
         return seconds.isFinite ? max(seconds, 0) : 0
     }
 
+    /// Where the shown song is.
+    var shownElapsed: Double {
+        guard mixing != nil, let seconds = tail?.player.currentTime().seconds else { return elapsedSeconds }
+        return seconds.isFinite ? max(seconds, 0) : 0
+    }
+
     /// For the progress bar (0.39.0): a song that continues somewhere shows that place from the start, not
     /// 0:00 until the player has got there.
     var shownSeconds: Double {
-        guard state != .playing, let id = currentEntry?.id,
-              let place = resumeAt[id] ?? (continueAt?.entryID == id ? continueAt?.position : nil) else { return elapsedSeconds }
+        guard !isSounding, let id = currentEntry?.id,
+              let place = resumeAt[id] ?? (continueAt?.entryID == id ? continueAt?.position : nil) else { return shownElapsed }
         return max(elapsedSeconds, place.seconds)
     }
 
@@ -684,6 +720,7 @@ final class Player {
     /// that really played (history), otherwise the song before in the order. Without internet to one
     /// that is on the phone.
     func previous() {
+        if goBack(to: 0) { return }
         guard let index = currentIndex else { return }
         if elapsedSeconds > QueueValues.Engine.previousRestartAfter {
             _ = seek(to: 0)
@@ -719,6 +756,7 @@ final class Player {
             savePosition()
             return true
         }
+        if goBack(to: seconds) { return true }
         stopCrossfade()
         var target = max(seconds, 0)
         if let duration = currentDuration { target = min(target, max(duration - 0.5, 0)) }
@@ -731,6 +769,20 @@ final class Player {
         player.seek(to: place) { [weak self] _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.updateNowPlaying() } }
         }
+        return true
+    }
+
+    /// During a mix Previous, the progress bar and a tap on the lyrics mean the song that is shown: the mix
+    /// ends and that one goes on from there. False without a mix.
+    private func goBack(to seconds: Double) -> Bool {
+        guard let mixing, let index = index(of: mixing.entry.id) else { return false }
+        let id = mixing.entry.id
+        let place = min(max(seconds, 0), max((mixing.duration ?? .infinity) - 0.5, 0))
+        metrics.recordQueueEvent(String(format: "DJ: back to %@ at %.0f s during the mix", mixing.entry.videoID, place))
+        goingBack = true
+        if playedHistory.last == id { playedHistory.removeLast() }
+        resumeAt[id] = place > 1 ? CMTime(seconds: place, preferredTimescale: 1000) : nil
+        startEntry(index, userInitiated: true)
         return true
     }
 
@@ -985,7 +1037,7 @@ final class Player {
 
     private func updateNowPlaying() {
         guard let nowPlayingCenter else { return }
-        let entry = currentEntry
+        let entry = shownEntry
         let artist: String? = switch state {
         case .failed: shortError ?? "Can't play – open the app"
         default: entry?.song?.artist
@@ -995,7 +1047,7 @@ final class Player {
         case .paused, .failed: .paused
         case .idle: .stopped
         }
-        let elapsed = player.currentItem == nil ? 0 : player.currentTime().seconds
+        let elapsed = player.currentItem == nil ? 0 : shownElapsed
         nowPlayingCenter.update(NowPlaying.Snapshot(
             entryID: entry?.id,
             title: entry?.title ?? "",
@@ -1003,13 +1055,13 @@ final class Player {
             album: entry?.song?.album,
             artworkURL: entry?.song?.artworkURL,
             coverSource: entry?.song?.coverSource,
-            duration: currentDuration,
-            elapsed: elapsed.isFinite ? elapsed : 0,
-            playing: state == .playing,
+            duration: shownDuration,
+            elapsed: elapsed,
+            playing: isSounding,
             playbackState: playbackState,
             queueIndex: currentIndex,
             queueCount: queue.count,
-            hasNext: hasNext,
+            hasNext: hasNext || mixing != nil,
             hasCurrent: entry != nil
         ))
     }
@@ -2992,6 +3044,13 @@ extension Player {
         return shownWraps ? Array(after) + queue[..<current] : Array(after)
     }
 
+    /// What the queue lists. During a mix the old song is still the playing one, so the new one stays on top,
+    /// where it can't be moved or removed any more.
+    var listedUpcoming: [QueueEntry] {
+        guard let mixing, let current = currentEntry else { return shownUpcoming }
+        return [current] + shownUpcoming.filter { $0.id != mixing.entry.id }
+    }
+
     /// Add to Queue: `songs` play right after the playing song (after songs added before), in this
     /// order, tagged userAdded; then the queue continues where it was. Nothing in the queue: they
     /// start like Play (in order, shuffle off).
@@ -3052,6 +3111,7 @@ extension Player {
     /// Tapping a row in the queue: plays that song and keeps the queue; added songs that would
     /// be skipped move to right after it. A dimmed one (no internet, not on the phone) does nothing.
     func playFromQueue(_ id: UUID) {
+        if mixing != nil, id == currentEntry?.id { return next() }
         guard let current = currentIndex, let tapped = queue.first(where: { $0.id == id }),
               OfflineMode.shared.canPlay(tapped.videoID) else { return }
         let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
@@ -3375,6 +3435,8 @@ extension Player {
         previousEnded = nil
         tail = (old, oldVideoID, 1, evenLevel?.entryID == oldID ? evenLevel?.level ?? 1 : 1)
         fadeInLevel = 0
+        // A fade changes the song on screen at its start, as ever.
+        if let mix, mix.bars > 0 { mixing = Mixing(entry: queue[index], duration: currentDuration, length: mix.length) }
 
         // Before play(): the player's first events must find the new song in place.
         player = new.player
@@ -3391,6 +3453,7 @@ extension Player {
                 return
             }
             metrics.recordQueueEvent("DJ: no mix (the playing song has no clock)")
+            endMixing()
             player.automaticallyWaitsToMinimizeStalling = true
         }
         player.play()
@@ -3435,10 +3498,23 @@ extension Player {
         tail?.player.removeAllItems()
         tail = nil
         fadeInLevel = 1
+        endMixing()
         // A mix turned these off for the new song's start; the waiting also for its way back to its own speed.
         if player.rate == 0 || player.rate == 1 { player.automaticallyWaitsToMinimizeStalling = true }
         player.currentItem.flatMap { bassFilters.object(forKey: $0) }?.set(decibels: 0)
         applyVolume()
+    }
+
+    private func showMixing(_ part: Mixing.Part) {
+        guard let mixing, mixing.part != part else { return }
+        self.mixing?.part = part
+    }
+
+    /// The new song takes over on screen, too.
+    private func endMixing() {
+        guard mixing != nil else { return }
+        mixing = nil
+        updateNowPlaying()
     }
 
     /// The user or iOS did something else: the old song stops at once and the new one is at full volume.
@@ -3553,6 +3629,7 @@ extension Player {
                 guard !Task.isCancelled, let self, self.tail != nil else { return }
                 let since = (ContinuousClock.now - from).milliseconds / 1000
                 guard since >= 0 else { continue }
+                self.showMixing(since < mix.length / 2 ? .first : .second)
                 if !isChecked, since >= 0.5 {
                     isChecked = true
                     // The old song's place, on its own clock: how far the new one is from where it should be.

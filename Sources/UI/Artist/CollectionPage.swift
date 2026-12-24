@@ -151,7 +151,7 @@ struct CollectionPage: View {
     }
 
     private var content: some View {
-        let currentID = services.player.nowPlaying?.videoID
+        let currentID = services.player.shownSong?.videoID
         let shown = shownSongs
         let seconds = ArtistLogic.totalSeconds(songs.map(\.duration))
         return VStack(alignment: .leading, spacing: 0) {

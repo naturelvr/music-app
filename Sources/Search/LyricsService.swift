@@ -28,12 +28,22 @@ final class LyricsService {
 
     @ObservationIgnored private let metrics: Metrics
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// The song after this one, asked for before it is shown.
+    @ObservationIgnored private var ahead: (videoID: String, task: Task<Fetched, Never>)?
 
     init(metrics: Metrics) { self.metrics = metrics }
 
     /// What the lyrics view did (0.17.2), into the debug section's lyrics log.
     func note(_ line: String) {
         metrics.recordLyrics("view: \(line)")
+    }
+
+    /// A mix shows the old song until it is over (0.48.0): the new one's lyrics are ready by then.
+    func prepare(for song: Song?) {
+        guard let song, song.videoID != videoID, song.videoID != ahead?.videoID else { return }
+        if let cached = LyricsCache.read(song.videoID), !cached.isStale { return }
+        ahead?.task.cancel()
+        ahead = (song.videoID, Task { await Self.fetch(song) })
     }
 
     /// Starts fetching for `song` unless it is the song already loaded or loading.
@@ -53,8 +63,12 @@ final class LyricsService {
             return
         }
         status = .loading
+        let prepared = ahead?.videoID == song.videoID ? ahead?.task : nil
+        ahead = nil
         task = Task { [weak self] in
-            let outcome = await Self.fetch(song)
+            var outcome = await prepared?.value
+            if outcome?.result.isFailure ?? true, !Task.isCancelled { outcome = await Self.fetch(song) }
+            guard let outcome else { return }
             guard !Task.isCancelled, let self, self.videoID == song.videoID else { return }
             self.task = nil
             self.metrics.recordLyrics(outcome.log)
@@ -79,9 +93,15 @@ final class LyricsService {
     }
 
     /// `isFinal` is false when a source that might have had better lyrics didn't answer.
-    private enum Outcome { case success(Lyrics?, isFinal: Bool), failure(String, isOffline: Bool) }
+    private enum Outcome: Sendable {
+        case success(Lyrics?, isFinal: Bool), failure(String, isOffline: Bool)
 
-    private nonisolated static func fetch(_ song: Song) async -> (result: Outcome, log: String) {
+        var isFailure: Bool { if case .failure = self { true } else { false } }
+    }
+
+    private typealias Fetched = (result: Outcome, log: String)
+
+    private nonisolated static func fetch(_ song: Song) async -> Fetched {
         let wanted = LyricsQuery.Wanted(title: LyricsQuery.cleanTitle(song.title, artist: song.artist),
                                         artist: LyricsQuery.primaryArtist(song.artist), seconds: song.durationSeconds)
         var log = "\(song.title) -> \"\(wanted.title)\" by \"\(wanted.artist)\""

@@ -34,6 +34,8 @@ struct NowPlayingScreen: View {
     /// Whose picture `cover` is, and whether it is the large one (0.39.0).
     @State private var coverSource: CoverSource?
     @State private var palette = CoverPalette.fallback
+    /// The old song's colour until a mix is over (0.48.0): it goes with the name, not with the cover.
+    @State private var mixHighlight: CoverHighlight?
     @State private var coverBrightness: Double = 1
     /// The album's moving cover, over the still one (0.46.0).
     @State private var moving: MovingAlbum?
@@ -59,14 +61,21 @@ struct NowPlayingScreen: View {
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
 
     /// Artist, times, progress and lit buttons: one bright colour from the cover (0.35.0).
-    private var highlight: CoverHighlight { palette.highlight }
+    private var highlight: CoverHighlight { mixHighlight ?? palette.highlight }
 
     private var lyricsOpen: Bool { panel == .lyrics }
     private var queueOpen: Bool { panel == .queue }
     /// The small cover and the song's name at the top.
     private var headerOpen: Bool { panel != nil }
 
-    private var entryID: UUID? { player.currentEntry?.id }
+    private var entryID: UUID? { player.shownEntry?.id }
+    /// Whose cover this is: from the middle of a mix on the new song's (0.48.0).
+    private var coverSong: Song? { player.coverEntry?.song }
+    /// Seconds for one cover to go over into the next: in a mix all of its second half.
+    private var coverBlend: Double {
+        guard let mixing = player.mixing, mixing.part == .second else { return V.Motion.coverBlend }
+        return max(mixing.length / 2, V.Motion.coverBlend)
+    }
 
     private struct SongName: Equatable {
         let entryID: UUID?
@@ -87,14 +96,14 @@ struct NowPlayingScreen: View {
     }
 
     private var currentName: SongName {
-        let song = player.nowPlaying
-        return SongName(entryID: entryID, title: song?.title ?? player.currentEntry?.title ?? "",
+        let song = player.shownSong
+        return SongName(entryID: entryID, title: song?.title ?? player.shownEntry?.title ?? "",
                         artist: song?.artist ?? "")
     }
 
     /// Somebody can see the player: song changes are animated.
     private var isSeen: Bool { visible && scenePhase == .active }
-    private var isPlaying: Bool { player.state == .playing }
+    private var isPlaying: Bool { player.isSounding }
     /// The blurred cover fills the screen: nobody sees the colours behind it (0.47.0).
     private var isCovered: Bool { softCover != nil && (look != .colour || headerOpen) }
     /// Pause icon while playing or about to (buffering, extracting); play icon otherwise.
@@ -108,7 +117,7 @@ struct NowPlayingScreen: View {
             NowPlayingBackground(
                 running: isPlaying && visible && scenePhase == .active && !lowPower && !reduceMotion && !isCovered,
                 reduceMotion: reduceMotion,
-                palette: palette)
+                palette: palette, blend: player.mixing == nil ? nil : coverBlend)
 
             coverView
             if lyricsOpen {
@@ -190,16 +199,19 @@ struct NowPlayingScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
-        .task(id: player.nowPlaying?.artworkURL) { await loadCover() }
-        .task(id: player.nowPlaying?.artworkURL) { await bridgeSlowCover() }
+        .onChange(of: player.mixing != nil) { _, isMixing in mixHighlight = isMixing ? palette.highlight : nil }
+        // Before `movingScene`: the moving cover leaves in the same time.
+        .onChange(of: coverBlend, initial: true) { _, seconds in stage.blend = seconds }
+        .task(id: coverSong?.artworkURL) { await loadCover() }
+        .task(id: coverSong?.artworkURL) { await bridgeSlowCover() }
         .onChange(of: currentName) { old, new in changeName(from: old, to: new) }
-        .task(id: MovingSearch(entryID: entryID, runs: movingAllowed && isSeen)) { await findMovingCover() }
-        .onChange(of: entryID) { dropOldMovingCover() }
+        .task(id: MovingSearch(entryID: player.coverEntry?.id, runs: movingAllowed && isSeen)) { await findMovingCover() }
+        .onChange(of: player.coverEntry?.id) { dropOldMovingCover() }
         .onChange(of: coverSource) { dropOldMovingCover() }
         .onChange(of: movingScene, initial: true) { _, scene in stage.update(scene) }
         .onChange(of: stillStyle) { _, style in changeBlur(to: style) }
         // The next cover's file is there before the song changes, so it blends in with the name (0.37.1).
-        .task(id: entryID) {
+        .task(id: player.currentEntry?.id) {
             try? await Task.sleep(for: .seconds(V.Motion.nextCoverAfter))
             guard !Task.isCancelled, isSeen, let url = player.nextSong?.artworkURL else { return }
             await ArtworkLoader.shared.prefetch(url, pixels: V.Cover.requestPixels)
@@ -243,13 +255,13 @@ struct NowPlayingScreen: View {
 
     /// The current song's lyrics are loaded and timed (plain text and "no lyrics" keep the controls).
     private var lyricsSynced: Bool {
-        guard lyrics.videoID == player.nowPlaying?.videoID, case let .loaded(found) = lyrics.status else { return false }
+        guard lyrics.videoID == player.shownSong?.videoID, case let .loaded(found) = lyrics.status else { return false }
         return found.sync != .plain
     }
 
     /// Looked for and not found (while loading or after a failure the button stays on).
     private var noLyrics: Bool {
-        lyrics.videoID == player.nowPlaying?.videoID && lyrics.status == .none
+        lyrics.videoID == player.shownSong?.videoID && lyrics.status == .none
     }
 
     private func touchedLyrics() {
@@ -342,10 +354,10 @@ struct NowPlayingScreen: View {
     private var coverView: some View {
         Group {
             if reduceMotion {
-                FadingPlayerCover(cover: cover, softCover: softCover, blends: isSeen, look: look,
+                FadingPlayerCover(cover: cover, softCover: softCover, blends: isSeen, blend: coverBlend, look: look,
                                   isShaded: queueOpen && stillStyle == .vivid, open: headerOpen)
             } else {
-                PlayerCover(cover: cover, softCover: softCover, blends: isSeen, stage: stage,
+                PlayerCover(cover: cover, softCover: softCover, blends: isSeen, blend: coverBlend, stage: stage,
                             look: look, isShaded: queueOpen && stillStyle == .vivid, progress: headerOpen ? 1 : 0)
                     .animation(.spring(response: headerOpen ? L.CoverMove.openResponse : L.CoverMove.closeResponse,
                                        dampingFraction: L.CoverMove.damping), value: headerOpen)
@@ -358,7 +370,7 @@ struct NowPlayingScreen: View {
     /// The player opens with the picture that a list, the mini player or the lock screen already has, not
     /// with none until the large one is there (0.39.0).
     private func openWithCover() {
-        guard cover == nil, let url = player.nowPlaying?.artworkURL,
+        guard cover == nil, let url = coverSong?.artworkURL,
               let known = ArtworkLoader.shared.ready(url, width: V.Cover.requestPixels, height: V.Cover.requestPixels) else { return }
         let analysis = CoverColourExtractor.analyse(known)
         cover = known
@@ -370,7 +382,7 @@ struct NowPlayingScreen: View {
     /// Loads the art at 1620 px, then the colours. Keeps the old art until the new one is there, and tries
     /// again after a failure (0.39.0).
     private func loadCover() async {
-        guard let song = player.nowPlaying, let url = song.artworkURL else { return clearCover() }
+        guard let song = coverSong, let url = song.artworkURL else { return clearCover() }
         // Opened with a known picture: its blurred one comes now.
         if let cover, softCover == nil, coverSource?.url == url { await show(cover, of: url, isLarge: false) }
         var attempt = 0
@@ -403,7 +415,7 @@ struct NowPlayingScreen: View {
 
     /// Song change with a slow connection: after a moment the small picture, not the last song's (0.39.0).
     private func bridgeSlowCover() async {
-        guard let url = player.nowPlaying?.artworkURL, cover != nil, coverSource?.url != url else { return }
+        guard let url = coverSong?.artworkURL, cover != nil, coverSource?.url != url else { return }
         try? await Task.sleep(for: .seconds(V.Motion.earlyCoverAfter))
         guard !Task.isCancelled, coverSource?.url != url else { return }
         await showKnown(url)
@@ -473,7 +485,7 @@ struct NowPlayingScreen: View {
 
     /// This song's, saved or from Apple Music, and a little later the next song's.
     private func findMovingCover() async {
-        guard movingAllowed, isSeen, let song = player.nowPlaying else { return }
+        guard movingAllowed, isSeen, let song = coverSong else { return }
         stage.note = { [metrics] in metrics.recordQueueEvent($0) }
         if let source = song.coverSource {
             if let saved = await MovingCovers.shared.saved(source) {
@@ -523,7 +535,7 @@ struct NowPlayingScreen: View {
     /// Another album: the last one's moving cover goes when the new still cover is there, not before.
     private func dropOldMovingCover() {
         guard let old = moving else { return }
-        let song = player.nowPlaying
+        let song = coverSong
         if let song, song.videoID == old.videoID || old.key != nil && old.key == song.coverSource?.albumKey { return }
         guard coverSource == nil || coverSource?.url == song?.artworkURL else { return }
         moving = nil
@@ -599,7 +611,7 @@ struct NowPlayingScreen: View {
 
     private var songActions: some View {
         let a = V.Actions.self
-        let song = player.nowPlaying
+        let song = player.shownSong
         let liked = song.map { likes.isLiked($0.videoID) } ?? false
         return ZStack(alignment: .topLeading) {
             Button {
@@ -708,7 +720,7 @@ struct NowPlayingScreen: View {
 
     /// 0.18.0: the song's artist page on the tab below (RootView closes Now Playing).
     private func goToArtist() {
-        guard let song = player.nowPlaying else { return }
+        guard let song = player.shownSong else { return }
         services.open(.artist(ArtistRef(id: song.artistID, name: song.artist, song: song)))
     }
 

@@ -68,8 +68,8 @@ final class LockScreenCover {
                 let isOwn = picture != nil
                 if picture == nil { picture = await still().flatMap(Self.tall) }
                 let took = ContinuousClock.now - asked
-                await log(String(format: "Lock screen: first picture of album %d after %.1f s%@", id, took.milliseconds / 1000,
-                                 picture == nil ? ", none" : isOwn ? "" : ", from the still cover"))
+                let source = picture == nil ? ", none" : isOwn ? "" : ", from the still cover"
+                await log("Lock screen: first picture of album \(id) after \(Self.seconds(took))\(source)")
                 if took > Self.patience { await self?.offerAgain(id, entryID) }
                 return picture
             }, video: { [log] in await Self.video(id, log) }), for: entryID)
@@ -107,10 +107,12 @@ final class LockScreenCover {
         let asked = ContinuousClock.now
         let video = await MovingCovers.shared.video(id)
         if let note = video.note { await log(note) }
-        await log(String(format: "Lock screen: video of album %d %@ after %.1f s", id, video.file == nil ? "not there" : "given",
-                         (ContinuousClock.now - asked).milliseconds / 1000))
+        let outcome = video.file == nil ? "not there" : "given"
+        await log("Lock screen: video of album \(id) \(outcome) after \(seconds(ContinuousClock.now - asked))")
         return video.file
     }
+
+    private nonisolated static func seconds(_ time: Duration) -> String { String(format: "%.1f s", time.milliseconds / 1000) }
 
     /// iOS calls the handlers off the main thread (see `NowPlaying.makeArtwork`), so they are made outside the actor.
     private nonisolated static func make(id: String, picture: @escaping @Sendable () async -> UIImage?,

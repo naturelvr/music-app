@@ -31,7 +31,7 @@ struct LyricsPanel: View {
 
     @ViewBuilder
     private var content: some View {
-        let song = player.nowPlaying?.videoID
+        let song = player.shownSong?.videoID
         if song != nil, service.videoID == song {
             switch service.status {
             case let .loaded(lyrics):
@@ -201,7 +201,7 @@ private struct LyricsLines: View {
         self.note = note
         let items = LyricsTiming.items(lyrics)
         self.items = items
-        let first = LyricsSnapshot.make(lyrics, items, time: player.elapsedSeconds)
+        let first = LyricsSnapshot.make(lyrics, items, time: player.shownElapsed)
         _snapshot = State(initialValue: first)
         _held = State(initialValue: first.anchor)
     }
@@ -279,7 +279,7 @@ private struct LyricsLines: View {
     /// nothing else redraws on its ticks.
     private var clock: some View {
         TimelineView(.animation(minimumInterval: running ? 1.0 / 30 : 0.5, paused: !synced)) { _ in
-            let now = LyricsSnapshot.make(lyrics, items, time: player.elapsedSeconds)
+            let now = LyricsSnapshot.make(lyrics, items, time: player.shownElapsed)
             Color.clear
                 .onChange(of: now, initial: true) { (_: LyricsSnapshot, value: LyricsSnapshot) in
                     if snapshot != value { snapshot = value }
@@ -355,7 +355,7 @@ private struct LyricsLines: View {
         Task { @MainActor in
             for delay in [150, 600] {
                 try? await Task.sleep(for: .milliseconds(delay))
-                let now = LyricsSnapshot.make(lyrics, items, time: player.elapsedSeconds)
+                let now = LyricsSnapshot.make(lyrics, items, time: player.shownElapsed)
                 if snapshot != now { snapshot = now }
             }
         }
@@ -592,7 +592,7 @@ private struct SungLine: View {
     var body: some View {
         let pieces = LyricsTiming.pieces(lyrics.lines[lineIndex])
         TimelineView(.animation(paused: !running)) { _ in
-            let time: Double = player.elapsedSeconds
+            let time: Double = player.shownElapsed
             WordFlow(spacing: style.spaceWidth, rowHeight: style.lineHeight) {
                 ForEach(pieces.groups.indices, id: \.self) { (g: Int) in
                     HStack(spacing: 0) {
@@ -653,7 +653,7 @@ private struct DotsRow: View {
         Group {
             if shown {
                 TimelineView(.animation(paused: !running)) { context in
-                    let state = LyricsTiming.dots(start: start, end: end, time: player.elapsedSeconds)
+                    let state = LyricsTiming.dots(start: start, end: end, time: player.shownElapsed)
                     let clock: Double = context.date.timeIntervalSinceReferenceDate
                     let phase: Double = clock.truncatingRemainder(dividingBy: L.Dots.breathePeriod) / L.Dots.breathePeriod
                     let breathe: CGFloat = running && !reduceMotion ? CGFloat((1 - cos(2 * Double.pi * phase)) / 2) : 0

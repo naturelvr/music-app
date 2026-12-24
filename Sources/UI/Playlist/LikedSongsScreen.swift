@@ -182,7 +182,7 @@ struct LikedSongsScreen: View {
     // MARK: Rows
 
     private func rows(_ songs: [Song]) -> some View {
-        let currentID = player.nowPlaying?.videoID
+        let currentID = player.shownSong?.videoID
         return LazyVStack(alignment: .leading, spacing: V.Rows.gap) {
             ForEach(songs) { song in
                 LikedRow(song: song, isCurrent: song.videoID == currentID, onPlay: { play(song) },

@@ -201,7 +201,7 @@ struct ArtistLikedScreen: View {
 
     var body: some View {
         let songs = self.songs
-        let currentID = services.player.nowPlaying?.videoID
+        let currentID = services.player.shownSong?.videoID
         ZStack(alignment: .topLeading) {
             A.Colours.screen
             ScrollView {

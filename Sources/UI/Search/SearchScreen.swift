@@ -226,7 +226,7 @@ struct SearchScreen: View {
         if case let .song(track) = item {
             let song = Song(track)
             SearchRow(song: song, liked: likes.isLiked(song.videoID),
-                      style: .result(isCurrent: song.videoID == player.nowPlaying?.videoID),
+                      style: .result(isCurrent: song.videoID == player.shownSong?.videoID),
                       onPlay: { play(song, context: QueueContext.search) }, onLike: { services.like(song) },
                       menu: SongMenu(song: song, context: QueueContext.search, services: services))
         } else {
@@ -297,7 +297,7 @@ struct SearchScreen: View {
             pageRow(page, onRemove: remove)
         } else {
             let song = Song(group.shown)
-            let currentID = player.nowPlaying?.videoID
+            let currentID = player.shownSong?.videoID
             SearchRow(song: song, liked: likes.isLiked(song.videoID),
                       style: .recent(isCurrent: group.copies.contains { $0.id == currentID }),
                       onPlay: { play(song, context: QueueContext.recentSearches) }, onLike: { services.like(song) },

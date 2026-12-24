@@ -3,6 +3,8 @@ import Foundation
 /// Plain words for a song that doesn't play (0.26.0). English only.
 enum PlaybackStrings {
     static let retry = String(localized: "playback.retry", defaultValue: "Try again")
+    /// Between the times while the DJ mixes two songs (0.48.0).
+    static let mixing = String(localized: "playback.mixing", defaultValue: "Mixing")
 
     /// Two or three words: the mini player.
     static func short(_ problem: PlaybackProblem) -> String {

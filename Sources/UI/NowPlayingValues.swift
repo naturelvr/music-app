@@ -210,6 +210,29 @@ enum NowPlayingValues {
         static let sweepOpacity: Double = 0.75
     }
 
+    /// While the DJ mixes two songs (0.48.0, demo `48-1-mixing.html`, after Apple Music).
+    enum Mixing {
+        /// Bar and "Mixing" come and go.
+        static let barFade: Double = 0.6
+        static let textFade: Double = 0.4
+        /// The glow around the played part: how far (CSS blur / 2) and how strong.
+        static let glow: [(radius: CGFloat, opacity: Double)] = [(3, 1), (7, 0.6), (13, 0.35)]
+        static let glowBrighter: Double = 0.1
+        /// One round of the moving light, the glow's breath and the shine over "Mixing".
+        static let round: Double = 2.2
+        /// The light: this share of the played part, from before its start to past its end.
+        static let lightShare: CGFloat = 0.45
+        static let lightFrom: CGFloat = -1.1
+        static let lightTo: CGFloat = 3.3
+        static let y: CGFloat = 669
+        static let fontWeight: Font.Weight = .semibold
+        static let shine: Double = 0.38
+        static let textGlow: (radius: CGFloat, opacity: Double) = (2.5, 0.55)
+        /// Comes from this much lower.
+        static let rise: CGFloat = 2
+        static let timesOpacity: Double = 0.4
+    }
+
     enum Times {
         static let y: CGFloat = 670
         static let leftX: CGFloat = 25

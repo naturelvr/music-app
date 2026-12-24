@@ -75,7 +75,11 @@ struct RootView: View {
             open(route)
         }
         // Lyrics are fetched when a song starts, so the lyrics view opens with them ready.
-        .onChange(of: player.nowPlaying?.videoID, initial: true) { _, _ in lyrics.load(for: player.nowPlaying) }
+        .onChange(of: player.shownSong?.videoID, initial: true) { _, _ in lyrics.load(for: player.shownSong) }
+        // While a mix still shows the old song, the new one's are fetched (0.48.0).
+        .onChange(of: player.mixing != nil) { _, isMixing in
+            if isMixing { lyrics.prepare(for: player.nowPlaying) }
+        }
         .modifier(MovingCoverScout(player: player, metrics: metrics))
         .sheet(isPresented: $showDebug) {
             DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations,

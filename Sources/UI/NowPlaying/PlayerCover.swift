@@ -8,6 +8,8 @@ struct PlayerCover: View, Animatable {
     let cover: UIImage?
     let softCover: UIImage?
     let blends: Bool
+    /// Seconds from one song's cover to the next.
+    let blend: Double
     let stage: MovingCoverStage
     let look: PlayerLook
     /// Vivid behind the queue.
@@ -30,10 +32,10 @@ struct PlayerCover: View, Animatable {
         let solid = min(share / M.solidAt, 1)
         let behind = min(share / M.blurredAt, 1)
         ZStack(alignment: .topLeading) {
-            Backdrop(image: softCover, blends: blends, stage: stage, isShaded: isShaded)
+            Backdrop(image: softCover, blends: blends, blend: blend, stage: stage, isShaded: isShaded)
                 .opacity(look == .colour ? behind : 1)
 
-            BlendingCover(image: cover, blends: blends)
+            BlendingCover(image: cover, blends: blends, duration: blend)
                 .frame(width: between(C.width, T.size), height: between(C.height, T.size))
                 // A song without a cover: a dark square in the header, nothing on the player.
                 .background(NowPlayingValues.Colours.screenBase.opacity(share))
@@ -96,13 +98,14 @@ private struct CoverBelowFull: ViewModifier {
 private struct Backdrop: View {
     let image: UIImage?
     let blends: Bool
+    let blend: Double
     var stage: MovingCoverStage?
     let isShaded: Bool
 
     private typealias M = LyricsValues.MovingCover
 
     var body: some View {
-        BlendingCover(image: image, blends: blends, interpolation: .high)
+        BlendingCover(image: image, blends: blends, duration: blend, interpolation: .high)
             .frame(width: NowPlayingValues.canvasWidth, height: NowPlayingValues.canvasHeight)
             .clipped()
             .overlay { if let stage { MovingBlur(stage: stage) } }
@@ -123,6 +126,7 @@ private struct MovingPicture: View {
         LayerStack(layers: stage.isFull == isFull ? stage.coverLayers : [])
             .opacity(stage.showsCover ? 1 : 0)
             .animation(.easeInOut(duration: stage.coverFade), value: stage.showsCover)
+            .modifier(CutShort(stage: stage))
     }
 }
 
@@ -132,7 +136,19 @@ private struct MovingBlur: View {
     var body: some View {
         LayerStack(layers: stage.blurLayers)
             .opacity(stage.showsBlur ? 1 : 0)
-            .animation(.easeInOut(duration: NowPlayingValues.Motion.coverBlend), value: stage.showsBlur)
+            .animation(.easeInOut(duration: stage.blurFade), value: stage.showsBlur)
+            .modifier(CutShort(stage: stage))
+    }
+}
+
+/// Next in the middle of a mix: the rest of the long way out goes quickly.
+private struct CutShort: ViewModifier {
+    let stage: MovingCoverStage
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(stage.isCut ? 0 : 1)
+            .animation(stage.isCut ? .easeInOut(duration: NowPlayingValues.Motion.coverBlend) : nil, value: stage.isCut)
     }
 }
 
@@ -141,6 +157,8 @@ struct FadingPlayerCover: View {
     let cover: UIImage?
     let softCover: UIImage?
     let blends: Bool
+    /// Seconds from one song's cover to the next.
+    let blend: Double
     let look: PlayerLook
     let isShaded: Bool
     let open: Bool
@@ -151,18 +169,18 @@ struct FadingPlayerCover: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if look != .colour { Backdrop(image: softCover, blends: blends, isShaded: false) }
+            if look != .colour { Backdrop(image: softCover, blends: blends, blend: blend, isShaded: false) }
 
-            BlendingCover(image: cover, blends: blends)
+            BlendingCover(image: cover, blends: blends, duration: blend)
                 .frame(width: C.width, height: C.height)
                 .clipped()
                 .mask { CoverFade(look: look) }
 
-            Backdrop(image: softCover, blends: blends, isShaded: isShaded)
+            Backdrop(image: softCover, blends: blends, blend: blend, isShaded: isShaded)
                 .opacity(open ? 1 : 0)
                 .animation(open ? .linear(duration: M.blurIn) : .easeInOut(duration: M.blurOut), value: open)
 
-            BlendingCover(image: cover, blends: blends)
+            BlendingCover(image: cover, blends: blends, duration: blend)
                 .frame(width: T.size, height: T.size)
                 .background(NowPlayingValues.Colours.screenBase)
                 .clipShape(.rect(cornerRadius: T.cornerRadius))

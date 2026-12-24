@@ -86,8 +86,9 @@ final class NowPlaying {
             artworkImage = nil
             loadArtwork(for: snapshot)
         }
-        moving?.follow(snapshot.coverSource, entryID: snapshot.entryID) { [weak self] in
-            self?.artworkEntry == snapshot.entryID ? self?.artworkImage : nil
+        let entryID = snapshot.entryID
+        moving?.follow(snapshot.coverSource, entryID: entryID) { [weak self] in
+            self?.artworkEntry == entryID ? self?.artworkImage : nil
         }
 
         var info: [String: Any] = [
