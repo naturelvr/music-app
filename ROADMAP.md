@@ -269,7 +269,7 @@ Proposal: the IPA is encrypted before it is uploaded, and the server's address a
 3. **Empty pages** with a title, a line and one button: Home (Pick artists), Library (Import music), Your listening (Import your history);
    Search has only the text.
 
-**0.54.0: accounts.** Screens approved as drawn on 25 Dec (`54-1-sign-up`, `54-2-settings`, `54-3-problems`), with Google **and** email. Built after 0.53.0.
+**0.54.0: accounts.** Being decided point by point with Nikola (25 Dec): how it works was never confirmed, and the screens are looked at again so Vela stays premium, clean and minimal. Nothing is built before that. After 0.53.0.
 
 Decided by Nikola on 25 Dec:
 - **Vela can't be used without an account** ("you cannot use the app without an account"). Anyone who has the IPA can sign up, no invite codes.
@@ -280,7 +280,7 @@ Decided by Nikola on 25 Dec:
 
 - **Google and email, not Google only** (asked and answered on 25 Dec), so the codes, passwords and "Forgot password" stay.
 
-How it works, as shown with the boards:
+**Not confirmed by Nikola:** Claude's own choices, all open:
 - Signed in once, Vela keeps working without a connection or when the server is down; it saves later.
 - An iPhone that already has music keeps it: after signing in it is saved to the account.
 - Signing out takes the library off the iPhone; deleting the account deletes it there too.
