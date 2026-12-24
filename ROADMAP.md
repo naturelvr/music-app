@@ -256,10 +256,21 @@ complete". It comes before the three steps below.
 For that the IPA must not be free to take: the repo is public, so today anyone signed in to GitHub can download every build for 14 days.
 Proposal: the IPA is encrypted before it is uploaded, and the server's address and key come from a GitHub secret, not from the code.
 
-Proposal, not agreed yet: **0.53.0** = first start (welcome, name, import or a few artists), own name and photo, empty pages that say what to
-do next. **0.54.0** = accounts: sign up, sign in, sign out, reset the password, delete the account; the library is saved to the account and
-comes back after signing in; Vela still works without one. Both are drawn first.
-Seen in the code: the name "nikola" under every own playlist and the letter "N" are fixed; there is no first start (welcome, name, artists).
+**0.53.0: approved by Nikola as drawn, 25 Dec** ("Approve as drawn"; three boards, kept on the laptop in `build/mock53`):
+
+1. **First start**, only on an iPhone with nothing in Vela yet, once: welcome ("Your music, and nothing in the way."), name and photo
+   (both can be skipped), "Bring your music" with Import music, Pick a few artists and Open a backup (each comes back to this page), or
+   "Start with an empty library". Pick a few artists: popular ones where you are (YouTube Music's chart, works signed out), a search
+   field, similar ones after a tap; the picked ones are saved in the Library. Home then has their mixes and "Start with these", five of
+   their songs, until there is an On repeat.
+2. **Own name and photo** instead of the fixed "N" and "nikola": in Settings (tap opens a card like a playlist's Name & details; "Edit
+   profile" replaces "On this iPhone"), Library's circle, own playlists in Library and on their page. No photo: the first letter. No name:
+   a person symbol, and playlists say only "Playlist". On Nikola's iPhone the name stays "nikola" until it is changed.
+3. **Empty pages** with a title, a line and one button: Home (Pick artists), Library (Import music), Your listening (Import your history);
+   Search has only the text.
+
+**0.54.0: proposal, not agreed yet:** accounts: sign up, sign in, sign out, reset the password, delete the account; the library is saved to
+the account and comes back after signing in; Vela still works without one. Drawn first.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
