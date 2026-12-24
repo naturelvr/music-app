@@ -166,11 +166,9 @@ enum LyricsValues {
     }
 
     enum Timing {
-        /// Line change (v2): every row glides 0.5 s, cubic-bezier(.2,.8,.2,1); each row further
-        /// down starts 0.045 s later, at most 6 steps.
-        static let glideDuration: Double = 0.5
-        static let staggerDelay: Double = 0.045
-        static let staggerRows = 6
+        /// A line change moves this many rows above and below the playing one (its times are in `LyricsGlide`).
+        static let glideRowsAbove = 6
+        static let glideRowsBelow = 14
         /// Auto-scroll comes back 3 s after scrolling by hand (`LyricsReturn`); the blur comes back at the
         /// end of that way (0.46.0).
         static let manualResume: Double = 3
