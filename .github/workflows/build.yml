@@ -93,23 +93,40 @@ jobs:
       - name: Test
         timeout-minutes: 35
         run: |
+          net() {
+            echo "network $(date -u +%H:%M:%S): spotify $(curl -s -m 15 -o /dev/null -w '%{http_code}' https://open.spotify.com/embed/playlist/6qI2GFUaf3GCeecJ3huGxB || true), youtube $(curl -s -m 15 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://music.youtube.com' -d '{"context":{"client":{"clientName":"WEB_REMIX","clientVersion":"1.20261201.01.00","hl":"en","gl":"US"}},"query":"Kill Bill SZA"}' 'https://music.youtube.com/youtubei/v1/search?prettyPrint=false' || true)"
+          }
           for T in ${{ matrix.tests }}; do
             W=${T#*/test}; O="out/$W"; mkdir -p "$O"
             printf %s "https://open.spotify.com/playlist/6qI2GFUaf3GCeecJ3huGxB" | xcrun simctl pbcopy "$D" || true
+            echo "copied: $(xcrun simctl pbpaste "$D" || true)"
+            net
             xcrun simctl io "$D" recordVideo --codec h264 --force "$O/video.mov" > /dev/null 2>&1 & V=$!
             xcodebuild test-without-building -project MusicApp.xcodeproj -scheme QueueTest -destination "id=$D" -derivedDataPath build \
               -only-testing:"QueueUITests/$T" -resultBundlePath "$RUNNER_TEMP/$W.xcresult" CODE_SIGNING_ALLOWED=NO > "$O/test.log" 2>&1 || true
             kill -INT $V || true; wait $V || true
             echo "=== $W"; grep -a -E "Test Case|error:|RESULT" "$O/test.log" | cut -c1-260 || true
-            C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data) && mv "$C"/Documents/*.png "$O/" 2>/dev/null; mv "$C/Documents/queuetest.txt" "$O/" && cat "$O/queuetest.txt" | cut -c1-400 || true
+            C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data || true)
+            mv "$C"/Documents/*.png "$O/" 2>/dev/null || true
+            mv "$C/Documents/queuetest.txt" "$O/" && cut -c1-400 "$O/queuetest.txt" || true
+            net
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$W.xcresult" --output-path "$O/shots" > /dev/null || true
             find "$O/shots" -type f ! -name "*.png" ! -name manifest.json -delete || true
           done
           cp ~/Library/Logs/DiagnosticReports/*MusicApp* out/ 2>/dev/null || true
 
       - uses: actions/upload-artifact@v7
+        id: keep
         if: always()
+        continue-on-error: true
         with: { name: "test-${{ matrix.name }}", path: out, retention-days: 7 }
+
+      - name: Upload again
+        if: always() && steps.keep.outcome == 'failure'
+        run: sleep 60
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.keep.outcome == 'failure'
+        with: { name: "test-${{ matrix.name }}", path: out, retention-days: 7, overwrite: true }
 
   # Queue logic tests (0.14.0): Sources/QueueLogic with Swift Testing, on Linux (cheaper minutes).
   # Runs in parallel with the build and never blocks the IPA (Nikola, 16 Dec).
