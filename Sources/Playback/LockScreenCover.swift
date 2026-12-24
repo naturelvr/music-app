@@ -18,7 +18,7 @@ final class LockScreenCover {
 
     /// iOS takes the still cover when the first picture comes too late (it doesn't say how late that is).
     /// Slower than this, and it is offered once more as soon as everything is there.
-    private static let patience: Duration = .seconds(2)
+    private nonisolated static let patience: Duration = .seconds(2)
     private static let isSupported = MPNowPlayingInfoCenter.supportedAnimatedArtworkKeys
         .contains(MPNowPlayingInfoProperty3x4AnimatedArtwork)
 
