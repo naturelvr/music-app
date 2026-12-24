@@ -11,7 +11,7 @@ struct ImportScreen: View {
     let onBack: () -> Void
 
     @State private var link = ""
-    @State private var linkProblem: ImportRequests.Problem?
+    @State private var linkProblem: (what: String, help: String)?
     @State private var opening: Task<Void, Never>?
     @State private var showPicker = false
     @State private var isReading = false
@@ -32,7 +32,7 @@ struct ImportScreen: View {
             SettingsGroupLabel(text: ImportStrings.linkLabel)
             SettingsGroup { linkField }
             if let linkProblem {
-                ImportProblemFoot(problem: ImportStrings.linkProblem(linkProblem))
+                ImportProblemFoot(problem: linkProblem)
             } else {
                 SettingsFoot(text: ImportStrings.linkFoot)
             }
@@ -119,7 +119,12 @@ struct ImportScreen: View {
                     .controlSize(.small)
                     .padding(.trailing, V.Paste.clearRight)
             } else if link.isEmpty {
-                PasteLinkButton { open($0) }
+                PasteLinkButton { pasted in
+                    switch pasted {
+                    case let .success(text): open(text)
+                    case let .failure(problem): linkProblem = ImportStrings.pasteProblem(problem)
+                    }
+                }
                     .padding(.trailing, V.Paste.right)
             } else {
                 Button { link = "" } label: {
@@ -152,7 +157,7 @@ struct ImportScreen: View {
                 link = ""
                 onOpen(.importJob(id))
             } catch {
-                if !Task.isCancelled { linkProblem = error }
+                if !Task.isCancelled { linkProblem = ImportStrings.linkProblem(error) }
             }
         }
     }

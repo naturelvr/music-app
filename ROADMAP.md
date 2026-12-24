@@ -138,6 +138,8 @@ shows what is in it.
   test, and developers report the same from real iPhones ([pushed pages](https://developer.apple.com/forums/thread/745337),
   [iOS 26](https://developer.apple.com/forums/thread/808914)). So iOS asks "Allow Paste?" when the link comes from another app. That can be turned
   off in iOS's Settings > Apps > Vela > Paste from Other Apps, and holding the field and choosing Paste never asks.
+- If iOS refuses the paste, or nothing was copied, a line under the field says so and what to do. **Only the phone can show the question
+  "Allow Paste?"**: the iOS 27 simulator can't, and refuses at once ([seen by others](https://github.com/stellar/freighter-mobile/pull/1045)).
 - **When YouTube refuses** (seen on GitHub's Mac: "Sorry...", HTTP 403), the import waits 5, 15, 45, then 60 s, says so, and goes on with one
   search a second. Nothing is lost. It also starts slower: at most five searches a second (it was about ten), because a refusal would
   hit playing and searching too. 1,000 songs take about four minutes.
