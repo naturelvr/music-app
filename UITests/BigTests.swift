@@ -62,7 +62,7 @@ final class BigTests: XCTestCase {
         for i in 1...3 { step(app, "12 next \(i)") { at(app, 310, 738).tap() } }
         step(app, "13 queue", wait: 3) { press(app, "Queue") }
         step(app, "14 queue scrolled") { scrollSheet(app) }
-        step(app, "15 player closed") { at(app, 200, 40).press(forDuration: 0.05, thenDragTo: at(app, 200, 700)) }
+        step(app, "15 player closed") { at(app, 200, 78).press(forDuration: 0.05, thenDragTo: at(app, 200, 700)) }
         step(app, "16 song held") { at(app, 180, 722).press(forDuration: 1.2) }
         step(app, "17 picker", wait: 3) { press(app, "Add to playlist") }
         step(app, "18 picker scrolled") { scrollSheet(app) }
