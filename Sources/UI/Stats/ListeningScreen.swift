@@ -87,7 +87,10 @@ struct ListeningScreen: View {
         if isOwn { lines.append(StatsStrings.period(stats.period)) }
         let first = edition.book.plays.first.map { Int($0.day) }
         if report.withoutDate > 0 {
-            if let since = edition.book.logSince { lines.append(StatsStrings.minutesSince(StatsDates.day(Date(timeIntervalSince1970: Double(since))))) }
+            if let since = edition.book.logSince.map({ StatsDates.day(Date(timeIntervalSince1970: Double($0))) }) {
+                // An imported history has minutes from before.
+                lines.append(first.map { $0 < since } ?? false ? StatsStrings.noMinutesBefore(since) : StatsStrings.minutesSince(since))
+            }
         } else if let first, let days = stats.period.days(today: edition.today), days.lowerBound < first, days.upperBound >= first,
                   edition.book.songs.contains(where: { $0.before > 0 }) {
             lines.append(StatsStrings.countedSince(first))

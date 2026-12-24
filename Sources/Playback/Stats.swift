@@ -185,7 +185,7 @@ final class FoundSongs {
     @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var saving: Task<Void, Never>?
 
-    private static let atOnce = 6
+    private static let atOnce = 3
 
     /// The song as Vela would play it; nil: only its name is known so far.
     func song(for copy: PlayBook.Copy) -> Song? {

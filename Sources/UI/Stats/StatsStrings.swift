@@ -25,6 +25,9 @@ enum StatsStrings {
     static func minutesSince(_ day: Int) -> String {
         String(format: String(localized: "stats.minutesSince", defaultValue: "Minutes are counted since %@."), date(day))
     }
+    static func noMinutesBefore(_ day: Int) -> String {
+        String(format: String(localized: "stats.noMinutesBefore", defaultValue: "Plays in Vela before %@ have no minutes."), date(day))
+    }
     static let withoutMinutes = String(localized: "stats.withoutMinutes", defaultValue: "Plays from YouTube’s history have no minutes.")
 
     // MARK: Your listening
@@ -142,7 +145,9 @@ enum StatsStrings {
     static let longestDayTitle = String(localized: "stats.longestDay", defaultValue: "Longest day")
     /// "4 Aug, 6 h 12 min"
     static func longestDay(_ day: Int, seconds: Int) -> String {
-        let time = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        let hours = seconds / 3600, left = SettingsStrings.number(seconds / 60 % 60)
+        let time = hours == 0 ? short(minutes: seconds / 60)
+            : String(format: String(localized: "stats.hoursAndMinutes", defaultValue: "%1$@ h %2$@ min"), SettingsStrings.number(hours), left)
         return StatsDates.date(day).formatted(.dateTime.day().month(.abbreviated)) + ", " + time
     }
     static let share = String(localized: "stats.share", defaultValue: "Share as a picture")
