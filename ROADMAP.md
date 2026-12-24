@@ -19,9 +19,18 @@ starts on 21 Dec 2026.
 
 ## How the next builds are made (Nikola, 24 Dec)
 
-As soon as a build is finished, the next one is started, up to and with 0.52.0. Everything Nikola has to decide is settled before that, so
-nothing is needed in between. After each build Nikola is told what to test. If the results haven't come by the end, there is one
-list of what to test for all of them.
+As soon as a build is finished, the next one is started, up to and with 0.51.0. After each build Nikola is told what to test. **Then it
+stops, before the clean-up:** Nikola gets one list for 0.49.0 to 0.51.0 and tests the whole app; the bugs and changes found go into 0.52.0.
+
+**Approved by Nikola on 24 Dec ("I approve of everything"):**
+1. Stats: tapping a song in the top lists opens its stats page, which has a Play button. Recently played still plays at once.
+2. A play counts from 30 seconds, also Vela's own ones. The numbers shown until now drop a little.
+3. Imported history is used for stats and for autoplay, not for Home.
+4. Clean-up: speed, texts, spacing and outdated code. Splitting `Player.swift` waits for the test results.
+5. Clean-up: the old test recordings (about 4.4 GB on the laptop) and Claude's finished test branches are deleted. IPAs and drawings stay.
+6. When GitHub has no free Mac, the same run is asked for again until it starts, instead of giving up after an hour.
+7. Small parts that weren't drawn: what is closest to the drawings, listed for Nikola afterwards.
+8. Bugs reported on the way go into the next build in line, no build of their own.
 
 ## 0.47.0 (done, b105; tested by Nikola 24 Dec: "everything works perfectly")
 
@@ -164,7 +173,7 @@ Formats: [Google's own description](https://developers.google.com/data-portabili
 
 ## 0.51.0: Full stats
 
-**Drawn on 24 Dec, not approved yet:** `build/mock51/51-1-listening.png` and `51-2-pages.png` (on the laptop only).
+**Drawn and approved by Nikola on 24 Dec:** `build/mock51/51-1-listening.png` and `51-2-pages.png` (on the laptop only).
 
 In Settings > Your listening, which exists already. No new tab. Drawn first.
 
@@ -182,8 +191,8 @@ later).
 
 ## 0.52.0: Clean-up
 
-No new features. The list is made just before, from what bothers Nikola in daily use. Known already:
-- `Player.swift` (3,700 lines) and the player screen are split into smaller parts.
+No new features. Starts only after Nikola has tested the whole app (24 Dec): the bugs and changes found then come first. Known already:
+- `Player.swift` (3,800 lines) and the player screen are split into smaller parts, once the test results are in.
 - The outdated Apple calls in `MovingCoverMaker.swift` are replaced.
 - Speed and memory with a large history and many playlists.
 - Texts, spacing and menus of the new pages checked against the rest of the app.
