@@ -2236,7 +2236,7 @@ final class Player {
             let stream = try await resolve(entry, urgent: true)
             let wait = stream.availableAt.timeIntervalSinceNow
             if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
-            metrics.recordQueueEvent("Import: listening to \(song.videoID), \(stream.source)")
+            metrics.recordQueueEvent("Import: listening to \(song.videoID), \(stream.source ?? "?")")
             return makeItem(stream, for: entry)
         } catch {
             metrics.recordQueueEvent("Import: \(song.videoID) can't be played: \(Self.shortReason(error))")
