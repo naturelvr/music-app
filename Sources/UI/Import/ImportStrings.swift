@@ -17,6 +17,7 @@ enum ImportStrings {
     // MARK: Start page
 
     static let linkLabel = String(localized: "import.linkLabel", defaultValue: "Playlist by link")
+    static let paste = String(localized: "import.paste", defaultValue: "Paste")
     static let linkHint = String(localized: "import.linkHint", defaultValue: "Paste a link")
     static let linkFoot = String(localized: "import.linkFoot",
                                  defaultValue: "From Spotify, Apple Music or YouTube Music. The playlist has to be public.")
@@ -262,6 +263,12 @@ enum ImportStrings {
             lines.append(job.isFromFile
                 ? String(format: String(localized: "import.leftOut.file", defaultValue: "The %@ to check are left out until you pick the right ones."), count)
                 : String(format: String(localized: "import.leftOut.other", defaultValue: "The %@ to check are left out until you pick the right one."), count))
+        }
+        let twice = job.found.count - job.songsToAdd
+        if twice == 1 {
+            lines.append(String(localized: "import.twice.one", defaultValue: "One was found twice and is added once."))
+        } else if twice > 1 {
+            lines.append(String(format: String(localized: "import.twice.other", defaultValue: "%@ were found twice and are added once."), SettingsStrings.number(twice)))
         }
         if let gone = goneLine(job) { lines.append(gone) }
         return lines.joined(separator: " ")
