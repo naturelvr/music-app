@@ -1,4 +1,5 @@
 import AVFoundation
+import UIKit
 
 /// What the player has to know about a moving cover's video, and its two blurred copies.
 struct MovingCoverInfo: Codable, Equatable, Sendable {
@@ -58,6 +59,16 @@ enum MovingCoverMaker {
                                width: 0, height: 0, softCount: 0, vividCount: 0)
     }
 
+    /// What the video shows first, in full size.
+    static func firstPicture(of file: URL) async -> UIImage? {
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: file))
+        generator.appliesPreferredTrackTransform = true
+        // The first picture isn't always at 0: take the nearest after it.
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = CMTime(seconds: 1, preferredTimescale: 600)
+        return (try? await generator.image(at: .zero).image).map { UIImage(cgImage: $0) }
+    }
+
     private static func open(_ file: URL) async throws -> (AVAssetReader, AVAssetReaderTrackOutput, frameRate: Double) {
         let asset = AVURLAsset(url: file, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
@@ -72,7 +83,7 @@ enum MovingCoverMaker {
         guard reader.canAdd(output) else { throw Failed(errorDescription: "can't read the video's format") }
         reader.add(output)
         guard reader.startReading() else {
-            throw Failed(errorDescription: "can't read the video: \(reader.error?.localizedDescription ?? "?")")
+            throw reader.error ?? Failed(errorDescription: "can't read the video")
         }
         return (reader, output, frameRate)
     }
@@ -98,7 +109,7 @@ enum MovingCoverMaker {
             }
         }
         guard reader.status == .completed, let start = firstTime, small.count > 2 else {
-            throw Failed(errorDescription: "the video stopped: \(reader.error?.localizedDescription ?? "too short")")
+            throw reader.error ?? Failed(errorDescription: "the video is too short")
         }
 
         let vivid = small.map { blurred($0, .vivid) }

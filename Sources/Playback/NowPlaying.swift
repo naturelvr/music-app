@@ -13,9 +13,11 @@ final class NowPlaying {
         let artist: String?
         let album: String?
         let artworkURL: URL?
+        /// What its moving cover is looked for with (0.48.0).
+        let coverSource: MovingCoverSource.Song?
         /// The real length, never AVPlayer's doubled one.
         let duration: Double?
-        let elapsed: Double
+        var elapsed: Double
         /// True only while sound is actually playing.
         let playing: Bool
         let playbackState: MPNowPlayingPlaybackState
@@ -43,15 +45,27 @@ final class NowPlaying {
     private let commands = MPRemoteCommandCenter.shared()
     private var artworkEntry: UUID?
     private var artwork: MPMediaItemArtwork?
+    private var artworkImage: UIImage?
     private var artworkTask: Task<Void, Never>?
     private var last: Snapshot?
+    private var lastAt = ContinuousClock.now
+    private var moving: LockScreenCover?
 
     init(handlers: Handlers) {
         Self.install(handlers, on: commands)
+        moving = LockScreenCover(log: handlers.log) { [weak self] in self?.refresh() }
+    }
+
+    /// A picture came in: the same again, with the time as it is by now.
+    private func refresh() {
+        guard var now = last else { return }
+        if now.playing { now.elapsed += (ContinuousClock.now - lastAt).milliseconds / 1000 }
+        update(now)
     }
 
     func update(_ snapshot: Snapshot) {
         last = snapshot
+        lastAt = .now
         commands.nextTrackCommand.isEnabled = snapshot.hasNext
         commands.previousTrackCommand.isEnabled = snapshot.hasCurrent
         commands.changePlaybackPositionCommand.isEnabled = snapshot.hasCurrent && snapshot.duration != nil
@@ -60,6 +74,7 @@ final class NowPlaying {
             artworkTask?.cancel()
             artworkEntry = nil
             artwork = nil
+            moving?.follow(nil, entryID: nil) { nil }
             center.nowPlayingInfo = nil
             center.playbackState = .stopped
             return
@@ -68,7 +83,11 @@ final class NowPlaying {
         if snapshot.entryID != artworkEntry {
             artworkEntry = snapshot.entryID
             artwork = nil
+            artworkImage = nil
             loadArtwork(for: snapshot)
+        }
+        moving?.follow(snapshot.coverSource, entryID: snapshot.entryID) { [weak self] in
+            self?.artworkEntry == snapshot.entryID ? self?.artworkImage : nil
         }
 
         var info: [String: Any] = [
@@ -88,6 +107,7 @@ final class NowPlaying {
         }
         if let index = snapshot.queueIndex { info[MPNowPlayingInfoPropertyPlaybackQueueIndex] = index }
         if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
+        if let artwork = moving?.artwork { info[MPNowPlayingInfoProperty3x4AnimatedArtwork] = artwork }
         center.nowPlayingInfo = info
         center.playbackState = snapshot.playbackState
     }
@@ -100,8 +120,9 @@ final class NowPlaying {
                                                                          height: Self.artworkPixels),
                   !Task.isCancelled, self.artworkEntry == entryID else { return }
             ArtworkLoader.shared.keepCurrent(image, of: url)
+            self.artworkImage = image
             self.artwork = Self.makeArtwork(Self.atMostVideoWide(image))
-            if let last = self.last { self.update(last) }
+            self.refresh()
         }
     }
 

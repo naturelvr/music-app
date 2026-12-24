@@ -5,6 +5,8 @@ enum MovingCoverSettings {
     /// Default on.
     static let isOnKey = "covers.moving"
     static let styleKey = "covers.movingStyle"
+
+    static var isOn: Bool { UserDefaults.standard.object(forKey: isOnKey) as? Bool ?? true }
 }
 
 /// What a moving cover does behind lyrics and queue.

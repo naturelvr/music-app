@@ -1002,6 +1002,7 @@ final class Player {
             artist: artist,
             album: entry?.song?.album,
             artworkURL: entry?.song?.artworkURL,
+            coverSource: entry?.song?.coverSource,
             duration: currentDuration,
             elapsed: elapsed.isFinite ? elapsed : 0,
             playing: state == .playing,
@@ -1018,6 +1019,8 @@ final class Player {
     func appMovedToBackground() {
         isInBackground = true
         updateBackgroundMarker()
+        // The switch "Moving covers" may have changed for the lock screen (0.48.0).
+        updateNowPlaying()
         saveNow()
         writeHeard()
     }
