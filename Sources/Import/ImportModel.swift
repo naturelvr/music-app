@@ -64,11 +64,15 @@ final class ImportModel {
     /// YouTube refused once: from then on one search after the other, until Vela is opened again.
     @ObservationIgnored private var isSlow = false
     @ObservationIgnored private var pausedUntil = ContinuousClock.now
+    @ObservationIgnored private var nextSearch = ContinuousClock.now
     /// For "About 5 minutes left".
     @ObservationIgnored private var pace: (since: ContinuousClock.Instant, done: Int)?
 
     /// Searches at the same time.
     private static let searches = 4
+    /// Between two searches, so that YouTube doesn't take a long list for a robot: that would also stop the music.
+    private static let gap = Duration.milliseconds(200)
+    private static let slowGap = Duration.seconds(1)
     private static let videosAtOnce = 100
     private static let pauses: [Duration] = [.seconds(5), .seconds(15), .seconds(45), .seconds(60)]
     private static let saveEvery: TimeInterval = 20
@@ -250,13 +254,17 @@ final class ImportModel {
 
     /// Takes one song after the other until all have an answer.
     private func worker(_ number: Int, of id: UUID) async {
-        while !Task.isCancelled, let job = self.job(id), job.stage == .finding {
+        while !Task.isCancelled, self.job(id)?.stage == .finding {
             let left = pausedUntil - .now
             if left > .zero {
                 try? await Task.sleep(for: min(left, .seconds(1)))
                 continue
             }
             if isSlow, number > 0 { return }
+            let turn = max(nextSearch, .now)
+            nextSearch = turn + (isSlow ? Self.slowGap : Self.gap)
+            try? await Task.sleep(until: turn)
+            guard !Task.isCancelled, pausedUntil <= .now, let job = self.job(id), job.stage == .finding else { continue }
             guard let place = job.waiting(1, except: running).first else {
                 // The last ones are with the other workers, which may give them back.
                 if running.isEmpty { return }
