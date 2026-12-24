@@ -8,8 +8,8 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 |---|---|---|
 | 0.47.0 | DJ in Crossfade, better moving covers, Player setting | Done, tested by Nikola 24 Dec |
 | 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Tested 24 Dec (b109): lock screen and lyrics good; line changes and the mixing look are fixed in 0.49.0 |
-| 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | **Built 24 Dec (b117), not tested by Nikola yet** |
-| 0.50.0 | Autoplay that learns | **Built 24 Dec (b118), not tested by Nikola yet** |
+| 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | Done (b117), tested by Nikola 24 Dec |
+| 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
 | 0.51.0 | Your listening becomes full stats | 0.49.0 |
 | 0.52.0 | Clean-up, no new features | |
 | later | Syncing, then the Linux app | A plan of its own |
@@ -21,6 +21,8 @@ starts on 21 Dec 2026.
 
 As soon as a build is finished, the next one is started, up to and with 0.51.0. After each build Nikola is told what to test. **Then it
 stops, before the clean-up:** Nikola gets one list for 0.49.0 to 0.51.0 and tests the whole app; the bugs and changes found go into 0.52.0.
+**24 Dec, evening:** 0.49.0 and 0.50.0 are tested, no bugs. Nikola tests 0.51.0 when it is built. Without bugs the clean-up goes on after that;
+bugs that are found go into it.
 
 **Approved by Nikola on 24 Dec ("I approve of everything"):**
 1. Stats: tapping a song in the top lists opens its stats page, which has a Play button. Recently played still plays at once.
