@@ -61,6 +61,8 @@ final class ImportModel {
     @ObservationIgnored private var answered = 0
     @ObservationIgnored private var failures: [Int: (count: Int, answeredBefore: Int)] = [:]
     @ObservationIgnored private var refusals = 0
+    /// YouTube refused once: from then on one search after the other, until Vela is opened again.
+    @ObservationIgnored private var isSlow = false
     @ObservationIgnored private var pausedUntil = ContinuousClock.now
     /// For "About 5 minutes left".
     @ObservationIgnored private var pace: (since: ContinuousClock.Instant, done: Int)?
@@ -240,20 +242,21 @@ final class ImportModel {
 
     private func find(_ id: UUID) async {
         await withTaskGroup(of: Void.self) { group in
-            for _ in 0..<Self.searches {
-                group.addTask { [weak self] in await self?.worker(id) }
+            for number in 0..<Self.searches {
+                group.addTask { [weak self] in await self?.worker(number, of: id) }
             }
         }
     }
 
     /// Takes one song after the other until all have an answer.
-    private func worker(_ id: UUID) async {
+    private func worker(_ number: Int, of id: UUID) async {
         while !Task.isCancelled, let job = self.job(id), job.stage == .finding {
             let left = pausedUntil - .now
             if left > .zero {
                 try? await Task.sleep(for: min(left, .seconds(1)))
                 continue
             }
+            if isSlow, number > 0 { return }
             guard let place = job.waiting(1, except: running).first else {
                 // The last ones are with the other workers, which may give them back.
                 if running.isEmpty { return }
@@ -338,6 +341,7 @@ final class ImportModel {
             guard pausedUntil <= .now else { return }
             pausedUntil = .now + Self.pauses[min(refusals, Self.pauses.count - 1)]
             refusals += 1
+            isSlow = true
             // The first pause is short: nothing to say yet.
             if refusals > 1 { waiting = .refused }
             metrics.recordQueueEvent("Import: YouTube refused, pause \(refusals): \(BrowseFailure.detail(error))")

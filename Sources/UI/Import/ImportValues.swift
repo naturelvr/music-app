@@ -9,9 +9,7 @@ enum ImportValues {
     enum Colours {
         /// "Paste a link": the text at 40%.
         static let hint = SettingsValues.Colours.text.opacity(0.4)
-        /// "Paste": white 14% on the group's 7% on black. iOS wants a solid colour.
-        static let paste = UIColor(white: 0.2, alpha: 1)
-        static let pasteText = UIColor(red: 0xF4 / 255, green: 0xF6 / 255, blue: 0xF7 / 255, alpha: 1)
+        static let paste = Color.white.opacity(0.14)
         static let pillText = Color(red: 0x0B / 255, green: 0x0C / 255, blue: 0x0D / 255)
         static let track = Color.white.opacity(0.14)
         /// The box of a song that wasn't found.
@@ -30,8 +28,7 @@ enum ImportValues {
     enum Paste {
         static let width: CGFloat = 80
         static let height: CGFloat = 32
-        static let mostWidth: CGFloat = 130
-        static let mostHeight: CGFloat = 44
+        static let textSize: CGFloat = 15
         static let right: CGFloat = 14
         static let clear: CGFloat = 18
         static let clearRight: CGFloat = 18

@@ -34,6 +34,11 @@ enum QueueTest {
         let env = ProcessInfo.processInfo.environment
         guard let scenario = env["QUEUE_TEST"] else { return }
         log("=== \(scenario) ===")
+        // Nothing left from the test before.
+        if env["KEEP"] != "1" {
+            for file in (try? FileManager.default.contentsOfDirectory(at: .applicationSupportDirectory, includingPropertiesForKeys: nil)) ?? []
+            where file.lastPathComponent.hasPrefix("import") { try? FileManager.default.removeItem(at: file) }
+        }
         let defaults = UserDefaults.standard
         defaults.set(AutoplayLab.isOn, forKey: PlaybackSettings.autoplayKey)
         defaults.set(env["CROSSFADE"] == "1", forKey: PlaybackSettings.crossfadeKey)
@@ -69,7 +74,6 @@ enum QueueTest {
         store.savePosition(.init(currentID: current, position: position))
         watchLockScreen()
         if let text = env["PASTE"] { UIPasteboard.general.string = text }
-        if env["PASTELAB"] == "1" { Task { try? await Task.sleep(for: .seconds(3)); PasteLab.show() } }
         if AutoplayLab.isOn { Task { await AutoplayLab.run() } }
         if StatsLab.isOn { Task { await StatsLab.run() } }
         if env["SOURCES"] == "1" { Task { await sources() } }

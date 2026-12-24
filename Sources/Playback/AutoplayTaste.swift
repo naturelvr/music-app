@@ -22,7 +22,7 @@ final class AutoplayTaste {
 
     /// Worked out again after this many seconds.
     private static let goodFor: TimeInterval = 5 * 60
-    private static let mostFavourites = 1500
+    nonisolated private static let mostFavourites = 1500
 
     init(history: PlayHistory, likes: LikedSongs, imported: @escaping () -> ImportedHistoryStore) {
         self.history = history
