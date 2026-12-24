@@ -242,6 +242,7 @@ extension StatsYear {
     }
 }
 
+@MainActor
 extension PageServices {
     /// A song from the statistics; one that is only a name is looked for first.
     func playFromStats(_ copy: PlayBook.Copy) {
