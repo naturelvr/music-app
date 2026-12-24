@@ -17,10 +17,11 @@ struct ArtistPickingTests {
     @Test func pickAndLetGo() {
         var page = ArtistPicking()
         page.addPopular(artists("a", "b"))
-        #expect(page.toggle(artist("b")))
-        #expect(page.toggle(artist("a")))
+        let first = page.toggle(artist("b")), second = page.toggle(artist("a"))
+        #expect(first && second)
         #expect(page.picked.map(\.id) == ["b", "a"])
-        #expect(!page.toggle(artist("b")))
+        let again = page.toggle(artist("b"))
+        #expect(!again)
         #expect(!page.isPicked("b"))
         // Still on the page.
         #expect(page.shown.map(\.id) == ["a", "b"])
