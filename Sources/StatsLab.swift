@@ -62,7 +62,9 @@ enum StatsLab {
 
         // Vela's own: some plays from before the log, and the last days.
         for (n, name) in ["Blinding Lights The Weeknd", "Kill Bill SZA", "Not Like Us Kendrick Lamar", "Creep Radiohead", "Birds of a Feather Billie Eilish"].enumerated() {
-            guard let song = (try? await YTMusicSearch().filtered(name, inVideos: false))?.first.map({ ImportCandidate($0).song }) else { say("not found: \(name)"); continue }
+            var found: [Song] = []
+            do { found = try await YTMusicSearch().filtered(name, inVideos: false).map { ImportCandidate($0).song } } catch { say("search: \(error)") }
+            guard let song = found.first else { say("not found: \(name)"); continue }
             for k in 0..<(9 - n) {
                 let at = Date().addingTimeInterval(-Double(day) * (k < 4 ? 20 + Double(k) : Double(k - 4)) - Double(n) * 900)
                 model.history.record(song, at: at)
