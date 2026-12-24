@@ -8,15 +8,29 @@ enum BigLab {
 
     private static func say(_ s: String) { QueueTest.log("BIG \(s)") }
 
-    /// Notes every time the main thread doesn't answer for more than 30 ms.
-    nonisolated static func watch() {
+    /// SIZE=small: a library as most have it, for comparison.
+    nonisolated static let isSmall = ProcessInfo.processInfo.environment["SIZE"] == "small"
+
+    /// Notes every time the main thread doesn't answer for more than 30 ms, and what it was doing.
+    static func watch() {
+        StallSampler.begin()
         let thread = Thread {
+            // The first time without holding it: whatever Swift sets up once.
+            StallSampler.take(0, hold: false)
+            _ = StallSampler.report(1)
             while true {
                 let answered = DispatchSemaphore(value: 0), began = ContinuousClock.now
                 DispatchQueue.main.async { answered.signal() }
-                answered.wait()
+                var looks = 0
+                if answered.wait(timeout: .now() + .milliseconds(16)) == .timedOut {
+                    while looks < StallSampler.most, answered.wait(timeout: .now() + .milliseconds(4)) == .timedOut {
+                        StallSampler.take(looks, hold: true)
+                        looks += 1
+                    }
+                    if looks == StallSampler.most { answered.wait() }
+                }
                 let ms = (ContinuousClock.now - began).milliseconds
-                if ms > 30 { QueueTest.log("MAIN stood still \(Int(ms)) ms") }
+                if ms > 30 { QueueTest.log("MAIN stood still \(Int(ms)) ms | \(StallSampler.report(looks))") }
                 Thread.sleep(forTimeInterval: 0.004)
             }
         }
@@ -52,8 +66,8 @@ enum BigLab {
         let own = URL.applicationSupportDirectory.appending(path: "PlaylistCovers")
         try? FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
         var next = 0
-        let playlists = (0..<100).map { p -> Playlist in
-            let count = p == 0 ? 3000 : p == 1 ? 1000 : 163
+        let playlists = (0..<(isSmall ? 8 : 100)).map { p -> Playlist in
+            let count = isSmall ? 40 : p == 0 ? 3000 : p == 1 ? 1000 : 163
             let id = UUID()
             var file: String?
             if p >= 2, p < 32 {
@@ -70,16 +84,16 @@ enum BigLab {
             return Playlist(id: id, name: "Playlist \(p + 1)", createdAt: now.addingTimeInterval(-Double(p) * 86_400), songs: songs, description: nil, coverFile: file)
         }
         write(playlists, "playlists")
-        write((0..<3000).map { n -> LikedSongs.Entry in
+        write((0..<(isSmall ? 60 : 3000)).map { n -> LikedSongs.Entry in
             let s = song(n * 5)
             return .init(videoID: s.videoID, title: s.title, artist: s.artist, album: s.album, duration: s.duration, artworkURL: s.artworkURL, isExplicit: false, likedAt: now.addingTimeInterval(-Double(n) * 600))
         }, "liked-songs")
-        write((0..<500).map { n -> PlayHistory.Entry in
+        write((0..<(isSmall ? 100 : 500)).map { n -> PlayHistory.Entry in
             let s = song(n * 7)
             return .init(videoID: s.videoID, title: s.title, artist: s.artist, album: s.album, duration: s.duration, artworkURL: s.artworkURL, playCount: 1 + 500 / (n + 1), lastPlayed: now.addingTimeInterval(-Double(n) * 900))
         }, "play-history")
         var plays = ImportedPlays()
-        for k in 0..<100_000 {
+        for k in 0..<(isSmall ? 500 : 100_000) {
             let n = (k * 7919) % 9000
             plays.add(.init(title: "Song number \(n) of the very large library", artist: "Artist \(n % 1900)", album: "Album \(n % 4000)"),
                       start: Int(now.timeIntervalSince1970) - 2_000_000 - k * 1500, seconds: 60 + k % 200, end: .finished)
@@ -94,7 +108,7 @@ enum BigLab {
             try? FileManager.default.copyItem(at: source, to: SavedSongs.folder.appending(path: song(n).videoID + ".m4a"))
         }
         let log = PlayLog()
-        for k in 0..<3000 { log.heard(log.start(song(k % 700), byAutoplay: k % 3 == 0, at: now.addingTimeInterval(-Double(k) * 1200)), seconds: 180) }
+        for k in 0..<(isSmall ? 300 : 3000) { log.heard(log.start(song(k % 700), byAutoplay: k % 3 == 0, at: now.addingTimeInterval(-Double(k) * 1200)), seconds: 180) }
         Task {
             say("log: \(await log.text().utf8.count / 1024) KB")
             CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("vela.big" as CFString), nil, nil, true)
@@ -127,9 +141,10 @@ enum BigLab {
         time("open history again") { _ = PlayHistory() }
         try? await Task.sleep(for: .seconds(1))
         let backup = Backup(playlists: model.playlists, likes: model.likes, collections: model.collections, history: model.history, imported: model.imports.history)
-        time("backup: is all loaded") { _ = backup.isLoaded }
-        time("backup: is it empty") { _ = backup.isEmpty }
-        let began = ContinuousClock.now
+        var began = ContinuousClock.now
+        let ready = await backup.isLoaded(), empty = await backup.isEmpty()
+        say("backup: loaded \(ready), empty \(empty), in \(Int((ContinuousClock.now - began).milliseconds)) ms")
+        began = ContinuousClock.now
         let data = try? await backup.make()
         say("backup: \((data?.count ?? 0) / 1024) KB in \(Int((ContinuousClock.now - began).milliseconds)) ms")
         try? await Task.sleep(for: .seconds(1))
