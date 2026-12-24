@@ -84,6 +84,12 @@ struct SettingsScreen: View {
                                          ? BackupStrings.weeklyStopped : SettingsStrings.cacheLine(cache.text)) {
                     onOpen(.settingsStorage)
                 }
+                SettingsDivider()
+                SettingsCategoryCell(glyph: .incoming, title: ImportStrings.title, subtitle: importLine) {
+                    onOpen(.importMusic)
+                    // Back leads to the page where everything starts.
+                    if let running = services.imports.current { onOpen(.importJob(running.id)) }
+                }
             }
             .padding(.top, S.Group.gapAbove)
 
@@ -97,6 +103,10 @@ struct SettingsScreen: View {
         .task(id: history.entries.first?.lastPlayed) {
             await history.listening.refresh(history, likes: services.likes)
         }
+    }
+
+    private var importLine: String {
+        services.imports.current.map { ImportStrings.findingLine(done: $0.done, of: $0.songs.count) } ?? ImportStrings.settingsSub
     }
 
     private func listeningCard(name: String?, plays: Int, songs: Int) -> some View {
@@ -171,9 +181,9 @@ struct ListeningScreen: View {
             .padding(.horizontal, S.Period.side)
 
             HStack(spacing: S.Stats.gap) {
-                statTile(SettingsStrings.number(report.minutes), SettingsStrings.minutesLabel)
-                statTile(SettingsStrings.number(report.plays), SettingsStrings.playsLabel)
-                statTile(SettingsStrings.number(report.songs.count), SettingsStrings.songsLabel)
+                SettingsStatTile(value: SettingsStrings.number(report.minutes), label: SettingsStrings.minutesLabel)
+                SettingsStatTile(value: SettingsStrings.number(report.plays), label: SettingsStrings.playsLabel)
+                SettingsStatTile(value: SettingsStrings.number(report.songs.count), label: SettingsStrings.songsLabel)
             }
             .padding(.horizontal, S.Stats.side)
             .padding(.top, S.Period.gapBelow)
@@ -224,25 +234,6 @@ struct ListeningScreen: View {
     private func rows(_ ranked: [ListeningStats.Song], of report: Listening.Report) -> [PlayedSong] {
         let byID = Dictionary(report.songs.map { ($0.videoID, $0) }, uniquingKeysWith: { first, _ in first })
         return ranked.compactMap { byID[$0.id] }
-    }
-
-    private func statTile(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value)
-                .font(.system(size: S.Stats.valueSize, weight: .bold))
-                .tracking(-0.3)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Text(label)
-                .font(.system(size: S.Stats.labelSize))
-                .foregroundStyle(C.muted)
-        }
-        .padding(.horizontal, S.Stats.padding)
-        .padding(.top, S.Stats.padding)
-        .padding(.bottom, S.Stats.paddingBottom)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(C.groupFill, in: .rect(cornerRadius: S.Stats.radius))
-        .overlay { RoundedRectangle(cornerRadius: S.Stats.radius).strokeBorder(C.groupBorder, lineWidth: 1) }
     }
 
     /// Opens the artist's page, found from their most played song (0.26.0).
@@ -630,6 +621,31 @@ struct SettingsGroup<Content: View>: View {
     }
 }
 
+/// A number with its name: "1,248 plays".
+struct SettingsStatTile: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value)
+                .font(.system(size: S.Stats.valueSize, weight: .bold))
+                .tracking(-0.3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(label)
+                .font(.system(size: S.Stats.labelSize))
+                .foregroundStyle(C.muted)
+        }
+        .padding(.horizontal, S.Stats.padding)
+        .padding(.top, S.Stats.padding)
+        .padding(.bottom, S.Stats.paddingBottom)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(C.groupFill, in: .rect(cornerRadius: S.Stats.radius))
+        .overlay { RoundedRectangle(cornerRadius: S.Stats.radius).strokeBorder(C.groupBorder, lineWidth: 1) }
+    }
+}
+
 /// A group's small label ("ACCENT COLOUR", "BACKUP").
 struct SettingsGroupLabel: View {
     let text: String
@@ -824,13 +840,14 @@ struct SettingsChevron: View {
 
 /// The categories' signs: Apple's, filled (0.41.0), each with its drawn width.
 enum SettingsGlyph {
-    case play, brush, disk
+    case play, brush, disk, incoming
 
     var symbol: String {
         switch self {
         case .play: AppSymbol.play
         case .brush: AppSymbol.brush
         case .disk: AppSymbol.disk
+        case .incoming: AppSymbol.incoming
         }
     }
 
@@ -839,6 +856,7 @@ enum SettingsGlyph {
         case .play: 13.5
         case .brush: 17
         case .disk: 19
+        case .incoming: 16
         }
     }
 }

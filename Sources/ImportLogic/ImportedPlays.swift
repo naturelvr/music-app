@@ -29,8 +29,9 @@ struct ImportedPlays: Codable, Equatable, Sendable {
     static let countsFrom = 30
 
     private(set) var songs: [Song] = []
-    /// Four numbers for each play (song, start, seconds or -1, end), so that 100,000 plays are a small file.
-    private var numbers: [Int] = []
+    /// Four numbers for each play (song, start, seconds or -1, end), saved as bytes: 100,000 plays are read in
+    /// a moment and stay a small file.
+    private var numbers: [Int32] = []
     private var places: [Song: Int] = [:]
 
     private enum CodingKeys: String, CodingKey { case songs, numbers }
@@ -40,12 +41,21 @@ struct ImportedPlays: Codable, Equatable, Sendable {
     init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         songs = try values.decode([Song].self, forKey: .songs)
-        numbers = try values.decode([Int].self, forKey: .numbers)
-        guard numbers.count.isMultiple(of: 4),
-              stride(from: 0, to: numbers.count, by: 4).allSatisfy({ songs.indices.contains(numbers[$0]) }) else {
+        let bytes = try values.decode(Data.self, forKey: .numbers)
+        numbers = bytes.withUnsafeBytes { raw in
+            (0..<raw.count / 4).map { Int32(littleEndian: raw.loadUnaligned(fromByteOffset: $0 * 4, as: Int32.self)) }
+        }
+        guard bytes.count.isMultiple(of: 16),
+              stride(from: 0, to: numbers.count, by: 4).allSatisfy({ songs.indices.contains(Int(numbers[$0])) }) else {
             throw DecodingError.dataCorruptedError(forKey: .numbers, in: values, debugDescription: "plays without a song")
         }
         places = Dictionary(songs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(songs, forKey: .songs)
+        try values.encode(numbers.map(\.littleEndian).withUnsafeBytes { Data($0) }, forKey: .numbers)
     }
 
     static func == (a: Self, b: Self) -> Bool { a.songs == b.songs && a.numbers == b.numbers }
@@ -55,22 +65,22 @@ struct ImportedPlays: Codable, Equatable, Sendable {
 
     var plays: [Play] {
         stride(from: 0, to: numbers.count, by: 4).map { i in
-            Play(song: numbers[i], start: numbers[i + 1], seconds: numbers[i + 2] < 0 ? nil : numbers[i + 2],
-                 end: End(rawValue: numbers[i + 3]) ?? .unknown)
+            Play(song: Int(numbers[i]), start: Int(numbers[i + 1]), seconds: numbers[i + 2] < 0 ? nil : Int(numbers[i + 2]),
+                 end: End(rawValue: Int(numbers[i + 3])) ?? .unknown)
         }
     }
 
     /// Plays of at least 30 seconds, and those without a length.
     var counted: Int {
-        stride(from: 2, to: numbers.count, by: 4).reduce(0) { $0 + (numbers[$1] < 0 || numbers[$1] >= Self.countsFrom ? 1 : 0) }
+        stride(from: 2, to: numbers.count, by: 4).reduce(0) { $0 + (numbers[$1] < 0 || Int(numbers[$1]) >= Self.countsFrom ? 1 : 0) }
     }
 
     /// When the first and the last play began.
     var span: ClosedRange<Date>? {
         var first = Int.max, last = Int.min
         for i in stride(from: 1, to: numbers.count, by: 4) {
-            first = min(first, numbers[i])
-            last = max(last, numbers[i])
+            first = min(first, Int(numbers[i]))
+            last = max(last, Int(numbers[i]))
         }
         guard first <= last else { return nil }
         return Date(timeIntervalSince1970: Double(first))...Date(timeIntervalSince1970: Double(last))
@@ -82,7 +92,7 @@ struct ImportedPlays: Codable, Equatable, Sendable {
             songs.append(song)
             places[song] = place
         }
-        numbers += [place, start, seconds.map { max($0, 0) } ?? -1, end.rawValue]
+        numbers += [place, start, seconds.map { max($0, 0) } ?? -1, end.rawValue].map(Int32.init(clamping:))
     }
 
     mutating func add(_ other: ImportedPlays) {

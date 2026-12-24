@@ -2702,6 +2702,1426 @@
           }
         }
       }
+    },
+    "import.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import music"
+          }
+        }
+      }
+    },
+    "import.settingsSub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify, Apple Music, YouTube Music"
+          }
+        }
+      }
+    },
+    "import.findingLine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding songs, %@"
+          }
+        }
+      }
+    },
+    "import.progress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@"
+          }
+        }
+      }
+    },
+    "import.linkLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist by link"
+          }
+        }
+      }
+    },
+    "import.linkHint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a link"
+          }
+        }
+      }
+    },
+    "import.linkFoot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Spotify, Apple Music or YouTube Music. The playlist has to be public."
+          }
+        }
+      }
+    },
+    "import.clearLink" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear link"
+          }
+        }
+      }
+    },
+    "import.everythingLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything else"
+          }
+        }
+      }
+    },
+    "import.chooseFile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a file"
+          }
+        }
+      }
+    },
+    "import.chooseFoot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liked songs, all your playlists and what you listened to, from the file the service sends you."
+          }
+        }
+      }
+    },
+    "import.getLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get your file"
+          }
+        }
+      }
+    },
+    "import.getFoot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You ask for it on their website. It can take a few days."
+          }
+        }
+      }
+    },
+    "import.beta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        }
+      }
+    },
+    "import.unfinishedLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not finished"
+          }
+        }
+      }
+    },
+    "import.link.notThere" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This playlist can’t be opened."
+          }
+        }
+      }
+    },
+    "import.link.notThereHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s private, or the link is old. Make it public for a moment, or use your file."
+          }
+        }
+      }
+    },
+    "import.link.notAPlaylist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This isn’t a playlist’s link."
+          }
+        }
+      }
+    },
+    "import.link.notAPlaylistHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the playlist in the other app, tap Share and copy the link."
+          }
+        }
+      }
+    },
+    "import.link.offline" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No internet."
+          }
+        }
+      }
+    },
+    "import.link.offlineHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again when you’re back online."
+          }
+        }
+      }
+    },
+    "import.link.noAnswer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service didn’t answer."
+          }
+        }
+      }
+    },
+    "import.link.noAnswerHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again in a moment, or use your file."
+          }
+        }
+      }
+    },
+    "import.file.unknown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no music in this file."
+          }
+        }
+      }
+    },
+    "import.file.unknownHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the file the service sent you, just as it came."
+          }
+        }
+      }
+    },
+    "import.file.several" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These files are from different services."
+          }
+        }
+      }
+    },
+    "import.file.severalHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the files of one service at a time."
+          }
+        }
+      }
+    },
+    "import.file.damaged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is damaged."
+          }
+        }
+      }
+    },
+    "import.file.damagedHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download it again from the service."
+          }
+        }
+      }
+    },
+    "import.file.password" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file has a password."
+          }
+        }
+      }
+    },
+    "import.file.passwordHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open it in Files first, then choose the folder."
+          }
+        }
+      }
+    },
+    "import.file.tooLarge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is too large."
+          }
+        }
+      }
+    },
+    "import.file.tooLargeHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask the service for only the music part."
+          }
+        }
+      }
+    },
+    "import.file.unreadable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file couldn’t be opened."
+          }
+        }
+      }
+    },
+    "import.file.unreadableHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again, or save it on your iPhone first."
+          }
+        }
+      }
+    },
+    "import.historyLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported history"
+          }
+        }
+      }
+    },
+    "import.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "import.removeTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove your %@ history?"
+          }
+        }
+      }
+    },
+    "import.removeMessage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the imported plays go. Playlists, liked songs and what you played in Vela stay."
+          }
+        }
+      }
+    },
+    "import.plays.year" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@"
+          }
+        }
+      }
+    },
+    "import.plays.years" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ to %@"
+          }
+        }
+      }
+    },
+    "import.guide.spotify.1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in on Spotify’s privacy page."
+          }
+        }
+      }
+    },
+    "import.guide.spotify.2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under Download your data, tick **Account data** and **Extended streaming history**."
+          }
+        }
+      }
+    },
+    "import.guide.spotify.3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify emails you. Confirm it there."
+          }
+        }
+      }
+    },
+    "import.guide.spotify.4" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later it emails you a link for each file. Save the files on your iPhone."
+          }
+        }
+      }
+    },
+    "import.guide.spotify.5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose each one under Import music."
+          }
+        }
+      }
+    },
+    "import.guide.spotify.button" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Spotify’s page"
+          }
+        }
+      }
+    },
+    "import.guide.spotify.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account data has your playlists, liked songs and the last year of listening. Extended streaming history has all of it since you joined. They come as two files."
+          }
+        }
+      }
+    },
+    "import.guide.apple.1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in at privacy.apple.com."
+          }
+        }
+      }
+    },
+    "import.guide.apple.2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap **Request a copy of your data**."
+          }
+        }
+      }
+    },
+    "import.guide.apple.3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tick **Apple Media Services information**, then Continue."
+          }
+        }
+      }
+    },
+    "import.guide.apple.4" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple tells you when it’s ready. Download it within 14 days."
+          }
+        }
+      }
+    },
+    "import.guide.apple.5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the file under Import music."
+          }
+        }
+      }
+    },
+    "import.guide.apple.button" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Apple’s page"
+          }
+        }
+      }
+    },
+    "import.guide.apple.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file has your library, your playlists and what you listened to."
+          }
+        }
+      }
+    },
+    "import.guide.youtube.1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in at takeout.google.com."
+          }
+        }
+      }
+    },
+    "import.guide.youtube.2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deselect all, then tick only **YouTube and YouTube Music**."
+          }
+        }
+      }
+    },
+    "import.guide.youtube.3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under **Multiple formats**, set history to **JSON**."
+          }
+        }
+      }
+    },
+    "import.guide.youtube.4" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create the export. Google emails you a link that works for about 7 days."
+          }
+        }
+      }
+    },
+    "import.guide.youtube.5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the file under Import music."
+          }
+        }
+      }
+    },
+    "import.guide.youtube.button" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Google’s page"
+          }
+        }
+      }
+    },
+    "import.guide.youtube.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file has your playlists, your library and what you listened to. Google doesn’t say how long you listened, so these plays have no minutes."
+          }
+        }
+      }
+    },
+    "import.guide.privacy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You sign in with %@, in Safari. Vela never sees your password."
+          }
+        }
+      }
+    },
+    "import.inFileLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In your file"
+          }
+        }
+      }
+    },
+    "import.playlists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlists"
+          }
+        }
+      }
+    },
+    "import.allPlaylists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All playlists"
+          }
+        }
+      }
+    },
+    "import.all" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "import.none" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "import.playlist.one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 playlist"
+          }
+        }
+      }
+    },
+    "import.playlist.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ playlists"
+          }
+        }
+      }
+    },
+    "import.playlistsAndSongs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@"
+          }
+        }
+      }
+    },
+    "import.likedSongs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liked songs"
+          }
+        }
+      }
+    },
+    "import.librarySongs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs in your library"
+          }
+        }
+      }
+    },
+    "import.libraryLine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, for Liked songs"
+          }
+        }
+      }
+    },
+    "import.listeningHistory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening history"
+          }
+        }
+      }
+    },
+    "import.onlyAdds" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only adds what’s missing. Nothing in Vela is changed or removed."
+          }
+        }
+      }
+    },
+    "import.continue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "import.unread" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@ couldn’t be read and are left out."
+          }
+        }
+      }
+    },
+    "import.unreadableHistory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The listening history is a web page, which Vela can’t read. Ask Google again and choose JSON."
+          }
+        }
+      }
+    },
+    "import.unreadFile.one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is damaged and left out."
+          }
+        }
+      }
+    },
+    "import.unreadFile.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” and %@ more are damaged and left out."
+          }
+        }
+      }
+    },
+    "import.finding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding songs"
+          }
+        }
+      }
+    },
+    "import.canLeave" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can leave this page. If you close Vela, it goes on when you open it again."
+          }
+        }
+      }
+    },
+    "import.offline" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No internet. It goes on when you’re back online."
+          }
+        }
+      }
+    },
+    "import.refused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube isn’t answering right now. It tries again by itself."
+          }
+        }
+      }
+    },
+    "import.minutesLeft.one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About a minute left."
+          }
+        }
+      }
+    },
+    "import.minutesLeft.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@ minutes left."
+          }
+        }
+      }
+    },
+    "import.foundOf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ found"
+          }
+        }
+      }
+    },
+    "import.findingIn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding, %@"
+          }
+        }
+      }
+    },
+    "import.next" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        }
+      }
+    },
+    "import.foundTile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "found"
+          }
+        }
+      }
+    },
+    "import.addedTile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "added"
+          }
+        }
+      }
+    },
+    "import.toCheckTile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to check"
+          }
+        }
+      }
+    },
+    "import.notFoundTile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not found"
+          }
+        }
+      }
+    },
+    "import.toCheck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To check"
+          }
+        }
+      }
+    },
+    "import.notFound" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not found"
+          }
+        }
+      }
+    },
+    "import.goneVideo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed from YouTube"
+          }
+        }
+      }
+    },
+    "import.found" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found"
+          }
+        }
+      }
+    },
+    "import.added" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        }
+      }
+    },
+    "import.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add %@"
+          }
+        }
+      }
+    },
+    "import.openPlaylist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open playlist"
+          }
+        }
+      }
+    },
+    "import.openLibrary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open library"
+          }
+        }
+      }
+    },
+    "import.andPlays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "And %@ to your history."
+          }
+        }
+      }
+    },
+    "import.leftOut.one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The one to check is left out until you pick the right one."
+          }
+        }
+      }
+    },
+    "import.leftOut.file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %@ to check are left out until you pick the right ones."
+          }
+        }
+      }
+    },
+    "import.leftOut.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %@ to check are left out until you pick the right one."
+          }
+        }
+      }
+    },
+    "import.inLibrary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is in your library."
+          }
+        }
+      }
+    },
+    "import.allInLibrary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything is in your library."
+          }
+        }
+      }
+    },
+    "import.playsKept" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ are in your history."
+          }
+        }
+      }
+    },
+    "import.gone.one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more song isn’t on YouTube any longer."
+          }
+        }
+      }
+    },
+    "import.gone.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ more songs aren’t on YouTube any longer."
+          }
+        }
+      }
+    },
+    "import.cut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By link, %@ shows only the first %@ songs."
+          }
+        }
+      }
+    },
+    "import.cut.rest" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other %@ are in the file it sends you."
+          }
+        }
+      }
+    },
+    "import.cut.restUnknown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rest is in the file it sends you."
+          }
+        }
+      }
+    },
+    "import.getYourFile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get your file"
+          }
+        }
+      }
+    },
+    "import.cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel import"
+          }
+        }
+      }
+    },
+    "import.cancelTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel this import?"
+          }
+        }
+      }
+    },
+    "import.cancelMessage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing is added. You can choose the file again later."
+          }
+        }
+      }
+    },
+    "import.keep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep going"
+          }
+        }
+      }
+    },
+    "import.leaveOut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave out the rest"
+          }
+        }
+      }
+    },
+    "import.status.ready" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ to add"
+          }
+        }
+      }
+    },
+    "import.status.toCheck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ to check"
+          }
+        }
+      }
+    },
+    "import.which" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which one is it?"
+          }
+        }
+      }
+    },
+    "import.onService" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %@: %@"
+          }
+        }
+      }
+    },
+    "import.pickHint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a cover to listen, tap a song to pick it."
+          }
+        }
+      }
+    },
+    "import.noneOfThese" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of these"
+          }
+        }
+      }
+    },
+    "import.listen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listen"
+          }
+        }
+      }
+    },
+    "import.stopListening" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "import.reason.otherArtist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By another artist"
+          }
+        }
+      }
+    },
+    "import.reason.notVersion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not the %@ version"
+          }
+        }
+      }
+    },
+    "import.reason.otherTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another title"
+          }
+        }
+      }
+    },
+    "import.reason.maybeClean" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maybe the clean version"
+          }
+        }
+      }
+    },
+    "import.reason.video" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music video"
+          }
+        }
+      }
+    },
+    "import.reason.upload" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploaded video"
+          }
+        }
+      }
+    },
+    "import.reason.several" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are several versions"
+          }
+        }
+      }
+    },
+    "import.reason.longer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ longer"
+          }
+        }
+      }
+    },
+    "import.reason.shorter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ shorter"
+          }
+        }
+      }
+    },
+    "import.version.remix" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remix"
+          }
+        }
+      }
+    },
+    "import.version.demo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo"
+          }
+        }
+      }
+    },
+    "import.version.session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session"
+          }
+        }
+      }
+    },
+    "import.version.8d" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8D version"
+          }
+        }
+      }
+    },
+    "import.version" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ version"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

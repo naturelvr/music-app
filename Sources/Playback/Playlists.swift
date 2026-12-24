@@ -180,6 +180,52 @@ final class Playlists {
         save()
     }
 
+    // MARK: Import (0.49.0)
+
+    struct Imported {
+        var name: String
+        /// In the playlist's order.
+        var songs: [Song]
+        /// It was added before; nil: the playlist with this name, or a new one.
+        var playlistID: UUID?
+    }
+
+    /// Adds what is missing: a playlist with the same name only gets the songs it lacks, each after the song
+    /// before it in `songs`. Lists without songs make no playlist. Written once.
+    func addImported(_ lists: [Imported], at date: Date = Date()) -> (ids: [UUID?], songs: Int) {
+        var used: Set<UUID> = []
+        var fresh: [Playlist] = []
+        var count = 0
+        let ids = lists.enumerated().map { place, list -> UUID? in
+            guard !list.songs.isEmpty else { return list.playlistID }
+            let name = PlaylistNaming.finalName(typed: list.name, existing: names)
+            let known = all.firstIndex { $0.id == list.playlistID }
+                ?? all.firstIndex { $0.name == name && !used.contains($0.id) }
+            let songs = list.songs.map { PlaylistSong(song: $0, addedAt: date) }
+            if let known {
+                let old = all[known].songs
+                let byID = Dictionary((old + songs).map { ($0.videoId, $0) }, uniquingKeysWith: { first, _ in first })
+                let order = songs.map(\.videoId)
+                let merged = ImportJob.merged(order, order: order, into: old.map(\.videoId))
+                count += merged.count - old.count
+                if merged.count > old.count { all[known].songs = merged.compactMap { byID[$0] } }
+                used.insert(all[known].id)
+                return all[known].id
+            }
+            // The first of the file stands on top in Library, which shows the newest first.
+            let playlist = Playlist(id: UUID(), name: name, createdAt: date.addingTimeInterval(Double(place) * -0.001),
+                                    songs: PlaylistEditing.deduplicated(songs, key: \.videoId), description: nil, coverFile: nil)
+            count += playlist.songs.count
+            fresh.append(playlist)
+            return playlist.id
+        }
+        if count > 0 {
+            all = (all + fresh).sorted { $0.createdAt > $1.createdAt }
+            save()
+        }
+        return (ids, count)
+    }
+
     // MARK: Backup (0.27.0)
 
     /// The picked photos' files by playlist id.

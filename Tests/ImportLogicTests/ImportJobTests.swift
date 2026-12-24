@@ -99,7 +99,7 @@ struct ImportedPlaysTests {
     }
 
     @Test func damagedPlaysAreRefused() {
-        let bad = Data(#"{"songs":[],"numbers":[0,1,2,3]}"#.utf8)
+        let bad = Data(#"{"songs":[],"numbers":"AAAAAAEAAAACAAAAAwAAAA=="}"#.utf8)
         #expect(throws: DecodingError.self) { try JSONDecoder().decode(ImportedPlays.self, from: bad) }
     }
 
@@ -109,5 +109,42 @@ struct ImportedPlaysTests {
         let tidy = plays.withoutRepeats()
         #expect(tidy.count == 100_000)
         #expect(try JSONEncoder().encode(tidy).count < 4_000_000)
+    }
+
+    /// What can still be chosen, before and after adding.
+    @Test func choosingAgain() {
+        var job = ImportJob(service: .spotify, isFromFile: false, playlists: [ServicePlaylist(name: "A", songs: (0..<3).map {
+            ImportSong(title: "Song \($0)", artist: "Somebody", seconds: 200)
+        })])
+        func choice(_ id: String, _ doubt: ImportDoubt?) -> ImportChoice {
+            ImportChoice(candidate: ImportCandidate(videoID: id, title: id, artist: "Somebody", artworkURL: "cover-" + id), doubt: doubt)
+        }
+        job.answer(0, with: [choice("sure", nil)])
+        #expect(!job.canPick(1))
+        job.answer(1, with: [choice("a", ImportDoubt(secondsOff: 20)), choice("b", ImportDoubt(secondsOff: 30))])
+        #expect(!job.canPick(1), "not while songs are being found")
+        job.answer(2, with: [])
+        #expect(job.stage == .ready)
+        #expect([0, 1, 2].map(job.canPick) == [false, true, false])
+        #expect(job.covers(of: job.lists[0]) == ["cover-sure"])
+
+        job.pick("b", at: 1)
+        #expect(job.canPick(1) && job.covers(of: job.lists[0]) == ["cover-sure", "cover-b"])
+        job.pick(nil, at: 1)
+        #expect(job.canPick(1) && job.missing == [1, 2])
+        job.stage = .added
+        #expect(job.canPick(1) && job.isFinished)
+        job.pick("a", at: 1)
+        #expect(!job.canPick(1), "it is in the playlist now")
+    }
+
+    @Test func theSameLinkAgain() {
+        let list = ServicePlaylist(name: "A", songs: [ImportSong(title: "One", artist: "Somebody"), ImportSong(title: "Two", artist: "Somebody")])
+        var job = ImportJob(service: .apple, isFromFile: false, playlists: [list])
+        #expect(job.isFromLink(of: .apple, list))
+        #expect(!job.isFromLink(of: .spotify, list))
+        #expect(!job.isFromLink(of: .apple, ServicePlaylist(name: "A", songs: Array(list.songs.prefix(1)))))
+        job.stage = .added
+        #expect(!job.isFromLink(of: .apple, list))
     }
 }

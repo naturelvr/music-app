@@ -31,7 +31,7 @@ enum ServicePages {
                               isExplicit: ImportJSON.bool(ImportJSON.at(row, "isExplicit")),
                               spotifyID: spotifyID(ImportJSON.at(row, "uri")))
         }
-        return ServicePlaylist(name: name, songs: songs)
+        return ServicePlaylist(name: name, songs: songs, isCut: rows.count >= spotifyLimit)
     }
 
     /// How many songs the playlist really has, from its normal page.
@@ -53,6 +53,14 @@ enum ServicePages {
         guard let uri = uri as? String, uri.hasPrefix("spotify:track:") else { return nil }
         let id = String(uri.dropFirst("spotify:track:".count))
         return id.count == 22 ? id : nil
+    }
+
+    /// A short link's page that names the playlist instead of leading there.
+    static func spotifyLink(in page: Data) -> ImportLink? {
+        let mark = Data("open.spotify.com/playlist/".utf8)
+        guard let place = page.range(of: mark) else { return nil }
+        let id = String(decoding: page[place.upperBound...].prefix(22), as: UTF8.self)
+        return ImportLink("https://open.spotify.com/playlist/" + id)
     }
 
     private static func spotifyEntity(_ page: Data) throws -> ImportJSON.Object {

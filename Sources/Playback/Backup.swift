@@ -7,6 +7,7 @@ struct Backup {
     let likes: LikedSongs
     let collections: SavedCollections
     let history: PlayHistory
+    let imported: ImportedHistoryStore
 
     /// What an import added.
     struct Added: Equatable {
@@ -21,11 +22,14 @@ struct Backup {
     /// Seconds since 1970 of the last backup, exported or weekly; 0: never.
     static let lastExportKey = "backup.lastExport"
 
-    var isLoaded: Bool { playlists.isLoaded && likes.isLoaded && collections.isLoaded && history.isLoaded }
+    var isLoaded: Bool {
+        playlists.isLoaded && likes.isLoaded && collections.isLoaded && history.isLoaded && imported.isLoaded
+    }
 
     var isEmpty: Bool {
         playlists.all.isEmpty && likes.isEmpty && history.entries.isEmpty
             && collections.artists.isEmpty && collections.albums.isEmpty && collections.playlists.isEmpty
+            && imported.contents == nil
     }
 
     /// The file's contents. Read back once before it is handed out: a backup that can't be
@@ -34,7 +38,7 @@ struct Backup {
         let coverURLs = playlists.coverURLs
         var file = BackupFile(playlists: playlists.all, covers: [:], liked: likes.entries, artists: collections.artists,
                               albums: collections.albums, savedPlaylists: collections.playlists,
-                              history: history.entries, playLog: "", settings: .current())
+                              history: history.entries, playLog: "", imported: imported.contents, settings: .current())
         file.playLog = await history.log.text()
         let contents = file
         return try await Task.detached(priority: .userInitiated) {
@@ -72,6 +76,7 @@ struct Backup {
         added.saved = collections.addMissing(artists: file.artists, albums: file.albums, playlists: file.savedPlaylists)
         added.played = history.addMissing(file.history)
         await history.log.addMissing(file.playLog)
+        if let plays = file.imported { added.played += await imported.addMissing(plays) }
         file.settings.addMissing()
         return added
     }

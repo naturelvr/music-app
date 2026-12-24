@@ -2225,6 +2225,19 @@ final class Player {
         loudness.keep(only: saved.union(inUse))
     }
 
+    /// A song to listen to outside the queue (Import, 0.49.0), found the same way as the queue's.
+    func previewItem(for song: Song) async throws -> AVPlayerItem {
+        let entry = QueueEntry(videoID: song.videoID, song: song, query: nil, position: nil)
+        defer {
+            entryStream[entry.id] = nil
+            entryDuration[entry.id] = nil
+        }
+        let stream = try await resolve(entry, urgent: true)
+        let wait = stream.availableAt.timeIntervalSinceNow
+        if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
+        return makeItem(stream, for: entry)
+    }
+
     private func makeItem(_ stream: ResolvedStream, for entry: QueueEntry) -> AVPlayerItem {
         let asset = stream.pieces.flatMap { PieceAssets.shared.asset(for: stream.url, pieces: $0) }
         let item = asset.map { AVPlayerItem(asset: $0) } ?? AVPlayerItem(url: stream.url)

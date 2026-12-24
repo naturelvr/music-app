@@ -157,9 +157,13 @@ enum BrowseParser {
         let root = try object(data)
         var items: [Object] = []
         collect("playlistPanelVideoRenderer", in: root, into: &items)
-        guard let item = items.first(where: { $0["videoId"] as? String == videoID }) else { return nil }
+        return items.first { $0["videoId"] as? String == videoID }.flatMap(panelTrack)
+    }
+
+    /// A song of the player's list (`playlistPanelVideoRenderer`).
+    static func panelTrack(_ item: Object) -> BrowseTrack? {
         let title = text(item["title"])
-        guard !title.isEmpty else { return nil }
+        guard let videoID = item["videoId"] as? String, !title.isEmpty else { return nil }
         // "Artist • Album • 2013" or "Channel • 3.1M views • 65K likes".
         let byline = runs(item["longBylineText"])
         var track = BrowseTrack(videoID: videoID, title: title, artist: splitParts(byline).first ?? "")
@@ -179,6 +183,7 @@ enum BrowseParser {
         let type = string(item, "navigationEndpoint", "watchEndpoint", "watchEndpointMusicSupportedConfigs",
                           "watchEndpointMusicConfig", "musicVideoType")
         track.isVideo = type != nil && type != "MUSIC_VIDEO_TYPE_ATV"
+        track.isExplicit = isExplicit(item["badges"])
         return track
     }
 

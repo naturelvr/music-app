@@ -86,6 +86,12 @@ struct ImportJob: Codable, Equatable, Identifiable, Sendable {
     /// The name of the page: one playlist, or the whole file.
     var name: String { isFromFile ? service.name : lists.first?.name ?? service.name }
 
+    /// This playlist's import, still with nothing added.
+    func isFromLink(of service: ImportService, _ playlist: ServicePlaylist) -> Bool {
+        !isFromFile && stage != .added && self.service == service && lists.first?.name == playlist.name
+            && Set(songs.map(\.key)) == Set(playlist.songs.map(\.key))
+    }
+
     // MARK: Looking up
 
     var done: Int { answers.count(where: { $0 != nil }) }
@@ -128,6 +134,26 @@ struct ImportJob: Codable, Equatable, Identifiable, Sendable {
 
     func foundCount(in list: List) -> Int { list.songs.count(where: { answers[$0]?.song != nil }) }
     func doneCount(in list: List) -> Int { list.songs.count(where: { answers[$0] != nil }) }
+
+    /// The person can choose, or choose again: any time before adding, afterwards only what isn't added yet.
+    func canPick(_ place: Int) -> Bool {
+        guard let answer = answers[place], answer.choices.first?.doubt != nil else { return false }
+        return stage == .ready || stage == .added && answer.song == nil
+    }
+
+    /// The first four different covers of a playlist.
+    func covers(of list: List) -> [String] {
+        var covers: [String] = []
+        for place in list.songs {
+            guard let cover = answers[place]?.song?.artworkURL, !covers.contains(cover) else { continue }
+            covers.append(cover)
+            if covers.count == 4 { break }
+        }
+        return covers
+    }
+
+    /// Nothing more to do with it.
+    var isFinished: Bool { stage == .added && toCheck.isEmpty }
 
     /// Which playlists a song is in, for "The Night Owls • Road trip".
     func listNames(of place: Int) -> [String] {

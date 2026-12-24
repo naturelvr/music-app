@@ -90,9 +90,35 @@ enum YTMusicBrowse {
         }
     }
 
+    // MARK: Import (0.49.0)
+
+    /// A page of a playlist and its rows as the import needs them. `token`: the next page.
+    static func importPlaylist(_ id: String) async throws -> (page: PlaylistPage, rows: [TypedTrack]) {
+        let data = try await post("browse", ["browseId": id])
+        return (try BrowseParser.playlist(data), try BrowseParser.typedPlaylist(data))
+    }
+
+    static func importPlaylistMore(_ token: String) async throws -> (rows: [TypedTrack], continuation: String?) {
+        let data = try await post("browse", ["continuation": token])
+        return (try BrowseParser.typedPlaylist(data), try BrowseParser.playlistMore(data).continuation)
+    }
+
+    /// Songs by their ids, those that are gone left out. One id that never existed spoils the whole request
+    /// (HTTP 404), so it is asked again in halves.
+    static func songs(_ videoIDs: [String]) async throws -> [String: TypedTrack] {
+        do {
+            return try BrowseParser.queuedTracks(try await post("music/get_queue", ["videoIds": videoIDs]))
+        } catch SearchError.http(status: 404, _) {
+            guard videoIDs.count > 1 else { return [:] }
+            let half = videoIDs.count / 2
+            let first = try await songs(Array(videoIDs[..<half]))
+            return try await first.merging(songs(Array(videoIDs[half...]))) { mine, _ in mine }
+        }
+    }
+
     // MARK: Request
 
-    private static func post(_ endpoint: String, _ fields: [String: String],
+    private static func post(_ endpoint: String, _ fields: [String: Any],
                              visitorData: String? = nil) async throws -> Data {
         guard let url = URL(string: "https://music.youtube.com/youtubei/v1/\(endpoint)?prettyPrint=false") else {
             throw SearchError.http(status: 0, detail: "bad endpoint \(endpoint)")
@@ -107,7 +133,7 @@ enum YTMusicBrowse {
         var body: [String: Any] = ["context": ["client": client]]
         for (key, value) in fields {
             // `isAudioOnly` is a JSON true, not a string.
-            body[key] = key == "isAudioOnly" ? (true as Any) : (value as Any)
+            body[key] = key == "isAudioOnly" ? true : value
         }
         var request = URLRequest(url: url, timeoutInterval: 12)
         request.httpMethod = "POST"

@@ -8,6 +8,8 @@ struct YTMusicSearch: SongSearch, CatalogSearch {
     static let clientVersion = "1.20261208.01.00"
     /// Filter for "Songs" results.
     private static let songsFilter = "EgWKAQIIAWoMEA4QChADEAQQCRAF"
+    /// Filter for "Videos" results.
+    private static let videosFilter = "EgWKAQIQAWoMEA4QChADEAQQCRAF"
     private static let endpoint = URL(string: "https://music.youtube.com/youtubei/v1/search?prettyPrint=false")!
 
     func search(_ query: String) async throws -> SearchResult {
@@ -50,6 +52,16 @@ struct YTMusicSearch: SongSearch, CatalogSearch {
         }
         let items = SearchLogic.merge(page, albumTracks: albumTracks)
         return CatalogResult(items: items, timing: answer.timing(parsedAt: ContinuousClock().now), detail: detail)
+    }
+
+    /// Import (0.49.0): only songs, or only videos.
+    func filtered(_ query: String, inVideos: Bool) async throws -> [TypedTrack] {
+        let answer = try await fetch(["query": query, "params": inVideos ? Self.videosFilter : Self.songsFilter])
+        do {
+            return try BrowseParser.filteredSearch(answer.data, isVideos: inVideos)
+        } catch {
+            throw SearchError.refused(detail: answer.detail + ", not a search answer, " + Self.preview(answer.data))
+        }
     }
 
     private func open(_ link: PastedLink) async throws -> CatalogResult {

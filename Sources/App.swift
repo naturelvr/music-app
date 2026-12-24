@@ -45,6 +45,8 @@ final class AppModel {
     /// Home's mixes (0.45.0).
     private(set) lazy var mixes = Mixes(radio: YTMusicRadio(), history: history, likes: likes, collections: collections,
                                         playlists: playlists, metrics: metrics)
+    /// Import from other services (0.49.0).
+    private(set) lazy var imports = ImportModel(playlists: playlists, likes: likes, metrics: metrics)
     /// Lyrics of the song playing (0.17.0).
     private(set) lazy var lyrics = LyricsService(metrics: metrics)
     private(set) lazy var recommendations = PlaylistRecommendations(
@@ -87,7 +89,8 @@ final class AppModel {
         Task {
             try? await Task.sleep(for: .seconds(5))
             guard phase.value == .active else { return }
-            WeeklyBackup.shared.runIfDue(Backup(playlists: playlists, likes: likes, collections: collections, history: history))
+            WeeklyBackup.shared.runIfDue(Backup(playlists: playlists, likes: likes, collections: collections, history: history,
+                                               imported: imports.history))
         }
     }
 
@@ -123,6 +126,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         AppModel.shared.browse.keepSaved()
         AppModel.shared.backUpLater()
         AppModel.shared.player.appBecameActive()
+        AppModel.shared.imports.appBecameActive()
         AppModel.shared.mixes.refreshIfDue()
         // New releases are only there until the first mixes are (0.45.0).
         if AppModel.shared.mixes.all.isEmpty { AppModel.shared.home.refreshIfStale() }
@@ -135,6 +139,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidEnterBackground(_ scene: UIScene) {
         AppModel.shared.phase.value = .background
         AppModel.shared.player.appMovedToBackground()
+        AppModel.shared.imports.appMovedToBackground()
     }
 }
 
@@ -146,7 +151,7 @@ struct AppRoot: View {
         RootView(player: model.player, metrics: model.metrics, search: model.search, history: model.history,
                  likes: model.likes, recents: model.recents, playlists: model.playlists,
                  recommendations: model.recommendations, lyrics: model.lyrics, browse: model.browse,
-                 collections: model.collections, home: model.home, mixes: model.mixes)
+                 collections: model.collections, home: model.home, mixes: model.mixes, imports: model.imports)
             .environment(\.scenePhase, model.phase.value)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
