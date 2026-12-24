@@ -43,7 +43,7 @@ struct LibraryScreen: View {
                                    covers: [], lastChange: likes.lastChange ?? .distantPast))
         }
         for playlist in playlists.all {
-            rest.append(.playlist(playlist, image: playlists.coverImage(playlist.id)))
+            rest.append(.playlist(playlist, cover: playlists.coverURL(playlist.id)))
         }
         for artist in collections.artists {
             rest.append(LibraryItem(id: "artist:" + artist.id, title: artist.name, kind: .artist,
@@ -276,10 +276,10 @@ struct LibraryItem: Identifiable {
     var owner: String? = nil
     var releaseKind: ReleaseKind? = nil
     /// 0.20.0: my playlist's picked photo (Name & details), shown instead of the collage.
-    var customImage: UIImage? = nil
+    var ownCover: URL? = nil
 
     /// One of my playlists (Library, picker, Name & details).
-    static func playlist(_ playlist: Playlist, image: UIImage? = nil) -> LibraryItem {
+    static func playlist(_ playlist: Playlist, cover: URL? = nil) -> LibraryItem {
         let covers: [URL?]
         switch playlist.collage {
         case .placeholder: covers = []
@@ -287,7 +287,7 @@ struct LibraryItem: Identifiable {
         case let .grid(urls): covers = urls.map { URL(string: $0) }
         }
         return LibraryItem(id: playlist.id.uuidString, title: playlist.name, kind: .playlist,
-                           covers: covers, lastChange: playlist.createdAt, playlistID: playlist.id, customImage: image)
+                           covers: covers, lastChange: playlist.createdAt, playlistID: playlist.id, ownCover: cover)
     }
 }
 
@@ -338,8 +338,8 @@ struct LibraryCover: View {
                         .foregroundStyle(.white)
                 }
             case .playlist:
-                if let image = item.customImage {
-                    Image(uiImage: image).resizable().scaledToFill()
+                if let cover = item.ownCover {
+                    CoverArt(url: cover, size: size)
                 } else {
                     collage
                 }

@@ -33,11 +33,11 @@ struct PlaylistPickerSheet: View {
     private var ids: [String] { songs.map(\.videoID) }
 
     private func checked(_ playlist: Playlist) -> Bool {
-        PickerLogic.isChecked(songIDs: ids, in: Set(playlist.songs.map(\.videoId)))
+        PickerLogic.isChecked(songIDs: ids, in: playlist.songs.lazy.map(\.videoId))
     }
 
     private var likedChecked: Bool {
-        PickerLogic.isChecked(songIDs: ids, in: Set(likes.entries.map(\.videoID)))
+        PickerLogic.isChecked(songIDs: ids, in: likes.entries.lazy.map(\.videoID))
     }
 
     var body: some View {
@@ -129,7 +129,7 @@ struct PlaylistPickerSheet: View {
 
     private func playlistRow(_ playlist: Playlist) -> some View {
         let isChecked = checked(playlist)
-        let cover = LibraryCover(item: .playlist(playlist, image: playlists.coverImage(playlist.id)),
+        let cover = LibraryCover(item: .playlist(playlist, cover: playlists.coverURL(playlist.id)),
                                  size: P.coverSize, radius: P.coverRadius)
         return row(cover: cover, name: playlist.name, count: playlist.songs.count, checked: isChecked) {
             Haptics.light()

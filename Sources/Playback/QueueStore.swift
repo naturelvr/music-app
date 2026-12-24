@@ -3,7 +3,8 @@ import Foundation
 /// The play queue on disk: `queue.json` in Application Support (items with source tags, original and
 /// play order, current song, played history, position, shuffle, repeat, context, autoplay state) plus
 /// `queue-position.json`, a small file with the current position written every ~5 s while playing,
-/// so the whole queue (it can hold every liked song) isn't rewritten that often.
+/// so the whole queue (it can hold every liked song) isn't rewritten that often. Both are written off the main thread
+/// (0.52.0), in the order asked for.
 /// A missing or broken file means an empty queue, never a crash.
 struct QueueStore: Sendable {
     struct Entry: Codable {
@@ -46,6 +47,7 @@ struct QueueStore: Sendable {
 
     private let queueURL: URL
     private let positionURL: URL
+    private let writing = DispatchQueue(label: "queue.write", qos: .utility)
 
     init() {
         let folder = URL.applicationSupportDirectory
@@ -66,17 +68,22 @@ struct QueueStore: Sendable {
         }
     }
 
-    /// Returns an error text if writing failed.
-    func save(_ saved: Saved) -> String? {
-        do {
-            try JSONEncoder().encode(saved).write(to: queueURL, options: .atomic)
-            return nil
-        } catch {
-            return error.localizedDescription
+    func save(_ saved: Saved, failed: @escaping @Sendable (String) -> Void) {
+        writing.async {
+            do {
+                try JSONEncoder().encode(saved).write(to: queueURL, options: .atomic)
+            } catch {
+                failed(error.localizedDescription)
+            }
         }
     }
 
     func savePosition(_ position: Position) {
-        try? JSONEncoder().encode(position).write(to: positionURL, options: .atomic)
+        writing.async { try? JSONEncoder().encode(position).write(to: positionURL, options: .atomic) }
+    }
+
+    /// Waits until everything asked for so far is written: iOS may stop the app soon.
+    func finishWriting() {
+        writing.sync {}
     }
 }

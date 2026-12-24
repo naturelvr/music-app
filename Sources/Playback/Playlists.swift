@@ -29,7 +29,7 @@ struct Playlist: Codable, Equatable, Identifiable, Sendable {
     var coverFile: String?
 
     var collage: CollageSelection {
-        CollageSelection.make(covers: songs.map { $0.thumbnailURL?.absoluteString })
+        CollageSelection.make(covers: songs.lazy.map { $0.thumbnailURL?.absoluteString })
     }
 
     func contains(_ videoID: String) -> Bool {
@@ -50,8 +50,8 @@ final class Playlists {
 
     @ObservationIgnored private let listFile = SafeFile<[Playlist]>(folder: .applicationSupportDirectory, name: "playlists")
     @ObservationIgnored private let coversFolder = URL.applicationSupportDirectory.appending(path: "PlaylistCovers")
-    /// Picked covers, read at launch and after each pick.
-    private var covers: [UUID: UIImage] = [:]
+    /// Picked covers that are there. `CoverArt` reads each one when it is seen, in the size it is seen in (0.52.0).
+    private var covers: [UUID: URL] = [:]
 
     init() {
         load()
@@ -155,7 +155,7 @@ final class Playlists {
                 try FileManager.default.createDirectory(at: coversFolder, withIntermediateDirectories: true)
                 try cover.write(to: url, options: .atomic)
                 all[index].coverFile = file
-                covers[id] = UIImage(data: cover)
+                covers[id] = url
                 if let old { try? FileManager.default.removeItem(at: coversFolder.appending(path: old)) }
             } catch {
                 loadNote = "cover not saved: \(error.localizedDescription)"
@@ -259,21 +259,22 @@ final class Playlists {
 
     /// Writes a photo from a backup; nil if it isn't a picture or can't be written.
     private func storeCover(_ data: Data, for id: UUID) -> String? {
-        guard let image = UIImage(data: data) else { return nil }
+        guard UIImage(data: data) != nil else { return nil }
         let file = "\(id.uuidString)-\(Int(Date().timeIntervalSince1970)).jpg"
+        let url = coversFolder.appending(path: file)
         do {
             try FileManager.default.createDirectory(at: coversFolder, withIntermediateDirectories: true)
-            try data.write(to: coversFolder.appending(path: file), options: .atomic)
+            try data.write(to: url, options: .atomic)
         } catch {
             loadNote = "cover not saved: \(error.localizedDescription)"
             return nil
         }
-        covers[id] = image
+        covers[id] = url
         return file
     }
 
     /// The picked photo, if the playlist has one.
-    func coverImage(_ id: UUID) -> UIImage? { covers[id] }
+    func coverURL(_ id: UUID) -> URL? { covers[id] }
 
     /// Debug "Clear all playlists" (after a confirm).
     func clearAll() {
@@ -294,10 +295,9 @@ final class Playlists {
         }
         all = saved.sorted { $0.createdAt > $1.createdAt }
         for playlist in all {
-            guard let file = playlist.coverFile,
-                  let image = UIImage(contentsOfFile: coversFolder.appending(path: file).path(percentEncoded: false))
-            else { continue }
-            covers[playlist.id] = image
+            guard let url = playlist.coverFile.map({ coversFolder.appending(path: $0) }),
+                  FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { continue }
+            covers[playlist.id] = url
         }
     }
 

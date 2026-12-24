@@ -51,7 +51,7 @@ enum CollageSelection: Equatable {
     case grid([String])
 
     /// `covers`: each song's cover URL string in playlist order (nil = none).
-    static func make(covers: [String?]) -> CollageSelection {
+    static func make(covers: some Collection<String?>) -> CollageSelection {
         var distinct: [String] = []
         for case let url? in covers where !distinct.contains(url) {
             distinct.append(url)

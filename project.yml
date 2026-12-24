@@ -32,7 +32,7 @@ targets:
     sources:
       - Sources
       # Asset catalog: Now Playing and Home icons (SVG from design/icons, template images).
-      # Localizable.xcstrings: UI strings (English only).
+      # The texts stand in the ...Strings.swift files only (English only, 0.52.0).
       - Resources
     dependencies:
       - package: YouTubeKit

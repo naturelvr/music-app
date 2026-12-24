@@ -1084,6 +1084,7 @@ final class Player {
         // The switch "Moving covers" may have changed for the lock screen (0.48.0).
         updateNowPlaying()
         saveNow()
+        store.finishWriting()
         writeHeard()
     }
 
@@ -3128,7 +3129,9 @@ extension Player {
         saveTask = nil
         guard !restoring else { return }
         if let saved = snapshot() {
-            if let error = store.save(saved) { metrics.recordQueueEvent("Saving queue.json failed: \(error)") }
+            store.save(saved) { [weak self] error in
+                Task { @MainActor in self?.metrics.recordQueueEvent("Saving queue.json failed: \(error)") }
+            }
         }
         savePosition()
     }
