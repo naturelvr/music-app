@@ -14,6 +14,14 @@ enum HomeStrings {
                                          defaultValue: "Check your connection and try again.")
     static let retry = String(localized: "home.retry", defaultValue: "Try again")
 
+    /// Nothing played and nobody followed yet (0.53.0).
+    static let emptyTitle = String(localized: "home.emptyTitle", defaultValue: "Make Home yours")
+    static let emptyText = String(localized: "home.emptyText",
+                                  defaultValue: "Pick a few artists and get mixes made from them. Playing something works too.")
+    static let emptyButton = String(localized: "home.emptyButton", defaultValue: "Pick artists")
+    /// The picked artists' songs, until there is an On repeat.
+    static let startWith = String(localized: "home.startWith", defaultValue: "Start with these")
+
     static let tabHome = String(localized: "tab.home", defaultValue: "Home")
     static let tabSearch = String(localized: "tab.search", defaultValue: "Search")
     /// 0.22.0 (2d): "Library" in the native tab bar, as in Apple Music (was "Your Library").

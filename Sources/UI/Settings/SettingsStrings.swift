@@ -3,7 +3,6 @@ import Foundation
 /// Settings text (0.23.0). English only.
 enum SettingsStrings {
     static let title = String(localized: "settings.title", defaultValue: "Settings")
-    static let onThisPhone = String(localized: "settings.onThisPhone", defaultValue: "On this iPhone")
 
     static let cardLabel = String(localized: "settings.card.label", defaultValue: "Your listening")
     static let cardEmptyName = String(localized: "settings.card.emptyName", defaultValue: "Nothing yet")
@@ -32,8 +31,6 @@ enum SettingsStrings {
     static let songsLabel = String(localized: "settings.songsLabel", defaultValue: "songs")
     static let recentlyPlayed = String(localized: "settings.recentlyPlayed", defaultValue: "Recently played")
     static let showAll = String(localized: "settings.showAll", defaultValue: "Show all")
-    static let listeningEmpty = String(localized: "settings.listeningEmpty",
-                                       defaultValue: "Songs you play show up here.")
 
     static let playback = String(localized: "settings.playback", defaultValue: "Playback")
     static let playbackSub = String(localized: "settings.playbackSub", defaultValue: "Autoplay, crossfade, volume")

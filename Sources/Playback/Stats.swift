@@ -44,6 +44,9 @@ final class Stats {
 
     func report(_ period: StatsPeriod) -> StatsReport? { edition?.reports[period] }
 
+    /// Nothing was played in Vela.
+    var hasNoHistory: Bool { history.entries.isEmpty }
+
     func show(_ period: StatsPeriod) {
         self.period = period
         Task { await prepare(period) }

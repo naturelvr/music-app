@@ -47,7 +47,7 @@ struct DetailsSheet: View {
                 .clipShape(.rect(cornerRadius: 2))
                 .offset(x: M.grabberX, y: M.grabberTop)
                 .accessibilityHidden(true)
-            topButton(EditStrings.cancel, colour: MyPlaylistValues.Colours.text) {
+            CardTextButton(text: EditStrings.cancel, colour: MyPlaylistValues.Colours.text) {
                 metrics.recordQueueEvent("Name & details: Cancel")
                 onClose()
             }
@@ -57,7 +57,7 @@ struct DetailsSheet: View {
                 .frame(width: 185, height: 22)
                 .offset(x: 100, y: 34)
                 .accessibilityAddTraits(.isHeader)
-            topButton(EditStrings.save, colour: canSave ? AppAccent.color : AppAccent.color.opacity(0.45)) { save() }
+            CardTextButton(text: EditStrings.save, colour: canSave ? AppAccent.color : AppAccent.color.opacity(0.45)) { save() }
                 .disabled(!canSave)
                 .frame(width: M.width - 15, alignment: .trailing)
                 .offset(y: 30)
@@ -107,36 +107,14 @@ struct DetailsSheet: View {
         }
     }
 
-    private func topButton(_ text: String, colour: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(text)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(colour)
-                .padding(.horizontal, 9)
-                .frame(height: 30)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-
     /// The picked photo, cut to a square and made at most 1200 px (a JPEG of about 200 KB).
     private func load(_ item: PhotosPickerItem) async {
-        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
+        guard let photo = await SquarePhoto.read(item, side: 1200) else {
             metrics.recordQueueEvent("Name & details: the photo could not be read")
             return
         }
-        let side = min(image.size.width, image.size.height)
-        let target = min(side, 1200)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let square = UIGraphicsImageRenderer(size: CGSize(width: target, height: target), format: format).image { _ in
-            let scale = target / side
-            let w = image.size.width * scale
-            let h = image.size.height * scale
-            image.draw(in: CGRect(x: (target - w) / 2, y: (target - h) / 2, width: w, height: h))
-        }
-        newImage = square
-        newCover = square.jpegData(compressionQuality: 0.85)
+        newImage = photo.image
+        newCover = photo.data
     }
 
     private func save() {
@@ -160,13 +138,8 @@ private struct CoverPickerLabel: View {
             cover
                 .frame(width: DetailsSheet.coverSize, height: DetailsSheet.coverSize)
                 .clipShape(.rect(cornerRadius: 8))
-            ZStack {
-                Circle().fill(.black.opacity(0.45))
-                SymbolIcon(name: AppSymbol.camera, width: 17)
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 30, height: 30)
-            .padding(8)
+            CameraBadge()
+                .padding(8)
         }
         .contentShape(.rect)
     }

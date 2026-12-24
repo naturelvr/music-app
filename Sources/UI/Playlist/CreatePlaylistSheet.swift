@@ -78,9 +78,11 @@ struct CreatePlaylistSheet: View {
 /// and sit at the placeholder's left edge while the field is empty. Native for everything else
 /// (capitalised first letter, the system keyboard with its check-style return key, which iOS
 /// greys out while the field is empty).
-private struct NameField: UIViewRepresentable {
+struct NameField: UIViewRepresentable {
     @Binding var text: String
     let placeholder: String
+    /// Every word begins with a capital and nothing is corrected (the first start, 0.53.0).
+    var isPersonName = false
     let onReturn: () -> Void
 
     private typealias V = MyPlaylistValues.Create
@@ -92,8 +94,9 @@ private struct NameField: UIViewRepresentable {
         field.textColor = .white
         field.textAlignment = .center
         field.tintColor = AppAccent.uiColor
-        field.autocapitalizationType = .sentences
-        field.autocorrectionType = .default
+        field.autocapitalizationType = isPersonName ? .words : .sentences
+        field.autocorrectionType = isPersonName ? .no : .default
+        if isPersonName { field.textContentType = .givenName }
         field.returnKeyType = .done
         field.enablesReturnKeyAutomatically = true
         field.keyboardAppearance = .dark

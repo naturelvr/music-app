@@ -18,6 +18,8 @@ struct HomeScreen: View {
     /// Taken when Home comes on screen, so the covers don't move under the finger after a tap.
     @State private var recent: [HomeSong] = []
     @State private var onRepeat: [HomeSong] = []
+    /// "Start with these" (0.53.0).
+    @State private var start: [Song] = []
     @State private var scrollPosition = ScrollPosition(edge: .top)
 
     private typealias V = HomeValues
@@ -44,8 +46,12 @@ struct HomeScreen: View {
                     if !onRepeat.isEmpty {
                         title(HomeStrings.onRepeat, top: S.onRepeatTop, below: S.onRepeatBelow)
                         ForEach(onRepeat) { repeatRow($0) }
+                    } else if !start.isEmpty {
+                        title(HomeStrings.startWith, top: S.onRepeatTop, below: S.onRepeatBelow)
+                        ForEach(start, id: \.videoID) { startRow($0) }
                     }
                     if !showsMixes { newReleases }
+                    if recent.isEmpty, !showsMixes, !hasFailed { firstSteps }
                 }
                 .padding(.top, V.Content.paddingTop)
                 .padding(.bottom, V.Content.paddingBottom)
@@ -74,6 +80,7 @@ struct HomeScreen: View {
             takeSongs()
         }
         .onChange(of: history.entries.isEmpty) { takeSongs() } // the very first song
+        .onChange(of: mixes.all.map(\.id)) { takeStart() }
     }
 
     private func takeSongs() {
@@ -87,6 +94,7 @@ struct HomeScreen: View {
             ListeningStats.Song(id: $0.id, artist: $0.entry.artist, playCount: $0.playCount, lastPlayed: $0.lastPlayed)
         }
         onRepeat = ListeningStats.onRepeat(songs, now: Date()).compactMap { byID[$0.id] }
+        takeStart()
     }
 
     // MARK: - Header
@@ -143,7 +151,7 @@ struct HomeScreen: View {
     private func repeatRow(_ song: HomeSong) -> some View {
         let entry = song.entry
         return Button { play(entry, from: HomeStrings.onRepeat) } label: {
-            HomeSongRow(entry: entry, isCurrent: isCurrent(song))
+            HomeSongRow(title: entry.title, artist: entry.artist, artworkURL: entry.artworkURL, isCurrent: isCurrent(song))
                 .opacity(OfflineMode.shared.opacity(entry.videoID, isCurrent: isCurrent(song)))
         }
         .buttonStyle(PressScaleStyle())
@@ -205,28 +213,45 @@ struct HomeScreen: View {
 
     /// Nothing cached and the first piece failed: message and Try again, centred.
     private var failure: some View {
-        VStack(spacing: 0) {
-            Text(HomeStrings.loadFailed)
-                .font(.system(size: S.failureTitleSize, weight: .semibold))
-            Text(HomeStrings.loadFailedDetail)
-                .font(.system(size: S.failureDetailSize))
-                .foregroundStyle(V.Colours.textSecondary)
-                .padding(.top, S.failureDetailTop)
-            Button { feed.refresh() } label: {
-                Text(HomeStrings.retry)
-                    .font(.system(size: S.retrySize, weight: .bold))
-                    .foregroundStyle(S.retryText)
-                    .padding(.horizontal, S.retryPadding)
-                    .frame(height: S.retryHeight)
-                    .background(V.Colours.textMain, in: .capsule)
-            }
-            .buttonStyle(PressScaleStyle())
-            .padding(.top, S.retryTop)
+        EmptyBlock(title: HomeStrings.loadFailed, text: HomeStrings.loadFailedDetail, button: HomeStrings.retry) { feed.refresh() }
+            .offset(y: EmptyBlock.top)
+    }
+
+    // MARK: - Nothing yet (0.53.0)
+
+    /// Nothing was played and nobody is followed: under New releases, or alone.
+    private var firstSteps: some View {
+        EmptyBlock(title: HomeStrings.emptyTitle, text: HomeStrings.emptyText, button: HomeStrings.emptyButton) {
+            onOpen(.pickArtists)
         }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, S.failureSidePadding)
-        .frame(width: V.canvasWidth)
-        .offset(y: S.failureTop)
+        .padding(.top, feed.releases.isEmpty && feed.status != .loading ? EmptyBlock.top - V.Content.paddingTop - V.Header.height
+            : S.emptyTop)
+    }
+
+    /// Of the picked artists' mixes, until there is an On repeat.
+    private func takeStart() {
+        guard onRepeat.isEmpty else {
+            start = []
+            return
+        }
+        let artistMixes = mixes.all.filter { $0.kind == .artist }
+        let songs = Dictionary(artistMixes.flatMap(\.songs).map { ($0.videoID, $0) }, uniquingKeysWith: { first, _ in first })
+        start = StartSongs.pick(artistMixes.map { mix in .init(artistKey: mix.artistKey, songs: mix.songs.map { MixSong($0) }) })
+            .compactMap { songs[$0] }
+    }
+
+    private func startRow(_ song: Song) -> some View {
+        let isCurrent = player.shownEntry?.videoID == song.videoID
+        return Button {
+            OfflineMode.shared.tap(song.videoID) { player.playSingle(song, context: HomeStrings.startWith) }
+        } label: {
+            HomeSongRow(title: song.title, artist: song.artist, artworkURL: song.artworkURL, isCurrent: isCurrent)
+                .opacity(OfflineMode.shared.opacity(song.videoID, isCurrent: isCurrent))
+        }
+        .buttonStyle(PressScaleStyle())
+        .holdMenu(SongMenu(song: song, context: HomeStrings.startWith, services: services), inset: 0)
+        .linkAhead(song.videoID)
+        .padding(.horizontal, V.Content.sidePadding)
     }
 }
 
@@ -276,23 +301,25 @@ private struct HomeCover: View {
     }
 }
 
-/// An On repeat row: cover, title, artist.
+/// A row of On repeat or "Start with these": cover, title, artist.
 private struct HomeSongRow: View {
-    let entry: PlayHistory.Entry
+    let title: String
+    let artist: String
+    let artworkURL: URL?
     let isCurrent: Bool
     private typealias S = HomeValues.Shelf
 
     var body: some View {
         HStack(spacing: S.songCoverGap) {
-            CoverArt(url: entry.artworkURL, size: S.songCoverSize)
+            CoverArt(url: artworkURL, size: S.songCoverSize)
                 .clipShape(.rect(cornerRadius: S.songCoverRadius))
             VStack(alignment: .leading, spacing: 0) {
-                Text(HomeLayout.shortTitle(entry.title))
+                Text(HomeLayout.shortTitle(title))
                     .font(.system(size: S.songTitleSize))
                     .foregroundStyle(isCurrent ? AppAccent.color : HomeValues.Colours.textMain)
                     .lineLimit(1)
                     .frame(height: S.songTitleLineHeight)
-                HomeSubtitle(text: entry.artist)
+                HomeSubtitle(text: artist)
             }
             Spacer(minLength: 0)
         }
@@ -357,20 +384,16 @@ struct PressScaleStyle: ButtonStyle {
     }
 }
 
-/// The one "N" profile button (glass circle). Tap opens Settings (0.23.0); long press opens the
-/// debug screen.
+/// The profile button: the own photo or the name's first letter (0.53.0). Tap opens Settings (0.23.0);
+/// long press opens the debug screen.
 struct ProfileButton: View {
     let onTap: () -> Void
     let onLongPress: () -> Void
     private typealias P = LibraryValues.Profile
 
     var body: some View {
-        Text(LibraryStrings.profileInitial)
-            .font(.system(size: P.letterSize, weight: P.letterWeight))
-            .foregroundStyle(HomeValues.Colours.textMain)
-            .frame(width: P.size, height: P.size)
+        ProfilePicture(size: P.size, letterSize: P.letterSize, letterWeight: P.letterWeight, isInteractive: true)
             .contentShape(.circle)
-            .glassEffect(.regular.interactive(), in: .circle)
             .onTapGesture(perform: onTap)
             .onLongPressGesture(perform: onLongPress)
             .accessibilityAction(.default, onTap)

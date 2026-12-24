@@ -75,6 +75,15 @@ final class AppModel {
         search = SearchModel(catalog: YTMusicSearch(), metrics: metrics)
         collections.onChange = { AppModel.shared.browse.keepSaved() }
         player.taste = AutoplayTaste(history: history, likes: likes, imported: { AppModel.shared.imports.history })
+        decideFirstStart()
+    }
+
+    /// The first start (0.53.0): only on a phone with nothing in Vela.
+    private func decideFirstStart() {
+        Profile.shared.decideFirstStart(
+            isLoaded: playlists.isLoaded && likes.isLoaded && collections.isLoaded && history.isLoaded,
+            isEmpty: playlists.all.isEmpty && likes.isEmpty && history.entries.isEmpty
+                && collections.artists.isEmpty && collections.albums.isEmpty && collections.playlists.isEmpty)
     }
 
     /// Files that couldn't be opened at launch (0.42.0, `SafeFile`).
@@ -84,6 +93,9 @@ final class AppModel {
         playlists.loadIfWaiting()
         collections.loadIfWaiting()
         recents.loadIfWaiting()
+        guard !Profile.shared.isFirstStart else { return }
+        Profile.shared.loadIfWaiting()
+        decideFirstStart()
     }
 
     /// The weekly backup (0.44.0), a little after the app was opened, when the start is done.
@@ -100,7 +112,7 @@ final class AppModel {
     /// Debug report: what each file did at launch.
     var filesLine: String {
         "Files at launch: liked \(likes.loadNote); history \(history.loadNote); playlists \(playlists.loadNote); "
-            + "Library \(collections.loadNote); recent searches \(recents.loadNote); weekly backup \(WeeklyBackup.shared.isOn ? WeeklyBackup.shared.note : "off")"
+            + "Library \(collections.loadNote); recent searches \(recents.loadNote); profile \(Profile.shared.loadNote); weekly backup \(WeeklyBackup.shared.isOn ? WeeklyBackup.shared.note : "off")"
     }
 }
 
