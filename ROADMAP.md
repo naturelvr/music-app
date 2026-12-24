@@ -7,7 +7,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | Build | What | Waits for |
 |---|---|---|
 | 0.47.0 | DJ in Crossfade, better moving covers, Player setting | Done, tested by Nikola 24 Dec |
-| 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Built 24 Dec (b109). Nikola's test |
+| 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Tested 24 Dec (b109): lock screen and lyrics good; line changes and the mixing look need 0.48.1 |
 | 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history | A real export file of each, to test with |
 | 0.50.0 | Autoplay that learns | 0.49.0 |
 | 0.51.0 | Your listening becomes full stats | 0.49.0 |
@@ -26,7 +26,7 @@ starts on 21 Dec 2026.
 
 Details: "Ideas after 0.45.0" and "Moving covers after 0.46.0" in `PLAN.md`.
 
-## 0.48.0: DJ, lock screen, lyrics (built, b109; not tested by Nikola yet)
+## 0.48.0: DJ, lock screen, lyrics (built, b109; tested by Nikola 24 Dec, two things left, see `PLAN.md`)
 
 1. **DJ rules by ear:** nothing to change. Nikola tested 0.47.0 on 24 Dec and everything works.
 2. **The look while mixing**, as in Apple Music: the old song's name stays until the end, the bar lights up, "Mixing" stands
