@@ -10,7 +10,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Tested 24 Dec (b109): lock screen and lyrics good; line changes and the mixing look are fixed in 0.49.0 |
 | 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | Done (b117), tested by Nikola 24 Dec |
 | 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
-| 0.51.0 | Your listening becomes full stats | 0.49.0 |
+| 0.51.0 | Your listening becomes full stats | Built (b120), Nikola tests it |
 | 0.52.0 | Clean-up, no new features | |
 | later | Syncing, then the Linux app | A plan of its own |
 
@@ -213,6 +213,10 @@ In Settings > Your listening, which exists already. No new tab. Drawn first.
 - **Look back** is there from the first play of a year on, older years are rows below it. A year with no minutes shows its plays.
 - **A song that is only a name** (from an import) is looked for when its row is seen, for the cover, and before it plays. If it isn't
   on YouTube Music, its Play button is grey.
+- **An album that is only a name** is looked for by its name and artist, before it plays or opens. YouTube Music often has a hit on its
+  single ("Blinding Lights", not "After Hours"), so a song's own album only counts when it has the same name. An album before a single, and
+  another edition only when the right one isn't there. Not found: its Play button is grey. (Found in the last check: the album page of "After
+  Hours" played the single.)
 - "Show all" has up to 500 rows. The picture is made on the phone and goes through iOS's own share sheet; "Save Image" asks for access once.
 - Home and its mixes still use Vela's own plays only.
 
