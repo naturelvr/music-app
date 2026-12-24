@@ -184,6 +184,10 @@ final class Player {
     var hasNext: Bool { currentIndex.flatMap { nextPlayableIndex(after: $0) } != nil }
     /// The song that follows by itself.
     var nextSong: Song? { currentIndex.flatMap { nextPlayableIndex(after: $0) }.flatMap { queue[$0].song } }
+    /// The next few in play order.
+    func nextSongs(_ count: Int) -> [Song] {
+        Array(upcoming.lazy.filter { !$0.isSkipped }.compactMap(\.song).prefix(count))
+    }
     /// Entries after the current one in play order.
     private var upcoming: ArraySlice<QueueEntry> {
         guard let current = currentIndex, current + 1 < queue.count else { return [] }
@@ -2116,6 +2120,11 @@ final class Player {
     /// Enough of the current song is loaded for a moving cover's download not to hold it up (0.46.0).
     var isReadyForCoverDownload: Bool {
         player.currentItem.map { isLoadedEnough($0, ahead: SavedSongRules.coverLoadedAhead) } ?? false
+    }
+
+    /// Returns once the current song sounds, or doesn't try to: what loads beside it waits that long.
+    func songComesFirst() async {
+        while !Task.isCancelled, state == .resolving || state == .buffering { try? await Task.sleep(for: .milliseconds(200)) }
     }
 
     private func isLoadedEnough(_ item: AVPlayerItem, ahead: Double = SavedSongRules.loadedAhead) -> Bool {

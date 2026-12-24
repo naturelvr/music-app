@@ -44,32 +44,68 @@ struct MovingCoverSourceTests {
         #expect(key("Artist", "÷") == nil)
     }
 
+    private typealias Song = MovingCoverSource.Song
+
+    @Test("The same song on another album")
+    func songs() {
+        let single = Song(title: "Blinding Lights", artist: "The Weeknd", album: "Blinding Lights")
+        #expect(single.songKey == Song(title: "Blinding Lights", artist: "The Weeknd", album: "After Hours").songKey)
+        #expect(single.songKey != single.albumKey)
+        #expect(single.songKey != Song(title: "Blinding Lights (Remix)", artist: "The Weeknd", album: nil).songKey)
+        #expect(Song(title: "Titanium (feat. Sia)", artist: "David Guetta & Sia", album: nil).songKey
+            == Song(title: "Titanium", artist: "David Guetta", album: nil).songKey)
+        #expect(single.songTerm == "the weeknd Blinding Lights")
+    }
+
+    @Test("A live recording isn't looked for by its plain title")
+    func live() {
+        #expect(Song(title: "Creep", artist: "Radiohead", album: "Live at the Club").songKey == nil)
+        #expect(Song(title: "Creep (Live)", artist: "Radiohead", album: "Live at the Club").songKey != nil)
+    }
+
     @Test("Search address")
     func search() throws {
-        let url = try #require(MovingCoverSource.searchURL(artist: "A & B", album: "One + Two?"))
-        #expect(url.absoluteString == "https://itunes.apple.com/search?entity=album&limit=10&country=us&term=a%20One%20%2B%20Two?")
+        let url = try #require(MovingCoverSource.searchURL("a One + Two?"))
+        #expect(url.absoluteString == "https://music.apple.com/us/search?term=a%20One%20%2B%20Two?")
+    }
+
+    private func item(_ title: String, _ kind: String, by artist: String, _ address: String) -> String {
+        """
+        {"title":"\(title)","subtitle":"Kind\u{202F}·\u{202F}\(artist)","contentDescriptor":{"kind":"\(kind)","url":"\(address)"}}
+        """
+    }
+
+    private func answer(_ items: [String]) -> String {
+        #"<html><script type="application/json" id="serialized-server-data">{"data":[{"data":{"sections":[{"items":["#
+            + items.joined(separator: ",") + "]}]}}]}</script></html>"
     }
 
     @Test("Only albums that match, in Apple's order")
     func albums() throws {
-        let answer = Data("""
-            {"resultCount":5,"results":[
-            {"collectionId":1,"collectionName":"Name (Deluxe)","artistName":"Artist"},
-            {"collectionId":2,"collectionName":"Name","artistName":"Artist"},
-            {"collectionId":3,"collectionName":"Name","artistName":"Cover Band"},
-            {"collectionName":"Name","artistName":"Artist"},
-            {"collectionId":4,"collectionName":"Name (Explicit)","artistName":"Artist & Guest"}]}
-            """.utf8)
-        let wanted = try #require(key("Artist", "Name"))
-        #expect(MovingCoverSource.albumIDs(inSearch: answer, key: wanted) == [2, 4])
-        #expect(MovingCoverSource.albumIDs(inSearch: Data("{}".utf8), key: wanted) == nil)
-        #expect(MovingCoverSource.albumIDs(inSearch: Data(#"{"results":[]}"#.utf8), key: wanted) == [])
+        let base = "https://music.apple.com/us/album/x/"
+        let html = answer([
+            item("Song", "song", by: "Artist", base + "7?i=70"),
+            item("Name (Deluxe)", "album", by: "Artist", base + "1"),
+            item("Song (Live)", "song", by: "Artist", base + "8?i=80"),
+            item("Name", "album", by: "Artist", base + "2"),
+            item("Song", "song", by: "Cover Band", base + "9?i=90"),
+            item("Name", "album", by: "Cover Band", base + "3"),
+            item("Name (Explicit)", "album", by: "Artist & Guest", base + "4"),
+            item("Song (feat. Guest)", "song", by: "Artist & Guest", base + "5?i=50"),
+            item("Song", "song", by: "Artist", base + "7?i=71"),
+            item("Song", "song", by: "Artist", "https://example.com/album/6?i=60"),
+        ])
+        let found = try #require(MovingCoverSource.albums(inSearch: html, for: Song(title: "Song", artist: "Artist", album: "Name")))
+        #expect(found.named.map(\.id) == [2, 4])
+        #expect(found.withSong.map(\.id) == [7, 5])
+        #expect(found.withSong.first?.page.absoluteString == base + "7")
+        #expect(MovingCoverSource.albums(inSearch: "<html></html>", for: Song(title: "Song", artist: "Artist", album: nil)) == nil)
     }
 
     private func page(_ artwork: String) -> String {
         """
         <html><script>var a = "</p>";</script><script type="application/json" id="serialized-server-data">
-        {"data":[{"data":{"sections":[{"items":[{"title":"Name","videoArtwork":{"dictionary":{"motionDetailSquare":
+        {"data":[{"data":{"sections":[{"items":[{"title":"Name","subtitleLinks":[{"title":"Artist"}],"videoArtwork":{"dictionary":{"motionDetailSquare":
         {"video":"https://mvod.itunes.apple.com/square.m3u8"}}},"tallVideoArtwork":\(artwork)}]}]}}]}</script></html>
         """
     }
@@ -78,7 +114,7 @@ struct MovingCoverSourceTests {
     func albumPage() throws {
         let tall = #"{"dictionary":{"motionDetailTall":{"previewFrame":{"width":2048},"video":"https://mvod.itunes.apple.com/tall.m3u8"}}}"#
         let url = try #require(URL(string: "https://mvod.itunes.apple.com/tall.m3u8"))
-        #expect(MovingCoverSource.page(page(tall)) == .video(url))
+        #expect(MovingCoverSource.page(page(tall)) == .video(url, artist: "Artist"))
         #expect(MovingCoverSource.page(page("null")) == .still)
         #expect(MovingCoverSource.page(page(#"{"video":"https://example.com/tall.m3u8"}"#)) == .still)
         #expect(MovingCoverSource.page(page(#"{"video":"http://mvod.itunes.apple.com/tall.m3u8"}"#)) == .still)
@@ -121,6 +157,8 @@ struct MovingCoverSourceTests {
         let found = try #require(MovingCoverSource.file(in: pieces, at: list))
         #expect(found.url.absoluteString == "https://mvod.itunes.apple.com/a/cover-.mp4")
         #expect(found.bytes == 3_847_195)
+        #expect(found.firstBytes == 2_230_347)
+        #expect(found.firstSeconds == 3.56667)
         #expect(MovingCoverSource.file(in: pieces + "\nother.mp4", at: list) == nil)
         #expect(MovingCoverSource.file(in: "#EXTM3U", at: list) == nil)
         #expect(MovingCoverSource.file(in: pieces.replacingOccurrences(of: "\ncover-", with: "\nhttps://example.com/cover-"),

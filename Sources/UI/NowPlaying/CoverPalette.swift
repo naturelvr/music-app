@@ -87,22 +87,6 @@ extension CoverPalette {
     }
 }
 
-/// The cover behind open lyrics, blurred once per song in a small picture (0.35.0). Edges are
-/// continued outwards, so the blur doesn't fade out at the sides.
-enum CoverSoftener {
-    private static let side: CGFloat = 108
-
-    static func soften(_ image: UIImage, blurShare: CGFloat) -> UIImage? {
-        guard let full = image.cgImage else { return nil }
-        let scale = side / CGFloat(min(full.width, full.height))
-        let small = CIImage(cgImage: full).transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        let area = small.extent.integral
-        let blurred = small.clampedToExtent().applyingGaussianBlur(sigma: Double(side * blurShare)).cropped(to: area)
-        guard let result = CIContext().createCGImage(blurred, from: area) else { return nil }
-        return UIImage(cgImage: result)
-    }
-}
-
 /// What the extraction found, for the debug log.
 struct CoverAnalysis: Sendable {
     var palette: CoverPalette

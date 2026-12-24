@@ -36,7 +36,7 @@ enum MovingCoverMaker {
     private static let rate: Double = 12
     /// A longer video isn't a cover.
     private static let longest: Double = 90
-    private static let size = (width: 60, height: 80)
+    static let size = (width: 60, height: 80)
     /// Pixels of the small picture per point of the player's cover (402 wide).
     private static let pixelsPerPoint: Double = 60.0 / 402
     /// Soft: 60 points, over about one second, dark as the still blurred cover.
@@ -48,7 +48,17 @@ enum MovingCoverMaker {
     private static let vividScale: Double = 0.48
     private static let vividLift: Double = 28
 
-    static func make(from file: URL) async throws -> Made {
+    /// The video's first seconds alone (0.47.0): they only play, there are no copies.
+    static func info(ofStart file: URL, seconds: Double) async throws -> MovingCoverInfo {
+        let (reader, output, _) = try await open(file)
+        defer { reader.cancelReading() }
+        guard let first = output.copyNextSampleBuffer() else { throw Failed(errorDescription: "the first part has no picture") }
+        let time = CMSampleBufferGetPresentationTimeStamp(first).seconds
+        return MovingCoverInfo(start: time.isFinite ? time : 0, duration: seconds, jumps: false,
+                               width: 0, height: 0, softCount: 0, vividCount: 0)
+    }
+
+    private static func open(_ file: URL) async throws -> (AVAssetReader, AVAssetReaderTrackOutput, frameRate: Double) {
         let asset = AVURLAsset(url: file, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
             throw Failed(errorDescription: "no video in the file")
@@ -64,7 +74,11 @@ enum MovingCoverMaker {
         guard reader.startReading() else {
             throw Failed(errorDescription: "can't read the video: \(reader.error?.localizedDescription ?? "?")")
         }
+        return (reader, output, frameRate)
+    }
 
+    static func make(from file: URL) async throws -> Made {
+        let (reader, output, frameRate) = try await open(file)
         var small: [MovingFrames.Picture] = []
         var firstTime: Double?
         var last: Double = 0
@@ -87,16 +101,26 @@ enum MovingCoverMaker {
             throw Failed(errorDescription: "the video stopped: \(reader.error?.localizedDescription ?? "too short")")
         }
 
-        let vivid = small.map { MovingFrames.blurred($0, width: size.width, height: size.height, sigma: vividBlur) }
-        let soft = small.map { MovingFrames.blurred($0, width: size.width, height: size.height, sigma: softBlur) }
+        let vivid = small.map { blurred($0, .vivid) }
+        let soft = small.map { blurred($0, .soft) }
         // Evened out over a second, half as many pictures show the same.
         let calm = MovingFrames.thinned(MovingFrames.evened(soft, window: softWindow), to: (soft.count + 1) / 2)
         let info = MovingCoverInfo(start: start, duration: last - start + 1 / (frameRate > 0 ? frameRate : 30),
                                    jumps: MovingLoop.jumps(vivid), width: size.width, height: size.height,
                                    softCount: calm.count, vividCount: vivid.count)
         return Made(info: info,
-                    soft: Data(calm.map { MovingFrames.levels($0, scale: softBrightness, lift: 0) }.joined()),
-                    vivid: Data(vivid.map { MovingFrames.levels($0, scale: vividScale, lift: vividLift) }.joined()))
+                    soft: Data(calm.map { levels($0, .soft) }.joined()),
+                    vivid: Data(vivid.map { levels($0, .vivid) }.joined()))
+    }
+
+    /// Also for still covers (0.47.0). `still` is the soft one that doesn't move.
+    static func blurred(_ picture: MovingFrames.Picture, _ style: MovingCoverStyle) -> MovingFrames.Picture {
+        MovingFrames.blurred(picture, width: size.width, height: size.height, sigma: style == .vivid ? vividBlur : softBlur)
+    }
+
+    static func levels(_ picture: MovingFrames.Picture, _ style: MovingCoverStyle) -> MovingFrames.Picture {
+        style == .vivid ? MovingFrames.levels(picture, scale: vividScale, lift: vividLift)
+            : MovingFrames.levels(picture, scale: softBrightness, lift: 0)
     }
 
     private static func shrunk(_ pixels: CVPixelBuffer) throws -> MovingFrames.Picture {

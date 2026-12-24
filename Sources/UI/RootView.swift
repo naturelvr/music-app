@@ -76,6 +76,7 @@ struct RootView: View {
         }
         // Lyrics are fetched when a song starts, so the lyrics view opens with them ready.
         .onChange(of: player.nowPlaying?.videoID, initial: true) { _, _ in lyrics.load(for: player.nowPlaying) }
+        .modifier(MovingCoverScout(player: player, metrics: metrics))
         .sheet(isPresented: $showDebug) {
             DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations,
                       history: history)

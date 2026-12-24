@@ -299,6 +299,7 @@ struct PlaybackSettingsScreen: View {
 
     @AppStorage(PlaybackSettings.autoplayKey) private var autoplay = true
     @AppStorage(PlaybackSettings.crossfadeKey) private var crossfade = false
+    @AppStorage(PlaybackSettings.djKey) private var dj = true
     @AppStorage(PlaybackSettings.evenVolumeKey) private var evenVolume = true
 
     var body: some View {
@@ -315,11 +316,13 @@ struct PlaybackSettingsScreen: View {
                         VStack(spacing: 0) {
                             SettingsDivider()
                             CrossfadeLengthRow()
+                            SettingsDivider()
+                            SettingsSwitchCell(title: SettingsStrings.dj, hint: SettingsStrings.djFoot, isOn: $dj)
                         }
                         .transition(.opacity)
                     }
                 }
-                SettingsFoot(text: SettingsStrings.crossfadeFoot)
+                SettingsFoot(text: crossfade && dj ? SettingsStrings.djFoot : SettingsStrings.crossfadeFoot)
             }
             .animation(.smooth(duration: S.Playback.openDuration), value: crossfade)
             .padding(.top, S.Group.gapAbove)
@@ -451,10 +454,15 @@ struct AppearanceSettingsScreen: View {
     }
 }
 
-/// Moving covers on or off; only while on, what they do behind lyrics and queue (0.46.0, `46-5-setting.html`).
+/// Moving covers on or off, what the player looks like below the cover (0.47.0, `49-2-full-screen.html`), and
+/// only while moving covers are on, what they do behind lyrics and queue (0.46.0, `46-5-setting.html`).
 private struct MovingCoverSection: View {
     @AppStorage(MovingCoverSettings.isOnKey) private var isOn = true
     @AppStorage(MovingCoverSettings.styleKey) private var style = MovingCoverStyle.soft
+    @AppStorage(PlayerLook.key) private var look = PlayerLook.standard
+
+    /// Only a moving cover can fill the screen.
+    private var shownLook: PlayerLook { !isOn && look == .full ? .glass : look }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -462,6 +470,22 @@ private struct MovingCoverSection: View {
                 SettingsSwitchCell(title: SettingsStrings.movingCovers, hint: SettingsStrings.movingCoversFoot, isOn: $isOn)
             }
             SettingsFoot(text: SettingsStrings.movingCoversFoot)
+            VStack(alignment: .leading, spacing: 0) {
+                SettingsGroupLabel(text: SettingsStrings.look)
+                SettingsGroup {
+                    row(.colour, SettingsStrings.lookColour, SettingsStrings.lookColourSub)
+                    SettingsDivider()
+                    row(.glass, SettingsStrings.lookGlass, SettingsStrings.lookGlassSub)
+                    if isOn {
+                        VStack(spacing: 0) {
+                            SettingsDivider()
+                            row(.full, SettingsStrings.lookFull, SettingsStrings.lookFullSub)
+                        }
+                        .transition(.opacity)
+                    }
+                }
+            }
+            .padding(.top, S.Group.gapAbove)
             if isOn {
                 VStack(alignment: .leading, spacing: 0) {
                     SettingsGroupLabel(text: SettingsStrings.movingBehind)
@@ -484,12 +508,28 @@ private struct MovingCoverSection: View {
         }
     }
 
+    private func row(_ choice: PlayerLook, _ title: String, _ subtitle: String) -> some View {
+        SettingsChoiceRow(title: title, subtitle: subtitle, isChosen: shownLook == choice) { look = choice }
+    }
+
     private func row(_ choice: MovingCoverStyle, _ title: String, _ subtitle: String) -> some View {
-        Button { style = choice } label: {
+        SettingsChoiceRow(title: title, subtitle: subtitle, isChosen: style == choice) { style = choice }
+    }
+}
+
+/// One of several choices, with a check at the chosen one.
+private struct SettingsChoiceRow: View {
+    let title: String
+    let subtitle: String
+    let isChosen: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
             HStack(spacing: S.Group.gap) {
                 SettingsCellText(title: title, subtitle: subtitle)
                 Spacer(minLength: 0)
-                if style == choice {
+                if isChosen {
                     SymbolIcon(name: AppSymbol.check, width: S.Group.checkWidth)
                         .foregroundStyle(AppAccent.color)
                 }
@@ -499,7 +539,7 @@ private struct MovingCoverSection: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(style == choice ? .isSelected : [])
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
 

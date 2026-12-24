@@ -24,9 +24,20 @@ enum LyricsValues {
     }
 
     enum Cover {
-        /// 60 pt on the 540 pt cover: strong enough that a bright spot doesn't glow behind the text.
-        static let blurShare: CGFloat = 60.0 / 540
+        /// Of the soft blurred cover. Its blur is in `MovingCoverMaker`: 60 pt, strong enough that a bright
+        /// spot doesn't glow behind the text.
         static let brightness: Double = 0.6
+    }
+
+    /// The blurred cover behind the whole screen (0.47.0, `49-2-full-screen.html`).
+    enum Backdrop {
+        /// Rows of the blurred copy: 80 for the 540 pt of the cover, the rest mirrored down to 874 pt.
+        static let rows = 130
+        static let shownRows: CGFloat = 80 * 874 / 540
+        /// On average not brighter than this: on a white cover the text has a contrast of 6.4, the artist 3.1.
+        static let brightest: Double = 95.0 / 255
+        /// Full screen: a 3:4 cover 874 pt high is wider than the screen.
+        static let fullWidth: CGFloat = 402 / (874 * 3 / 4)
     }
 
     /// One picture shrinks from the big cover into the header's square and back (0.39.0, approved in
