@@ -7,6 +7,10 @@ enum QueueValues {
         static let autoplayTarget = 24
         /// Fetch the next radio page when fewer upcoming autoplay songs than this are left.
         static let autoplayRefillBelow = 12
+        /// Fewer songs than this left in the radios: the first one's next page is fetched, too (0.50.0).
+        static let autoplayPoolLow = 60
+        /// Radios kept.
+        static let autoplayPools = 6
         /// A list gets similar songs once fewer of its own songs than this are left (0.36.0).
         static let autoplayStartBelow = 5
         /// Songs after the current one whose stream links are resolved ahead (autoplay queues).

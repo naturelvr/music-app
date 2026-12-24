@@ -31,6 +31,15 @@ final class ImportedHistoryStore {
         return history.isEmpty ? nil : history
     }
 
+    /// The same for autoplay, which asks while a song starts: a file that isn't read yet is read off the main thread.
+    func contentsLater() async -> ImportedHistory? {
+        guard !isRead else { return contents }
+        return await Task.detached(priority: .utility) {
+            let file = URL.applicationSupportDirectory.appending(path: "imported-history.json")
+            return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(ImportedHistory.self, from: $0) }
+        }.value
+    }
+
     func read() {
         guard !isRead || file.isWaiting else { return }
         isRead = true

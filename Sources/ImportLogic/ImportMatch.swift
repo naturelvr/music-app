@@ -162,6 +162,31 @@ enum ImportMatch {
         }
     }
 
+    // MARK: A music video's song (0.50.0)
+
+    /// How a video can be meant: uploads often have both names in the title, "Artist - Title (Official Video)".
+    static func readings(title: String, artist: String) -> [ImportSong] {
+        var removed: [String] = []
+        let plain = ImportName.withoutBrackets(title, removed: &removed).trimmingCharacters(in: .whitespaces)
+        let versions = removed.filter { !ImportName(title: "a (" + $0 + ")", artist: "").versions.isEmpty }.map { " (" + $0 + ")" }.joined()
+        var songs: [ImportSong] = []
+        for dash in [" - ", " – ", " — ", " | "] {
+            let sides = plain.components(separatedBy: dash).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard sides.count >= 2, !sides[0].isEmpty, !sides[1].isEmpty else { continue }
+            songs.append(ImportSong(title: sides[1] + versions, artist: sides[0]))
+            break
+        }
+        songs.append(ImportSong(title: title, artist: artist))
+        return songs
+    }
+
+    /// The song itself: the same title, artist and version. A video is often longer or shorter, so the length doesn't count.
+    static func isSongItself(_ choice: ImportChoice) -> Bool {
+        guard !choice.candidate.isVideo else { return false }
+        guard let doubt = choice.doubt else { return true }
+        return doubt.version == nil && doubt.missingVersion == nil && !doubt.isOtherTitle && !doubt.isOtherArtist
+    }
+
     static let shown = 3
 
     /// The choices, best first: only the best when it is sure, else up to three.
