@@ -139,7 +139,8 @@ shows what is in it.
   [iOS 26](https://developer.apple.com/forums/thread/808914)). So iOS asks "Allow Paste?" when the link comes from another app. That can be turned
   off in iOS's Settings > Apps > Vela > Paste from Other Apps, and holding the field and choosing Paste never asks.
 - **When YouTube refuses** (seen on GitHub's Mac: "Sorry...", HTTP 403), the import waits 5, 15, 45, then 60 s, says so, and goes on with one
-  search at a time instead of four. Nothing is lost.
+  search a second. Nothing is lost. It also starts slower: at most five searches a second (it was about ten), because a refusal would
+  hit playing and searching too. 1,000 songs take about four minutes.
 - A song that two rows of a playlist lead to is added once; the list says so.
 - **Apple by link stops at 300 songs**, and the page doesn't say how many there are in all. So Apple's playlists are read from the file
   after all. A private or deleted playlist looks the same as one that never existed: "not found".

@@ -43,6 +43,7 @@ final class ImportTests: XCTestCase {
         let allow = board.buttons["Allow Paste"].firstMatch
         note("iOS asks: \(allow.waitForExistence(timeout: 6))")
         if allow.exists { shot(app, "iOS asks"); allow.tap() }
+        else { note("buttons outside: \(board.buttons.allElementsBoundByIndex.prefix(12).map(\.label)), alerts \(board.alerts.count) and \(app.alerts.count)"); shot(app, "no question") }
         let worked = began(app)
         note("Paste worked: \(worked)")
         if !worked { shot(app, "paste didn't work"); type(app, link) }

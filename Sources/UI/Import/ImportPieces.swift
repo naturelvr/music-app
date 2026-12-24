@@ -229,16 +229,20 @@ struct PasteLinkButton: View {
 
     private func paste() {
         let onPaste = onPaste
+        QueueTest.log("PASTE \(UIPasteboard.general.numberOfItems) items")
         for provider in UIPasteboard.general.itemProviders {
+            QueueTest.log("PASTE provider \(provider.registeredTypeIdentifiers)")
             if provider.canLoadObject(ofClass: NSURL.self) {
-                provider.loadObject(ofClass: NSURL.self) { @Sendable object, _ in
+                provider.loadObject(ofClass: NSURL.self) { @Sendable object, error in
+                    QueueTest.log("PASTE address \(object.map { "\($0)" } ?? "-") \(error.map { "\($0)" } ?? "")")
                     guard let text = (object as? NSURL)?.absoluteString else { return }
                     Task { @MainActor in onPaste(text) }
                 }
                 return
             }
             if provider.canLoadObject(ofClass: NSString.self) {
-                provider.loadObject(ofClass: NSString.self) { @Sendable object, _ in
+                provider.loadObject(ofClass: NSString.self) { @Sendable object, error in
+                    QueueTest.log("PASTE text \(object.map { "\($0)" } ?? "-") \(error.map { "\($0)" } ?? "")")
                     guard let text = object as? String else { return }
                     Task { @MainActor in onPaste(text) }
                 }
