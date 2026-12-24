@@ -12,6 +12,7 @@ struct DebugView: View {
     @State private var videoID = ""
     @State private var probing = false
     @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
+    @State private var autoplayWeeks: [String] = []
     @State private var playLogCount: Int?
     @Environment(\.dismiss) private var dismiss
     @State private var confirmClear = false
@@ -140,6 +141,8 @@ struct DebugView: View {
                     ForEach(metrics.radioLog.prefix(3), id: \.self) {
                         Text($0).font(.caption.monospaced()).textSelection(.enabled)
                     }
+                    ForEach(autoplayWeeks, id: \.self) { Text($0).font(.caption.monospaced()) }
+                    ForEach(metrics.autoplayLog.prefix(8), id: \.self) { Text($0).font(.caption.monospaced()) }
                 } header: { Text("Queue and autoplay") } footer: {
                     Text("Radio lines: page, HTTP status, size, time, the response's top-level keys and the radio containers found, rows, songs, videos, continuation. Copy all has up to 10.")
                 }
@@ -187,6 +190,7 @@ struct DebugView: View {
                     row("Plays", playLogCount.map(String.init) ?? "…")
                 } header: { Text("Play history") }
                 .task { playLogCount = await history.log.count() }
+                .task { if let taste = player.taste { autoplayWeeks = await taste.weekLines() } }
 
                 Section {
                     row("Now", memory.map { Self.mb($0.currentMB) } ?? "–")
@@ -356,6 +360,12 @@ struct DebugView: View {
         lines.append(contentsOf: metrics.findBarLog.map { "  " + $0 })
         lines.append("Sheet drag log (newest first):")
         lines.append(contentsOf: SheetDragLog.shared.lines.map { "  " + $0 })
+        lines.append("Autoplay's songs, by week:")
+        lines.append(contentsOf: autoplayWeeks.map { "  " + $0 })
+        if !metrics.autoplayLog.isEmpty {
+            lines.append("Why autoplay chose them:")
+            lines.append(contentsOf: metrics.autoplayLog.reversed().map { "  " + $0 })
+        }
         if !metrics.radioLog.isEmpty {
             lines.append("Radio responses:")
             lines.append(contentsOf: metrics.radioLog.reversed().map { "  " + $0 })

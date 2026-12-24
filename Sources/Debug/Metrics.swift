@@ -246,6 +246,13 @@ final class Metrics {
         Self.push(line, to: &lyricsLog, limit: 20)
     }
 
+    /// Why autoplay chose its songs (0.50.0), newest first, at most 60.
+    private(set) var autoplayLog: [String] = []
+
+    func recordAutoplay(_ line: String) {
+        Self.push(line, to: &autoplayLog, limit: 60)
+    }
+
     /// Radio (autoplay) responses, newest first, at most 10: HTTP status, size, response shape, rows.
     private(set) var radioLog: [String] = []
 

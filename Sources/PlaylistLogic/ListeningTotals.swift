@@ -41,6 +41,10 @@ enum ListeningTotals {
         let artworkURL: URL?
         let at: Date
         var seconds: Int
+        /// `autoplay` or `picked`; nil before 0.47.0.
+        var source: String?
+        /// Next ended it.
+        var byNext = false
     }
 
     /// Any line of the log: a play or its time.
@@ -55,6 +59,8 @@ enum ListeningTotals {
         let at: Date?
         let heard: UUID?
         let seconds: Int?
+        let source: String?
+        let next: Bool?
     }
 
     /// The log's plays in its order. Lines that can't be read (cut off by a crash) are skipped, and
@@ -65,20 +71,25 @@ enum ListeningTotals {
         var plays: [Play] = []
         var places: [UUID: Int] = [:]
         var heard: [UUID: Int] = [:]
+        var nexts: Set<UUID> = []
         for text in log.split(separator: "\n") {
             guard let line = try? decoder.decode(Line.self, from: Data(text.utf8)) else { continue }
             if let id = line.heard, let seconds = line.seconds {
                 // Each line has the total so far.
                 heard[id] = max(heard[id] ?? 0, seconds)
+                if line.next == true { nexts.insert(id) }
             } else if let id = line.play, places[id] == nil, let videoID = line.videoID, let title = line.title,
                       let artist = line.artist, let at = line.at {
                 places[id] = plays.count
                 plays.append(Play(videoID: videoID, title: title, artist: artist, artistID: line.artistID,
-                                  album: line.album, artworkURL: line.artworkURL, at: at, seconds: 0))
+                                  album: line.album, artworkURL: line.artworkURL, at: at, seconds: 0, source: line.source))
             }
         }
         for (id, seconds) in heard {
             if let place = places[id] { plays[place].seconds = seconds }
+        }
+        for id in nexts {
+            if let place = places[id] { plays[place].byNext = true }
         }
         return plays
     }

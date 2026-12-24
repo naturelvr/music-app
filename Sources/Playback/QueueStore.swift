@@ -20,6 +20,9 @@ struct QueueStore: Sendable {
         let started: Bool
         let continuation: String?
         let buffer: [Song]
+        /// Since 0.50.0: the song the token belongs to, and what the radios asked so far still have.
+        var source: String?
+        var pools: [[Song]]?
     }
 
     struct Saved: Codable {
