@@ -23,20 +23,6 @@ struct ListeningStatsTests {
         #expect(ListeningStats.mostPlayed(songs, limit: 2).map(\.id) == ["e", "b"])
     }
 
-    @Test func topArtistsMergeNamesAndSkipEmpty() {
-        let artists = ListeningStats.topArtists(songs, limit: 5)
-        #expect(artists.map(\.name) == ["Arctic Monkeys", "The Neighbourhood", "Tame Impala"])
-        #expect(artists.map(\.plays) == [13, 12, 1])
-        // The most played of Arctic Monkeys' songs gives the cover.
-        #expect(artists.first?.topSongID == "c")
-    }
-
-    @Test func topArtistsTiesGoToTheLatestPlayed() {
-        let tied = [song("x", "Old", plays: 4, minutesAgo: 50), song("y", "New", plays: 4, minutesAgo: 3)]
-        #expect(ListeningStats.topArtists(tied, limit: 2).map(\.name) == ["New", "Old"])
-        #expect(ListeningStats.topArtists(tied, limit: 1).count == 1)
-    }
-
     @Test func onRepeatTakesRecentSongsPlayedAtLeastTwice() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         func played(_ id: String, _ plays: Int, daysAgo: Double) -> ListeningStats.Song {

@@ -23,8 +23,12 @@ enum AppRoute: Hashable {
     /// 0.23.0: Settings (the "N" on Your Library) and its pages.
     case settings
     case settingsListening
-    /// "Show all" under Recently played.
-    case settingsRecent(ListeningPeriod)
+    /// 0.51.0: "Show all" in the statistics, one song, artist or album (by the book's key), and a year.
+    case statsList(StatsList, StatsPeriod)
+    case statsSong(String)
+    case statsArtist(String)
+    case statsAlbum(String)
+    case statsYear(Int)
     /// 0.38.0: Autoplay and Crossfade.
     case settingsPlayback
     case settingsAppearance
@@ -76,6 +80,8 @@ struct PageServices {
     let collections: SavedCollections
     let mixes: Mixes
     let imports: ImportModel
+    /// Your listening's numbers (0.51.0).
+    let stats: Stats
     /// Pushes a page on the current tab.
     let open: (AppRoute) -> Void
     /// Back button.

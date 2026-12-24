@@ -1,22 +1,14 @@
 import Foundation
 import Observation
 
-/// The numbers of Settings > Your listening (0.44.0), from the play log and the play history.
-/// The log is read off the main thread; the last result stays, so the page opens with it.
+/// What was played, for Home's mixes, from the play log and the play history (0.44.0; Your listening has `Stats`).
+/// The log is read off the main thread; the last result stays.
 @MainActor
 @Observable
 final class Listening {
     struct Report: Equatable, Sendable {
         /// One row per song, newest first.
         var songs: [PlayedSong] = []
-        var minutes = 0
-        /// The log's first day, if older plays are missing from this period's numbers.
-        var countedSince: Date?
-
-        var plays: Int { songs.reduce(0) { $0 + $1.plays } }
-        var stats: [ListeningStats.Song] {
-            songs.map { ListeningStats.Song(id: $0.videoID, artist: $0.artist, playCount: $0.plays, lastPlayed: $0.lastPlayed) }
-        }
     }
 
     private(set) var reports: [ListeningPeriod: Report] = [:]
@@ -43,17 +35,11 @@ final class Listening {
                                             now: Date) -> [ListeningPeriod: Report] {
         let all = ListeningTotals.plays(in: log)
         let everything = ListeningTotals.allTime(logged: ListeningTotals.songs(in: all, history: history), history: history)
-        // Plays from before the log have no time and no date of their own.
-        let firstDay = everything.reduce(0) { $0 + $1.plays } > all.count ? all.map(\.at).min() : nil
-
         let start = ListeningPeriod.month.start(now: now) ?? .distantPast
         let lately = all.filter { $0.at >= start }
         return [
-            .month: Report(songs: joined(ListeningTotals.songs(in: lately, history: history), liked: liked),
-                           minutes: ListeningTotals.minutes(lately),
-                           countedSince: firstDay.flatMap { $0 > start ? $0 : nil }),
-            .allTime: Report(songs: joined(everything, liked: liked), minutes: ListeningTotals.minutes(all),
-                             countedSince: firstDay),
+            .month: Report(songs: joined(ListeningTotals.songs(in: lately, history: history), liked: liked)),
+            .allTime: Report(songs: joined(everything, liked: liked)),
         ]
     }
 

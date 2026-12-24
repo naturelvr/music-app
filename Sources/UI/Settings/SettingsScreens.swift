@@ -42,7 +42,6 @@ struct SettingsPage<Content: View>: View {
 // MARK: - Settings
 
 struct SettingsScreen: View {
-    let history: PlayHistory
     let services: PageServices
     let onOpen: (AppRoute) -> Void
     let onBack: () -> Void
@@ -50,8 +49,6 @@ struct SettingsScreen: View {
     private var cache: AppCache.Usage { .shared }
 
     var body: some View {
-        let report = history.listening.report(.allTime, history, likes: services.likes)
-        let top = ListeningStats.topArtists(report.stats, limit: 1).first
         SettingsPage(title: SettingsStrings.title, onBack: onBack) {
             Text(LibraryStrings.profileInitial)
                 .font(.system(size: S.Avatar.letterSize, weight: .semibold))
@@ -65,7 +62,7 @@ struct SettingsScreen: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, S.Avatar.captionGap)
 
-            listeningCard(name: top?.name, plays: report.plays, songs: report.songs.count)
+            listeningCard
                 .padding(.top, S.Card.gapAbove)
 
             SettingsGroup {
@@ -100,29 +97,32 @@ struct SettingsScreen: View {
                 .padding(.top, S.Version.gapAbove)
         }
         .task { await cache.refresh() }
-        .task(id: history.entries.first?.lastPlayed) {
-            await history.listening.refresh(history, likes: services.likes)
-        }
+        // Your listening opens with its numbers.
+        .task { await services.stats.refresh() }
     }
 
     private var importLine: String {
         services.imports.current.map { ImportStrings.findingLine(done: $0.done, of: $0.songs.count) } ?? ImportStrings.settingsSub
     }
 
-    private func listeningCard(name: String?, plays: Int, songs: Int) -> some View {
-        Button { onOpen(.settingsListening) } label: {
+    private var listeningCard: some View {
+        let edition = services.stats.edition, report = edition?.reports[.allTime]
+        let name = report?.artists.byPlays.first.flatMap { edition?.book.artists[$0.item].name }
+        // Blank for the moment it takes to count.
+        let line = report.map { name == nil ? SettingsStrings.cardEmptyLine : SettingsStrings.cardLine(plays: $0.plays, songs: $0.songs.count) }
+        return Button { onOpen(.settingsListening) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Text(SettingsStrings.cardLabel)
                     .font(.system(size: S.Card.labelSize, weight: .semibold))
                     .textCase(.uppercase)
                     .tracking(0.5)
                     .foregroundStyle(C.cardLabel)
-                Text(name ?? SettingsStrings.cardEmptyName)
+                Text(name ?? (report == nil ? " " : SettingsStrings.cardEmptyName))
                     .font(.system(size: S.Card.nameSize, weight: .bold))
                     .tracking(-0.3)
                     .lineLimit(1)
                     .padding(.top, S.Card.nameGap)
-                Text(name == nil ? SettingsStrings.cardEmptyLine : SettingsStrings.cardLine(plays: plays, songs: songs))
+                Text(line ?? " ")
                     .font(.system(size: S.Card.lineSize))
                     .foregroundStyle(C.cardLine)
                     .lineLimit(1)
@@ -152,132 +152,6 @@ struct SettingsScreen: View {
         let info = Bundle.main.infoDictionary
         return SettingsStrings.version(info?["CFBundleShortVersionString"] as? String ?? "?",
                                        info?["CFBundleVersion"] as? String ?? "?")
-    }
-}
-
-// MARK: - Your listening
-
-/// The whole page follows the switch (0.44.0). Copies of a song are one row, as on Home.
-struct ListeningScreen: View {
-    let history: PlayHistory
-    let player: Player
-    let services: PageServices
-    let onOpen: (AppRoute) -> Void
-    let onBack: () -> Void
-
-    @State private var period = ListeningPeriod.month
-
-    var body: some View {
-        let report = history.listening.report(period, history, likes: services.likes)
-        let stats = report.stats
-        SettingsPage(title: SettingsStrings.listening, onBack: onBack) {
-            Picker(SettingsStrings.listening, selection: $period) {
-                ForEach(ListeningPeriod.allCases, id: \.self) { Text(SettingsStrings.period($0)).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .controlSize(.large)
-            .labelsHidden()
-            .frame(height: S.Period.height)
-            .padding(.horizontal, S.Period.side)
-
-            HStack(spacing: S.Stats.gap) {
-                SettingsStatTile(value: SettingsStrings.number(report.minutes), label: SettingsStrings.minutesLabel)
-                SettingsStatTile(value: SettingsStrings.number(report.plays), label: SettingsStrings.playsLabel)
-                SettingsStatTile(value: SettingsStrings.number(report.songs.count), label: SettingsStrings.songsLabel)
-            }
-            .padding(.horizontal, S.Stats.side)
-            .padding(.top, S.Period.gapBelow)
-
-            if let day = report.countedSince {
-                SettingsFoot(text: SettingsStrings.countedSince(day, period))
-            }
-
-            if report.songs.isEmpty {
-                Text(SettingsStrings.listeningEmpty)
-                    .font(.system(size: S.Foot.size))
-                    .foregroundStyle(C.foot)
-                    .padding(.horizontal, S.Foot.side)
-                    .padding(.top, S.Section.gapAbove)
-            } else {
-                SettingsSectionTitle(title: SettingsStrings.recentlyPlayed, more: SettingsStrings.showAll) {
-                    onOpen(.settingsRecent(period))
-                }
-                ForEach(report.songs.prefix(S.Row.recentShown), id: \.videoID) { played in
-                    SettingsSongRow(played: played, number: nil, player: player, services: services)
-                }
-
-                SettingsSectionTitle(title: SettingsStrings.mostPlayed)
-                let most = rows(ListeningStats.mostPlayed(stats, limit: S.Row.mostShown), of: report)
-                ForEach(Array(most.enumerated()), id: \.element.videoID) { index, played in
-                    SettingsSongRow(played: played, number: index + 1, player: player, services: services)
-                }
-
-                SettingsSectionTitle(title: SettingsStrings.topArtists)
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: S.ArtistTile.gap) {
-                        ForEach(ListeningStats.topArtists(stats, limit: S.ArtistTile.shown), id: \.name) { artist in
-                            artistTile(artist, top: report.songs.first { $0.videoID == artist.topSongID })
-                        }
-                    }
-                    .padding(.horizontal, S.ArtistTile.side)
-                }
-                .scrollIndicators(.hidden)
-            }
-        }
-        .task(id: history.entries.first?.lastPlayed) {
-            // The song playing now counts up to this moment.
-            player.writeHeard()
-            await history.listening.refresh(history, likes: services.likes)
-        }
-    }
-
-    private func rows(_ ranked: [ListeningStats.Song], of report: Listening.Report) -> [PlayedSong] {
-        let byID = Dictionary(report.songs.map { ($0.videoID, $0) }, uniquingKeysWith: { first, _ in first })
-        return ranked.compactMap { byID[$0.id] }
-    }
-
-    /// Opens the artist's page, found from their most played song (0.26.0).
-    private func artistTile(_ artist: ListeningStats.Artist, top: PlayedSong?) -> some View {
-        Button {
-            onOpen(.artist(ArtistRef(id: top?.artistID, name: artist.name, song: top?.song)))
-        } label: {
-            VStack(spacing: 0) {
-                CoverArt(url: top?.artworkURL, size: S.ArtistTile.size)
-                    .clipShape(.circle)
-                Text(artist.name)
-                    .font(.system(size: S.ArtistTile.nameSize, weight: .semibold))
-                    .lineLimit(1)
-                    .padding(.top, S.ArtistTile.nameGap)
-                Text(SettingsStrings.plays(artist.plays))
-                    .font(.system(size: S.ArtistTile.playsSize))
-                    .foregroundStyle(C.muted)
-            }
-            .frame(width: S.ArtistTile.size)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// "Show all" under Recently played: every song of the period, newest first.
-struct RecentlyPlayedScreen: View {
-    let period: ListeningPeriod
-    let history: PlayHistory
-    let player: Player
-    let services: PageServices
-    let onBack: () -> Void
-
-    var body: some View {
-        SettingsPage(title: SettingsStrings.recentlyPlayed, onBack: onBack) {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(history.listening.report(period, history, likes: services.likes).songs, id: \.videoID) { played in
-                    SettingsSongRow(played: played, number: nil, player: player, services: services)
-                }
-            }
-        }
-        .task(id: history.entries.first?.lastPlayed) {
-            await history.listening.refresh(history, likes: services.likes)
-        }
     }
 }
 
@@ -779,51 +653,6 @@ struct SettingsSectionTitle: View {
         .padding(.horizontal, S.Section.side)
         .padding(.top, S.Section.gapAbove)
         .padding(.bottom, S.Section.gapBelow)
-    }
-}
-
-/// A played song: tap plays it (with autoplay, as from Search).
-struct SettingsSongRow: View {
-    let played: PlayedSong
-    let number: Int?
-    let player: Player
-    let services: PageServices
-
-    var body: some View {
-        Button {
-            OfflineMode.shared.tap(played.videoID) { player.playSingle(played.song, context: SettingsStrings.listening) }
-        } label: {
-            HStack(spacing: S.Row.gap) {
-                if let number {
-                    Text("\(number)")
-                        .font(.system(size: S.Row.numberSize, weight: .semibold))
-                        .foregroundStyle(C.secondary)
-                        .frame(width: S.Row.numberWidth)
-                }
-                CoverArt(url: played.artworkURL, size: S.Row.cover)
-                    .clipShape(.rect(cornerRadius: S.Row.coverRadius))
-                VStack(alignment: .leading, spacing: S.Row.artistGap) {
-                    Text(played.title)
-                        .font(.system(size: S.Row.titleSize))
-                        .lineLimit(1)
-                    Text(played.artist)
-                        .font(.system(size: S.Row.artistSize))
-                        .foregroundStyle(C.rowSecondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                Text(SettingsStrings.plays(played.plays))
-                    .font(.system(size: S.Row.countSize))
-                    .foregroundStyle(C.secondary)
-            }
-            .padding(.horizontal, S.Row.side)
-            .frame(height: S.Row.height)
-            .opacity(OfflineMode.shared.opacity(played.videoID))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .holdMenu(SongMenu(song: played.song, context: SettingsStrings.listening, services: services))
-        .linkAhead(played.videoID)
     }
 }
 

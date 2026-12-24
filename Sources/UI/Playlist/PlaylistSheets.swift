@@ -20,6 +20,12 @@ final class PlaylistSheets {
         case create(songs: [Song], source: String)
         /// Import's "Which one is it?" (0.49.0).
         case importPick(jobID: UUID, place: Int)
+        /// Your listening's own dates (0.51.0).
+        case ownDates
+    }
+
+    func openOwnDates() {
+        sheet = .ownDates
     }
 
     func openImportPick(_ jobID: UUID, place: Int) {

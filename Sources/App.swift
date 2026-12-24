@@ -48,6 +48,8 @@ final class AppModel {
                                         playlists: playlists, metrics: metrics)
     /// Import from other services (0.49.0).
     private(set) lazy var imports = ImportModel(playlists: playlists, likes: likes, metrics: metrics)
+    /// Settings > Your listening (0.51.0).
+    private(set) lazy var stats = Stats(history: history, likes: likes, imported: { AppModel.shared.imports.history })
     /// Lyrics of the song playing (0.17.0).
     private(set) lazy var lyrics = LyricsService(metrics: metrics)
     private(set) lazy var recommendations = PlaylistRecommendations(
@@ -153,7 +155,8 @@ struct AppRoot: View {
         RootView(player: model.player, metrics: model.metrics, search: model.search, history: model.history,
                  likes: model.likes, recents: model.recents, playlists: model.playlists,
                  recommendations: model.recommendations, lyrics: model.lyrics, browse: model.browse,
-                 collections: model.collections, home: model.home, mixes: model.mixes, imports: model.imports)
+                 collections: model.collections, home: model.home, mixes: model.mixes, imports: model.imports,
+                 stats: model.stats)
             .environment(\.scenePhase, model.phase.value)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()

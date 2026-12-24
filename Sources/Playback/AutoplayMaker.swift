@@ -120,19 +120,30 @@ enum AutoplayMaker {
 actor SongLookup {
     static let shared = SongLookup()
 
-    /// Nil inside: looked for, there is none.
-    private var known: [String: Song?] = [:]
+    enum Answer: Sendable {
+        case found(Song)
+        /// Looked for, there is none.
+        case nothing
+        /// No internet: may be found later.
+        case failed
+    }
+
+    private var known: [String: Answer] = [:]
 
     func song(for song: Song) async -> Song? {
+        if case let .found(song) = await look(for: song) { return song }
+        return nil
+    }
+
+    func look(for song: Song) async -> Answer {
         let name = song.videoID.isEmpty ? song.title + "\n" + song.artist : song.videoID
         if let answer = known[name] { return answer }
         do {
-            let answer = try await Self.find(song)
-            known[name] = .some(answer)
+            let answer: Answer = try await Self.find(song).map { .found($0) } ?? .nothing
+            known[name] = answer
             return answer
         } catch {
-            // No internet: may be found later.
-            return nil
+            return .failed
         }
     }
 
