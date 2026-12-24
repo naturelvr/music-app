@@ -25,7 +25,7 @@ struct PlayBook: Sendable {
     }
 
     struct Song: Equatable, Sendable {
-        /// The copy that is shown.
+        /// The copy that is shown. Its own album can be the single; `album` is the one it was heard on most.
         var shown: Copy
         /// Places in `artists` and `albums`.
         var artist: Int?
@@ -193,9 +193,9 @@ struct PlayBookMaker {
                     book.albums.append(.init(key: album, title: copies[from].album ?? "", artist: song.artist, id: nil))
                     book.albumPlaces[album] = number
                 }
-                book.albums[number].id = book.albums[number].id ?? onIt.lazy.compactMap { copies[$0].albumID }.first
+                // A title track can have its single's id.
+                book.albums[number].id = book.albums[number].id ?? onIt.lazy.filter { !copies[$0].isSingle }.compactMap { copies[$0].albumID }.first
                 song.album = number
-                song.shown.album = copies[from].album
             }
             book.songs.append(song)
         }

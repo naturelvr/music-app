@@ -88,11 +88,32 @@ private extension PlayBookMaker {
         let song = book.songs[book.song("harbour|ann")!]
         #expect(song.shown.videoID == "new")
         // The album, not the single.
-        #expect(song.shown.album == "Sea")
+        #expect(song.album.map { book.albums[$0].title } == "Sea")
         let report = book.report(nil, today: today)
         #expect(report.songs.byPlays.map(\.plays) == [4, 1])
         #expect(report.albums.byPlays.map { book.albums[$0.item].title } == ["Sea"])
         #expect(report.albums.byPlays[0].plays == 5)
+    }
+
+    /// YouTube Music has a hit on its single; the other service knows the album.
+    @Test func anAlbumNeverGetsASinglesID() {
+        var maker = PlayBookMaker()
+        var single = copy("Harbour", id: "h", album: "Harbour"), title = copy("Sea", id: "s", album: "Sea")
+        single.albumID = "single"
+        title.albumID = "title track's single"
+        maker.add(single, [(at(2026, 12, 20), 100)])
+        maker.add(copy("Harbour", album: "Sea"), [(at(2026, 1, 1), 100), (at(2026, 1, 2), 100)], isVelas: false)
+        maker.add(title, [(at(2026, 12, 21), 100)])
+        let book = maker.book(gmt)
+        let song = book.songs[book.song("harbour|ann")!]
+        #expect(book.albums.map(\.title) == ["Sea"])
+        #expect(book.albums[0].id == nil)
+        // What plays keeps its own album: name and id belong together.
+        #expect(song.shown.videoID == "h" && song.shown.album == "Harbour" && song.shown.albumID == "single")
+        var shore = copy("Shore", id: "x", album: "Sea")
+        shore.albumID = "album"
+        maker.add(shore, [(at(2026, 12, 22), 100)])
+        #expect(maker.book(gmt).albums[0].id == "album")
     }
 
     @Test func likedCopyIsShownAndASingleIsNoAlbum() {

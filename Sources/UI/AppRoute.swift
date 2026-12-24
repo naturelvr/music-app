@@ -59,6 +59,8 @@ struct AlbumRef: Hashable {
     var id: String?
     var title: String
     var song: Song? = nil
+    /// Without an id: the album is looked for by its name and this artist, not through a song (statistics).
+    var artist: String? = nil
 }
 
 /// A YouTube Music playlist page to open (browse id VL...).
