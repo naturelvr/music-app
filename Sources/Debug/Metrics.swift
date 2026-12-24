@@ -226,6 +226,7 @@ final class Metrics {
     }
 
     func recordQueueEvent(_ line: String) {
+        QueueTest.log(line)
         Self.push(line, to: &queueEvents, limit: 200)
     }
 

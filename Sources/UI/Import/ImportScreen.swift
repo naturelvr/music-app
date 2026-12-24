@@ -161,7 +161,7 @@ struct ImportScreen: View {
     // MARK: File
 
     private var fileRow: some View {
-        Button { showPicker = true } label: {
+        Button { if let file = QueueTest.file { read([file]) } else { showPicker = true } } label: {
             HStack(spacing: S.Group.gap) {
                 SettingsCellText(title: ImportStrings.chooseFile, subtitle: nil)
                 Spacer(minLength: 0)

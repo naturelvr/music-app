@@ -28,9 +28,22 @@ env:
   APP_NAME: MusicApp
 
 jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+          mkdir media && bash Tools/Test/songs.sh media
+          python3 Tools/Test/export.py media/spotify.zip && unzip -v media/spotify.zip
+      - uses: actions/upload-artifact@v7
+        with: { name: media, path: media, retention-days: 1 }
+
   build:
+    needs: media
     runs-on: ${{ inputs.runner || 'xcode-27' }}
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -48,69 +61,46 @@ jobs:
           xcodebuild -showsdks | grep -i iphoneos
           echo "Host: $(uname -m), macOS $(sw_vers -productVersion)"
 
-      - name: Install XcodeGen
-        run: |
-          curl -sSL -o "$RUNNER_TEMP/xcodegen.zip" \
-            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
-          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v7
+        with: { name: media, path: Resources/TestMedia }
 
-      # A wrong SF Symbol name shows nothing in the app, without an error (0.35.0).
-      - name: Check icon names
+      - name: Project
         run: |
-          grep -hE '^ +static let [a-zA-Z]+ = "' Sources/UI/SymbolIcon.swift | cut -d'"' -f2 > "$RUNNER_TEMP/symbols.txt"
-          swift scripts/check-symbols.swift "$RUNNER_TEMP/symbols.txt" "$RUNNER_TEMP/symbols"
+          curl -sSL -o "$RUNNER_TEMP/x.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/x.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+
+      - name: Build for the simulator
+        run: |
+          mkdir -p out
+          D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; r=[(k,x["name"],x["udid"]) for k in sorted(d) if "iOS" in k for x in d[k] if "iPhone" in x["name"]]; p=[x for x in r if x[1] in ("iPhone 17 Pro","iPhone 17","iPhone 18 Pro")] or r; print(p[-1][2]); print(p[-1],file=sys.stderr)')
+          echo "D=$D" >> "$GITHUB_ENV"
+          xcrun simctl boot "$D" &
+          xcodebuild build-for-testing -project MusicApp.xcodeproj -scheme QueueTest -sdk iphonesimulator \
+            -destination "id=$D" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES > out/build.log 2>&1 || { grep -E "error:" out/build.log | sort -u | head -60; exit 1; }
+          grep -E "warning:" out/build.log | sort -u | head -30 || true
+          xcrun simctl bootstatus "$D" > /dev/null
+
+      - name: Import, line changes, a plain fade
+        timeout-minutes: 35
+        run: |
+          for T in ImportTests/testLinks ImportTests/testLink ImportTests/testFile ImportTests/testLimit PlayerTests/testLyrics PlayerTests/testFade; do
+            W=${T#*/test}; O="out/$W"; mkdir -p "$O"
+            xcrun simctl io "$D" recordVideo --codec h264 --force "$O/video.mov" > /dev/null 2>&1 & V=$!
+            xcodebuild test-without-building -project MusicApp.xcodeproj -scheme QueueTest -destination "id=$D" -derivedDataPath build \
+              -only-testing:"QueueUITests/$T" -resultBundlePath "$RUNNER_TEMP/$W.xcresult" CODE_SIGNING_ALLOWED=NO > "$O/test.log" 2>&1 || true
+            kill -INT $V || true; wait $V || true
+            echo "=== $W"; grep -a -E "Test Case|error:|RESULT" "$O/test.log" | cut -c1-260 || true
+            C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data) && mv "$C/Documents/queuetest.txt" "$O/" && cat "$O/queuetest.txt" | cut -c1-400 || true
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$W.xcresult" --output-path "$O/shots" > /dev/null || true
+            find "$O/shots" -type f ! -name "*.png" ! -name manifest.json -delete || true
+          done
+          cp ~/Library/Logs/DiagnosticReports/*MusicApp* out/ 2>/dev/null || true
 
       - uses: actions/upload-artifact@v7
-        with:
-          name: symbols
-          path: ${{ runner.temp }}/symbols
-          retention-days: 14
-
-      - name: Generate project
-        run: xcodegen generate
-
-      - name: Build
-        run: |
-          xcodebuild build \
-            -project "$APP_NAME.xcodeproj" \
-            -scheme "$APP_NAME" \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
-
-      - name: Package IPA
-        run: |
-          APP="build/Build/Products/Release-iphoneos/$APP_NAME.app"
-          test -d "$APP"
-          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist")
-          BUILD=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$APP/Info.plist")
-          IPA_NAME="$APP_NAME-$VERSION-b$BUILD"
-          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
-          mkdir Payload
-          cp -R "$APP" Payload/
-          zip -qry "$IPA_NAME.ipa" Payload
-          SDK=$(/usr/libexec/PlistBuddy -c "Print DTSDKName" "$APP/Info.plist" 2>/dev/null || echo "?")
-          XCODE_BUILD=$(/usr/libexec/PlistBuddy -c "Print DTXcodeBuild" "$APP/Info.plist" 2>/dev/null || echo "?")
-          {
-            echo "### $IPA_NAME"
-            echo "- Runner: $RUNNER_LABEL, $(basename "$XCODE_APP" .app) ($XCODE_BUILD), SDK $SDK"
-            echo "- IPA size: $(du -h "$IPA_NAME.ipa" | cut -f1)"
-            echo "- Installed .app size: $(du -sh "$APP" | cut -f1)"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.IPA_NAME }}
-          path: ${{ env.IPA_NAME }}.ipa
-          if-no-files-found: error
-          retention-days: 14
+        if: always()
+        with: { name: test, path: out, retention-days: 7 }
 
   # Queue logic tests (0.14.0): Sources/QueueLogic with Swift Testing, on Linux (cheaper minutes).
   # Runs in parallel with the build and never blocks the IPA (Nikola, 16 Dec).

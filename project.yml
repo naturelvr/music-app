@@ -56,3 +56,22 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         DEAD_CODE_STRIPPING: YES
+
+  QueueUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: MusicApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.naturelvr.musicapp.uitests
+
+schemes:
+  QueueTest:
+    build:
+      targets: { MusicApp: all, QueueUITests: [test] }
+    test:
+      config: Release
+      targets: [QueueUITests]
