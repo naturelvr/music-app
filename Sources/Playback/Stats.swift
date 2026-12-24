@@ -237,7 +237,7 @@ final class FoundSongs {
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled else { return }
             let songs = songs, file = file
-            await Task.detached(priority: .utility) { try? JSONEncoder().encode(songs).write(to: file, options: .atomic) }.value
+            await Task.detached(priority: .utility) { _ = try? JSONEncoder().encode(songs).write(to: file, options: .atomic) }.value
         }
     }
 }
