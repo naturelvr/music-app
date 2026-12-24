@@ -17,6 +17,12 @@ enum DJRules {
         /// The new song's speed during the mix, so that its beats meet the old song's. 1 for a fade.
         var rate: Double
         var reason: Reason
+
+        /// For the debug log.
+        var summary: String {
+            let what = bars > 0 ? "\(bars) \(bars == 1 ? "bar" : "bars") on the beat" : "a fade"
+            return what + String(format: ", %.1f s from %.1f s, the new song from %.1f s at %.3f, ", length, start, newStart, rate) + reason.rawValue
+        }
     }
 
     /// Why it isn't more, for the debug log.

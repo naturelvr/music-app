@@ -17,6 +17,9 @@ final class BassFilter: @unchecked Sendable {
 
     /// Set from the app, read by the sound's own thread.
     private let wanted = Atomic<UInt32>(Float(1).bitPattern)
+    /// iOS has asked it for sound in a form it can work on.
+    private let works = Atomic<Bool>(false)
+    var isWorking: Bool { works.load(ordering: .relaxed) }
     // Only the sound's own thread, after `prepare`.
     private var gain: Float = 1
     private var channels: [Channel] = []
@@ -30,8 +33,9 @@ final class BassFilter: @unchecked Sendable {
         wanted.store(Float(pow(10, decibels / 40)).bitPattern, ordering: .relaxed)
     }
 
-    /// The mix to put on the song's item. nil: iOS gave no tap.
-    func mix(for track: AVAssetTrack) -> AVAudioMix? {
+    /// The mix to put on the song's item, before it plays. nil: iOS gave no tap. A song's file has one track,
+    /// number 1; if it ever had another, `isWorking` stays false.
+    func mix(track: CMPersistentTrackID = 1) -> AVAudioMix? {
         var callbacks = MTAudioProcessingTapCallbacks(
             version: kMTAudioProcessingTapCallbacksVersion_0,
             clientInfo: Unmanaged.passRetained(self).toOpaque(),
@@ -50,7 +54,8 @@ final class BassFilter: @unchecked Sendable {
             Unmanaged.passUnretained(self).release()
             return nil
         }
-        let input = AVMutableAudioMixInputParameters(track: track)
+        let input = AVMutableAudioMixInputParameters()
+        input.trackID = track
         input.audioTapProcessor = tap
         let mix = AVMutableAudioMix()
         mix.inputParameters = [input]
@@ -68,6 +73,7 @@ final class BassFilter: @unchecked Sendable {
         share = Float(1 - exp(-2 * .pi * Self.below / format.mSampleRate))
         step = Float(1 - exp(-1 / (Self.glide * format.mSampleRate)))
         gain = Float(bitPattern: wanted.load(ordering: .relaxed))
+        works.store(isUsable, ordering: .relaxed)
     }
 
     private func work(on list: UnsafeMutablePointer<AudioBufferList>, frames: CMItemCount) {

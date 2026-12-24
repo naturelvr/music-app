@@ -20,6 +20,11 @@ struct SongMusic: Codable, Equatable, Sendable {
         /// Its place on the circle of fifths. A minor key stands with its relative major.
         var fifths: Int { ((isMinor ? tonic + 3 : tonic) * 7) % 12 }
 
+        /// "F# minor"
+        var name: String {
+            ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][tonic % 12] + (isMinor ? " minor" : "")
+        }
+
         /// The same key, its relative, or a neighbour on the circle: these sound right together.
         func fits(_ other: Key) -> Bool {
             let steps = abs(fifths - other.fifths)
@@ -68,6 +73,16 @@ struct SongMusic: Codable, Equatable, Sendable {
         let steady = steps.filter { abs($0 - middle) <= middle * 0.06 }
         guard middle > 0, Double(steady.count) >= Double(steps.count) * 0.9 else { return nil }
         return steady.reduce(0, +) / Double(steady.count)
+    }
+
+    /// For the debug log: "120.0 / 120.1 BPM, C to C, music 0:01 to 3:12, 41 % sung". Start and end.
+    var summary: String {
+        let start = Span(from: music.from, to: music.from + DJRules.window), end = Span(from: music.to - DJRules.window, to: music.to)
+        let tempos = [start, end].map { part in beat(in: part).map { String(format: "%.1f", 60 / $0) } ?? "no beat" }
+        let names = [start, end].map { key(in: $0)?.name ?? "?" }
+        let sung = singing.reduce(0) { $0 + $1.to - $1.from } / max(length, 1)
+        return "\(tempos[0]) / \(tempos[1]) BPM, \(names[0]) / \(names[1]), music "
+            + String(format: "%.1f to %.1f of %.1f s, %.0f %% sung", music.from, music.to, length, sung * 100)
     }
 
     /// The key heard longest in this part of the song.

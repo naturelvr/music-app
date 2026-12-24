@@ -12,7 +12,8 @@ enum BeatStart {
         player.automaticallyWaitsToMinimizeStalling = false
         player.currentItem?.audioTimePitchAlgorithm = .timeDomain
         let time = CMTime(seconds: position, preferredTimescale: 48_000)
-        guard await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) else { return false }
+        guard await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero),
+              player.status == .readyToPlay, player.currentItem?.status == .readyToPlay, player.rate == 0 else { return false }
         return await player.preroll(atRate: Float(rate))
     }
 

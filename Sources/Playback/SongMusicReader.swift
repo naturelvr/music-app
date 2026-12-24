@@ -11,11 +11,11 @@ enum SongMusicReader {
         let errorDescription: String?
     }
 
-    static func read(_ file: URL) async throws -> SongMusic {
+    /// `length`: the song's real one. The file itself may say twice as much (YouTube's do).
+    static func read(_ file: URL, length: Double) async throws -> SongMusic {
         #if canImport(MusicUnderstanding)
         guard #available(iOS 27, macOS 27, *) else { throw Failed(errorDescription: "needs iOS 27") }
         let asset = AVURLAsset(url: file, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-        let length = try await asset.load(.duration).seconds
         let session = try await MusicUnderstandingSession(asset: asset)
         let result = try await withTaskCancellationHandler {
             try await session.analyze(for: [.rhythm, .key, .loudness, .instrumentActivity])
@@ -23,14 +23,15 @@ enum SongMusicReader {
             Task { await session.cancel() }
         }
         try Task.checkCancellation()
-        guard let rhythm = result.rhythm, length.isFinite, length > 0 else {
+        guard let rhythm = result.rhythm, length > 0 else {
             throw Failed(errorDescription: "no rhythm in the answer")
         }
         let singing = (result.instrumentActivity?.ranges[.vocal] ?? []).map(span).sorted { $0.from < $1.from }
-        let levels = result.loudness?.momentary.map { SongMusic.Level(time: $0.time.seconds, loudness: Double($0.value)) } ?? []
+        let levels = (result.loudness?.momentary ?? []).map { SongMusic.Level(time: $0.time.seconds, loudness: Double($0.value)) }
+            .filter { $0.time <= length }
         return SongMusic(length: length,
-                         beats: rhythm.beats.map(\.seconds).sorted(),
-                         bars: rhythm.bars.map(\.seconds).sorted(),
+                         beats: rhythm.beats.map(\.seconds).filter { $0 <= length }.sorted(),
+                         bars: rhythm.bars.map(\.seconds).filter { $0 <= length }.sorted(),
                          keys: result.key?.ranges.map(key) ?? [],
                          singing: singing,
                          music: SongMusic.music(levels: levels, loudness: Double(result.loudness?.integrated.value ?? -14),
