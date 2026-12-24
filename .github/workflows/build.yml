@@ -48,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: stats, ref: test/stats-sim, tests: "StatsTests/testStatsPages" }
+          - { name: big, ref: test/clean-sim, tests: "BigTests/testBig BigTests/testBigSampled" }
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ matrix.ref }}" }
@@ -118,9 +118,12 @@ jobs:
             paste "${T#*/}"; (sleep 40; paste "${T#*/}") & A=$!
             xcrun simctl io "$D" recordVideo --codec h264 --force "$O/video.mov" > /dev/null 2>&1 & V=$!
             watch "$O" & L=$!
+            # What the app is doing, all the time. It slows the app down: for a run of its own.
+            S=""
+            case "$T" in *Sampled) (N=0; while sleep 0.5; do P=$(pgrep -n -x MusicApp) || continue; N=$((N+1)); sample "$P" 15 2 -mayDie -file "$O/sample-$(printf %02d $N)-$(date -u +%H%M%S).txt" > /dev/null 2>&1; done) & S=$!;; esac
             xcodebuild test-without-building -project MusicApp.xcodeproj -scheme QueueTest -destination "id=$D" -derivedDataPath build \
               -only-testing:"QueueUITests/$T" -resultBundlePath "$RUNNER_TEMP/$W.xcresult" CODE_SIGNING_ALLOWED=NO > "$O/test.log" 2>&1 || true
-            kill -INT $V || true; wait $V || true; kill $L $A 2>/dev/null || true
+            kill -INT $V || true; wait $V || true; kill $L $A $S 2>/dev/null || true
             echo "=== $W"; grep -a -E "Test Case|error:|RESULT" "$O/test.log" | cut -c1-260 || true
             C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data || true)
             mv "$C"/Documents/*.png "$O/" 2>/dev/null || true

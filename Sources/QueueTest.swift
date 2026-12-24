@@ -40,6 +40,7 @@ enum QueueTest {
             for file in (try? FileManager.default.contentsOfDirectory(at: .applicationSupportDirectory, includingPropertiesForKeys: nil)) ?? []
             where file.lastPathComponent.hasPrefix("import") { try? FileManager.default.removeItem(at: file) }
         }
+        BigLab.begin()
         let defaults = UserDefaults.standard
         defaults.set(AutoplayLab.isOn, forKey: PlaybackSettings.autoplayKey)
         defaults.set(env["CROSSFADE"] == "1", forKey: PlaybackSettings.crossfadeKey)
@@ -196,7 +197,7 @@ enum QueueTest {
         log("COVER whole \(whole.cover != nil) \(whole.note ?? "")")
     }
 
-    private static func picture(_ i: Int, isWhite: Bool) -> Data {
+    static func picture(_ i: Int, isWhite: Bool) -> Data {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         return UIGraphicsImageRenderer(size: CGSize(width: 900, height: 900), format: format).jpegData(withCompressionQuality: 0.9) { c in
