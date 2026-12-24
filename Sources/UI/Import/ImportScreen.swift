@@ -147,7 +147,7 @@ struct ImportScreen: View {
             defer { opening = nil }
             // As drawn: the address without "https://".
             link = ["https://", "http://"].first { text.lowercased().hasPrefix($0) }.map { String(text.dropFirst($0.count)) } ?? text
-            do {
+            do throws(ImportRequests.Problem) {
                 let id = try await imports.start(link: text)
                 guard !Task.isCancelled else { return }
                 link = ""
