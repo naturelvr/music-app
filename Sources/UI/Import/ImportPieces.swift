@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -224,13 +225,14 @@ struct PasteLinkButton: UIViewRepresentable {
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: PasteTarget, context: Context) -> CGSize? {
-        CGSize(width: V.Paste.width, height: V.Paste.height)
+        uiView.needed
     }
 }
 
 final class PasteTarget: UIView {
     var onPaste: (String) -> Void
     private let control: UIPasteControl
+    private var returning: AnyCancellable?
 
     init(onPaste: @escaping (String) -> Void) {
         self.onPaste = onPaste
@@ -245,7 +247,23 @@ final class PasteTarget: UIView {
         accepted.addTypeIdentifiers(forAccepting: NSString.self)
         pasteConfiguration = accepted
         control.target = self
+        control.maximumContentSizeCategory = .large
         addSubview(control)
+        // It can stay grey after something was copied in another app; setting the target again wakes it up.
+        returning = NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification).sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.control.target = nil
+                self?.control.target = self
+            }
+        }
+    }
+
+    /// iOS turns the button off, without its text, when it gets less space than it wants.
+    var needed: CGSize {
+        let most = CGSize(width: V.Paste.mostWidth, height: V.Paste.mostHeight)
+        let own = control.intrinsicContentSize, fitting = control.sizeThatFits(most)
+        return CGSize(width: min(max(own.width, fitting.width, V.Paste.width), most.width).rounded(.up),
+                      height: min(max(own.height, fitting.height, V.Paste.height), most.height).rounded(.up))
     }
 
     @available(*, unavailable)

@@ -120,7 +120,7 @@ struct ImportScreen: View {
                     .padding(.trailing, V.Paste.clearRight)
             } else if link.isEmpty {
                 PasteLinkButton { open($0) }
-                    .frame(width: V.Paste.width, height: V.Paste.height)
+                    .fixedSize()
                     .padding(.trailing, V.Paste.right)
             } else {
                 Button { link = "" } label: {
