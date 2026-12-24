@@ -32,13 +32,16 @@ Details: "Ideas after 0.45.0" and "Moving covers after 0.46.0" in `PLAN.md`.
 2. **The look while mixing**, as in Apple Music: the old song's name stays until the end, the bar lights up, "Mixing" stands
    between the times, the covers blend. Drawn again after Nikola's pictures and recording.
 3. **Moving cover on the lock screen** (`MPMediaItemAnimatedArtwork`), for songs that have one. It follows the switch
-   "Moving covers" and stays off in Low Power Mode.
-4. **Word-for-word lyrics for more songs.**
-   - Order: LRCLIB word by word, Lastwave word by word, Better Lyrics word by word, then line by line, then plain text.
+   "Moving covers" and stays off in Low Power Mode. Apple takes what Vela already has: a 3:4 video from the phone,
+   [under 30 seconds and without a jump at its end](https://developer.apple.com/documentation/mediaplayer/providing-animated-artwork-for-media-items).
+   iOS asks for it only while somebody looks, and shows the still cover in Low Power Mode, with Reduce Motion and when the phone is hot.
+   Not known until it runs on the phone: how it looks there and what it costs in battery.
+4. **Word-for-word lyrics for more songs** (order changed on 24 Dec after measuring how exact the timings are).
+   - Order: Better Lyrics word by word, LRCLIB word by word, Lastwave word by word, then line by line, then plain text.
+   - **Every answer is checked first:** same artist, title and length (2 s), and its lines have to start where LRCLIB's many
+     line-by-line entries of the song say (0.4 s). If not, it belongs to another version of the song and the next source is tried.
    - LRCLIB is searched better: today Vela takes its first answer, even when another entry of the same song has word timing.
-   - Lyrics from the new sources are only used when they are for this song: same artist, title and length (2 s), and the
-     text and line times agree with LRCLIB's where it has any. In doubt the line version stays.
-   - A small "Lyrics from ..." with a link below the last line; Lastwave asks for that.
+   - A small "Lyrics from ..." with a link below the last line; Lastwave asks for that, Better Lyrics would like it.
    - Songs saved with line timing are asked for once more.
    - No new setting. If a source is gone, the next one is used.
 5. **Smooth line changes.** With line timing only, the new line fades to white instead of jumping. The app may draw its own
@@ -47,10 +50,13 @@ Details: "Ideas after 0.45.0" and "Moving covers after 0.46.0" in `PLAN.md`.
 Not in it: Unison (word timing for 11 of 30 songs, and strict rules about who may use it), translations, own lyrics.
 If the DJ fails its test: points 3 to 5 only.
 
-Measured on 24 Dec, word timing for 30 well-known songs: LRCLIB's direct answer 19, LRCLIB searched 22, Better Lyrics about
-26 (it only answers for songs it already has), Lastwave 30. For 19 harder songs Lastwave had word timing for 14 and line
-timing for 2. Only checked that the timing is there, not how exact it is. Once it gave lyrics for a song that is
-probably instrumental ("Resonance" by HOME).
+Measured on 24 Dec, 30 well-known songs, word timing there: LRCLIB's direct answer 19, LRCLIB searched 22, Better Lyrics 26 (it
+only answers for songs it already has), Lastwave 30. 20 harder songs: Better Lyrics 11, LRCLIB 11, Lastwave 14.
+How exact: against Better Lyrics, half of the words of LRCLIB and Lastwave are more than 0.19 s off, one in ten more than 0.6 s. Line starts
+against the entries of up to 18 people per song: Better Lyrics 0.14 s, LRCLIB 0.18 s, Lastwave 0.20 s. Six songs of Better Lyrics are 0.5
+to 0.7 s off as a whole (another version), Lastwave's "Levitating" almost 10 s. Hence the check above. Nobody has listened yet.
+Better Lyrics' files look like Apple Music's own; where it gets them it [doesn't say](https://docs.betterlyrics.org/docs/authentication). It is
+free and without a key for songs it already has, and it can end at any time.
 Sources: [Lastwave](https://github.com/Clash-Projects/LastWaveLyricsAPI) and its [rules](https://clashgram.org/docs),
 [Better Lyrics](https://docs.betterlyrics.org/), [Unison](https://github.com/better-lyrics/unison).
 
