@@ -105,4 +105,12 @@ final class PlayerTests: XCTestCase {
         for i in 1...10 { shot(app, "1 fade \(i)"); usleep(700_000) }
         app.terminate()
     }
+
+    /// 0.50.0: songs chosen for a made-up taste; the app does it by itself and writes it down.
+    @MainActor func testAutoplay() {
+        let app = start("autoplay", env: ["AUTOPLAY": "1"])
+        XCTAssert(app.buttons["Play"].firstMatch.waitForExistence(timeout: 30)); sleep(35)
+        at(app, 150, 765).tap(); sleep(3); app.buttons["Queue"].firstMatch.tap(); sleep(3); shot(app, "0 queue")
+        sleep(140); shot(app, "1 queue after the video"); app.terminate()
+    }
 }

@@ -38,6 +38,7 @@ actor SavedSongs {
     }
 
     nonisolated func has(_ videoID: String) -> Bool {
+        AutoplayLab.give(videoID)
         SavedSongRules.isValid(videoID) && FileManager.default.fileExists(atPath: Self.file(videoID).path(percentEncoded: false))
     }
 

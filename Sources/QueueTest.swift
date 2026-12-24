@@ -35,7 +35,7 @@ enum QueueTest {
         guard let scenario = env["QUEUE_TEST"] else { return }
         log("=== \(scenario) ===")
         let defaults = UserDefaults.standard
-        defaults.set(false, forKey: PlaybackSettings.autoplayKey)
+        defaults.set(AutoplayLab.isOn, forKey: PlaybackSettings.autoplayKey)
         defaults.set(env["CROSSFADE"] == "1", forKey: PlaybackSettings.crossfadeKey)
         defaults.set(Int(env["LENGTH"] ?? "6") ?? 6, forKey: PlaybackSettings.crossfadeLengthKey)
         let covers = URL.cachesDirectory.appending(path: "TestCovers")
@@ -70,6 +70,7 @@ enum QueueTest {
         watchLockScreen()
         if let text = env["PASTE"] { UIPasteboard.general.string = text }
         if env["PASTELAB"] == "1" { Task { try? await Task.sleep(for: .seconds(3)); PasteLab.show() } }
+        if AutoplayLab.isOn { Task { await AutoplayLab.run() } }
         if env["SOURCES"] == "1" { Task { await sources() } }
         if env["LINKS"] == "1" { Task { await links() } }
         Task {

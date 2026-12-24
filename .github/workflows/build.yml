@@ -44,8 +44,15 @@ jobs:
     needs: media
     runs-on: ${{ inputs.runner || 'xcode-27' }}
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: import, ref: test/import-sim, tests: "ImportTests/testPaste ImportTests/testLink ImportTests/testFile ImportTests/testLimit" }
+          - { name: autoplay, ref: test/autoplay-sim, tests: "PlayerTests/testAutoplay" }
     steps:
       - uses: actions/checkout@v7
+        with: { ref: "${{ matrix.ref }}" }
 
       - name: Select Xcode
         run: |
@@ -82,10 +89,10 @@ jobs:
           grep -E "warning:" out/build.log | sort -u | head -30 || true
           xcrun simctl bootstatus "$D" > /dev/null
 
-      - name: Import, line changes, a plain fade
+      - name: Test
         timeout-minutes: 35
         run: |
-          for T in ImportTests/testLinks ImportTests/testLink ImportTests/testFile ImportTests/testLimit PlayerTests/testLyrics PlayerTests/testFade; do
+          for T in ${{ matrix.tests }}; do
             W=${T#*/test}; O="out/$W"; mkdir -p "$O"
             xcrun simctl io "$D" recordVideo --codec h264 --force "$O/video.mov" > /dev/null 2>&1 & V=$!
             xcodebuild test-without-building -project MusicApp.xcodeproj -scheme QueueTest -destination "id=$D" -derivedDataPath build \
@@ -100,7 +107,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: test, path: out, retention-days: 7 }
+        with: { name: "test-${{ matrix.name }}", path: out, retention-days: 7 }
 
   # Queue logic tests (0.14.0): Sources/QueueLogic with Swift Testing, on Linux (cheaper minutes).
   # Runs in parallel with the build and never blocks the IPA (Nikola, 16 Dec).

@@ -250,7 +250,7 @@ final class Metrics {
     private(set) var autoplayLog: [String] = []
 
     func recordAutoplay(_ line: String) {
-        Self.push(line, to: &autoplayLog, limit: 60)
+        Self.push(line, to: &autoplayLog, limit: 150)
     }
 
     /// Radio (autoplay) responses, newest first, at most 10: HTTP status, size, response shape, rows.
