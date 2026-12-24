@@ -391,7 +391,7 @@ final class ImportModel {
         let isLater = job.stage == .added
         let lists = job.lists.indices.filter { !job.lists[$0].isLiked }
         let made = playlists.addImported(lists.map { place in
-            Playlists.Imported(name: job.lists[place].name, songs: job.songs(for: job.lists[place]).map(\.song.song),
+            Playlists.Imported(name: job.lists[place].name, songs: job.songs(for: job.lists[place]).map { $0.song.song },
                                playlistID: job.lists[place].playlistID)
         })
         for (place, playlist) in zip(lists, made.ids) { jobs[index].lists[place].playlistID = playlist }
