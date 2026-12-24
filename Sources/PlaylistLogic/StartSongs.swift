@@ -12,7 +12,7 @@ enum StartSongs {
     }
 
     /// The songs' ids.
-    static func pick(_ mixes: [Source], count: Int = count) -> [String] {
+    static func pick(_ mixes: [Source], count: Int = StartSongs.count) -> [String] {
         var own = mixes.map { mix in mix.songs.filter { $0.artistKey == mix.artistKey }[...] }
         var used = Set<String>()
         var ids: [String] = []
