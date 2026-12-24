@@ -192,6 +192,21 @@ In Settings > Your listening, which exists already. No new tab. Drawn first.
 6. **A look back at the year**, with a picture to share.
 7. All of it is counted on the phone, from Vela's log and the imported history.
 
+**Settled while building (Claude, 24 Dec; the boards don't show it):**
+- **One song for all its copies:** the liked copy is shown, else the one played last; an imported song that Vela has played, too, is one row.
+  Albums and artists go by name, so "21" and "21 (Remastered)" are one album. A single counts for no album.
+- **Plays from before 21 Dec 2026** have a number but no date and no minutes. They count only under All time, and it says since when minutes
+  are counted. YouTube's history has no minutes at all; that is said, too.
+- **Charts:** days up to two months, weeks up to nine months, months up to four years, then years. The bars show minutes; a song's,
+  artist's or album's page shows plays, for the last twelve months.
+- **"No. 3 this year"** counts from 1 January, for songs, artists and albums.
+- **Skipped most:** Next within 30 seconds, at least twice. **New artists** needs something known from before; without it, the row is missing.
+- **Look back** is there from the first play of a year on, older years are rows below it. A year with no minutes shows its plays.
+- **A song that is only a name** (from an import) is looked for when its row is seen, for the cover, and before it plays. If it isn't
+  on YouTube Music, its Play button is grey.
+- "Show all" has up to 500 rows. The picture is made on the phone and goes through iOS's own share sheet; "Save Image" asks for access once.
+- Home and its mixes still use Vela's own plays only.
+
 Not in it: friends, leaderboards, soulmates and badges (they need a server and other users); streaks and other
 games (`PLAN.md`: no gamification); genres and moods (YouTube doesn't name them, so another source would be needed: decided
 later).
