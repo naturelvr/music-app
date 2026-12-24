@@ -34,14 +34,14 @@ final class ImportTests: XCTestCase {
         app.textFields.firstMatch.tap(); sleep(1)
         app.textFields.firstMatch.typeText(link + "\n")
     }
-    /// With iOS's own Paste button, as a person does.
+    /// With iOS's own Paste button, as a person does; typed when that doesn't work. The app put the link on the pasteboard.
     @MainActor private func paste(_ app: XCUIApplication, _ link: String) {
-        UIPasteboard.general.string = link
         let button = app.buttons["Paste"].firstMatch
-        note("Paste button: \(button.waitForExistence(timeout: 5)) \(button.exists ? "\(button.frame)" : "")")
-        button.tap(); sleep(1)
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        if springboard.alerts.firstMatch.exists { note("iOS asks: \(springboard.alerts.firstMatch.label)"); springboard.alerts.buttons.element(boundBy: 1).tap() }
+        note("Paste button: \(button.waitForExistence(timeout: 5)) \(button.exists ? "\(button.frame), on \(button.isEnabled)" : "")")
+        if button.exists { button.tap() }
+        let worked = app.staticTexts["Finding songs"].firstMatch.waitForExistence(timeout: 8) || app.staticTexts["found"].firstMatch.exists
+        note("Paste worked: \(worked)")
+        if !worked { shot(app, "paste didn't work"); type(app, link) }
     }
     @MainActor private func back(_ app: XCUIApplication) { at(app, 38, 84).tap(); sleep(1) }
     @MainActor private func waitForAdd(_ app: XCUIApplication, _ timeout: TimeInterval) -> XCUIElement {
@@ -56,9 +56,17 @@ final class ImportTests: XCTestCase {
         let app = start("links", env: ["LINKS": "1"]); sleep(75); app.terminate()
     }
 
+    /// Which paste buttons iOS draws, and which react.
+    @MainActor func testPaste() {
+        let app = start("paste", env: ["PASTELAB": "1", "PASTE": "https://open.spotify.com/playlist/6qI2GFUaf3GCeecJ3huGxB"])
+        sleep(6); shot(app, "0 lab")
+        for y in [136, 216, 296, 376, 456, 540] { at(app, 70, CGFloat(y)).tap(); sleep(1) }
+        shot(app, "1 lab tapped"); app.terminate()
+    }
+
     /// A Spotify playlist by link: finding, the list, choosing, listening while music plays, adding.
     @MainActor func testLink() {
-        let app = start("link"); openImport(app)
+        let app = start("link", env: ["PASTE": "https://open.spotify.com/playlist/6qI2GFUaf3GCeecJ3huGxB"]); openImport(app)
         type(app, "open.spotify.com/playlist/0000000000000000000000"); sleep(6); shot(app, "2 bad link")
         app.buttons["Clear link"].firstMatch.tap(); sleep(1); shot(app, "3 cleared")
         paste(app, "https://open.spotify.com/playlist/6qI2GFUaf3GCeecJ3huGxB")
@@ -94,7 +102,10 @@ final class ImportTests: XCTestCase {
         XCUIDevice.shared.press(.home); sleep(1); app.terminate(); sleep(1); app.launch(); sleep(4)
         openSettings(app); shot(app, "8 settings after closing")
         button(app, "Import music").tap(); sleep(3); shot(app, "9 goes on")
-        let add = waitForAdd(app, 200); sleep(2); shot(app, "10 the list")
+        // Still finding: its page opens by itself. Ready: it is under Not finished.
+        let left = button(app, "to add")
+        if !app.staticTexts["found"].firstMatch.exists, left.exists { left.tap(); sleep(2) }
+        let add = waitForAdd(app, 120); sleep(2); shot(app, "10 the list")
         app.swipeUp(); sleep(1); shot(app, "11 list lower"); app.swipeDown(); sleep(1)
         if add.exists { add.tap() }
         sleep(3); shot(app, "12 added")
@@ -108,9 +119,9 @@ final class ImportTests: XCTestCase {
     /// More than 100 songs by link, a YouTube list and Apple's.
     @MainActor func testLimit() {
         let app = start("limit"); openImport(app)
-        paste(app, "https://open.spotify.com/playlist/31j5XgIgxPeHeugNaDFw5W"); _ = waitForAdd(app, 240); sleep(2); shot(app, "2 cut list"); back(app)
-        paste(app, "https://music.youtube.com/playlist?list=PLSvWIm9Yll8I"); _ = waitForAdd(app, 60); sleep(2); shot(app, "3 YouTube"); back(app); shot(app, "4 not finished")
-        paste(app, "https://music.apple.com/ua/playlist/best-r-b-songs-of-the-80s-vol-1/pl.c25143468d0046d191523f40bb1e6667"); _ = waitForAdd(app, 120); sleep(2); shot(app, "5 Apple")
+        type(app, "https://open.spotify.com/playlist/31j5XgIgxPeHeugNaDFw5W"); _ = waitForAdd(app, 240); sleep(2); shot(app, "2 cut list"); back(app)
+        type(app, "https://music.youtube.com/playlist?list=PLSvWIm9Yll8I"); _ = waitForAdd(app, 60); sleep(2); shot(app, "3 YouTube"); back(app); shot(app, "4 not finished")
+        type(app, "https://music.apple.com/ua/playlist/best-r-b-songs-of-the-80s-vol-1/pl.c25143468d0046d191523f40bb1e6667"); _ = waitForAdd(app, 120); sleep(2); shot(app, "5 Apple")
         app.terminate()
     }
 }

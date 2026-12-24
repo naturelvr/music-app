@@ -12,7 +12,7 @@ enum QueueTest {
 
     nonisolated static func log(_ s: String) {
         // Tells the UI test, which slows the app down when it keeps looking at the screen.
-        if s.hasPrefix("DJ ") && s.contains("on the beat") && !s.contains("planned") || s.hasPrefix("Crossfade ") && s.contains(": started") {
+        if s.hasPrefix("DJ ") && s.contains(" -> ") && !s.contains("planned") || s.hasPrefix("Crossfade ") && s.contains(": started") {
             CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("vela.mix" as CFString), nil, nil, true)
         }
         let line = "\(Date().formatted(.iso8601.time(includingFractionalSeconds: true))) \(s)\n"
@@ -68,6 +68,8 @@ enum QueueTest {
         log("saved queue: \(store.save(saved) ?? "ok")")
         store.savePosition(.init(currentID: current, position: position))
         watchLockScreen()
+        if let text = env["PASTE"] { UIPasteboard.general.string = text }
+        if env["PASTELAB"] == "1" { Task { try? await Task.sleep(for: .seconds(3)); PasteLab.show() } }
         if env["SOURCES"] == "1" { Task { await sources() } }
         if env["LINKS"] == "1" { Task { await links() } }
         Task {
