@@ -21,6 +21,7 @@ struct RootView: View {
     let mixes: Mixes
     /// Import from other services (0.49.0).
     let imports: ImportModel
+    let stats: Stats
 
     @State private var tab: AppTab = .home
     /// Bumped when the Search tab is tapped while already selected: the field takes focus.
@@ -195,11 +196,19 @@ struct RootView: View {
         case let .artistLiked(artistID, name):
             AnyView(ArtistLikedScreen(artistID: artistID, name: name, services: services))
         case .settings:
-            AnyView(SettingsScreen(history: history, services: services, onOpen: { open($0) }, onBack: goBack))
+            AnyView(SettingsScreen(services: services, onOpen: { open($0) }, onBack: goBack))
         case .settingsListening:
-            AnyView(ListeningScreen(history: history, player: player, services: services, onOpen: { open($0) }, onBack: goBack))
-        case let .settingsRecent(period):
-            AnyView(RecentlyPlayedScreen(period: period, history: history, player: player, services: services, onBack: goBack))
+            AnyView(ListeningScreen(services: services))
+        case let .statsList(list, period):
+            AnyView(StatsListScreen(list: list, period: period, services: services))
+        case let .statsSong(key):
+            AnyView(StatsItemScreen(kind: .song, key: key, services: services))
+        case let .statsArtist(key):
+            AnyView(StatsItemScreen(kind: .artist, key: key, services: services))
+        case let .statsAlbum(key):
+            AnyView(StatsItemScreen(kind: .album, key: key, services: services))
+        case let .statsYear(year):
+            AnyView(StatsYearScreen(year: year, services: services))
         case .settingsPlayback:
             AnyView(PlaybackSettingsScreen(player: player, onBack: goBack))
         case .settingsAppearance:
@@ -236,7 +245,7 @@ struct RootView: View {
 
     private func makeServices(open: @escaping (AppRoute) -> Void) -> PageServices {
         PageServices(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
-                     toaster: toaster, browse: browse, collections: collections, mixes: mixes, imports: imports, open: open,
+                     toaster: toaster, browse: browse, collections: collections, mixes: mixes, imports: imports, stats: stats, open: open,
                      back: { goBack() })
     }
 
@@ -328,6 +337,13 @@ struct RootView: View {
         case let .importPick(id, place):
             ImportPickSheetHost(id: id, place: place, imports: imports, player: player, closeRequest: sheets.closeRequest,
                                 onClose: { sheets.requestClose() }, onClosed: { sheets.closed() })
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .ignoresSafeArea()
+                .ignoresSafeArea(.keyboard)
+                .transition(.identity)
+        case .ownDates:
+            OwnDatesSheetHost(stats: stats, closeRequest: sheets.closeRequest,
+                              onClose: { sheets.requestClose() }, onClosed: { sheets.closed() })
                 .frame(width: V.canvasWidth, height: V.canvasHeight)
                 .ignoresSafeArea()
                 .ignoresSafeArea(.keyboard)
