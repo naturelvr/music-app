@@ -53,8 +53,8 @@ final class MovingCoverStage {
         if new.cover?.albumID != old?.cover?.albumID || new.style != old?.style || new.look != old?.look {
             change()
         } else if new.cover != old?.cover {
-            // The rest of the video is here.
-            if shown?.isStart == true, decks?.isReady == true { goOn() } else { change() }
+            // The rest of the video is here. While another cover still fades out, `shown` is that one.
+            if !isLeaving, shown?.isStart == true, decks?.isReady == true { goOn() } else { change() }
         } else if new.isBehind != old?.isBehind {
             turn()
         }

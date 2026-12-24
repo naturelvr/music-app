@@ -197,6 +197,7 @@ struct NowPlayingScreen: View {
         .onChange(of: entryID) { dropOldMovingCover() }
         .onChange(of: coverSource) { dropOldMovingCover() }
         .onChange(of: movingScene, initial: true) { _, scene in stage.update(scene) }
+        .onChange(of: stillStyle) { _, style in changeBlur(to: style) }
         // The next cover's file is there before the song changes, so it blends in with the name (0.37.1).
         .task(id: entryID) {
             try? await Task.sleep(for: .seconds(V.Motion.nextCoverAfter))
@@ -454,6 +455,16 @@ struct NowPlayingScreen: View {
     private var movingAllowed: Bool { movingOn && !lowPower && !reduceMotion }
     /// A still cover has the blur of the chosen style, too (0.47.0). The styles belong to the moving covers.
     private var stillStyle: MovingCoverStyle { movingOn && movingStyle == .vivid ? .vivid : .soft }
+
+    /// Another style was chosen in Settings: the song on screen gets it, too.
+    private func changeBlur(to style: MovingCoverStyle) {
+        guard let cover, let source = coverSource else { return }
+        Task {
+            let soft = await Task.detached(priority: .userInitiated) { CoverSoftener.soften(cover, style: style) }.value
+            guard coverSource == source, stillStyle == style else { return }
+            softCover = soft
+        }
+    }
 
     private var movingScene: MovingCoverStage.Scene {
         .init(cover: movingAllowed ? moving?.cover : nil, style: movingStyle, look: look, runs: isPlaying && isSeen,
