@@ -1,6 +1,6 @@
 import Foundation
 
-/// What we ask LRCLIB for, from YouTube's title and artist, and which result we take.
+/// What we ask the lyrics sources for, from YouTube's title and artist, and which result we take.
 enum LyricsQuery {
     /// Bracketed parts dropped from titles when they hold one of these words
     /// ("(Official Video)", "[Lyrics]", "(feat. X)", "(Remastered 2011)").
@@ -34,6 +34,50 @@ enum LyricsQuery {
         }
         return out.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// The song that plays, as the sources are asked for it.
+    struct Wanted: Equatable, Sendable {
+        let title: String
+        let artist: String
+        let seconds: Double?
+    }
+
+    /// Two recordings of the same length: at most this many seconds apart (as LRCLIB does it).
+    static let lengthTolerance = 2.0
+
+    /// Whether a source's record is the song: same title, same first artist, same length (when both are known).
+    static func isSame(title: String?, artist: String?, seconds: Double?, as song: Wanted) -> Bool {
+        guard let title, let artist else { return false }
+        if let seconds, let wanted = song.seconds, abs(seconds - wanted) > lengthTolerance { return false }
+        let (mine, theirs) = (fold(primaryArtist(song.artist)), fold(artist))
+        guard !mine.isEmpty, !theirs.isEmpty, theirs.contains(mine) || mine.contains(theirs) else { return false }
+        return titleKey(title, artist: artist) == titleKey(song.title, artist: song.artist)
+    }
+
+    /// "Dreams - 2004 Remaster" and "Dreams (Remastered)" are "dreams"; "Dreams (Live)" isn't.
+    private static func titleKey(_ title: String, artist: String) -> String {
+        var name = cleanTitle(title, artist: artist)
+        if let dash = name.range(of: " - ") {
+            let rest = name[dash.upperBound...].lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+            if noiseWords.contains(where: rest.contains) { name = String(name[..<dash.lowerBound]) }
+        }
+        let key = fold(name)
+        return key.isEmpty ? name : key
+    }
+
+    /// Letters and digits only, without case and accents.
+    static func fold(_ text: String) -> String {
+        String(text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .filter { $0.isLetter || $0.isNumber }).lowercased()
+    }
+
+    /// Lines of a source other than LRCLIB: word sync when nearly all of them have word times (a wordless
+    /// "Eh-eh-eh" between them is filled evenly), else line sync.
+    static func timed(_ lines: [LyricLine], word: LyricsSource, line: LyricsSource) -> Lyrics? {
+        guard !lines.isEmpty else { return nil }
+        let isWord = Double(lines.count(where: { !$0.words.isEmpty })) >= 0.8 * Double(lines.count)
+        return Lyrics(sync: isWord ? .word : .line, source: isWord ? word : line, lines: lines)
     }
 
     private static func noiseRange(in text: String, open: String, close: String) -> Range<String.Index>? {

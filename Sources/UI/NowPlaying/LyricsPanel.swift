@@ -394,13 +394,14 @@ private struct LyricsColumn: View, Equatable {
             ForEach(items.indices, id: \.self) { (index: Int) in
                 placedRow(index)
             }
+            credit
         }
         .frame(width: L.Lines.width, alignment: .leading)
         .padding(.leading, L.Lines.x)
         .padding(.top, L.Lines.firstTop - L.Scroll.top)
         // 0.17.3: just enough below the last row for it to reach y 297 (a whole screen let a fling
         // run past the end into a blank screen).
-        .padding(.bottom, NowPlayingValues.canvasHeight - L.Lines.currentTop)
+        .padding(.bottom, NowPlayingValues.canvasHeight - L.Lines.currentTop - L.Credit.height)
         .frame(maxWidth: .infinity, alignment: .leading)
         .coordinateSpace(.named(Self.contentSpace))
         // A tap outside the words: controls on / off (the words take their own taps).
@@ -409,6 +410,26 @@ private struct LyricsColumn: View, Equatable {
     }
 
     nonisolated private static let contentSpace = "lyricsContent"
+
+    /// "Lyrics from …" below the last line (0.48.0), moving and blurred like one more row. A tap opens the
+    /// source's page.
+    private var credit: some View {
+        let source = lyrics.source.credit
+        let isSharp = manual || lyrics.sync == .plain
+        let blur: CGFloat = isSharp ? 0 : CGFloat(LyricsTiming.distanceBlur(items: items, index: items.count, anchor: held))
+        return Link(destination: URL(string: source.address)!) {
+            Text(String(localized: "lyrics.credit", defaultValue: "Lyrics from \(source.name)"))
+                .font(.system(size: L.Credit.fontSize, weight: L.Credit.fontWeight))
+                .foregroundStyle(L.Credit.colour)
+                .frame(height: L.Credit.height, alignment: .leading)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .blur(radius: blur)
+        .animation(blurAnimation, value: blur)
+        .offset(y: glide)
+        .animation(glideAnimation(items.count), value: glide)
+    }
 
     private func placedRow(_ index: Int) -> some View {
         let blur: CGFloat = rowBlur(index)
@@ -488,7 +509,7 @@ private struct LyricsColumn: View, Equatable {
                              reduceMotion: reduceMotion, onWord: seek)
                 } else {
                     StillLine(line: line, style: style,
-                              colour: state == .upcoming ? L.Lines.dim : L.Lines.sung, onWord: seek)
+                              colour: state == .upcoming ? L.Lines.dim : L.Lines.sung, fades: lyrics.sync == .line, onWord: seek)
                 }
             }
             .frame(width: L.Lines.width, alignment: .leading)
@@ -536,6 +557,8 @@ private struct StillLine: View {
     let line: LyricLine
     let style: LyricsTextStyle
     let colour: Color
+    /// Line timing: the line whose turn it is fades to white (0.48.0).
+    let fades: Bool
     let onWord: () -> Void
 
     var body: some View {
@@ -545,6 +568,7 @@ private struct StillLine: View {
                 Text(pieces.groups[g].map { pieces.texts[$0] }.joined())
                     .font(style.font)
                     .foregroundStyle(colour)
+                    .animation(fades ? .easeOut(duration: LyricsValues.Lines.startFade) : nil, value: colour)
                     .contentShape(.rect)
                     .onTapGesture { onWord() }
             }

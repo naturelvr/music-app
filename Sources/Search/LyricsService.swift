@@ -3,10 +3,11 @@ import Observation
 
 /// Lyrics for the song that is playing (0.17.0, Phase 5 build 1).
 ///
-/// Order: LRCLIB word sync, LRCLIB line sync, YouTube Music plain text, LRCLIB plain text, none
-/// (`LyricsQuery.choose`). LRCLIB is asked first; YouTube only when LRCLIB has no timing.
+/// The sources are a list (0.48.0, Nikola): word by word from Better Lyrics, else from LRCLIB, else from
+/// Lastwave. Only when none of them has it: line by line (LRCLIB's, as before), then plain text (YouTube
+/// Music, LRCLIB). A word timing has to fit the song (`LyricsCheck`), or the next source is asked.
 /// Fetched when a song starts (`load(for:)`), so the view opens with them ready; one song at a
-/// time, requests one after another (LRCLIB's rule), results kept on disk per video ID.
+/// time, LRCLIB's requests one after another (its rule), results kept on disk per video ID.
 @MainActor
 @Observable
 final class LyricsService {
@@ -27,8 +28,6 @@ final class LyricsService {
 
     @ObservationIgnored private let metrics: Metrics
     @ObservationIgnored private var task: Task<Void, Never>?
-    @ObservationIgnored private let lrclib = LRCLIBClient()
-    @ObservationIgnored private let youtube = YTMusicLyrics()
 
     init(metrics: Metrics) { self.metrics = metrics }
 
@@ -46,23 +45,29 @@ final class LyricsService {
         }
         task?.cancel()
         videoID = song.videoID
-        if let cached = LyricsCache.read(song.videoID) {
-            status = cached.map(Status.loaded) ?? .none
-            metrics.recordLyrics("\(song.title): from cache, \(cached.map { "\($0.source.rawValue), \($0.lines.count) lines" } ?? "no lyrics")")
+        let cached = LyricsCache.read(song.videoID)
+        if let cached, !cached.isStale {
+            status = cached.lyrics.map(Status.loaded) ?? .none
+            metrics.recordLyrics("\(song.title): from cache, \(cached.lyrics.map { "\($0.source.rawValue), \($0.lines.count) lines" } ?? "no lyrics")")
             task = nil
             return
         }
         status = .loading
-        task = Task { [weak self, lrclib, youtube] in
-            let outcome = await Self.fetch(song, lrclib: lrclib, youtube: youtube)
+        task = Task { [weak self] in
+            let outcome = await Self.fetch(song)
             guard !Task.isCancelled, let self, self.videoID == song.videoID else { return }
             self.task = nil
             self.metrics.recordLyrics(outcome.log)
             switch outcome.result {
-            case let .success(lyrics):
+            case let .success(lyrics, isFinal):
                 self.status = lyrics.map(Status.loaded) ?? .none
-                LyricsCache.write(song.videoID, lyrics)
+                LyricsCache.write(song.videoID, lyrics, isFinal: isFinal)
             case let .failure(message, isOffline):
+                // Kept from a time when a source didn't answer: better than nothing.
+                if let old = cached?.lyrics {
+                    self.status = .loaded(old)
+                    return
+                }
                 self.status = .failed(message)
                 guard isOffline else { return }
                 LoadAgain.shared.whenOnline("lyrics") { [weak self] in
@@ -73,63 +78,124 @@ final class LyricsService {
         }
     }
 
-    private enum Outcome { case success(Lyrics?), failure(String, isOffline: Bool) }
+    /// `isFinal` is false when a source that might have had better lyrics didn't answer.
+    private enum Outcome { case success(Lyrics?, isFinal: Bool), failure(String, isOffline: Bool) }
 
-    private nonisolated static func fetch(_ song: Song, lrclib: LRCLIBClient, youtube: YTMusicLyrics) async
-        -> (result: Outcome, log: String) {
-        let title = LyricsQuery.cleanTitle(song.title, artist: song.artist)
-        let artist = LyricsQuery.primaryArtist(song.artist)
-        var log = "\(song.title) -> \"\(title)\" by \"\(artist)\""
-        if let d = song.durationSeconds { log += ", \(Int(d)) s" }
-
-        var record: LRCLIBClient.Record?
-        var lrclibFailed: String?
-        do {
-            let found = try await lrclib.find(title: title, artist: artist, fullArtist: song.artist,
-                                              album: song.album, duration: song.durationSeconds)
-            record = found.record
-            log += "; LRCLIB: \(found.note)"
-        } catch {
-            lrclibFailed = error.localizedDescription
-            log += "; LRCLIB failed: \(error.localizedDescription)"
+    private nonisolated static func fetch(_ song: Song) async -> (result: Outcome, log: String) {
+        let wanted = LyricsQuery.Wanted(title: LyricsQuery.cleanTitle(song.title, artist: song.artist),
+                                        artist: LyricsQuery.primaryArtist(song.artist), seconds: song.durationSeconds)
+        var log = "\(song.title) -> \"\(wanted.title)\" by \"\(wanted.artist)\""
+        if let d = wanted.seconds { log += ", \(Int(d)) s" }
+        func using(_ lyrics: Lyrics, isFinal: Bool) -> (Outcome, String) {
+            (.success(lyrics, isFinal: isFinal), log + "; using \(lyrics.source.rawValue), \(lyrics.lines.count) lines")
         }
-        if Task.isCancelled { return (.success(nil), log) }
 
-        // Timed lyrics from LRCLIB: done, no YouTube request.
-        if let record, let lyrics = LyricsQuery.choose(lyricsfile: record.lyricsfile, synced: record.syncedLyrics,
-                                                         plain: nil, instrumental: record.instrumental,
-                                                         youtubePlain: nil), lyrics.sync != .plain {
-            return (.success(lyrics), log + "; using \(lyrics.source.rawValue), \(lyrics.lines.count) lines")
+        async let betterAnswer = answer { try await BetterLyricsClient().find(song, as: wanted) }
+        let found = await answer { try await LRCLIBClient().find(wanted, fullArtist: song.artist, album: song.album) }
+        log += "; LRCLIB\(found.note)"
+        let record = found.value?.record
+        if record?.instrumental == true { return (.success(nil, isFinal: true), log + "; instrumental") }
+        let records = found.value?.all ?? []
+        let check = LyricsCheck(song: wanted, synced: records.compactMap(\.syncedLyrics))
+
+        // Word by word: Better Lyrics, LRCLIB, Lastwave.
+        let better = await betterAnswer
+        log += "; Better Lyrics\(better.note)"
+        let betterLyrics = better.value.flatMap { LyricsQuery.timed($0.lines, word: .betterWord, line: .betterLine) }
+        var isBetterRight = false
+        if let betterLyrics {
+            let fit = check.accepts(betterLyrics.lines, seconds: better.value?.seconds)
+            isBetterRight = fit.isGood
+            log += " \(betterLyrics.sync.rawValue), \(fit.note)"
+            if fit.isGood, betterLyrics.sync == .word { return using(betterLyrics, isFinal: found.failure == nil) }
         }
-        if record?.instrumental == true { return (.success(nil), log + "; instrumental") }
+        for record in records {
+            guard let lyrics = LyricsQuery.choose(lyricsfile: record.lyricsfile, synced: nil, plain: nil, instrumental: false,
+                                                  youtubePlain: nil) else { continue }
+            let fit = check.accepts(lyrics.lines, seconds: record.duration)
+            log += "; LRCLIB word \(record.id) \(fit.note)"
+            if fit.isGood { return using(lyrics, isFinal: better.failure == nil) }
+        }
+        if Task.isCancelled { return (.success(nil, isFinal: false), log) }
+        let lastwave = await answer { try await LastwaveClient().find(wanted, album: song.album) }
+        log += "; Lastwave\(lastwave.note)"
+        let lastwaveLyrics = lastwave.value.flatMap { LyricsQuery.timed($0.lyricLines, word: .lastwaveWord, line: .lastwaveLine) }
+        var isLastwaveRight = false
+        if let lastwaveLyrics {
+            let fit = check.accepts(lastwaveLyrics.lines, seconds: lastwave.value?.seconds)
+            isLastwaveRight = fit.isGood
+            log += " \(lastwaveLyrics.sync.rawValue), \(fit.note)"
+            if fit.isGood, lastwaveLyrics.sync == .word {
+                return using(lastwaveLyrics, isFinal: found.failure == nil && better.failure == nil)
+            }
+        }
 
+        // Nobody has it word by word: line by line, LRCLIB's as before.
+        let isFinal = found.failure == nil && better.failure == nil && lastwave.failure == nil
+        let synced = (record?.syncedLyrics).map { [$0] } ?? records.compactMap(\.syncedLyrics)
+        for text in synced {
+            if let lyrics = LyricsQuery.choose(lyricsfile: nil, synced: text, plain: nil, instrumental: false, youtubePlain: nil) {
+                return using(lyrics, isFinal: isFinal)
+            }
+        }
+        if let betterLyrics, isBetterRight { return using(betterLyrics, isFinal: isFinal) }
+        if let lastwaveLyrics, isLastwaveRight { return using(lastwaveLyrics, isFinal: isFinal) }
+        if Task.isCancelled { return (.success(nil, isFinal: false), log) }
+
+        // Plain text.
         var youtubeText: String?
         var youtubeFailed: String?
         do {
-            let found = try await youtube.lyrics(videoID: song.videoID)
+            let found = try await YTMusicLyrics().lyrics(videoID: song.videoID)
             youtubeText = found.text
             log += "; YouTube: \(found.note)"
         } catch {
             youtubeFailed = error.localizedDescription
             log += "; YouTube failed: \(error.localizedDescription)"
         }
-        let lyrics = LyricsQuery.choose(lyricsfile: nil, synced: nil, plain: record?.plainLyrics,
-                                        instrumental: false, youtubePlain: youtubeText)
-        if let lyrics { return (.success(lyrics), log + "; using \(lyrics.source.rawValue), \(lyrics.lines.count) lines") }
+        if let lyrics = LyricsQuery.choose(lyricsfile: nil, synced: nil, plain: record?.plainLyrics, instrumental: false,
+                                           youtubePlain: youtubeText) {
+            return using(lyrics, isFinal: isFinal)
+        }
         // Nothing found. Both failed, or one of them because the phone is offline: try again later.
-        if let failed = lrclibFailed ?? youtubeFailed {
+        if let failed = found.failure ?? youtubeFailed {
             let isOffline = await !Connectivity.isOnline()
-            if isOffline || (lrclibFailed != nil && youtubeFailed != nil) {
+            if isOffline || (found.failure != nil && youtubeFailed != nil) {
                 return (.failure(failed, isOffline: isOffline), log + "; no lyrics (failed\(isOffline ? ", offline" : ""))")
             }
         }
-        return (.success(nil), log + "; no lyrics")
+        return (.success(nil, isFinal: isFinal), log + "; no lyrics")
+    }
+
+    private struct Answer<Value: Sendable>: Sendable {
+        var value: Value?
+        /// The source had trouble; nil when it just doesn't have the song.
+        var failure: String?
+        /// For the debug log.
+        var note: String
+    }
+
+    private nonisolated static func answer<Value: Sendable>(
+        _ ask: @Sendable () async throws -> (value: Value?, note: String)) async -> Answer<Value> {
+        do {
+            let found = try await ask()
+            return Answer(value: found.value, note: ": \(found.note)")
+        } catch {
+            return Answer(failure: error.localizedDescription, note: " failed: \(error.localizedDescription)")
+        }
     }
 }
 
-/// LRCLIB (lrclib.net), no key. `GET /api/get` needs the duration within ±2 s; when it finds
-/// nothing, `GET /api/search` with the full artist and the closest duration.
+/// LRCLIB (lrclib.net), no key. `GET /api/get` needs the duration within ±2 s. `GET /api/search` follows it
+/// every time (0.48.0): the other entries of the song may have word timing, and say when its lines start.
 struct LRCLIBClient: Sendable {
+    struct Found: Sendable {
+        /// The one to show line by line: `get`'s, else the closest in length.
+        var record: Record?
+        /// It and the other entries of the same song, the closest in length first.
+        var all: [Record] = []
+    }
+
     struct Record: Decodable, Sendable {
         let id: Int
         let trackName: String?
@@ -142,52 +208,60 @@ struct LRCLIBClient: Sendable {
         let lyricsfile: String?
     }
 
-    enum Failure: LocalizedError {
-        case http(Int)
-        var errorDescription: String? {
-            switch self { case let .http(code): "HTTP \(code)" }
-        }
-    }
-
     private static let base = URL(string: "https://lrclib.net/api/")!
-    /// LRCLIB asks every client to name itself with a link (docs, "Client identification").
-    static let userAgent: String = {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        return "MusicApp/\(version) (https://github.com/naturelvr/music-app)"
-    }()
 
-    func find(title: String, artist: String, fullArtist: String, album: String?, duration: Double?) async throws
-        -> (record: Record?, note: String) {
-        var items = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]
+    func find(_ song: LyricsQuery.Wanted, fullArtist: String, album: String?) async throws -> (value: Found?, note: String) {
+        var items = [URLQueryItem(name: "track_name", value: song.title), URLQueryItem(name: "artist_name", value: song.artist)]
         if let album, !album.isEmpty { items.append(URLQueryItem(name: "album_name", value: album)) }
-        if let duration { items.append(URLQueryItem(name: "duration", value: String(Int(duration.rounded())))) }
+        if let seconds = song.seconds { items.append(URLQueryItem(name: "duration", value: String(Int(seconds.rounded())))) }
         let (data, status, ms) = try await get("get", items)
+        var found = Found()
+        var note = "get \(status) \(ms) ms"
         if status == 200, let record = try? JSONDecoder().decode(Record.self, from: data) {
-            return (record, "get \(ms) ms, id \(record.id), \(Self.describe(record))")
+            found = Found(record: record, all: [record])
+            note += ", id \(record.id), \(Self.describe(record))"
+            if record.instrumental { return (found, note) }
+        } else if status != 404 {
+            throw LyricsRequest.Failure.http(status)
         }
-        guard status == 404 else { throw Failure.http(status) }
 
-        // Search: fuzzy names; keep the closest duration within 2 s (any, when the length is unknown).
-        let (found, searchStatus, searchMs) = try await get(
-            "search", [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: fullArtist)])
-        guard searchStatus == 200 else { throw Failure.http(searchStatus) }
-        let records = (try? JSONDecoder().decode([Record].self, from: found)) ?? []
-        let usable = records.filter { $0.instrumental || $0.syncedLyrics != nil || $0.plainLyrics != nil }
-        let pick: Record?
-        if let duration {
-            pick = usable.filter { abs(($0.duration ?? -100) - duration) <= 2 }
-                .min { abs(($0.duration ?? 0) - duration) < abs(($1.duration ?? 0) - duration) }
-        } else {
-            pick = usable.first
+        // Search: fuzzy names, so only the same song counts.
+        do {
+            var (data, status, ms) = try await get("search", [URLQueryItem(name: "track_name", value: song.title),
+                                                              URLQueryItem(name: "artist_name", value: song.artist)])
+            guard status == 200 else { throw LyricsRequest.Failure.http(status) }
+            var records = (try? JSONDecoder().decode([Record].self, from: data)) ?? []
+            note += "; search \(ms) ms, \(records.count) results"
+            if records.isEmpty, fullArtist != song.artist {
+                (data, status, ms) = try await get("search", [URLQueryItem(name: "track_name", value: song.title),
+                                                              URLQueryItem(name: "artist_name", value: fullArtist)])
+                records = (try? JSONDecoder().decode([Record].self, from: data)) ?? []
+                note += ", with all artists \(records.count)"
+            }
+            func distance(_ record: Record) -> Double {
+                guard let wanted = song.seconds, let seconds = record.duration else { return 0 }
+                return abs(seconds - wanted)
+            }
+            let same = records.filter { LyricsQuery.isSame(title: $0.trackName, artist: $0.artistName, seconds: $0.duration, as: song) }
+                .sorted { distance($0) < distance($1) }
+            note += ", \(same.count) of this song"
+            if found.record == nil {
+                found.record = same.first { $0.instrumental || $0.syncedLyrics != nil } ?? same.first { $0.plainLyrics != nil }
+                if let record = found.record { note += ", id \(record.id), \(Self.describe(record))" }
+            }
+            let first = found.all.first?.id
+            found.all += same.filter { $0.id != first }
+        } catch {
+            // The first answer is enough to go on.
+            guard found.record != nil else { throw error }
+            note += "; search failed: \(error.localizedDescription)"
         }
-        let note = "get 404 \(ms) ms; search \(searchMs) ms, \(records.count) results"
-        guard var pick else { return (nil, note + ", none within 2 s") }
         // Search results may leave out the Lyricsfile: fetch the record when it has word timing.
-        if pick.hasWordSync == true, pick.lyricsfile == nil {
-            let (full, fullStatus, _) = try await get("get/\(pick.id)", [])
-            if fullStatus == 200, let record = try? JSONDecoder().decode(Record.self, from: full) { pick = record }
+        if let index = found.all.firstIndex(where: { $0.hasWordSync == true }), !found.all.contains(where: { $0.lyricsfile != nil }) {
+            let (full, status, _) = try await get("get/\(found.all[index].id)", [])
+            if status == 200, let record = try? JSONDecoder().decode(Record.self, from: full) { found.all[index] = record }
         }
-        return (pick, note + ", id \(pick.id), \(Self.describe(pick))")
+        return (found, note)
     }
 
     private static func describe(_ r: Record) -> String {
@@ -198,27 +272,14 @@ struct LRCLIBClient: Sendable {
     }
 
     /// One request; on 429 waits for Retry-After (plus up to 30 % jitter, at most 30 s) and tries once more.
-    private func get(_ path: String, _ items: [URLQueryItem]) async throws -> (Data, Int, Int) {
-        var url = Self.base.appending(path: path)
-        if !items.isEmpty { url.append(queryItems: items) }
-        var request = URLRequest(url: url, timeoutInterval: 10)
-        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
-        for attempt in 0..<2 {
-            let clock = ContinuousClock()
-            let start = clock.now
-            let (data, response) = try await URLSession.shared.data(for: request)
-            let ms = Int((clock.now - start).milliseconds)
-            let http = response as? HTTPURLResponse
-            let status = http?.statusCode ?? 0
-            if status == 429, attempt == 0 {
-                let after = Double(http?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 5
-                let wait = min(30, after * Double.random(in: 1...1.3))
-                try await Task.sleep(for: .seconds(wait))
-                continue
-            }
-            return (data, status, ms)
-        }
-        throw Failure.http(429)
+    private func get(_ path: String, _ items: [URLQueryItem]) async throws -> (data: Data, status: Int, ms: Int) {
+        let url = Self.base.appending(path: path)
+        let first = try await LyricsRequest.get(url, items)
+        guard first.status == 429 else { return (first.data, first.status, first.ms) }
+        try await Task.sleep(for: .seconds(min(30, (first.retryAfter ?? 5) * Double.random(in: 1...1.3))))
+        let second = try await LyricsRequest.get(url, items)
+        guard second.status != 429 else { throw LyricsRequest.Failure.http(429) }
+        return (second.data, second.status, second.ms)
     }
 }
 
@@ -272,19 +333,23 @@ struct YTMusicLyrics: Sendable {
         let (data, response) = try await URLSession.shared.data(for: request)
         let ms = Int((clock.now - start).milliseconds)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw LRCLIBClient.Failure.http(status) }
+        guard status == 200 else { throw LyricsRequest.Failure.http(status) }
         return (try JSONSerialization.jsonObject(with: data), ms)
     }
 }
 
 /// Lyrics on disk, parsed: Caches/Lyrics-v<LyricsParsing.version>/<videoID>.json, so a change in
 /// parsing never shows lyrics parsed the old way; older folders are deleted on first use.
-/// "No lyrics" is kept for 7 days, then asked again.
+/// "No lyrics" is kept for 7 days, then asked again; what was found while a better source didn't answer
+/// (0.48.0) for a day.
 enum LyricsCache {
     private struct Entry: Codable {
         let lyrics: Lyrics?
         let saved: Date
+        let isFinal: Bool
     }
+
+    private static let unsureLifetime: TimeInterval = 24 * 3600
 
     private static let noneLifetime: TimeInterval = 7 * 24 * 3600
 
@@ -313,17 +378,17 @@ enum LyricsCache {
         folder.appending(path: videoID.replacingOccurrences(of: "/", with: "_") + ".json")
     }
 
-    /// nil: nothing cached (or an old "no lyrics"); .some(nil): cached "no lyrics".
-    static func read(_ videoID: String) -> Lyrics?? {
+    /// Nil: nothing cached. `lyrics` nil: there were none. Stale: time to ask again, but good enough offline.
+    static func read(_ videoID: String) -> (lyrics: Lyrics?, isStale: Bool)? {
         guard let data = try? Data(contentsOf: file(videoID)),
               let entry = try? JSONDecoder().decode(Entry.self, from: data) else { return nil }
-        if entry.lyrics == nil, Date().timeIntervalSince(entry.saved) > noneLifetime { return nil }
-        return .some(entry.lyrics)
+        let age = Date().timeIntervalSince(entry.saved)
+        return (entry.lyrics, (entry.lyrics == nil && age > noneLifetime) || (!entry.isFinal && age > unsureLifetime))
     }
 
-    static func write(_ videoID: String, _ lyrics: Lyrics?) {
+    static func write(_ videoID: String, _ lyrics: Lyrics?, isFinal: Bool) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(Entry(lyrics: lyrics, saved: Date())) {
+        if let data = try? JSONEncoder().encode(Entry(lyrics: lyrics, saved: Date(), isFinal: isFinal)) {
             try? data.write(to: file(videoID), options: .atomic)
         }
     }

@@ -22,7 +22,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.47.0"
+    MARKETING_VERSION: "0.48.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -41,6 +41,8 @@ targets:
       path: Generated/Info.plist
       properties:
         UIBackgroundModes: [audio]
+        # The app's own movements (lyrics, covers) at 120 Hz; scrolling has it anyway (0.48.0).
+        CADisableMinimumFrameDurationOnPhone: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.naturelvr.musicapp

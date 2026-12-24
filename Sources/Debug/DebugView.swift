@@ -241,7 +241,7 @@ struct DebugView: View {
                         Text($0.element).font(.caption.monospaced())
                     }
                 } header: { Text("Lyrics (newest first)") } footer: {
-                    Text("Per song: the title and artist sent to LRCLIB, what LRCLIB and YouTube Music answered (time, kinds found) and the source used. The last 20; all in Copy all.")
+                    Text("Per song: the title and artist asked for, what LRCLIB, Better Lyrics, Lastwave and YouTube Music answered (time, kinds found), how far each word timing is from other people's line starts, and the source used. The last 20; all in Copy all.")
                 }
 
                 Section {
