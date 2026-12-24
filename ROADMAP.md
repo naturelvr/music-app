@@ -17,6 +17,21 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
 starts on 21 Dec 2026.
 
+## How the next builds are made (Nikola, 24 Dec)
+
+As soon as a build is finished, the next one is started, up to and with 0.51.0. After each build Nikola is told what to test. **Then it
+stops, before the clean-up:** Nikola gets one list for 0.49.0 to 0.51.0 and tests the whole app; the bugs and changes found go into 0.52.0.
+
+**Approved by Nikola on 24 Dec ("I approve of everything"):**
+1. Stats: tapping a song in the top lists opens its stats page, which has a Play button. Recently played still plays at once.
+2. A play counts from 30 seconds, also Vela's own ones. The numbers shown until now drop a little.
+3. Imported history is used for stats and for autoplay, not for Home.
+4. Clean-up: speed, texts, spacing and outdated code. Splitting `Player.swift` waits for the test results.
+5. Clean-up: the old test recordings (about 4.4 GB on the laptop) and Claude's finished test branches are deleted. IPAs and drawings stay.
+6. When GitHub has no free Mac, the same run is asked for again until it starts, instead of giving up after an hour.
+7. Small parts that weren't drawn: what is closest to the drawings, listed for Nikola afterwards.
+8. Bugs reported on the way go into the next build in line, no build of their own.
+
 ## 0.47.0 (done, b105; tested by Nikola 24 Dec: "everything works perfectly")
 
 - **DJ** in Settings > Playback > Crossfade: mixes on the beat when two songs fit, otherwise fades.
@@ -84,14 +99,14 @@ Nikola doesn't use. It replaces the decision in `design/AUDIT-2.md` to leave a S
   sheet closes, the song from before goes on where it was.
 - Spotify links with more than 100 songs: said on the list, with the way to the file.
 - A file: what is in it (playlists one by one, liked songs, history), finding with the time left, the same list.
-- Imported history is listed on Import music with "Remove". It is seen in Your listening only with 0.51.0.
+- Imported history is listed on Import music with "Remove", and it is in the backup. It is seen in Your listening only with 0.51.0.
 
 One new row, "Import music", in Settings. Nothing about it anywhere else in the app. No login to any of them.
 
 | | Spotify | Apple Music | YouTube Music |
 |---|---|---|---|
-| Public playlist by link | first 100 songs | all songs | all songs |
-| Longer and private playlists | file | make it public for a moment, then by link | link (public or unlisted), or file |
+| Public playlist by link | first 100 songs | first 300 songs | all songs |
+| Longer and private playlists | file | file; or make it public for a moment, then by link | link (public or unlisted), or file |
 | Liked songs, library | file | file (library) | file (library) |
 | Listening history | file, with seconds heard | file, with seconds heard | file, without seconds heard |
 
@@ -115,8 +130,40 @@ One new row, "Import music", in Settings. Nothing about it anywhere else in the 
   several files, a file twice). And one real file per service. **Without a real one, that service's file import says "beta".**
 - Not in anybody's hands: songs YouTube Music doesn't have, and the services changing their pages or files. Then the import says so.
 
-Not in it: signing in to a service; keeping playlists up to date; export to other services; Apple's favourites and playlists from
-the export file until a real one shows what is in it.
+Not in it: signing in to a service; keeping playlists up to date; export to other services; Apple's favourites until a real file
+shows what is in it.
+
+**Found and settled while building (Claude, 24 Dec):**
+- **"Paste" is Vela's own button, drawn as on the board.** iOS's own one would paste without asking, but it often stayed blank and dead in the
+  test, and developers report the same from real iPhones ([pushed pages](https://developer.apple.com/forums/thread/745337),
+  [iOS 26](https://developer.apple.com/forums/thread/808914)). So iOS asks "Allow Paste?" when the link comes from another app. That can be turned
+  off in iOS's Settings > Apps > Vela > Paste from Other Apps, and holding the field and choosing Paste never asks.
+- If iOS refuses the paste, or nothing was copied, a line under the field says so and what to do. **Only the phone can show the question
+  "Allow Paste?"**: the iOS 27 simulator can't, and refuses at once ([seen by others](https://github.com/stellar/freighter-mobile/pull/1045)).
+- **When YouTube refuses** (seen on GitHub's Mac: "Sorry...", HTTP 403), the import waits 5, 15, 45, then 60 s, says so, and goes on with one
+  search a second. Nothing is lost. It also starts slower: at most five searches a second (it was about ten), because a refusal would
+  hit playing and searching too. 1,000 songs take about four minutes.
+- A song that two rows of a playlist lead to is added once; the list says so.
+- **Also in 0.49.0, found in a test on 24 Dec: Vela stopped loading anything** after skipping quickly past several songs with moving covers
+  (there since 0.46.0). Reading a cover's video blocked one of the few threads that all async work shares, one per core; with all of them
+  blocked, covers, links and saving stood still while the song played on. Now the reading has its own threads, one video after the other,
+  and stops when its song is skipped.
+- **Apple by link stops at 300 songs**, and the page doesn't say how many there are in all. So Apple's playlists are read from the file
+  after all. A private or deleted playlist looks the same as one that never existed: "not found".
+- **Spotify by link:** the real number of songs is read too, so the list can say how many are left out.
+- **Spotify's file has no song lengths.** Without a length, 9 of 689 songs were a version of another length without a mark. So Vela
+  looks the length up on the song's own page (600 pages: 589 answered, in 126 s). If it stays unknown, a song is only taken when all
+  fitting versions are about as long as each other (within 6 s); otherwise it is "to check".
+- **YouTube:** the number in a playlist's header can be higher than what is there, because of removed videos. Vela says how many are gone.
+- **Finding, tried on 1,515 songs of real playlists:** 1,419 sure, 81 to check, 15 not found; one wrong sure match (a tribute band), fixed.
+  Well-known lists: 95 to 100 of 100 sure. **98 of 100 is not reached on little-known Macedonian lists**: those songs are on YouTube only as
+  somebody's upload, or not at all. They are under "to check" or "not found", not guessed.
+- **Library songs** of Apple Music and YouTube Music go to Liked songs, with a switch before finding starts.
+- **Importing again** adds only what is missing. A playlist with the same name in Vela gets the missing songs, also when it was made
+  in Vela and not by an import; there is no second playlist with the same name.
+- Small parts that weren't drawn: "Not finished" at the top of Import music; a red row to cancel (asked once more only for a file);
+  "Open library" after a file; a question before imported history is removed; "Beta" beside the three guides until a real file was read;
+  "None of these" can be opened again.
 
 Tried on 24 Dec: Apple's pages gave all songs of 8 playlists (99 to 120 songs), Spotify's never more than 100, for 3 playlists.
 90 songs of two Spotify playlists, all of them hits: 90 found on YouTube Music with the same title, artist and length (within 3 s), in 20 s.
@@ -133,10 +180,14 @@ Formats: [Google's own description](https://developers.google.com/data-portabili
 2. **It starts with the imported history**, so it knows the taste from the first day.
 3. **Album version instead of the music video**, when autoplay brings a video and YouTube has the song: videos often have
    intros, talking or noises in them. This is what is left of "sound quality", see below.
+   Cause found on 24 Dec: a radio that starts from a music video brings only music videos (3 of 3 tried, 50 of 50 songs); one that starts
+   from a song brings 47 to 50 songs of 50 (5 of 5). YouTube's answer doesn't name the album version, so Vela looks it up before it asks.
 4. The debug report says for each song why it was chosen, and how many autoplay songs were skipped early, week by week.
    That number has to go down, otherwise the rules change.
 
 ## 0.51.0: Full stats
+
+**Drawn and approved by Nikola on 24 Dec:** `build/mock51/51-1-listening.png` and `51-2-pages.png` (on the laptop only).
 
 In Settings > Your listening, which exists already. No new tab. Drawn first.
 
@@ -154,8 +205,8 @@ later).
 
 ## 0.52.0: Clean-up
 
-No new features. The list is made just before, from what bothers Nikola in daily use. Known already:
-- `Player.swift` (3,700 lines) and the player screen are split into smaller parts.
+No new features. Starts only after Nikola has tested the whole app (24 Dec): the bugs and changes found then come first. Known already:
+- `Player.swift` (3,800 lines) and the player screen are split into smaller parts, once the test results are in.
 - The outdated Apple calls in `MovingCoverMaker.swift` are replaced.
 - Speed and memory with a large history and many playlists.
 - Texts, spacing and menus of the new pages checked against the rest of the app.

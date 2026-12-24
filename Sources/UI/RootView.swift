@@ -19,6 +19,8 @@ struct RootView: View {
     /// Home's New releases (0.34.0), until there are mixes.
     let home: HomeFeedStore
     let mixes: Mixes
+    /// Import from other services (0.49.0).
+    let imports: ImportModel
 
     @State private var tab: AppTab = .home
     /// Bumped when the Search tab is tapped while already selected: the field takes focus.
@@ -203,8 +205,30 @@ struct RootView: View {
         case .settingsAppearance:
             AnyView(AppearanceSettingsScreen(onBack: goBack))
         case .settingsStorage:
-            AnyView(StorageSettingsScreen(backup: Backup(playlists: playlists, likes: likes, collections: collections, history: history),
+            AnyView(StorageSettingsScreen(backup: Backup(playlists: playlists, likes: likes, collections: collections, history: history,
+                                                         imported: imports.history),
                                           onBack: goBack))
+        case .importMusic:
+            AnyView(ImportScreen(imports: imports, onOpen: { open($0) }, onBack: goBack))
+        case let .importGuide(service):
+            AnyView(ImportGuideScreen(service: service, onBack: goBack))
+        case .importFile:
+            AnyView(ImportFileScreen(imports: imports, onOpen: { open($0) },
+                                     onStarted: { id in
+                                         // Back from the import leads to Import music, not to the file.
+                                         goBack()
+                                         open(.importJob(id))
+                                     }, onBack: goBack))
+        case .importFilePlaylists:
+            AnyView(ImportFilePlaylistsScreen(imports: imports, onBack: goBack))
+        case let .importJob(id):
+            AnyView(ImportJobScreen(id: id, imports: imports, sheets: sheets, onOpen: { open($0) },
+                                    onLibrary: {
+                                        tab = .library
+                                        libraryPath.removeAll()
+                                    }, onBack: goBack))
+        case let .importSongs(id, part):
+            AnyView(ImportSongsScreen(id: id, part: part, imports: imports, sheets: sheets, onBack: goBack))
         }
     }
 
@@ -212,7 +236,8 @@ struct RootView: View {
 
     private func makeServices(open: @escaping (AppRoute) -> Void) -> PageServices {
         PageServices(player: player, metrics: metrics, likes: likes, playlists: playlists, sheets: sheets,
-                     toaster: toaster, browse: browse, collections: collections, mixes: mixes, open: open, back: { goBack() })
+                     toaster: toaster, browse: browse, collections: collections, mixes: mixes, imports: imports, open: open,
+                     back: { goBack() })
     }
 
     /// Pushes a page on the tab in front.
@@ -296,6 +321,13 @@ struct RootView: View {
             }
         case let .create(songs, source):
             NewPlaylistForSongsSheet(songs: songs, source: source, playlists: playlists, metrics: metrics, sheets: sheets)
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .ignoresSafeArea()
+                .ignoresSafeArea(.keyboard)
+                .transition(.identity)
+        case let .importPick(id, place):
+            ImportPickSheetHost(id: id, place: place, imports: imports, player: player, closeRequest: sheets.closeRequest,
+                                onClose: { sheets.requestClose() }, onClosed: { sheets.closed() })
                 .frame(width: V.canvasWidth, height: V.canvasHeight)
                 .ignoresSafeArea()
                 .ignoresSafeArea(.keyboard)

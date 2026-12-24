@@ -178,8 +178,8 @@ final class Player {
         return waitsForNetwork && (state == .resolving || state == .buffering) ? .offline : nil
     }
 
-    /// While two songs are mixed on the beat (0.48.0). The new one is already `currentEntry`; the old one stays
-    /// the song on screen until the mix is over.
+    /// While the DJ goes from one song to the next (0.48.0), on the beat or with a fade (0.49.0). The new one is
+    /// already `currentEntry`; the old one stays the song on screen until both have played together.
     struct Mixing: Equatable {
         enum Part { case ahead, first, second }
 
@@ -2225,6 +2225,25 @@ final class Player {
         loudness.keep(only: saved.union(inUse))
     }
 
+    /// A song to listen to outside the queue (Import, 0.49.0), found the same way as the queue's.
+    func previewItem(for song: Song) async throws -> AVPlayerItem {
+        let entry = QueueEntry(videoID: song.videoID, song: song, query: nil, position: nil)
+        defer {
+            entryStream[entry.id] = nil
+            entryDuration[entry.id] = nil
+        }
+        do {
+            let stream = try await resolve(entry, urgent: true)
+            let wait = stream.availableAt.timeIntervalSinceNow
+            if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
+            metrics.recordQueueEvent("Import: listening to \(song.videoID), \(stream.source ?? "?")")
+            return makeItem(stream, for: entry)
+        } catch {
+            metrics.recordQueueEvent("Import: \(song.videoID) can't be played: \(Self.shortReason(error))")
+            throw error
+        }
+    }
+
     private func makeItem(_ stream: ResolvedStream, for entry: QueueEntry) -> AVPlayerItem {
         let asset = stream.pieces.flatMap { PieceAssets.shared.asset(for: stream.url, pieces: $0) }
         let item = asset.map { AVPlayerItem(asset: $0) } ?? AVPlayerItem(url: stream.url)
@@ -3435,9 +3454,9 @@ extension Player {
         previousEnded = nil
         tail = (old, oldVideoID, 1, evenLevel?.entryID == oldID ? evenLevel?.level ?? 1 : 1)
         fadeInLevel = 0
-        // A fade changes the song on screen at its start, as ever.
-        if let mix, mix.bars > 0 {
-            mixing = Mixing(entry: queue[index], duration: currentDuration, length: mix.length)
+        // Without the DJ a fade changes the song on screen at its start, as ever.
+        if isDJOn {
+            mixing = Mixing(entry: queue[index], duration: currentDuration, length: mix?.length ?? seconds)
             nowPlayingCenter?.prepare(self.index(of: new.entryID).flatMap { queue[$0].song?.artworkURL })
         }
 
@@ -3456,7 +3475,6 @@ extension Player {
                 return
             }
             metrics.recordQueueEvent("DJ: no mix (the playing song has no clock)")
-            endMixing()
             player.automaticallyWaitsToMinimizeStalling = true
         }
         player.play()
@@ -3481,6 +3499,7 @@ extension Player {
                 // Until the old song's end, also when the new one came late.
                 let span = max(seconds - (from - started).milliseconds / 1000, 1)
                 let progress = (now - from).milliseconds / 1000 / span
+                self.showMixing(progress < 0.5 ? .first : .second)
                 let levels = CrossfadeRules.levels(progress)
                 self.tail?.level = levels.old
                 self.fadeInLevel = levels.new

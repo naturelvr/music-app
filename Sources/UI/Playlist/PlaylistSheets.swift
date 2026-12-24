@@ -18,6 +18,12 @@ final class PlaylistSheets {
         case edit(playlistID: UUID)
         /// The picker's "New playlist": the Create sheet, then the songs go into the new playlist.
         case create(songs: [Song], source: String)
+        /// Import's "Which one is it?" (0.49.0).
+        case importPick(jobID: UUID, place: Int)
+    }
+
+    func openImportPick(_ jobID: UUID, place: Int) {
+        sheet = .importPick(jobID: jobID, place: place)
     }
 
     func openDetails(_ playlistID: UUID) {

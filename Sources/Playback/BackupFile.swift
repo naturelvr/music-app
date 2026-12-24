@@ -19,6 +19,8 @@ struct BackupFile: Codable, Sendable {
     var history: [PlayHistory.Entry]
     /// `play-log.jsonl` as it is.
     var playLog: String
+    /// 0.49.0: what was played on other services.
+    var imported: ImportedHistory?
     var settings: BackupSettings
 
     /// Read first, so a file from a newer app says so instead of "not a backup".

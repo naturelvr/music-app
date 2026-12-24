@@ -261,22 +261,34 @@ extension BrowseParser {
         let views = meta.first { $0.hasSuffix(" views") || $0.hasSuffix(" view") }
         let count = meta.lazy.compactMap(trackCount).first
 
-        let shelf = list(root, "contents", "twoColumnBrowseResultsRenderer", "secondaryContents", "sectionListRenderer",
-                         "contents").lazy.compactMap { dict($0, "musicPlaylistShelfRenderer") }.first
-        let (tracks, continuation) = playlistRows(list(shelf, "contents"))
+        let (tracks, continuation) = playlistRows(firstPlaylistItems(root))
         return PlaylistPage(title: title, owner: owner, views: views, trackCount: count,
                             artworkURL: largestThumbnail(header["thumbnail"]), tracks: tracks, continuation: continuation)
     }
 
     /// A further page of a playlist's tracks (`browse` with `continuation`).
     static func playlistMore(_ data: Data) throws -> (tracks: [BrowseTrack], continuation: String?) {
-        let root = try object(data)
+        playlistRows(try morePlaylistItems(try object(data)))
+    }
+
+    /// The rows of either answer.
+    static func playlistItems(_ root: Object) throws -> [Any] {
+        root["contents"] != nil ? firstPlaylistItems(root) : try morePlaylistItems(root)
+    }
+
+    private static func firstPlaylistItems(_ root: Object) -> [Any] {
+        let shelf = list(root, "contents", "twoColumnBrowseResultsRenderer", "secondaryContents", "sectionListRenderer",
+                         "contents").lazy.compactMap { dict($0, "musicPlaylistShelfRenderer") }.first
+        return list(shelf, "contents")
+    }
+
+    private static func morePlaylistItems(_ root: Object) throws -> [Any] {
         let actions = list(root, "onResponseReceivedActions")
         guard let items = actions.lazy.compactMap({ dict($0, "appendContinuationItemsAction") }).first?["continuationItems"]
                 as? [Any] else {
             throw BrowseParseError.unexpected(shape: shape(root))
         }
-        return playlistRows(items)
+        return items
     }
 
     private static func playlistRows(_ items: [Any]) -> ([BrowseTrack], String?) {

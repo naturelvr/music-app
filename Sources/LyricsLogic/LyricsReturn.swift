@@ -37,16 +37,6 @@ struct LyricsReturn: Equatable, Sendable {
 
     /// cubic-bezier(.45, 0, .15, 1).
     static func ease(_ x: Double) -> Double {
-        guard x > 0 else { return 0 }
-        guard x < 1 else { return 1 }
-        let x1 = 0.45, x2 = 0.15
-        var low = 0.0, high = 1.0, t = x
-        // Halving: always ends, also where the curve is steep.
-        for _ in 0..<30 {
-            let at = 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t
-            if at < x { low = t } else { high = t }
-            t = (low + high) / 2
-        }
-        return 3 * (1 - t) * t * t + t * t * t
+        LyricsCurve.value(x, x1: 0.45, y1: 0, x2: 0.15, y2: 1)
     }
 }

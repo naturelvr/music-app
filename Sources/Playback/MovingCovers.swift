@@ -73,6 +73,8 @@ actor MovingCovers {
     private static let pause: Duration = .seconds(60)
     /// First parts that stay: the shown one's and the next one's.
     private static let maxStarts = 3
+    /// Copies in the making: the same two.
+    private static let maxMaking = 2
 
     private struct Entry: Codable {
         /// Nil: this album, or this song on any album, has no moving cover.
@@ -117,6 +119,8 @@ actor MovingCovers {
     private var starts: [(id: Int, task: Task<Start, any Error>)] = []
     private var videos: [Int: Task<Video, any Error>] = [:]
     private var wholes: [Int: Task<Answer, Never>] = [:]
+    /// Albums whose copies are being made, the newest last.
+    private var making: [Int] = []
     private var failures: [String: Int] = [:]
     private var quietUntil: ContinuousClock.Instant?
 
@@ -385,8 +389,14 @@ actor MovingCovers {
         }
         let task = Task(priority: .utility) { await finish(id, video) }
         wholes[id] = task
+        making.append(id)
+        // Those skipped meanwhile are made when they play again.
+        while making.count > Self.maxMaking { wholes.removeValue(forKey: making.removeFirst())?.cancel() }
         let answer = await task.value
-        if wholes[id] == task { wholes[id] = nil }
+        if wholes[id] == task {
+            wholes[id] = nil
+            making.removeAll { $0 == id }
+        }
         return answer
     }
 
@@ -420,6 +430,7 @@ actor MovingCovers {
         starts = []
         videos = [:]
         wholes = [:]
+        making = []
     }
 
     func clear() {

@@ -6,9 +6,8 @@ import UIKit
 /// and above the controls (or near the bottom while they are hidden). Touches above y 203 are
 /// left to Now Playing (swipe down to close).
 ///
-/// 0.17.2: iOS's own scroll view again (free momentum), the glide done by moving the scroll in one
-/// step and easing each row back into place, and only the sung lines and the dots redraw every
-/// frame (the rest changes at line changes only).
+/// iOS's own scroll view (free momentum). Only the sung lines and the dots redraw every frame; the rest
+/// changes at line changes only, and then only the rows that look different (0.49.0).
 struct LyricsPanel: View {
     let player: Player
     let service: LyricsService
@@ -153,11 +152,58 @@ private final class ReturnMove {
     }
 }
 
+/// Moves the page on to the next line, frame by frame, and holds the rows further down back a little
+/// (0.49.0). Before, the scroll jumped at once and SwiftUI was to move the rows back into place. They never moved:
+/// being held back was measured as a new place, and following that place ended the movement at its start.
+@MainActor
+@Observable
+private final class GlideMove {
+    /// A frame that comes late slows the movement down, it doesn't jump.
+    private static let longestStep: Double = 1.0 / 30
+    /// The rows near the playing line read it, so only their places are new with every frame.
+    private var glide: LyricsGlide?
+    @ObservationIgnored private var clock: FrameClock?
+    @ObservationIgnored private var movesPage = true
+
+    var isRunning: Bool { clock != nil }
+
+    func lag(_ row: Int) -> CGFloat { CGFloat(glide?.lag(row) ?? 0) }
+
+    /// Also while one is still under way: every row goes on from where it is.
+    func start(from y: CGFloat, to target: CGFloat, held: Int, rows: Int, move: @escaping (CGFloat) -> Void) {
+        let old = glide
+        if let old, movesPage, old.target == Double(target), old.held == held { return }
+        glide = LyricsGlide(page: Double(y), lags: (0..<rows).map { old?.lag($0) ?? 0 }, to: Double(target), held: held)
+        movesPage = true
+        guard clock == nil else { return }
+        let clock = FrameClock(framesPerSecond: 120) { [weak self] seconds in
+            guard let self, var next = self.glide else { return false }
+            next.advance(min(seconds, Self.longestStep))
+            if self.movesPage { move(CGFloat(next.page)) }
+            self.glide = next.isDone ? nil : next
+            if next.isDone { self.clock = nil }
+            return !next.isDone
+        }
+        self.clock = clock
+        clock.start()
+    }
+
+    /// A finger has the page: the rows still come together.
+    func letGo() {
+        movesPage = false
+    }
+
+    func stop() {
+        clock?.stop()
+        clock = nil
+        glide = nil
+    }
+}
+
 // MARK: - Scrolling
 
-/// The scroll view. Auto-scroll keeps the held row's top at y 297: on a line change the scroll
-/// jumps to the new place in one step while every row is drawn where it was, then each row eases
-/// back over 0.5 s, every row further down 0.045 s later. Scrolling by hand: rows sharp, the sung
+/// The scroll view. Auto-scroll keeps the held row's top at y 297: on a line change the page moves there
+/// in 0.5 s, every row further down 0.045 s later. Scrolling by hand: rows sharp, the sung
 /// line keeps lighting up; 3 s after the finger and the fling stop the page moves back as one piece.
 private struct LyricsLines: View {
     let player: Player
@@ -183,8 +229,7 @@ private struct LyricsLines: View {
     @State private var manualRelease = 0
     /// Each row's top in the scroll content (padding included, as the scroll offset is).
     @State private var tops: [Int: CGFloat] = [:]
-    @State private var glide: CGFloat = 0
-    @State private var glideFrom = 0
+    @State private var glide = GlideMove()
     @State private var placed = false
     @State private var back = ReturnMove()
     /// On the way back: the blur waits for its end.
@@ -211,7 +256,7 @@ private struct LyricsLines: View {
     var body: some View {
         ScrollView(.vertical) {
             LyricsColumn(lyrics: lyrics, items: items, snapshot: snapshot, held: held, manual: manual,
-                         returning: returning, glide: glide, glideFrom: glideFrom, running: running,
+                         returning: returning, glide: glide, running: running,
                          reduceMotion: reduceMotion, player: player,
                          onSeek: { row, start in seek(row: row, to: start) },
                          onTap: onToggleControls,
@@ -232,6 +277,7 @@ private struct LyricsLines: View {
             let isStopped = phase == .tracking && back.isRunning
             if phase == .interacting || phase == .decelerating || isStopped {
                 stopReturn()
+                glide.letGo()
                 if !manual {
                     manual = true
                     note("hand scroll")
@@ -251,17 +297,14 @@ private struct LyricsLines: View {
             guard !Task.isCancelled, !fingerDown else { return }
             comeBack()
         }
-        .onDisappear { back.stop() }
-        .onChange(of: snapshot.anchor) { (_: Int?, anchor: Int?) in
-            if let tapped, Date().timeIntervalSince(tappedAt) < L.Scroll.tapHold, anchor != tapped { return }
-            tapped = nil
-            held = anchor
+        .onDisappear {
+            back.stop()
+            glide.stop()
         }
-        .onChange(of: held) { (_: Int?, _: Int?) in follow(animated: true) }
         .onChange(of: manual) { (_: Bool, isManual: Bool) in
             if !isManual { follow(animated: true) }
         }
-        .onChange(of: tops) { (_: [Int: CGFloat], _: [Int: CGFloat]) in follow(animated: false) }
+        .onChange(of: tops) { (_: [Int: CGFloat], _: [Int: CGFloat]) in follow(animated: glide.isRunning) }
         // On open: straight to the held row, as soon as the rows are measured.
         .task {
             for _ in 0..<40 where !placed {
@@ -282,9 +325,24 @@ private struct LyricsLines: View {
             let now = LyricsSnapshot.make(lyrics, items, time: player.shownElapsed)
             Color.clear
                 .onChange(of: now, initial: true) { (_: LyricsSnapshot, value: LyricsSnapshot) in
-                    if snapshot != value { snapshot = value }
+                    show(value)
                 }
         }
+    }
+
+    /// Colours, blur and movement of a line change start together, with the same frame.
+    private func show(_ now: LyricsSnapshot) {
+        guard snapshot != now else { return }
+        snapshot = now
+        if let tapped, Date().timeIntervalSince(tappedAt) < L.Scroll.tapHold, now.anchor != tapped { return }
+        tapped = nil
+        hold(now.anchor)
+    }
+
+    private func hold(_ row: Int?) {
+        guard row != held else { return }
+        held = row
+        follow(animated: true)
     }
 
     /// The scroll offset with the held row's top at y 297 (before the first line: the first row at y 377).
@@ -300,24 +358,21 @@ private struct LyricsLines: View {
             back.target = target
             return
         }
-        let wasPlaced = placed
+        let glides = animated && placed && !reduceMotion
         placed = true
-        let delta = target - offset.y
-        guard abs(delta) > 0.5 else { return }
-        let glides = animated && wasPlaced && !reduceMotion
-        var still = Transaction()
-        still.disablesAnimations = true
-        withTransaction(still) {
-            position.scrollTo(y: target)
-            glideFrom = held ?? 0
-            glide = glides ? delta : 0
+        guard abs(target - offset.y) > 0.5 || glide.isRunning else { return }
+        guard glides else {
+            glide.stop()
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { position.scrollTo(y: target) }
+            offset.y = target
+            return
         }
-        offset.y = target
-        guard glides else { return }
-        // One frame later (so the rows are drawn where they were first): every row eases back.
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(20))
-            glide = 0
+        // One more than the rows: the credit below them.
+        glide.start(from: offset.y, to: target, held: held ?? 0, rows: items.count + 1) { y in
+            position.scrollTo(y: y)
+            offset.y = y
         }
     }
 
@@ -350,13 +405,12 @@ private struct LyricsLines: View {
         tapped = row
         tappedAt = Date()
         manual = false
-        held = row
+        hold(row)
         // While paused the clock is still: read the time again once the seek is done.
         Task { @MainActor in
             for delay in [150, 600] {
                 try? await Task.sleep(for: .milliseconds(delay))
-                let now = LyricsSnapshot.make(lyrics, items, time: player.shownElapsed)
-                if snapshot != now { snapshot = now }
+                show(LyricsSnapshot.make(lyrics, items, time: player.shownElapsed))
             }
         }
     }
@@ -372,8 +426,7 @@ private struct LyricsColumn: View, Equatable {
     let held: Int?
     let manual: Bool
     let returning: Bool
-    let glide: CGFloat
-    let glideFrom: Int
+    let glide: GlideMove
     let running: Bool
     let reduceMotion: Bool
     let player: Player
@@ -385,7 +438,7 @@ private struct LyricsColumn: View, Equatable {
 
     nonisolated static func == (a: LyricsColumn, b: LyricsColumn) -> Bool {
         a.snapshot == b.snapshot && a.held == b.held && a.manual == b.manual && a.returning == b.returning
-            && a.glide == b.glide && a.glideFrom == b.glideFrom && a.running == b.running
+            && a.glide === b.glide && a.running == b.running
             && a.reduceMotion == b.reduceMotion && a.player === b.player && a.lyrics == b.lyrics
     }
 
@@ -427,34 +480,38 @@ private struct LyricsColumn: View, Equatable {
         .buttonStyle(.plain)
         .blur(radius: blur)
         .animation(blurAnimation, value: blur)
-        .offset(y: glide)
-        .animation(glideAnimation(items.count), value: glide)
+        .modifier(RowPlace(glide: glide, row: items.count, isNear: isNear(items.count)))
     }
 
     private func placedRow(_ index: Int) -> some View {
         let blur: CGFloat = rowBlur(index)
-        return row(index)
+        return LyricsRow(lyrics: lyrics, item: items[index], index: index, states: states(index), hasDots: snapshot.dots[index],
+                         running: running, reduceMotion: reduceMotion, player: player, onSeek: onSeek)
+            .equatable()
+            .blur(radius: blur)
+            .animation(blurAnimation, value: blur)
+            .modifier(RowPlace(glide: glide, row: index, isNear: isNear(index)))
+            // Outside `RowPlace`: inside, a row's own movement counted as a new place (until 0.49.0).
             .onGeometryChange(for: CGFloat.self) { (proxy: GeometryProxy) -> CGFloat in
                 proxy.frame(in: .named(Self.contentSpace)).minY
             } action: { (top: CGFloat) in
                 onTop(index, top)
             }
-            .blur(radius: blur)
-            .animation(blurAnimation, value: blur)
-            .offset(y: glide)
-            .animation(glideAnimation(index), value: glide)
+    }
+
+    /// On screen, or about to be.
+    private func isNear(_ index: Int) -> Bool {
+        (-L.Timing.glideRowsAbove...L.Timing.glideRowsBelow).contains(index - (held ?? 0))
+    }
+
+    private func states(_ index: Int) -> [LyricsSnapshot.LineState] {
+        guard case let .group(group) = items[index] else { return [] }
+        return group.lines.map { snapshot.lines[$0] }
     }
 
     private var blurAnimation: Animation {
         returning ? .easeOut(duration: L.Timing.returnBlurFade).delay(L.Timing.returnBlurDelay)
                   : .easeOut(duration: L.Lines.blurFade)
-    }
-
-    private func glideAnimation(_ index: Int) -> Animation? {
-        guard !reduceMotion else { return nil }
-        let steps = min(L.Timing.staggerRows, max(0, index - glideFrom))
-        return .timingCurve(0.2, 0.8, 0.2, 1, duration: L.Timing.glideDuration)
-            .delay(Double(steps) * L.Timing.staggerDelay)
     }
 
     /// 0 while scrolling by hand and for rows being sung; otherwise by distance from the held row.
@@ -466,30 +523,63 @@ private struct LyricsColumn: View, Equatable {
         }
         return CGFloat(LyricsTiming.distanceBlur(items: items, index: index, anchor: held))
     }
+}
 
-    private func row(_ index: Int) -> AnyView {
-        switch items[index] {
+/// How far a row is behind the page while it moves (0.49.0). On its own, so a frame moves the rows without
+/// building them again; rows off the screen don't take part.
+private struct RowPlace: ViewModifier {
+    let glide: GlideMove
+    let row: Int
+    let isNear: Bool
+
+    func body(content: Content) -> some View {
+        content.offset(y: isNear ? glide.lag(row) : 0)
+    }
+}
+
+/// One row: a line with its background vocals, or the dots. Equatable: a line change builds only the rows
+/// that look different after it (0.49.0).
+private struct LyricsRow: View, Equatable {
+    let lyrics: Lyrics
+    let item: LyricsTiming.Item
+    let index: Int
+    /// Of the row's lines, in their order.
+    let states: [LyricsSnapshot.LineState]
+    let hasDots: Bool
+    let running: Bool
+    let reduceMotion: Bool
+    let player: Player
+    let onSeek: (Int, Double) -> Void
+
+    private typealias L = LyricsValues
+
+    nonisolated static func == (a: LyricsRow, b: LyricsRow) -> Bool {
+        a.index == b.index && a.states == b.states && a.hasDots == b.hasDots && a.running == b.running
+            && a.reduceMotion == b.reduceMotion && a.player === b.player && a.lyrics == b.lyrics
+    }
+
+    var body: some View {
+        switch item {
         case let .dots(start, end):
-            return AnyView(DotsRow(player: player, start: start, end: end, shown: snapshot.dots[index],
-                                   running: running, reduceMotion: reduceMotion))
+            DotsRow(player: player, start: start, end: end, shown: hasDots, running: running, reduceMotion: reduceMotion)
         case let .group(group):
-            return AnyView(groupView(group, row: index))
+            groupView(group)
         }
     }
 
     /// A main line with its background-vocal lines 3 pt under it.
-    private func groupView(_ group: LyricsTiming.Group, row: Int) -> some View {
+    private func groupView(_ group: LyricsTiming.Group) -> some View {
         let start: Double = LyricsTiming.groupStart(lyrics, group)
         return VStack(alignment: .leading, spacing: L.Background.gapAbove) {
-            ForEach(group.lines, id: \.self) { (lineIndex: Int) in
-                lineView(lineIndex, row: row, seekTo: start)
+            ForEach(group.lines.indices, id: \.self) { (k: Int) in
+                lineView(group.lines[k], state: states[k], seekTo: start)
             }
         }
         .padding(.bottom, L.Lines.gap)
     }
 
     @ViewBuilder
-    private func lineView(_ lineIndex: Int, row: Int, seekTo: Double) -> some View {
+    private func lineView(_ lineIndex: Int, state: LyricsSnapshot.LineState, seekTo: Double) -> some View {
         let line = lyrics.lines[lineIndex]
         let style = LyricsTextStyle(background: line.isBackground)
         if lyrics.sync == .plain {
@@ -500,9 +590,8 @@ private struct LyricsColumn: View, Equatable {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: L.Lines.width, alignment: .leading)
         } else {
-            let state: LyricsSnapshot.LineState = snapshot.lines[lineIndex]
             let sung: Bool = state == .settling || state == .done
-            let seek: () -> Void = { onSeek(row, seekTo) }
+            let seek: () -> Void = { onSeek(index, seekTo) }
             Group {
                 if lyrics.sync == .word, state == .active || state == .settling {
                     SungLine(player: player, lyrics: lyrics, lineIndex: lineIndex, style: style, running: running,

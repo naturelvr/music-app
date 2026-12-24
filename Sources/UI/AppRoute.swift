@@ -29,6 +29,18 @@ enum AppRoute: Hashable {
     case settingsPlayback
     case settingsAppearance
     case settingsStorage
+    /// 0.49.0: Import music, how to get a service's file, what is in it, one import, and "Show all" in it.
+    case importMusic
+    case importGuide(ImportService)
+    case importFile
+    case importFilePlaylists
+    case importJob(UUID)
+    case importSongs(UUID, ImportPart)
+}
+
+/// A section of an import's list.
+enum ImportPart: Hashable {
+    case toCheck, missing, found
 }
 
 /// An artist page to open. `id` nil: found from `song` first (a song without its artist's id).
@@ -63,6 +75,7 @@ struct PageServices {
     let browse: BrowseStore
     let collections: SavedCollections
     let mixes: Mixes
+    let imports: ImportModel
     /// Pushes a page on the current tab.
     let open: (AppRoute) -> Void
     /// Back button.

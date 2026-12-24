@@ -84,6 +84,26 @@ final class LikedSongs {
         return result.added
     }
 
+    /// Import (0.49.0): the missing ones, in their order. Without a date they come under the likes that are
+    /// here, or, `besideOthers`, after the song before them in `songs`. Returns how many.
+    func addImported(_ songs: [(song: Song, likedAt: Date?)], besideOthers: Bool, now: Date = Date()) -> Int {
+        let dates = Dictionary(entries.map { ($0.videoID, $0.likedAt) }, uniquingKeysWith: { first, _ in first })
+        var last = min(entries.last?.likedAt ?? now, now)
+        var fresh: [Entry] = []
+        for (song, likedAt) in songs {
+            if let known = dates[song.videoID] {
+                if besideOthers { last = known }
+                continue
+            }
+            let date = min(likedAt ?? last.addingTimeInterval(-0.001), now)
+            if likedAt == nil { last = date }
+            fresh.append(Entry(videoID: song.videoID, title: song.title, artist: song.artist, album: song.album,
+                               duration: song.duration, artworkURL: song.artworkURL, isExplicit: song.isExplicit,
+                               likedAt: date))
+        }
+        return addMissing(fresh)
+    }
+
     private func save() {
         file.save(entries)
     }
