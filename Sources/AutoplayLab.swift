@@ -105,6 +105,18 @@ enum AutoplayLab {
             await wait(2)
             list("from the video \(video.title)")
         }
+        say("--- quickly past songs with moving covers, none saved")
+        await MovingCovers.shared.clear()
+        var moving: [Song] = []
+        for name in ["STAY The Kid LAROI", "Espresso Sabrina Carpenter", "Stressed Out twenty one pilots", "I Ain't Worried OneRepublic",
+                     "Kill Bill SZA", "Blinding Lights The Weeknd", "Dracula Tame Impala"] {
+            if let song = await find(name) { moving.append(song) }
+        }
+        player.playList(moving + moving, startAt: 0, context: "Moving covers")
+        for _ in 0..<(moving.count * 2 - 1) { await wait(3); player.next() }
+        await wait(20)
+        say("after skipping: \(player.nowPlaying?.title ?? "-") [\(player.state)]")
+
         for line in AppModel.shared.metrics.autoplayLog { say("WHY \(line)") }
         if let taste = player.taste { for line in await taste.weekLines() { say("WEEK \(line)") } }
         say("DONE")

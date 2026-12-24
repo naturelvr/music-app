@@ -111,6 +111,6 @@ final class PlayerTests: XCTestCase {
         let app = start("autoplay", env: ["AUTOPLAY": "1"])
         XCTAssert(app.buttons["Play"].firstMatch.waitForExistence(timeout: 30)); sleep(35)
         at(app, 150, 765).tap(); sleep(3); app.buttons["Queue"].firstMatch.tap(); sleep(3); shot(app, "0 queue")
-        sleep(140); shot(app, "1 queue after the video"); app.terminate()
+        sleep(125); shot(app, "1 queue after the video"); sleep(75); shot(app, "2 after skipping"); app.terminate()
     }
 }
