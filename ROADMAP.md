@@ -9,7 +9,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.47.0 | DJ in Crossfade, better moving covers, Player setting | Done, tested by Nikola 24 Dec |
 | 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Tested 24 Dec (b109): lock screen and lyrics good; line changes and the mixing look are fixed in 0.49.0 |
 | 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | **Built 24 Dec (b117), not tested by Nikola yet** |
-| 0.50.0 | Autoplay that learns | 0.49.0 |
+| 0.50.0 | Autoplay that learns | **Built 24 Dec (b118), not tested by Nikola yet** |
 | 0.51.0 | Your listening becomes full stats | 0.49.0 |
 | 0.52.0 | Clean-up, no new features | |
 | later | Syncing, then the Linux app | A plan of its own |
