@@ -142,6 +142,10 @@ shows what is in it.
   search a second. Nothing is lost. It also starts slower: at most five searches a second (it was about ten), because a refusal would
   hit playing and searching too. 1,000 songs take about four minutes.
 - A song that two rows of a playlist lead to is added once; the list says so.
+- **Also in 0.49.0, found in a test on 24 Dec: Vela stopped loading anything** after skipping quickly past several songs with moving covers
+  (there since 0.46.0). Reading a cover's video blocked one of the few threads that all async work shares, one per core; with all of them
+  blocked, covers, links and saving stood still while the song played on. Now the reading has its own threads, one video after the other,
+  and stops when its song is skipped.
 - **Apple by link stops at 300 songs**, and the page doesn't say how many there are in all. So Apple's playlists are read from the file
   after all. A private or deleted playlist looks the same as one that never existed: "not found".
 - **Spotify by link:** the real number of songs is read too, so the list can say how many are left out.
