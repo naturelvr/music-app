@@ -143,7 +143,7 @@ final class MovingCoverStage {
             position = old.position
             old.setRunning(false)
             put(whole, cover, frames)
-            if scene?.isBehind == true { showsCover = false }
+            if scene?.isBehind == true || !whole.isReady { showsCover = false }
             run()
         }
     }
@@ -162,7 +162,7 @@ final class MovingCoverStage {
         let now = old.position
         // Too late for this place: the next one.
         if now > takeover + 0.1 { aim(whole) }
-        return whole.isReady && now >= takeover - 0.02
+        return whole.isReady && (now >= takeover - 0.02 || old.isWaiting)
     }
 
     private static let takeoverLead: Double = 0.7

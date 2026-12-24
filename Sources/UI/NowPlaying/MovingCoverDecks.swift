@@ -62,6 +62,9 @@ final class MovingCoverDecks {
         return decks.lazy.compactMap { $0.player.currentItem?.error?.localizedDescription }.first ?? "unknown"
     }
 
+    /// The first seconds have played to their end, and the last picture stays.
+    var isWaiting: Bool { isStart && isReady && isRunning && decks[front].player.rate == 0 }
+
     /// Seconds into the loop.
     var position: Double {
         min(max(0, place(isBlending ? 1 - front : front)), info.duration)

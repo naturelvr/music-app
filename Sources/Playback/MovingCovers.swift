@@ -156,8 +156,8 @@ actor MovingCovers {
         do {
             let byAlbum = song.albumKey.map { !isKnownStill($0) } ?? false
             // Both at once: most covers are found by the song.
-            async let first = byAlbum ? albums(song.albumTerm, for: song) : nil
-            async let second = song.songKey == nil ? nil : albums(song.songTerm, for: song)
+            async let first = albums(byAlbum ? song.albumTerm : nil, for: song)
+            async let second = albums(song.songKey == nil ? nil : song.songTerm, for: song)
             var tried = 0
             if let key = song.albumKey, let found = try await first?.named {
                 tried += found.count
@@ -179,8 +179,10 @@ actor MovingCovers {
         }
     }
 
-    private func albums(_ term: String, for song: MovingCoverSource.Song) async throws
-        -> (named: [MovingCoverSource.Album], withSong: [MovingCoverSource.Album]) {
+    /// Nil: nothing to search for.
+    private func albums(_ term: String?, for song: MovingCoverSource.Song) async throws
+        -> (named: [MovingCoverSource.Album], withSong: [MovingCoverSource.Album])? {
+        guard let term else { return nil }
         guard let found = MovingCoverSource.albums(inSearch: try await text(MovingCoverSource.searchURL(term)), for: song) else {
             throw Failed(errorDescription: "the search page isn't readable")
         }
@@ -190,7 +192,7 @@ actor MovingCovers {
     /// The first of these albums that has a moving cover and is by the same artist, not a compilation.
     private func firstMoving(_ albums: ArraySlice<MovingCoverSource.Album>, of song: MovingCoverSource.Song) async throws -> Int? {
         let albums = Array(albums)
-        return try await withTaskGroup(of: (Int, Result<MovingCoverSource.Page, any Error>).self) { group in
+        return try await withThrowingTaskGroup(of: (Int, Result<MovingCoverSource.Page, any Error>).self) { group in
             for (place, album) in albums.enumerated() {
                 group.addTask {
                     do {
@@ -202,7 +204,7 @@ actor MovingCovers {
             }
             var pages: [Int: Result<MovingCoverSource.Page, any Error>] = [:]
             var next = 0
-            for await (place, page) in group {
+            for try await (place, page) in group {
                 pages[place] = page
                 // In Apple's order, whichever page comes first.
                 while let page = pages[next] {
@@ -259,7 +261,7 @@ actor MovingCovers {
         if let free = await SavedSongs.freeSpace(), free < SavedSongs.freeSpaceKept {
             throw Failed(errorDescription: "the phone is almost full")
         }
-        let playlist = try await playlist(id)
+        let playlist = try await self.playlist(id)
         guard let variant = MovingCoverSource.variant(in: try await text(playlist), at: playlist),
               let file = MovingCoverSource.file(in: try await text(variant), at: variant) else {
             throw Failed(errorDescription: "the video list of album \(id) isn't readable")

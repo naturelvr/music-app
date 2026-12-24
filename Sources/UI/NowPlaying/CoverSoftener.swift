@@ -17,8 +17,11 @@ enum CoverSoftener {
         context.interpolationQuality = .high
         context.draw(full, in: CGRect(x: (width - drawn.width) / 2, y: (height - drawn.height) / 2,
                                       width: drawn.width, height: drawn.height))
-        let picture = MovingFrames.shrunk(UnsafeRawBufferPointer(start: data, count: size.width * size.height * 4),
-                                          width: size.width, height: size.height, bytesPerRow: size.width * 4, to: size)
+        // `data` belongs to the context.
+        let picture = withExtendedLifetime(context) {
+            MovingFrames.shrunk(UnsafeRawBufferPointer(start: data, count: size.width * size.height * 4),
+                                width: size.width, height: size.height, bytesPerRow: size.width * 4, to: size)
+        }
         guard !picture.isEmpty else { return nil }
         let soft = MovingCoverMaker.levels(MovingCoverMaker.blurred(picture, style), style)
         let brightness = MovingFrames.mean(soft)
