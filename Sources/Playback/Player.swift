@@ -3432,8 +3432,8 @@ extension Player {
         tail?.player.removeAllItems()
         tail = nil
         fadeInLevel = 1
-        // A mix turned these off for the new song's start.
-        player.automaticallyWaitsToMinimizeStalling = true
+        // A mix turned these off for the new song's start; the waiting also for its way back to its own speed.
+        if player.rate == 0 || player.rate == 1 { player.automaticallyWaitsToMinimizeStalling = true }
         player.currentItem.flatMap { bassFilters.object(forKey: $0) }?.set(decibels: 0)
         applyVolume()
     }
@@ -3599,6 +3599,7 @@ extension Player {
         rateTask?.cancel()
         rateTask = nil
         if player.rate != 0, player.rate != 1 { player.rate = 1 }
+        player.automaticallyWaitsToMinimizeStalling = true
     }
 }
 
