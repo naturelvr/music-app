@@ -11,7 +11,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | Done (b117), tested by Nikola 24 Dec |
 | 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
 | 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
-| 0.52.0 | Clean-up, no new features | Nikola's OK for the list below |
+| 0.52.0 | Clean-up, no new features | Approved 24 Dec, being built |
 | later | Syncing, then the Linux app | A plan of its own |
 
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
@@ -227,8 +227,8 @@ later).
 
 ## 0.52.0: Clean-up
 
-No new features. Nikola's test of 0.49.0 to 0.51.0 found no bugs (24 Dec). **The list below is Claude's proposal after going through the
-code (24 Dec); not approved yet.**
+No new features. Nikola's test of 0.49.0 to 0.51.0 found no bugs (24 Dec). **The list below is approved by Nikola
+(24 Dec: "Yes, I approve. Continue."), including deleting the leftovers after the test of 0.52.0.**
 
 1. **Speed with a lot of music.** Measured first with a made-up big library (100 playlists, 20,000 songs, 100,000 imported plays), then only
    what is slow is changed. Seen in the code already: the weekly backup and the Import music page read the imported history on the main
