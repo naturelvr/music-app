@@ -63,7 +63,7 @@ struct DetailsSheet: View {
                 .offset(y: 30)
 
             // A view of its own (main-actor, so Sendable): the picker takes its label in a Sendable closure.
-            let label = CoverPickerLabel(image: newImage ?? playlists.coverImage(playlist.id), playlist: playlist)
+            let label = CoverPickerLabel(image: newImage, item: .playlist(playlist, cover: playlists.coverURL(playlist.id)))
             PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { label }
             .buttonStyle(.plain)
             .accessibilityLabel(EditStrings.changeCover)
@@ -151,8 +151,9 @@ struct DetailsSheet: View {
 
 /// The cover with a camera badge (0.41.0): tapping it picks a photo.
 private struct CoverPickerLabel: View {
+    /// Just picked.
     let image: UIImage?
-    let playlist: Playlist
+    let item: LibraryItem
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -175,7 +176,7 @@ private struct CoverPickerLabel: View {
         if let image {
             Image(uiImage: image).resizable().scaledToFill()
         } else {
-            LibraryCover(item: LibraryItem.playlist(playlist), size: DetailsSheet.coverSize, radius: 8)
+            LibraryCover(item: item, size: DetailsSheet.coverSize, radius: 8)
         }
     }
 }

@@ -62,9 +62,9 @@ struct ImportScreen: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .task {
-            // A long history takes a moment to read: once the page has come in.
+            // The rows move the page, so they come once it has come in.
             try? await Task.sleep(for: .milliseconds(400))
-            imports.history.read()
+            await imports.history.read()
         }
         .onDisappear { opening?.cancel() }
         .fileImporter(isPresented: $showPicker, allowedContentTypes: ImportFiles.types, allowsMultipleSelection: true) { result in
@@ -75,7 +75,7 @@ struct ImportScreen: View {
             }
         }
         .alert(toRemove.map(ImportStrings.removeTitle) ?? "", isPresented: removeShown, presenting: toRemove) { service in
-            Button(ImportStrings.remove, role: .destructive) { imports.history.remove(service) }
+            Button(ImportStrings.remove, role: .destructive) { Task { await imports.history.remove(service) } }
             Button(SettingsStrings.cancel, role: .cancel) {}
         } message: { _ in
             Text(ImportStrings.removeMessage)

@@ -42,9 +42,9 @@ bugs that are found go into it.
 - **Settings > Appearance > Player:** Colour, Glass (from the start), Full screen.
 - **Noted for autoplay:** who picked a song, and whether Next ended it. Nothing looks different.
 
-Details: "Ideas after 0.45.0" and "Moving covers after 0.46.0" in `PLAN.md`.
+Details: "Ideas after 0.45.0" and "Moving covers after 0.46.0" in `HISTORY.md`.
 
-## 0.48.0: DJ, lock screen, lyrics (built, b109; tested by Nikola 24 Dec, two things left, see `PLAN.md`)
+## 0.48.0: DJ, lock screen, lyrics (built, b109; tested by Nikola 24 Dec, two things left, see `HISTORY.md`)
 
 1. **DJ rules by ear:** nothing to change. Nikola tested 0.47.0 on 24 Dec and everything works.
 2. **The look while mixing**, as in Apple Music: the old song's name stays until the end, the bar lights up, "Mixing" stands
@@ -90,7 +90,7 @@ Sources: [Lastwave](https://github.com/Clash-Projects/LastWaveLyricsAPI) and its
 **Decided by Nikola, 24 Dec:** import from Spotify, Apple Music and YouTube Music, all three, and it has to work perfectly, also for the services
 Nikola doesn't use. It replaces the decision in `design/AUDIT-2.md` to leave a Spotify import out.
 
-**Also in this build (Nikola, 24 Dec): the two fixes from 0.48.0**, smooth line changes and the mixing look on every DJ transition. Details in `PLAN.md`.
+**Also in this build (Nikola, 24 Dec): the two fixes from 0.48.0**, smooth line changes and the mixing look on every DJ transition. Details in `HISTORY.md`.
 
 **Drawn and approved by Nikola on 24 Dec ("Build it"), four boards (`build/mockups/import-1-where.png` to `import-4-file.png`, on the laptop only):**
 - Settings gets a fourth row, "Import music", under Storage. While songs are being found, its second line says how many.

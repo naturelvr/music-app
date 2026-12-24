@@ -68,7 +68,7 @@ final class Stats {
 
     private func make() async {
         let log = await history.log.text()
-        let other = await imported().contentsLater()
+        let other = await imported().contents()
         let played = history.entries, liked = Set(likes.entries.map(\.videoID))
         let today = StatsDates.today
         let mark = Mark(log: log.utf8.count, last: played.first?.lastPlayed, likes: liked.count,

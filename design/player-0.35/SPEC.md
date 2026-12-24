@@ -1,6 +1,6 @@
 # Player, queue and icons: locked design (approved by Nikola, 22 Dec 2026)
 
-Nothing here is built yet. This file is enough to build from in a new chat. Read `PLAN.md` first (rules, build steps), then this.
+All of this is built (0.35.0 and 0.36.0, tested by Nikola 22 Dec); how each part went is in `HISTORY.md`.
 All positions are points on a 402 x 874 screen, from the top left. "Centre" means the icon's centre.
 The app is English only. Background, big cover and progress bar stay as they are unless a line below says otherwise.
 

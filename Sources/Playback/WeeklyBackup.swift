@@ -88,7 +88,7 @@ final class WeeklyBackup {
         let now = Date()
         // Never a backup of lists that aren't loaded: it would push out a good one.
         guard let bookmark, WeeklyBackupRules.isDue(last: last, failedAt: failedAt, now: now),
-              backup.isLoaded, !backup.isEmpty else { return }
+              await backup.isLoaded(), await !backup.isEmpty() else { return }
         let result: Result<Saved, Problem>
         do {
             let data = try await backup.make()

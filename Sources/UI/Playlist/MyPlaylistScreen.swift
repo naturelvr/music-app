@@ -248,12 +248,8 @@ struct MyPlaylistScreen: View {
         let w = H.canvasWidth
         let h = F.collageHeight
         return Group {
-            if let image = playlists.coverImage(playlist.id) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: w, height: h)
-                    .clipped()
+            if let cover = playlists.coverURL(playlist.id) {
+                WideArtwork(url: cover, width: w, height: h)
             } else {
                 switch playlist.collage {
                 case .placeholder:
