@@ -7,7 +7,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | Build | What | Waits for |
 |---|---|---|
 | 0.47.0 | DJ in Crossfade, better moving covers, Player setting | Done, tested by Nikola 24 Dec |
-| 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Nothing: Nikola said yes to the list and both demos on 24 Dec. Being built |
+| 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Built 24 Dec (b109). Nikola's test |
 | 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history | A real export file of each, to test with |
 | 0.50.0 | Autoplay that learns | 0.49.0 |
 | 0.51.0 | Your listening becomes full stats | 0.49.0 |
@@ -26,7 +26,7 @@ starts on 21 Dec 2026.
 
 Details: "Ideas after 0.45.0" and "Moving covers after 0.46.0" in `PLAN.md`.
 
-## 0.48.0: DJ, lock screen, lyrics
+## 0.48.0: DJ, lock screen, lyrics (built, b109; not tested by Nikola yet)
 
 1. **DJ rules by ear:** nothing to change. Nikola tested 0.47.0 on 24 Dec and everything works.
 2. **The look while mixing**, as in Apple Music: the old song's name stays until the end, the bar lights up, "Mixing" stands
@@ -34,6 +34,8 @@ Details: "Ideas after 0.45.0" and "Moving covers after 0.46.0" in `PLAN.md`.
    The movement of the light is still a guess, until there is a recording of Apple Music.
    - Decided 24 Dec: only for real mixes on the beat. A plain fade stays as it is now, name and cover change at its start.
    - Decided 24 Dec: mini player and lock screen also keep the old song until the end. Next during a mix goes straight to the new song.
+   - Claude's choice while coding, told Nikola 24 Dec: going back during a mix means the old song; Pause ends the mix; the incoming song
+     is fixed at the top of the queue.
 3. **Moving cover on the lock screen** (`MPMediaItemAnimatedArtwork`), for songs that have one. It follows the switch
    "Moving covers" and stays off in Low Power Mode. Apple takes what Vela already has: a 3:4 video from the phone,
    [under 30 seconds and without a jump at its end](https://developer.apple.com/documentation/mediaplayer/providing-animated-artwork-for-media-items).
