@@ -153,14 +153,17 @@ private func song(_ name: String, by artist: String, isVideo: Bool = false) -> M
 
     @Test func twoSkipsInARowMuteAnArtist() {
         var skips = ArtistSkips()
-        #expect(!skips.skipped("a"))
+        let first = skips.skipped("a")
         skips.heard("a")
-        #expect(!skips.skipped("a"))
-        #expect(!skips.skipped("b"))
-        #expect(skips.skipped("a"))
-        #expect(!skips.skipped("a"), "only once")
+        let afterHearing = skips.skipped("a")
+        let other = skips.skipped("b")
+        let second = skips.skipped("a")
+        let third = skips.skipped("a")
+        #expect([first, afterHearing, other, second] == [false, false, false, true])
+        #expect(!third, "only once")
         #expect(skips.muted == ["a"])
-        #expect(!skips.skipped("") && !skips.skipped(""))
+        let unnamed = [skips.skipped(""), skips.skipped("")]
+        #expect(unnamed == [false, false])
     }
 }
 
