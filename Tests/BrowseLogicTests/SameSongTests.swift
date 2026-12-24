@@ -36,6 +36,16 @@ struct SameSongTests {
         #expect(SameSong.artistKey("SZA") != SameSong.artistKey("Kendrick Lamar"))
     }
 
+    @Test("An album is one, however a service writes it (0.51.0)")
+    func albums() {
+        let key = SameSong.albumKey("21", artist: "Adele")
+        #expect(SameSong.albumKey("21 (Remastered)", artist: "ADELE") == key)
+        #expect(SameSong.albumKey("21", artist: "Nobody") != key)
+        #expect(SameSong.albumKey("Hello - Single", artist: "Adele") == SameSong.albumKey("Hello", artist: "Adele, Somebody"))
+        #expect(SameSong.isNamedAfter("Hello (feat. Somebody)", album: "Hello - Single"))
+        #expect(!SameSong.isNamedAfter("Hello", album: "25"))
+    }
+
     @Test("One group per song in the first copy's place, the liked copy shown")
     func groups() {
         let list = [Copy(id: "1", title: "505"), Copy(id: "2", title: "Les"), Copy(id: "3", title: "505", liked: true),

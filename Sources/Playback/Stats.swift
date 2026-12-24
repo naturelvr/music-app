@@ -150,7 +150,8 @@ final class Stats {
 
 /// Day numbers and moments as dates.
 enum StatsDates {
-    private static let calendar = Calendar(identifier: .gregorian)
+    /// Made anew: the time zone can change on a journey.
+    private static var calendar: Calendar { Calendar(identifier: .gregorian) }
 
     static var today: Int { day(Date()) }
 
