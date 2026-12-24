@@ -26,9 +26,12 @@ enum ImportValues {
         static let sheetLine = SettingsValues.Colours.text.opacity(0.6)
     }
 
+    /// The button is at least this big; iOS decides how much its text needs.
     enum Paste {
         static let width: CGFloat = 80
         static let height: CGFloat = 32
+        static let mostWidth: CGFloat = 130
+        static let mostHeight: CGFloat = 44
         static let right: CGFloat = 14
         static let clear: CGFloat = 18
         static let clearRight: CGFloat = 18
