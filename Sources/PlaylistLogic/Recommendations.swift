@@ -140,7 +140,7 @@ struct SeedFreshness: Equatable {
 }
 
 /// Fallback radio seeds for a new install (no plays, no likes). Tried in order until one radio
-/// returns songs. Documented in PLAN.md.
+/// returns songs. Documented in HISTORY.md (0.15.0).
 enum FallbackSeeds {
     /// Queen, "Bohemian Rhapsody" (fJ9rUzIMcZQ), then Rick Astley, "Never Gonna Give You Up"
     /// (dQw4w9WgXcQ): two long-lived, very widely played uploads.

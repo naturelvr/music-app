@@ -1,6 +1,6 @@
 # 0.39.0
 
-Comes after 0.38.0. Everything below is approved and built (b93, 23 Dec); what was checked is in `PLAN.md`.
+Comes after 0.38.0. Everything below is approved and built (b93, 23 Dec); what was checked is in `HISTORY.md`.
 
 ## Progress bar like the lock screen (approved 23 Dec: "It feels perfect")
 

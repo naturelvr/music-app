@@ -1,6 +1,6 @@
 import Foundation
 
-/// The DJ, part of Crossfade (0.47.0, PLAN.md "DJ"): how one song goes over into the next. When it isn't
+/// The DJ, part of Crossfade (0.47.0, HISTORY.md "DJ"): how one song goes over into the next. When it isn't
 /// sure it does less: fewer bars, or a short fade. Pure; tested on Ubuntu.
 enum DJRules {
     struct Mix: Equatable, Sendable {
