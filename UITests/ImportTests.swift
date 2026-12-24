@@ -34,16 +34,12 @@ final class ImportTests: XCTestCase {
         app.textFields.firstMatch.tap(); sleep(1)
         app.textFields.firstMatch.typeText(link + "\n")
     }
-    /// Tapped, as a person does; iOS asks, because the link was copied outside of Vela.
+    /// Tapped, as a person does. The iOS 27 simulator can't ask "Allow Paste?" and refuses, so the workflow allows it
+    /// for this test.
     @MainActor private func paste(_ app: XCUIApplication, _ link: String) {
         let button = app.buttons["Paste"].firstMatch
         note("Paste button: \(button.waitForExistence(timeout: 5)) \(button.exists ? "\(button.frame), on \(button.isEnabled)" : "")")
         if button.exists { button.tap() }
-        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = board.buttons["Allow Paste"].firstMatch
-        note("iOS asks: \(allow.waitForExistence(timeout: 6))")
-        if allow.exists { shot(app, "iOS asks"); allow.tap() }
-        else { note("buttons outside: \(board.buttons.allElementsBoundByIndex.prefix(12).map(\.label)), alerts \(board.alerts.count) and \(app.alerts.count)"); shot(app, "no question") }
         let worked = began(app)
         note("Paste worked: \(worked)")
         if !worked { shot(app, "paste didn't work"); type(app, link) }
@@ -128,6 +124,7 @@ final class ImportTests: XCTestCase {
     /// More than 100 songs by link, a YouTube list and Apple's.
     @MainActor func testLimit() {
         let app = start("limit"); openImport(app)
+        app.buttons["Paste"].firstMatch.tap(); sleep(3); shot(app, "1 paste refused")
         type(app, "https://open.spotify.com/playlist/31j5XgIgxPeHeugNaDFw5W"); _ = waitForAdd(app, 240); sleep(2); shot(app, "2 cut list"); back(app)
         type(app, "https://music.youtube.com/playlist?list=PLSvWIm9Yll8I"); _ = waitForAdd(app, 60); sleep(2); shot(app, "3 YouTube"); back(app); shot(app, "4 not finished")
         type(app, "https://music.apple.com/ua/playlist/best-r-b-songs-of-the-80s-vol-1/pl.c25143468d0046d191523f40bb1e6667"); _ = waitForAdd(app, 120); sleep(2); shot(app, "5 Apple")

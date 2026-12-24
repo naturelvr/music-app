@@ -214,7 +214,9 @@ struct ImportSongRow: View {
 /// "Paste" in the link field. iOS's own button for it (`UIPasteControl`) would save its question "Allow Paste?", but
 /// it often stays blank and dead on a page that was opened from another one.
 struct PasteLinkButton: View {
-    let onPaste: @MainActor (String) -> Void
+    enum Problem: Error { case nothing, notAllowed }
+
+    let onPaste: @MainActor (Result<String, Problem>) -> Void
 
     var body: some View {
         Button(action: paste) {
@@ -229,25 +231,20 @@ struct PasteLinkButton: View {
 
     private func paste() {
         let onPaste = onPaste
-        QueueTest.log("PASTE \(UIPasteboard.general.numberOfItems) items")
+        // What was copied is there, but iOS or the user said no to Vela: without a word, the button would seem dead.
+        let give: @Sendable (String?) -> Void = { text in
+            Task { @MainActor in onPaste(text.map { .success($0) } ?? .failure(.notAllowed)) }
+        }
         for provider in UIPasteboard.general.itemProviders {
-            QueueTest.log("PASTE provider \(provider.registeredTypeIdentifiers)")
             if provider.canLoadObject(ofClass: NSURL.self) {
-                provider.loadObject(ofClass: NSURL.self) { @Sendable object, error in
-                    QueueTest.log("PASTE address \(object.map { "\($0)" } ?? "-") \(error.map { "\($0)" } ?? "")")
-                    guard let text = (object as? NSURL)?.absoluteString else { return }
-                    Task { @MainActor in onPaste(text) }
-                }
+                provider.loadObject(ofClass: NSURL.self) { @Sendable object, _ in give((object as? NSURL)?.absoluteString) }
                 return
             }
             if provider.canLoadObject(ofClass: NSString.self) {
-                provider.loadObject(ofClass: NSString.self) { @Sendable object, error in
-                    QueueTest.log("PASTE text \(object.map { "\($0)" } ?? "-") \(error.map { "\($0)" } ?? "")")
-                    guard let text = object as? String else { return }
-                    Task { @MainActor in onPaste(text) }
-                }
+                provider.loadObject(ofClass: NSString.self) { @Sendable object, _ in give(object as? String) }
                 return
             }
         }
+        onPaste(.failure(.nothing))
     }
 }
