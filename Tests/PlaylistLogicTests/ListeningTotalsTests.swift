@@ -88,4 +88,20 @@ struct ListeningTotalsTests {
         #expect(try ListeningPeriod.month.start(now: now) == date("2026-12-02T08:00:00Z"))
         #expect(ListeningPeriod.allTime.start(now: now) == nil)
     }
+
+    /// Since 0.47.0 the log says who chose a song and whether Next ended it.
+    @Test func whoChoseItAndHowItEnded() {
+        let id = UUID().uuidString, other = UUID().uuidString
+        let log = """
+        {"play":"\(id)","videoID":"a","title":"A","artist":"X","at":"2026-12-24T10:00:00Z","source":"autoplay"}
+        {"heard":"\(id)","seconds":4,"next":true}
+        {"heard":"\(id)","seconds":4}
+        {"play":"\(other)","videoID":"b","title":"B","artist":"X","at":"2026-12-24T10:01:00Z"}
+        {"heard":"\(other)","seconds":90}
+        """
+        let plays = ListeningTotals.plays(in: log)
+        #expect(plays.map(\.byNext) == [true, false])
+        #expect(plays.map(\.source) == ["autoplay", nil])
+        #expect(plays.map(\.seconds) == [4, 90])
+    }
 }

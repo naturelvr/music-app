@@ -72,6 +72,7 @@ final class AppModel {
         self.history = history
         search = SearchModel(catalog: YTMusicSearch(), metrics: metrics)
         collections.onChange = { AppModel.shared.browse.keepSaved() }
+        player.taste = AutoplayTaste(history: history, likes: likes, imported: { AppModel.shared.imports.history })
     }
 
     /// Files that couldn't be opened at launch (0.42.0, `SafeFile`).

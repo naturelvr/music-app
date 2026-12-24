@@ -183,3 +183,47 @@ struct ImportLinkTests {
         #expect(ImportLink("") == nil)
     }
 }
+
+/// Autoplay plays the song, not its music video (0.50.0).
+@Suite struct SongOfAVideoTests {
+    /// The best song among the candidates, asked the way the app does it.
+    private func found(_ title: String, by artist: String, among candidates: [ImportCandidate]) -> String? {
+        for wanted in ImportMatch.readings(title: title, artist: artist) {
+            let judge = ImportMatch.Judge(wanted)
+            let ranked = candidates.enumerated().compactMap { judge.ranked($1, place: $0) }
+            if let best = ImportMatch.choices(ranked, for: wanted).first(where: ImportMatch.isSongItself) { return best.candidate.videoID }
+        }
+        return nil
+    }
+
+    private func song(_ id: String, _ title: String, _ artist: String, _ length: String, album: String? = nil) -> ImportCandidate {
+        ImportCandidate(videoID: id, title: title, artist: artist, album: album, duration: length)
+    }
+
+    @Test func officialVideo() {
+        #expect(found("Blue Harbour (Official Video)", by: "The Lanterns", among: [
+            song("live", "Blue Harbour (Live)", "The Lanterns", "5:01"), song("it", "Blue Harbour", "The Lanterns", "3:20"),
+        ]) == "it")
+    }
+
+    @Test func uploadWithBothNamesInTheTitle() {
+        let readings = ImportMatch.readings(title: "The Lanterns - Blue Harbour (Official Video)", artist: "Some Channel")
+        #expect(readings.first == ImportSong(title: "Blue Harbour", artist: "The Lanterns"))
+        #expect(readings.count == 2)
+        #expect(found("The Lanterns - Blue Harbour (Official Video) [4K]", by: "Some Channel", among: [song("it", "Blue Harbour", "The Lanterns", "3:20")]) == "it")
+    }
+
+    @Test func aLiveVideoHasNoSong() {
+        #expect(ImportMatch.readings(title: "The Lanterns - Blue Harbour (Live at Home)", artist: "x").first?.title == "Blue Harbour (Live at Home)")
+        #expect(found("The Lanterns - Blue Harbour (Live at Home)", by: "x", among: [song("studio", "Blue Harbour", "The Lanterns", "3:20")]) == nil)
+        #expect(found("Blue Harbour", by: "The Lanterns", among: [song("live", "Blue Harbour (Live)", "The Lanterns", "3:20")]) == nil)
+    }
+
+    @Test func anotherSongIsNotIt() {
+        #expect(found("Blue Harbour", by: "The Lanterns", among: [
+            song("other", "Blue Harbour", "Somebody Else", "3:20"), song("next", "Green Harbour Road", "The Lanterns", "3:20"),
+        ]) == nil)
+        let video = ImportCandidate(videoID: "v", title: "Blue Harbour", artist: "The Lanterns", duration: "3:20", kind: .officialVideo)
+        #expect(found("Blue Harbour", by: "The Lanterns", among: [video]) == nil)
+    }
+}
