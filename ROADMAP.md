@@ -269,8 +269,24 @@ Proposal: the IPA is encrypted before it is uploaded, and the server's address a
 3. **Empty pages** with a title, a line and one button: Home (Pick artists), Library (Import music), Your listening (Import your history);
    Search has only the text.
 
-**0.54.0: proposal, not agreed yet:** accounts: sign up, sign in, sign out, reset the password, delete the account; the library is saved to
-the account and comes back after signing in; Vela still works without one. Drawn first.
+**0.54.0: accounts.** Screens drawn, waiting for approval; nothing is built before that.
+
+Decided by Nikola on 25 Dec:
+- **Vela can't be used without an account** ("you cannot use the app without an account"). Anyone who has the IPA can sign up, no invite codes.
+- **Sign in with Google** next to email and password, **and with Apple if possible.** It isn't with a free Apple account: Apple's
+  [table of capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios) gives Sign in with Apple only to paid
+  members. Google works for [any Google user without a check by Google](https://support.google.com/cloud/answer/15549945) as long as Vela
+  asks only for name, email and photo.
+
+Proposed, not agreed yet:
+- Signed in once, Vela keeps working without a connection or when the server is down; it saves later.
+- An iPhone that already has music keeps it: after signing in it is saved to the account.
+- Signing out takes the library off the iPhone; deleting the account deletes it there too.
+- One iPhone at a time saves to an account until syncing is built.
+- Codes for new accounts and forgotten passwords need a mail account of Vela's own: Supabase's built-in mail
+  [only reaches the project's own team](https://supabase.com/docs/guides/auth/auth-smtp).
+- The IPA is encrypted before it goes to GitHub (public repo), the server address comes from a GitHub secret, and sign-up can be closed on
+  the server.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
