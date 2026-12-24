@@ -171,7 +171,9 @@ struct LyricsCheckTests {
 
     @Test("The same entry sent in twice counts once, and there are at most eight")
     func entries() {
-        #expect(LyricsCheck(song: song, synced: [lrc(0), lrc(0), lrc(0) + "\n[03:00.00]More"]).entries.count == 1)
+        // Longer than the first lines that are compared.
+        let long = lrc(0, Self.text + Self.text)
+        #expect(LyricsCheck(song: song, synced: [long, long, long + "\n[03:00.00]More"]).entries.count == 1)
         #expect(LyricsCheck(song: song, synced: (0..<20).map { lrc(Double($0)) }).entries.count == LyricsCheck.mostEntries)
     }
 }
