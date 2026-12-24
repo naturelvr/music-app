@@ -71,6 +71,7 @@ enum QueueTest {
         if let text = env["PASTE"] { UIPasteboard.general.string = text }
         if env["PASTELAB"] == "1" { Task { try? await Task.sleep(for: .seconds(3)); PasteLab.show() } }
         if AutoplayLab.isOn { Task { await AutoplayLab.run() } }
+        if StatsLab.isOn { Task { await StatsLab.run() } }
         if env["SOURCES"] == "1" { Task { await sources() } }
         if env["LINKS"] == "1" { Task { await links() } }
         Task {

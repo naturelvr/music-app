@@ -159,6 +159,7 @@ struct StatsYearScreen: View {
         renderer.scale = V.Picture.scale
         renderer.isOpaque = true
         picture = renderer.uiImage
+        StatsLab.keep(picture)
     }
 }
 

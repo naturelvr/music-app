@@ -48,8 +48,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: import, ref: test/import-sim, tests: "ImportTests/testPaste ImportTests/testLink ImportTests/testFile ImportTests/testLimit" }
           - { name: autoplay, ref: test/autoplay-sim, tests: "PlayerTests/testAutoplay" }
+          - { name: stats, ref: test/stats-sim, tests: "StatsTests/testStats StatsTests/testStatsPages" }
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ matrix.ref }}" }
@@ -99,7 +99,7 @@ jobs:
               -only-testing:"QueueUITests/$T" -resultBundlePath "$RUNNER_TEMP/$W.xcresult" CODE_SIGNING_ALLOWED=NO > "$O/test.log" 2>&1 || true
             kill -INT $V || true; wait $V || true
             echo "=== $W"; grep -a -E "Test Case|error:|RESULT" "$O/test.log" | cut -c1-260 || true
-            C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data) && mv "$C/Documents/queuetest.txt" "$O/" && cat "$O/queuetest.txt" | cut -c1-400 || true
+            C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data) && mv "$C"/Documents/*.png "$O/" 2>/dev/null; mv "$C/Documents/queuetest.txt" "$O/" && cat "$O/queuetest.txt" | cut -c1-400 || true
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$W.xcresult" --output-path "$O/shots" > /dev/null || true
             find "$O/shots" -type f ! -name "*.png" ! -name manifest.json -delete || true
           done
