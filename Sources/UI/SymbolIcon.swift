@@ -41,6 +41,7 @@ enum AppSymbol {
     // Import music (0.49.0).
     static let incoming = "square.and.arrow.down"
     static let note = "music.note"
+    static let calendar = "calendar"
 }
 
 /// A system icon whose DRAWN part is exactly `width` wide and sits in the middle of the view

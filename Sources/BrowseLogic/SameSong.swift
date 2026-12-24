@@ -33,6 +33,17 @@ enum SameSong {
         fold([", ", " & ", " • "].reduce(artist) { $0.components(separatedBy: $1)[0] })
     }
 
+    /// Equal for one album, with or without "- Single", "(Remastered)" and the like (statistics, 0.51.0).
+    static func albumKey(_ album: String, artist: String) -> String { albumName(album) + "\n" + artistKey(artist) }
+
+    /// The album has the song's own name.
+    static func isNamedAfter(_ title: String, album: String) -> Bool { albumName(album) == fold(HomeLayout.shortTitle(title)) }
+
+    private static func albumName(_ album: String) -> String {
+        let name = [" - Single", " - EP"].reduce(album) { $0.hasSuffix($1) ? String($0.dropLast($1.count)) : $0 }
+        return fold(HomeLayout.shortTitle(name))
+    }
+
     /// One group per song, in the place of its first copy. Shown: the liked copy, else the first
     /// (the lists are newest first, so the one played last).
     static func groups<Item>(_ items: [Item], key: (Item) -> String, isLiked: (Item) -> Bool) -> [Group<Item>] {

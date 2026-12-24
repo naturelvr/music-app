@@ -22,7 +22,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.50.0"
+    MARKETING_VERSION: "0.51.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -52,6 +52,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Vela
+        # "Save Image" in the share sheet (a year as a picture, 0.51.0).
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Saves the picture of your year.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait

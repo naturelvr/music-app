@@ -116,13 +116,6 @@ enum SettingsValues {
         static let gapAbove: CGFloat = 22
     }
 
-    /// "Last 30 days" / "All time" (0.44.0): iOS's own switch, 36 high, 14 above the tiles.
-    enum Period {
-        static let height: CGFloat = 36
-        static let side: CGFloat = 16
-        static let gapBelow: CGFloat = 14
-    }
-
     /// Your listening: three stat tiles (gap 10, radius 20, padding 14 / 12, value 24 bold, label 12.5).
     enum Stats {
         static let gap: CGFloat = 10
@@ -151,26 +144,11 @@ enum SettingsValues {
         static let gap: CGFloat = 12
         static let cover: CGFloat = 48
         static let coverRadius: CGFloat = 4
-        static let numberWidth: CGFloat = 20
         static let numberSize: CGFloat = 15
         static let titleSize: CGFloat = 15
         static let artistSize: CGFloat = 13
         static let artistGap: CGFloat = 2
         static let countSize: CGFloat = 13
-        static let recentShown = 5
-        static let mostShown = 5
-    }
-
-    /// Top artists: round tiles 96 (the cover of their most played song), gap 14, 20 from the
-    /// sides; name 14 semibold 8 below, plays 12.5.
-    enum ArtistTile {
-        static let size: CGFloat = 96
-        static let gap: CGFloat = 14
-        static let side: CGFloat = 20
-        static let nameSize: CGFloat = 14
-        static let nameGap: CGFloat = 8
-        static let playsSize: CGFloat = 12.5
-        static let shown = 10
     }
 
     /// App icon picker (0.28.0, `design/phase5/AppIconDemo.html`): icons 44, gap 18, padding 14 / 18;

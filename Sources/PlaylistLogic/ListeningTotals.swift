@@ -45,6 +45,7 @@ enum ListeningTotals {
         var source: String?
         /// Next ended it.
         var byNext = false
+        var albumID: String?
     }
 
     /// Any line of the log: a play or its time.
@@ -55,6 +56,7 @@ enum ListeningTotals {
         let artist: String?
         let artistID: String?
         let album: String?
+        let albumID: String?
         let artworkURL: URL?
         let at: Date?
         let heard: UUID?
@@ -82,7 +84,7 @@ enum ListeningTotals {
                       let artist = line.artist, let at = line.at {
                 places[id] = plays.count
                 plays.append(Play(videoID: videoID, title: title, artist: artist, artistID: line.artistID,
-                                  album: line.album, artworkURL: line.artworkURL, at: at, seconds: 0, source: line.source))
+                                  album: line.album, artworkURL: line.artworkURL, at: at, seconds: 0, source: line.source, albumID: line.albumID))
             }
         }
         for (id, seconds) in heard {

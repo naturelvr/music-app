@@ -64,14 +64,9 @@ struct AlbumScreen: View {
             services.browse.loadAlbum(id)
             return
         }
-        guard let song = ref.song else {
-            resolveError = ArtistStrings.noAlbum
-            return
-        }
         resolveError = nil
         do {
-            let links = try await services.browse.links(for: song)
-            if let id = links.albumID {
+            if let id = try await foundID() {
                 resolvedID = id
                 services.browse.loadAlbum(id)
             } else {
@@ -80,10 +75,16 @@ struct AlbumScreen: View {
         } catch {
             resolveError = BrowseFailure.message(error)
             guard BrowseFailure.isOffline(error) else { return }
-            LoadAgain.shared.whenOnline("album of " + song.videoID) {
+            LoadAgain.shared.whenOnline("album of " + (ref.song?.videoID ?? ref.title)) {
                 if resolveError != nil { Task { await start() } }
             }
         }
+    }
+
+    private func foundID() async throws -> String? {
+        if let artist = ref.artist { return try await services.browse.albumID(named: ref.title, by: artist) }
+        guard let song = ref.song else { return nil }
+        return try await services.browse.links(for: song).albumID
     }
 
     private func retry() {
