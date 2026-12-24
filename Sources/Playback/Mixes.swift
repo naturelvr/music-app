@@ -21,6 +21,8 @@ final class Mixes {
     @ObservationIgnored private var isComplete = true
     @ObservationIgnored private var isMaking = false
     @ObservationIgnored private var lastTry: Date?
+    /// Artists were picked while mixes were being made.
+    @ObservationIgnored private var makesOnceMore = false
     @ObservationIgnored private let maker: MixMaker
     @ObservationIgnored private let history: PlayHistory
     @ObservationIgnored private let likes: LikedSongs
@@ -87,7 +89,22 @@ final class Mixes {
             await make(now)
             isMaking = false
             isMakingFirst = false
+            if makesOnceMore {
+                makesOnceMore = false
+                artistsPicked()
+            }
         }
+    }
+
+    /// "Pick a few artists" (0.53.0): their mixes now, not tomorrow. Today's others stay.
+    func artistsPicked() {
+        guard !isMaking else {
+            makesOnceMore = true
+            return
+        }
+        isComplete = false
+        lastTry = nil
+        refreshIfDue()
     }
 
     private func make(_ now: Date) async {
@@ -126,6 +143,7 @@ final class Mixes {
             }
         }
         guard !(listening.mixes.isEmpty && artists.mixes.isEmpty) else {
+            isComplete = failed == 0
             note("nothing new, \(failed) failed")
             return
         }

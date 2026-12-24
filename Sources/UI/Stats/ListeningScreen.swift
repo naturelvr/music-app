@@ -12,10 +12,20 @@ struct ListeningScreen: View {
 
     var body: some View {
         SettingsPage(title: SettingsStrings.listening, onBack: services.back) {
-            periodRow
-            if let edition = stats.edition, let report = edition.reports[stats.period] {
-                content(edition, report)
+            if isNew {
+                if stats.edition != nil {
+                    EmptyBlock(title: StatsStrings.emptyTitle, text: StatsStrings.emptyText, button: StatsStrings.emptyButton) {
+                        services.open(.importMusic)
+                    }
+                    .padding(.top, EmptyBlock.top - S.contentTop)
                     .transition(.opacity)
+                }
+            } else {
+                periodRow
+                if let edition = stats.edition, let report = edition.reports[stats.period] {
+                    content(edition, report)
+                        .transition(.opacity)
+                }
             }
         }
         .animation(.easeOut(duration: 0.25), value: stats.edition == nil)
@@ -25,6 +35,9 @@ struct ListeningScreen: View {
             await stats.refresh()
         }
     }
+
+    /// Nothing was ever played or imported (0.53.0). Until that is known the history tells.
+    private var isNew: Bool { stats.edition?.book.isEmpty ?? stats.hasNoHistory }
 
     private var periodRow: some View {
         HStack(spacing: V.Period.gap) {
@@ -62,7 +75,7 @@ struct ListeningScreen: View {
         if let foot = foot(edition, report) { SettingsFoot(text: foot) }
 
         if report.plays == 0 {
-            Text(book.isEmpty ? SettingsStrings.listeningEmpty : StatsStrings.nothing)
+            Text(StatsStrings.nothing)
                 .font(.system(size: S.Foot.size))
                 .foregroundStyle(C.foot)
                 .padding(.horizontal, S.Foot.side)

@@ -33,6 +33,8 @@ struct RootView: View {
     @State private var homePath: [AppRoute] = []
     @State private var searchPath: [AppRoute] = []
     @State private var libraryPath: [AppRoute] = []
+    /// The first start's (0.53.0), instead of the tabs.
+    @State private var firstPath: [AppRoute] = []
     @State private var showPlayer = false
     @State private var showDebug = false
     /// "Give your playlist a name" sheet (0.15.0).
@@ -54,7 +56,7 @@ struct RootView: View {
     }
 
     var body: some View {
-        nativeTabs
+        base
         // Over everything, the dock included (Create sheet board: black above the sheet).
         .overlay(alignment: .topLeading) {
             if showCreate { createSheet }
@@ -112,6 +114,27 @@ struct RootView: View {
                 metrics.recordLaunch()
             }
         }
+    }
+
+    /// The tabs, or on a new phone the first start (0.53.0).
+    @ViewBuilder
+    private var base: some View {
+        if Profile.shared.isFirstStart {
+            PageNavigation(path: $firstPath, root: AnyView(WelcomePage(onNext: { open(.firstName) })), page: { page($0) })
+                .ignoresSafeArea()
+                .transition(.opacity)
+        } else {
+            nativeTabs
+                .transition(.opacity)
+        }
+    }
+
+    /// Over for good: Home, or the Library with what was just added.
+    private func finishFirstStart(in tab: AppTab = .home) {
+        metrics.recordQueueEvent("First start: done, \(tab)")
+        self.tab = tab
+        withAnimation(.easeOut(duration: 0.35)) { Profile.shared.finishFirstStart() }
+        mixes.refreshIfDue()
     }
 
     // MARK: Tabs
@@ -214,9 +237,7 @@ struct RootView: View {
         case .settingsAppearance:
             AnyView(AppearanceSettingsScreen(onBack: goBack))
         case .settingsStorage:
-            AnyView(StorageSettingsScreen(backup: Backup(playlists: playlists, likes: likes, collections: collections, history: history,
-                                                         imported: imports.history),
-                                          onBack: goBack))
+            AnyView(StorageSettingsScreen(backup: backup, onBack: goBack))
         case .importMusic:
             AnyView(ImportScreen(imports: imports, onOpen: { open($0) }, onBack: goBack))
         case let .importGuide(service):
@@ -233,12 +254,23 @@ struct RootView: View {
         case let .importJob(id):
             AnyView(ImportJobScreen(id: id, imports: imports, sheets: sheets, onOpen: { open($0) },
                                     onLibrary: {
+                                        if Profile.shared.isFirstStart { finishFirstStart(in: .library) }
                                         tab = .library
                                         libraryPath.removeAll()
                                     }, onBack: goBack))
         case let .importSongs(id, part):
             AnyView(ImportSongsScreen(id: id, part: part, imports: imports, sheets: sheets, onBack: goBack))
+        case .firstName:
+            AnyView(NamePage(onNext: { open(.firstMusic) }, onBack: goBack))
+        case .firstMusic:
+            AnyView(BringMusicPage(services: services, backup: backup, onFinish: { finishFirstStart() }, onBack: goBack))
+        case .pickArtists:
+            AnyView(PickArtistsPage(services: services, canSkip: Profile.shared.isFirstStart, onBack: goBack))
         }
+    }
+
+    private var backup: Backup {
+        Backup(playlists: playlists, likes: likes, collections: collections, history: history, imported: imports.history)
     }
 
     private var services: PageServices { makeServices(open: { open($0) }) }
@@ -251,6 +283,15 @@ struct RootView: View {
 
     /// Pushes a page on the tab in front.
     private func open(_ route: AppRoute) {
+        if Profile.shared.isFirstStart {
+            guard !route.isInFirstStart else {
+                firstPath.append(route)
+                return
+            }
+            finishFirstStart(in: .library)
+            libraryPath.append(route)
+            return
+        }
         switch tab {
         case .home: homePath.append(route)
         case .search: searchPath.append(route)
@@ -260,6 +301,10 @@ struct RootView: View {
 
     /// Back button of a pushed page (and a playlist page whose playlist is gone).
     private func goBack() {
+        guard !Profile.shared.isFirstStart else {
+            if !firstPath.isEmpty { firstPath.removeLast() }
+            return
+        }
         switch tab {
         case .home: if !homePath.isEmpty { homePath.removeLast() }
         case .search: if !searchPath.isEmpty { searchPath.removeLast() }
@@ -320,12 +365,21 @@ struct RootView: View {
             pickerSheet(songs: songs, source: source)
         case let .details(id):
             if let playlist = playlists.playlist(id) {
-                DetailsSheetHost(playlist: playlist, playlists: playlists, metrics: metrics, sheets: sheets)
+                CardSheetHost(height: DetailsSheet.height, restTop: DetailsSheet.restTop, sheets: sheets,
+                              content: AnyView(DetailsSheet(playlist: playlist, playlists: playlists, metrics: metrics,
+                                                            onClose: { sheets.requestClose() })))
                     .frame(width: V.canvasWidth, height: V.canvasHeight)
                     .ignoresSafeArea()
                     .ignoresSafeArea(.keyboard)
                     .transition(.identity)
             }
+        case .profile:
+            CardSheetHost(height: ProfileSheet.height, restTop: ProfileSheet.restTop, sheets: sheets,
+                          content: AnyView(ProfileSheet(metrics: metrics, onClose: { sheets.requestClose() })))
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .ignoresSafeArea()
+                .ignoresSafeArea(.keyboard)
+                .transition(.identity)
         case let .create(songs, source):
             NewPlaylistForSongsSheet(songs: songs, source: source, playlists: playlists, metrics: metrics, sheets: sheets)
                 .frame(width: V.canvasWidth, height: V.canvasHeight)
@@ -418,31 +472,31 @@ struct RootView: View {
     }
 }
 
-/// Name & details in its card; with the keyboard up the card sits on the keyboard (Nikola's
-/// screenshot), sliding there with it.
-private struct DetailsSheetHost: View {
-    let playlist: Playlist
-    let playlists: Playlists
-    let metrics: Metrics
+/// A card with a text field (Name & details, the own profile); with the keyboard up it sits on the
+/// keyboard (Nikola's screenshot), sliding there with it.
+private struct CardSheetHost: View {
+    let height: CGFloat
+    /// Its top without the keyboard.
+    let restTop: CGFloat
     let sheets: PlaylistSheets
+    let content: AnyView
     @State private var keyboardTop: CGFloat?
     private typealias M = MyPlaylistValues.SongMenu
 
     var body: some View {
-        let top = keyboardTop.map { $0 - DetailsSheet.height } ?? DetailsSheet.restTop
+        let top = keyboardTop.map { $0 - height } ?? restTop
         DragSheet(
-            frame: CGRect(x: M.x, y: top, width: M.width, height: DetailsSheet.height),
+            frame: CGRect(x: M.x, y: top, width: M.width, height: height),
             scrim: M.scrim,
             closeRequest: sheets.closeRequest,
             excluded: { _ in false },
             onClosed: { sheets.closed() },
-            content: AnyView(DetailsSheet(playlist: playlist, playlists: playlists, metrics: metrics,
-                                          onClose: { sheets.requestClose() })),
+            content: content,
             animatesFrame: true)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                 guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-                let height = LayoutProbe.windowHeight > 0 ? LayoutProbe.windowHeight : HomeValues.canvasHeight
-                keyboardTop = frame.minY < height ? frame.minY : nil
+                let screen = LayoutProbe.windowHeight > 0 ? LayoutProbe.windowHeight : HomeValues.canvasHeight
+                keyboardTop = frame.minY < screen ? frame.minY : nil
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 keyboardTop = nil

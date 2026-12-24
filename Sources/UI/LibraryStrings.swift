@@ -11,9 +11,11 @@ enum LibraryStrings {
     static let grid = String(localized: "library.grid", defaultValue: "Grid")
     static let likedSongs = String(localized: "library.likedSongs", defaultValue: "Liked Songs")
     static let typePlaylist = String(localized: "library.typePlaylist", defaultValue: "Playlist")
-    static let empty = String(localized: "library.empty", defaultValue: "Nothing in your library yet.")
+    /// The empty page (0.53.0).
+    static let emptyTitle = String(localized: "library.emptyTitle", defaultValue: "Nothing saved yet")
+    static let emptyText = String(localized: "library.emptyText",
+                                  defaultValue: "Songs you like, playlists you make and everything you import are kept here.")
+    static let emptyButton = String(localized: "library.emptyButton", defaultValue: "Import music")
 
-    /// First letter of the user's name. There is no user name in the app yet.
-    static let profileInitial = String(localized: "profile.initial", defaultValue: "N")
     static let profileLabel = String(localized: "profile.label", defaultValue: "Profile")
 }

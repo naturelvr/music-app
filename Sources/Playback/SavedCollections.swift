@@ -90,6 +90,24 @@ final class SavedCollections {
         return true
     }
 
+    /// "Pick a few artists" (0.53.0): these are followed; those of `before` that aren't among them no more.
+    /// Returns how many changed.
+    func follow(_ picked: [BrowseArtist], insteadOf before: Set<String>) -> Int {
+        let ids = Set(picked.map(\.id))
+        let new = picked.filter { !follows($0.id) }
+        let gone = artists.filter { before.contains($0.id) && !ids.contains($0.id) }
+        guard !(new.isEmpty && gone.isEmpty) else { return 0 }
+        artists.removeAll { artist in gone.contains { $0.id == artist.id } }
+        let now = Date()
+        // The first one picked stands first.
+        artists.insert(contentsOf: new.enumerated().map { index, artist in
+            SavedArtist(id: artist.id, name: artist.name, photoURL: artist.photoURL,
+                        savedAt: now.addingTimeInterval(-Double(index) / 1000))
+        }, at: 0)
+        save()
+        return new.count + gone.count
+    }
+
     /// Returns true when the album is now saved.
     @discardableResult
     func toggleAlbum(id: String, album: AlbumPage) -> Bool {

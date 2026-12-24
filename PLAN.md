@@ -10,7 +10,8 @@ updates install in place. GitHub: `naturelvr`.
 
 - **0.51.0 (b120) is on the phone and tested** by Nikola: "I tested everything and it works perfectly." No known bugs.
 - **0.52.0, the clean-up, is being built.** Its approved list: `ROADMAP.md`.
-- After that: syncing, then the Linux app. Each needs a plan of its own first.
+- After that: sign-up and an app that feels complete for a new person (scope being agreed), then a small Linux trial, syncing, and the full
+  Linux app (order approved 24 Dec). Each needs a plan of its own first.
 - Skipped for good, don't ask again: the 30-minute pause test and the battery test (Nikola, 23 Dec).
 
 ## Where things are

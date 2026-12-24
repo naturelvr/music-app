@@ -21,6 +21,8 @@ struct BackupFile: Codable, Sendable {
     var playLog: String
     /// 0.49.0: what was played on other services.
     var imported: ImportedHistory?
+    /// 0.53.0.
+    var profile: BackupProfile?
     var settings: BackupSettings
 
     /// Read first, so a file from a newer app says so instead of "not a backup".
@@ -39,6 +41,12 @@ struct BackupFile: Codable, Sendable {
         guard let file = try? JSONDecoder().decode(BackupFile.self, from: data) else { throw ReadError.notABackup }
         return file
     }
+}
+
+/// The own name and photo (JPEG).
+struct BackupProfile: Codable, Sendable {
+    var name: String?
+    var photo: Data?
 }
 
 /// The settings a person chose; nil or missing: still the default.

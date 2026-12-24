@@ -12,7 +12,8 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
 | 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
 | 0.52.0 | Clean-up, no new features | Approved 24 Dec, being built |
-| later | Syncing, then the Linux app | A plan of its own |
+| next | Sign-up, and the app feels complete for a new person, too | Its scope is being agreed with Nikola (24 Dec) |
+| later | A small Linux trial, then syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
 starts on 21 Dec 2026.
@@ -246,7 +247,36 @@ No new features. Nikola's test of 0.49.0 to 0.51.0 found no bugs (24 Dec). **The
    and the unused draft of 0.30.0. IPAs and drawings stay, and one branch with the test tools, for later builds.
 9. **`PLAN.md`** keeps what is true now; the finished builds move to a file of their own.
 
-## Later: syncing, then the Linux app
+## Next, after 0.52.0: sign-up, and an app that feels complete
+
+Nikola, 24 Dec: "right now, you cannot create an account and it's only for 1 user. I'd like that we add a sign up, and make the app feel
+complete". It comes before the three steps below.
+
+**Decided by Nikola, 24 Dec: anyone who has the IPA can sign up, no invite codes** ("anyone that has the IPA. So I will basically choose").
+For that the IPA must not be free to take: the repo is public, so today anyone signed in to GitHub can download every build for 14 days.
+Proposal: the IPA is encrypted before it is uploaded, and the server's address and key come from a GitHub secret, not from the code.
+
+**0.53.0: approved by Nikola as drawn, 25 Dec** ("Approve as drawn"; three boards, kept on the laptop in `build/mock53`):
+
+1. **First start**, only on an iPhone with nothing in Vela yet, once: welcome ("Your music, and nothing in the way."), name and photo
+   (both can be skipped), "Bring your music" with Import music, Pick a few artists and Open a backup (each comes back to this page), or
+   "Start with an empty library". Pick a few artists: popular ones where you are (YouTube Music's chart, works signed out), a search
+   field, similar ones after a tap; the picked ones are saved in the Library. Home then has their mixes and "Start with these", five of
+   their songs, until there is an On repeat.
+2. **Own name and photo** instead of the fixed "N" and "nikola": in Settings (tap opens a card like a playlist's Name & details; "Edit
+   profile" replaces "On this iPhone"), Library's circle, own playlists in Library and on their page. No photo: the first letter. No name:
+   a person symbol, and playlists say only "Playlist". On Nikola's iPhone the name stays "nikola" until it is changed.
+3. **Empty pages** with a title, a line and one button: Home (Pick artists), Library (Import music), Your listening (Import your history);
+   Search has only the text.
+
+**0.54.0: proposal, not agreed yet:** accounts: sign up, sign in, sign out, reset the password, delete the account; the library is saved to
+the account and comes back after signing in; Vela still works without one. Drawn first.
+
+## Later: a small Linux trial, syncing, then the full Linux app
+
+**Order approved by Nikola on 24 Dec** ("The roadmap, I like the 3 orders, 3 steps"): (1) one window on Linux that searches and plays a song,
+to see whether songs play there and whether it can look like Vela; (2) syncing, tested between the phone and the trial; (3) the full Linux
+app, page by page, drawn first. The answers below are proposals.
 
 A plan of its own, to be made after 0.52.0. To decide then: where the data is kept, how to sign in, what syncs (proposal:
 playlists, liked songs, history and settings, no music files), what happens when two devices change the same thing, and

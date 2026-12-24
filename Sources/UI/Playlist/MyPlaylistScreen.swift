@@ -171,10 +171,10 @@ struct MyPlaylistScreen: View {
                 Text(playlist.name)
                     .font(.system(size: E.titleSize, weight: .bold))
                     .pageTitle(inset: 16, lineHeight: E.titleLineHeight, top: E.titleTop)
-                centred(MyPlaylistStrings.ownerName, size: E.ownerSize, weight: .semibold,
+                centred(Profile.shared.name ?? "", size: E.ownerSize, weight: .semibold,
                         lineHeight: E.ownerLineHeight, top: E.ownerTop)
                 centred(duration(playlist), size: E.durationSize, weight: .regular,
-                        lineHeight: E.durationLineHeight, top: E.durationTop)
+                        lineHeight: E.durationLineHeight, top: Profile.shared.name == nil ? E.ownerTop : E.durationTop)
                     .foregroundStyle(C.meta)
                 whitePill(width: E.addWidth) {
                     HStack(spacing: E.addGap) {
@@ -213,11 +213,12 @@ struct MyPlaylistScreen: View {
                         .foregroundStyle(C.metaChill)
                 }
                 let shift = descriptionShift(playlist)
-                centred(MyPlaylistStrings.ownerName, size: F.ownerSize, weight: .regular,
+                centred(Profile.shared.name ?? "", size: F.ownerSize, weight: .regular,
                         lineHeight: F.ownerLineHeight, top: F.ownerTop + shift)
                     .foregroundStyle(C.metaChill)
                 centred(duration(playlist), size: F.durationSize, weight: .regular,
-                        lineHeight: F.durationLineHeight, top: F.durationTop + shift)
+                        lineHeight: F.durationLineHeight,
+                        top: (Profile.shared.name == nil ? F.ownerTop : F.durationTop) + shift)
                     .foregroundStyle(C.metaChill)
                 filledActions(playlist)
                     .offset(y: shift)
