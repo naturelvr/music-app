@@ -39,7 +39,7 @@ A new chat should be able to continue from this file alone. Read this section, t
 
 **Order after 0.47.0 (Nikola, 24 Dec). Each build still needs its own scope and go-ahead.**
 1. 0.48.0: finish the DJ: rules tuned by ear after the 0.47.0 test, and the Apple Music look while mixing (needs Nikola's Spotify pictures and a recording of Apple Music mixing). Also the moving cover on the lock screen (`MPMediaItemAnimatedArtwork`; the video must be a file on the phone, which it is; effect on the battery not known). If the DJ fails its test, only the lock screen cover.
-2. 0.49.0: Nikola's idea (24 Dec): autoplay that learns (approved), and the looks of the player. Details below ("0.49.0" and "Moving covers after 0.46.0"). Which build gets the looks is open.
+2. 0.49.0: Nikola's idea (24 Dec): autoplay that learns (approved). Details below ("0.49.0"). The looks of the player moved to 0.47.0 (Nikola, 24 Dec).
 3. 0.50.0: clean-up, no new features, only what bothers in daily use.
 4. Then syncing and the Linux app, with a plan of their own. Syncing first. Proposed by Claude, Nikola didn't object.
 - Claude's advice: leave YouTube's charts and moods out of Search.
@@ -50,13 +50,13 @@ Wishes: the whole screen moves behind lyrics and queue, as in the Spotify record
 - Why so few: tried with 60 songs, 9 have one through the album name. Looking for the song itself and taking the artist's other albums it is on: 23. The rest have none at Apple. Needs a rule: only albums of the same artist (it once took the compilation "Songs for Mum"). The moving cover can then show another picture than the single's still one.
 - Why late: Vela waits 1 s and until the player is open, then asks Apple twice, loads the whole file (4 to 8 MB) and makes the blurred copies before anything shows: 3 to 4 s on GitHub's Mac. Only the next song is loaded ahead. Once saved it is there at once.
 - Why only half moves behind lyrics and queue: the blurred copy ends where the cover ends (540 of 874 pt), below it are the colour circles.
-- Claude's proposal, not decided:
+- **Decided by Nikola, 24 Dec ("Yes, into 0.47.0"): all of this goes into 0.47.0 with the DJ. If the DJ fails its test, the covers still ship.**
   1. Find covers by album first, then by song.
   2. Start looking when the song starts, also with the player closed; look up the next few songs ahead; show the cover after the first part of the file (0.6 to 1.2 MB in the 664 x 886 size), the blurred copies follow. Expected about 2 s for a song that wasn't in the queue, at once for the next ones. To be measured on GitHub's Mac. The 20 s of song loaded ahead only hold back the rest of the file, not the first part.
   3. Behind lyrics and queue the blurred copy goes on mirrored to the bottom of the screen, in every look, for still covers too.
   4. Settings > Appearance, new group "Player": Colour (as today), Glass (the cover goes on under the buttons, blurred), Full screen (moving covers fill the screen; still ones show as Glass, because a square would lose more than half). Starts on Glass. With Moving covers off, Full screen isn't offered. "Behind lyrics and queue" stays: Soft, Vivid, Still.
   - Full screen is Apple's 3:4 cover enlarged: 61% of its width stays visible, a little less sharp. Looked at with 16 covers: good on most, on 4 lettering is cut off (Linkin Park, Green Day, David Guetta, Hozier).
-  - Demo `49-2-full-screen.html` (laptop only). Waiting for Nikola.
+  - Drawn in `49-2-full-screen.html` (laptop only), confirmed 24 Dec.
 
 **0.49.0 (Nikola, 24 Dec, with a recording of Spotify). Autoplay is approved; for the looks of the player see "Moving covers after 0.46.0".**
 1. **Autoplay learns Nikola's taste and gets better over time.**
@@ -105,7 +105,7 @@ Wishes: the whole screen moves behind lyrics and queue, as in the Spotify record
        6. Not even one bar fits: a fade of 2 s at most.
      - Today's crossfade with the chosen Length: when a song isn't on the phone yet (mostly the first one), or when its data is missing.
      - In the test build the setting is already in its real place. The debug log lists each pair with tempo, key, the decision and its reason, so a bad mix can be traced.
-     - Also in it (Nikola, 24 Dec): the mobile data fix, and noting for autoplay whether autoplay or Nikola picked a song and whether Next ended it.
+     - Also in it (Nikola, 24 Dec): everything decided under "Moving covers after 0.46.0", the mobile data fix, and noting for autoplay whether autoplay or Nikola picked a song and whether Next ended it.
      - Not in it: the look while mixing.
      - First a check on GitHub's Mac (macOS 27.0.1, so the framework is there): made-up music with a known tempo; are the beats found, and how far apart are they in the mix.
      - Stop rule, as for crossfade: beats audibly apart or not working with the screen locked after one fix: the DJ stops there and Crossfade stays as it is.
