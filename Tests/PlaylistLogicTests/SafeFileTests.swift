@@ -38,6 +38,31 @@ struct SafeFileTests {
         #expect(saved(copy) == ["a"])
     }
 
+    @Test("Read off the main thread: the same as always")
+    func later() async throws {
+        defer { cleanUp() }
+        let empty = open()
+        let nothing = await empty.loadLater()
+        #expect(nothing == nil)
+        #expect(empty.note == "no file yet")
+
+        try put(#"["a","b"]"#, in: main)
+        let file = open()
+        let found = await file.loadLater()
+        #expect(found == ["a", "b"])
+        #expect(!file.isWaiting)
+        file.finishWriting()
+        #expect(saved(copy) == ["a", "b"])
+
+        try put("{ broken", in: main)
+        let second = open()
+        let kept = await second.loadLater()
+        #expect(kept == ["a", "b"])
+        second.finishWriting()
+        #expect(saved(main) == ["a", "b"])
+        #expect(try keptAside().count == 1)
+    }
+
     @Test("Many quick changes: the last one stays, in both files")
     func order() {
         defer { cleanUp() }

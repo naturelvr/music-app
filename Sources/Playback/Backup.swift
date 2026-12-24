@@ -22,23 +22,25 @@ struct Backup {
     /// Seconds since 1970 of the last backup, exported or weekly; 0: never.
     static let lastExportKey = "backup.lastExport"
 
-    var isLoaded: Bool {
-        playlists.isLoaded && likes.isLoaded && collections.isLoaded && history.isLoaded && imported.isLoaded
+    func isLoaded() async -> Bool {
+        guard await imported.isLoaded() else { return false }
+        return playlists.isLoaded && likes.isLoaded && collections.isLoaded && history.isLoaded
     }
 
-    var isEmpty: Bool {
-        playlists.all.isEmpty && likes.isEmpty && history.entries.isEmpty
+    func isEmpty() async -> Bool {
+        guard await imported.contents() == nil else { return false }
+        return playlists.all.isEmpty && likes.isEmpty && history.entries.isEmpty
             && collections.artists.isEmpty && collections.albums.isEmpty && collections.playlists.isEmpty
-            && imported.contents == nil
     }
 
     /// The file's contents. Read back once before it is handed out: a backup that can't be
     /// imported must fail here, not on the day it is needed.
     func make() async throws -> Data {
+        let plays = await imported.contents()
         let coverURLs = playlists.coverURLs
         var file = BackupFile(playlists: playlists.all, covers: [:], liked: likes.entries, artists: collections.artists,
                               albums: collections.albums, savedPlaylists: collections.playlists,
-                              history: history.entries, playLog: "", imported: imported.contents, settings: .current())
+                              history: history.entries, playLog: "", imported: plays, settings: .current())
         file.playLog = await history.log.text()
         let contents = file
         return try await Task.detached(priority: .userInitiated) {

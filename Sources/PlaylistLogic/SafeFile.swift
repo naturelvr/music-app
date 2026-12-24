@@ -27,8 +27,22 @@ final class SafeFile<Value: Codable & Sendable> {
 
     /// The saved value; nil: nothing saved yet, or nothing that can be read (`note`).
     func load() -> Value? {
-        isWaiting = false
         let main = Self.read(url)
+        return take(main, main.isValue ? .missing : Self.read(copyURL))
+    }
+
+    /// The same, read off the main thread: for a long file.
+    func loadLater() async -> Value? {
+        let first = url, second = copyURL
+        let (main, copy) = await Task.detached(priority: .userInitiated) {
+            let main = Self.read(first)
+            return (main, main.isValue ? Read.missing : Self.read(second))
+        }.value
+        return take(main, copy)
+    }
+
+    private func take(_ main: Read, _ copy: Read) -> Value? {
+        isWaiting = false
         if case let .value(value, data) = main {
             note = "loaded"
             // The first start with copies, or a copy that is damaged or behind.
@@ -39,7 +53,6 @@ final class SafeFile<Value: Codable & Sendable> {
             return value
         }
 
-        let copy = Self.read(copyURL)
         if case let .value(value, data) = copy {
             note = "\(main.words)\(setAside(main, url)); second copy used"
             let target = url
@@ -75,12 +88,16 @@ final class SafeFile<Value: Codable & Sendable> {
 
     // MARK: Reading
 
-    private enum Read {
+    private enum Read: Sendable {
         case value(Value, Data)
         case missing
         case damaged(String)
         /// It is there, but can't be opened.
         case locked(String)
+
+        var isValue: Bool {
+            if case .value = self { true } else { false }
+        }
 
         var isLocked: Bool {
             if case .locked = self { true } else { false }
@@ -96,7 +113,7 @@ final class SafeFile<Value: Codable & Sendable> {
         }
     }
 
-    private static func read(_ url: URL) -> Read {
+    nonisolated private static func read(_ url: URL) -> Read {
         let data: Data
         do {
             data = try Data(contentsOf: url)

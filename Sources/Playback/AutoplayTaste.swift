@@ -43,7 +43,7 @@ final class AutoplayTaste {
 
     private func learn() async -> AutoplayKnowledge {
         let log = await history.log.text()
-        let other = await imported().contentsLater()
+        let other = await imported().contents()
         let played = history.entries, liked = likes.songs
         return await Task.detached(priority: .userInitiated) {
             Self.learn(log: ListeningTotals.plays(in: log), history: played, liked: liked, imported: other)
