@@ -3130,7 +3130,7 @@ extension Player {
         guard !restoring else { return }
         if let saved = snapshot() {
             store.save(saved) { [weak self] error in
-                Task { @MainActor in self?.metrics.recordQueueEvent("Saving queue.json failed: \(error)") }
+                Task { @MainActor [weak self] in self?.metrics.recordQueueEvent("Saving queue.json failed: \(error)") }
             }
         }
         savePosition()
