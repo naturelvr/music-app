@@ -184,6 +184,10 @@ final class Player {
     var hasNext: Bool { currentIndex.flatMap { nextPlayableIndex(after: $0) } != nil }
     /// The song that follows by itself.
     var nextSong: Song? { currentIndex.flatMap { nextPlayableIndex(after: $0) }.flatMap { queue[$0].song } }
+    /// The next few in play order.
+    func nextSongs(_ count: Int) -> [Song] {
+        Array(upcoming.lazy.filter { !$0.isSkipped }.compactMap(\.song).prefix(count))
+    }
     /// Entries after the current one in play order.
     private var upcoming: ArraySlice<QueueEntry> {
         guard let current = currentIndex, current + 1 < queue.count else { return [] }
@@ -350,13 +354,20 @@ final class Player {
     // Crossfade (0.37.0)
     /// The next song, loading in a second player shortly before the fade. Its item isn't registered
     /// yet: if it fails, the copy queued in `player` follows as without a fade.
-    @ObservationIgnored private var standby: (player: AVQueuePlayer, item: AVPlayerItem, entryID: UUID, after: UUID)?
+    @ObservationIgnored private var standby: Standby?
     @ObservationIgnored private var standbyTask: Task<Void, Never>?
     /// The old song while it fades out. `player` is already the new song's.
     @ObservationIgnored private var tail: (player: AVQueuePlayer, videoID: String, level: Float, even: Float)?
     @ObservationIgnored private var tailTask: Task<Void, Never>?
     /// The crossfade's part of the volume of `player`.
     @ObservationIgnored private var fadeInLevel: Float = 1
+    // DJ (0.47.0)
+    @ObservationIgnored private var pair: DJPair?
+    @ObservationIgnored private var pairTask: Task<Void, Never>?
+    /// The new song goes back to its own speed after a mix.
+    @ObservationIgnored private var rateTask: Task<Void, Never>?
+    /// The bass filters of the items that play from a file, for as long as the items live.
+    @ObservationIgnored private let bassFilters = NSMapTable<AVPlayerItem, BassFilter>.weakToStrongObjects()
     // Even volume (0.44.0)
     @ObservationIgnored private var loudness = SongLoudness()
     /// The current song's part of the volume. Set when it starts and never changed in the middle of it.
@@ -640,6 +651,7 @@ final class Player {
     /// The next song in play order (also with repeat one: only a natural end repeats).
     func next() {
         guard let index = currentIndex, let next = nextPlayableIndex(after: index) else { return }
+        logEndedByNext()
         stopCrossfade()
         if next != index, queue[next].status == .ready, player.items().count > 1 {
             previousEnded = nil
@@ -1015,7 +1027,17 @@ final class Player {
     /// A new play: the previous one's time is written first.
     private func startLoggedPlay(_ song: Song, log: PlayLog) {
         stopHearing(write: true)
-        loggedPlay = (log.start(song), 0, 0)
+        let isTapped = currentEntry.map { $0.id == userStartedEntry && $0.id != buttonStartedEntry } ?? false
+        loggedPlay = (log.start(song, byAutoplay: currentEntry?.source == .autoplay && !isTapped), 0, 0)
+    }
+
+    /// Next was pressed: noted with the current play, for an autoplay that learns (0.47.0).
+    private func logEndedByNext() {
+        guard var play = loggedPlay, let log = history?.log else { return }
+        let seconds = play.seconds + (heardSince.map { Self.seconds(ContinuousClock.now - $0) } ?? 0)
+        log.heard(play.id, seconds: seconds, endedByNext: true)
+        play.written = seconds
+        loggedPlay = play
     }
 
     /// Adds the time since `heardSince` to the current play; `write` also logs the total.
@@ -1830,10 +1852,8 @@ final class Player {
 
     /// Returns a cached stream if it is fresh, otherwise resolves one (one extraction at a time).
     private func resolve(_ entry: QueueEntry, urgent: Bool = false) async throws -> ResolvedStream {
-        if let saved = await SavedSongs.shared.song(entry.videoID) {
+        if let stream = await savedStream(entry.videoID) {
             try Task.checkCancellation()
-            let stream = ResolvedStream(url: saved.url, codec: "mp4a", bitrate: nil, expiresAt: nil, duration: saved.seconds,
-                                        timing: nil, source: "phone", availableAt: .distantPast, fallbacks: [])
             entryStream[entry.id] = stream
             metrics.recordSolve(videoID: entry.videoID, ms: 0, background: isInBackground, timing: nil, note: "saved on the phone")
             return stream
@@ -1893,6 +1913,13 @@ final class Player {
             }
             throw error
         }
+    }
+
+    /// The song's file on the phone, if it is there.
+    private func savedStream(_ videoID: String) async -> ResolvedStream? {
+        guard let saved = await SavedSongs.shared.song(videoID) else { return nil }
+        return ResolvedStream(url: saved.url, codec: "mp4a", bitrate: nil, expiresAt: nil, duration: saved.seconds,
+                              timing: nil, source: "phone", availableAt: .distantPast, fallbacks: [])
     }
 
     /// A link from the direct way, or nil if this song needs `resolver`.
@@ -2118,6 +2145,11 @@ final class Player {
         player.currentItem.map { isLoadedEnough($0, ahead: SavedSongRules.coverLoadedAhead) } ?? false
     }
 
+    /// Returns once the current song sounds, or doesn't try to: what loads beside it waits that long.
+    func songComesFirst() async {
+        while !Task.isCancelled, state == .resolving || state == .buffering { try? await Task.sleep(for: .milliseconds(200)) }
+    }
+
     private func isLoadedEnough(_ item: AVPlayerItem, ahead: Double = SavedSongRules.loadedAhead) -> Bool {
         let now = item.currentTime()
         guard let length = currentDuration,
@@ -2149,6 +2181,14 @@ final class Player {
         } else {
             entryDuration[entry.id] = nil
             metrics.recordQueueEvent("No real duration for \(entry.videoID): using AVPlayer's end")
+        }
+        // Before it plays: a filter that comes later is heard as a gap.
+        if stream.isSaved, isDJOn {
+            let filter = BassFilter()
+            if let mix = filter.mix() {
+                item.audioMix = mix
+                bassFilters.setObject(filter, forKey: item)
+            }
         }
         return item
     }
@@ -2835,6 +2875,7 @@ extension Player {
     fileprivate func periodicTick() {
         guard state == .playing else { return }
         savePosition()
+        readPair()
         prepareCrossfade()
         // A restored list may already be near its end.
         if radioSeed == nil { checkAutoplayRefill() }
@@ -3202,28 +3243,63 @@ extension Player {
               let length = currentDuration else { return }
         let left = length - elapsedSeconds
         let fade = PlaybackSettings.crossfadeLength
-        guard left <= CrossfadeRules.prepareWithin(for: fade), left > CrossfadeRules.shortest(for: fade) else { return }
+        // The DJ has its own time: earlier where it leaves out a quiet ending, later for a single bar.
+        let mix = currentMix().flatMap { $0.start - elapsedSeconds >= Self.mixLead ? $0 : nil }
+        if let mix {
+            guard mix.start - elapsedSeconds <= CrossfadeRules.prepareWithin(for: 0) else { return }
+        } else {
+            guard left <= CrossfadeRules.prepareWithin(for: fade), left > CrossfadeRules.shortest(for: fade) else { return }
+        }
         let target = crossfadeTarget()
-        guard target.obstacle == nil, let next = target.next, let stream = entryStream[next.id] else {
+        guard target.obstacle == nil, let next = target.next, let queued = entryStream[next.id] else {
             let note = "No crossfade after \(current.videoID): \(target.obstacle ?? "no link")"
             if note != crossfadeNote { metrics.recordQueueEvent(note) }
             crossfadeNote = note
             return
         }
-        // A copy from the same link; the one queued in `player` stays as the way without a fade.
+        // From its file if it is on the phone by now, else a copy from the same link; the one queued in
+        // `player` stays as the way without a fade.
+        let stream = pair?.old == current.id && pair?.new == next.id ? pair?.file ?? queued : queued
         let item = makeItem(stream, for: next)
+        entryStream[next.id] = queued
         let second = Self.makePlayer()
         second.volume = 0
         second.actionAtItemEnd = .pause
         second.insert(item, after: nil)
-        standby = (second, item, next.id, current.id)
-        metrics.recordQueueEvent(String(format: "Crossfade: loading %@, %.1f s before the end of %@", next.videoID, left, current.videoID))
+        standby = Standby(player: second, item: item, stream: stream, entryID: next.id, after: current.id, mix: mix)
+        metrics.recordQueueEvent(String(format: "%@: loading %@%@, %.1f s before the end of %@", mix == nil ? "Crossfade" : "DJ",
+                                        next.videoID, stream.isSaved ? " from the phone" : "", left, current.videoID))
         standbyTask = Task { [weak self] in
+            if let mix = self?.standby?.mix { await self?.prepareMix(mix, with: second) }
             while true {
-                try? await Task.sleep(for: .milliseconds(100))
                 guard !Task.isCancelled, let self, self.checkStandby() else { return }
+                try? await Task.sleep(for: .milliseconds(100))
             }
         }
+    }
+
+    /// Puts the waiting song where the mix takes it up. Without that it just fades.
+    private func prepareMix(_ mix: DJRules.Mix, with second: AVQueuePlayer) async {
+        var waited = 0.0
+        while !Task.isCancelled, second.status != .readyToPlay || second.currentItem?.status != .readyToPlay, waited < Self.mixLead {
+            try? await Task.sleep(for: .milliseconds(50))
+            waited += 0.05
+        }
+        guard !Task.isCancelled else { return }
+        let isReady = await BeatStart.prepare(second, at: mix.newStart, rate: mix.rate)
+        guard !Task.isCancelled, standby?.player === second else { return }
+        if isReady {
+            standby?.isPrepared = true
+        } else {
+            giveUpMix(because: "the next song didn't get ready")
+        }
+    }
+
+    /// It fades as without the DJ.
+    private func giveUpMix(because reason: String) {
+        metrics.recordQueueEvent("DJ: no mix (\(reason))")
+        standby?.mix = nil
+        standby?.player.automaticallyWaitsToMinimizeStalling = true
     }
 
     /// False once there is nothing more to wait for: the fade started, or won't happen.
@@ -3234,6 +3310,20 @@ extension Player {
               target.next?.id == standby.entryID, let length = currentDuration else {
             dropStandby(because: target.obstacle ?? "playback changed")
             return false
+        }
+        if let mix = standby.mix {
+            // Nil for a moment while the playing song buffers.
+            guard let left = player.currentItem.flatMap({ BeatStart.seconds(until: mix.start, of: $0) }) else { return true }
+            if left > CrossfadeRules.prepareWithin(for: 0) + 1 {
+                dropStandby(because: "moved away from the end")
+                return false
+            }
+            if left > BeatStart.ahead { return true }
+            if standby.isPrepared, left > Self.latestOrder {
+                startCrossfade(over: mix.length, mix: mix, in: left)
+                return false
+            }
+            giveUpMix(because: standby.isPrepared ? "moved past its start" : "not ready in time")
         }
         let loaded = standby.item.status == .readyToPlay && standby.item.isPlaybackLikelyToKeepUp
         switch CrossfadeRules.step(left: length - elapsedSeconds, length: PlaybackSettings.crossfadeLength, loaded: loaded) {
@@ -3259,7 +3349,8 @@ extension Player {
 
     /// The second player becomes `player` and starts; the old one only fades out from here. Everything
     /// else (lock screen, history, retries, the next song) goes on with `player` as always.
-    private func startCrossfade(over seconds: Double) {
+    /// With a `mix` it starts `wait` seconds from now, on the beat (0.47.0).
+    private func startCrossfade(over seconds: Double, mix: DJRules.Mix? = nil, in wait: Double = 0) {
         guard let new = standby, let oldItem = player.currentItem,
               let oldID = itemEntry[ObjectIdentifier(oldItem)], let index = index(of: oldID) else {
             dropStandby(because: "no current song")
@@ -3284,12 +3375,22 @@ extension Player {
 
         // Before play(): the player's first events must find the new song in place.
         player = new.player
+        entryStream[new.entryID] = new.stream
         register(new.item, for: new.entryID)
         observePlayer(initial: false)
         currentItemChanged(new.item)
         applyVolume()
-        player.play()
         let place = isInBackground ? "in the background" : "app open"
+        if let mix {
+            if BeatStart.start(player, at: mix.newStart, rate: mix.rate, when: oldItem, reaches: mix.start) {
+                metrics.recordQueueEvent(String(format: "DJ %@ -> %@: %@, %@", oldVideoID, lastVideoID ?? "?", mix.summary, place))
+                follow(mix, from: ContinuousClock.now + .seconds(wait), old: oldItem, new: new.item)
+                return
+            }
+            metrics.recordQueueEvent("DJ: no mix (the playing song has no clock)")
+            player.automaticallyWaitsToMinimizeStalling = true
+        }
+        player.play()
         metrics.recordQueueEvent(String(format: "Crossfade %@ -> %@: started, %.1f s, %@", oldVideoID, lastVideoID ?? "?", seconds, place))
 
         let started = ContinuousClock.now
@@ -3331,12 +3432,16 @@ extension Player {
         tail?.player.removeAllItems()
         tail = nil
         fadeInLevel = 1
+        // A mix turned these off for the new song's start; the waiting also for its way back to its own speed.
+        if player.rate == 0 || player.rate == 1 { player.automaticallyWaitsToMinimizeStalling = true }
+        player.currentItem.flatMap { bassFilters.object(forKey: $0) }?.set(decibels: 0)
         applyVolume()
     }
 
     /// The user or iOS did something else: the old song stops at once and the new one is at full volume.
     fileprivate func stopCrossfade() {
         dropStandby(because: nil)
+        endRateReturn()
         guard tail != nil else { return }
         metrics.recordQueueEvent("Crossfade: cut short")
         endTail()
@@ -3347,6 +3452,154 @@ extension Player {
         let isEven = PlaybackSettings.evenVolume
         player.volume = sleepLevel * fadeInLevel * (isEven ? evenNow : 1)
         if let tail { tail.player.volume = sleepLevel * tail.level * (isEven ? tail.even : 1) }
+    }
+}
+
+// MARK: - DJ (0.47.0): the part of Crossfade that mixes on the beat
+
+extension Player {
+    /// The next song, waiting in the second player.
+    fileprivate struct Standby {
+        let player: AVQueuePlayer
+        let item: AVPlayerItem
+        /// What the item was made from.
+        let stream: ResolvedStream
+        let entryID: UUID
+        /// The song it follows.
+        let after: UUID
+        /// Nil: it fades as without the DJ.
+        var mix: DJRules.Mix?
+        /// It stands where the mix takes it up.
+        var isPrepared = false
+    }
+
+    /// Two songs that follow each other, and what the DJ knows about them.
+    fileprivate struct DJPair {
+        let old: UUID
+        let new: UUID
+        /// The next song's file on the phone.
+        var file: ResolvedStream?
+        var music: (old: SongMusic, new: SongMusic)?
+    }
+
+    /// The next song has to be loaded this long before the mix, in seconds.
+    private static let mixLead: Double = 2
+    /// Later than this, the start can't be ordered on the beat any more.
+    private static let latestOrder: Double = 0.15
+
+    private var isDJOn: Bool { PlaybackSettings.crossfade && PlaybackSettings.dj }
+
+    /// Every 5 s while playing: once enough of the current song is loaded, the next one comes onto the phone
+    /// whole and both are read, long before they meet.
+    fileprivate func readPair() {
+        guard isDJOn, standby == nil, tail == nil, let current = currentEntry, let item = player.currentItem else { return }
+        let target = crossfadeTarget()
+        guard target.obstacle == nil, let next = target.next, let stream = entryStream[next.id],
+              pair?.old != current.id || pair?.new != next.id, stream.isSaved || isLoadedEnough(item) else { return }
+        pairTask?.cancel()
+        pair = DJPair(old: current.id, new: next.id)
+        let canMix = bassFilters.object(forKey: item) != nil
+        pairTask = Task {
+            let songs = SavedSongs.shared
+            if let line = await songs.save(next.videoID, from: stream.url, userAgent: stream.isDirect ? DirectLink.userAgent : nil) {
+                self.metrics.recordQueueEvent(line)
+            }
+            guard !Task.isCancelled, var file = await self.savedStream(next.videoID), !Task.isCancelled else { return }
+            file.loudness = stream.loudness
+            self.pair?.file = file
+            var old: SongMusicStore.Answer?
+            if canMix {
+                old = await SongMusicStore.shared.music(of: current.videoID)
+                if let note = old?.note { self.metrics.recordQueueEvent(note) }
+            }
+            guard !Task.isCancelled else { return }
+            // Also without a mix now: it is the old one next time.
+            let new = await SongMusicStore.shared.music(of: next.videoID)
+            if let note = new.note { self.metrics.recordQueueEvent(note) }
+            guard !Task.isCancelled else { return }
+            let name = "DJ \(current.videoID) -> \(next.videoID)"
+            guard canMix else {
+                self.metrics.recordQueueEvent("\(name): fades, the first doesn't play from the phone")
+                return
+            }
+            guard let one = old?.music, let other = new.music else {
+                self.metrics.recordQueueEvent("\(name): fades, not enough is known")
+                return
+            }
+            self.pair?.music = (one, other)
+            let plan = self.currentMix().map { "planned \($0.summary)" } ?? "fades, the bass filter doesn't work"
+            self.metrics.recordQueueEvent("\(name): \(plan)")
+        }
+    }
+
+    /// How the current song goes over into the next; nil: as without the DJ.
+    private func currentMix() -> DJRules.Mix? {
+        guard isDJOn, let pair, let music = pair.music, pair.old == currentEntry?.id, pair.new == crossfadeTarget().next?.id,
+              let item = player.currentItem, bassFilters.object(forKey: item)?.isWorking == true else { return nil }
+        return DJRules.mix(from: music.old, to: music.new, limit: PlaybackSettings.crossfadeLength)
+    }
+
+    /// Moves volume and bass of both songs until the old one is gone. `from`: when the new one starts.
+    private func follow(_ mix: DJRules.Mix, from: ContinuousClock.Instant, old: AVPlayerItem, new: AVPlayerItem) {
+        let oldBass = bassFilters.object(forKey: old), newBass = bassFilters.object(forKey: new)
+        newBass?.set(decibels: DJRules.levels(0, of: mix).newBass)
+        tailTask = Task { [weak self] in
+            var isChecked = false
+            while true {
+                try? await Task.sleep(for: .milliseconds(25))
+                guard !Task.isCancelled, let self, self.tail != nil else { return }
+                let since = (ContinuousClock.now - from).milliseconds / 1000
+                guard since >= 0 else { continue }
+                if !isChecked, since >= 0.5 {
+                    isChecked = true
+                    // The old song's place, on its own clock: how far the new one is from where it should be.
+                    let should = mix.newStart + (old.currentTime().seconds - mix.start) * mix.rate
+                    self.metrics.recordQueueEvent(String(format: "DJ: %.0f ms beside the beat, bass filters %@",
+                                                         (new.currentTime().seconds - should) * 1000,
+                                                         oldBass?.isWorking == true && newBass?.isWorking == true ? "work" : "don't work"))
+                }
+                let levels = DJRules.levels(since / mix.length, of: mix)
+                self.tail?.level = Float(levels.old)
+                self.fadeInLevel = Float(levels.new)
+                oldBass?.set(decibels: levels.oldBass)
+                newBass?.set(decibels: levels.newBass)
+                self.applyVolume()
+                if since >= mix.length {
+                    self.metrics.recordQueueEvent("DJ: done")
+                    self.endTail()
+                    self.returnRate(after: mix, of: new)
+                    return
+                }
+            }
+        }
+    }
+
+    /// Back to the song's own speed, too slowly to hear.
+    private func returnRate(after mix: DJRules.Mix, of item: AVPlayerItem) {
+        guard mix.rate != 1 else { return }
+        rateTask?.cancel()
+        let from = ContinuousClock.now
+        rateTask = Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled, let self else { return }
+                let rate = DJRules.rate(of: mix, after: (ContinuousClock.now - from).milliseconds / 1000)
+                guard rate != 1, self.player.currentItem === item else {
+                    self.endRateReturn()
+                    return
+                }
+                // Paused: the next play() is at its own speed.
+                guard self.player.rate != 0 else { return }
+                self.player.rate = Float(rate)
+            }
+        }
+    }
+
+    private func endRateReturn() {
+        rateTask?.cancel()
+        rateTask = nil
+        if player.rate != 0, player.rate != 1 { player.rate = 1 }
+        player.automaticallyWaitsToMinimizeStalling = true
     }
 }
 

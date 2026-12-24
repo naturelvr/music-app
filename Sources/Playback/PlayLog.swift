@@ -12,6 +12,8 @@ import Foundation
 /// - its listening time: `{"heard": id, "seconds"}`, the seconds actually playing so far, written
 ///   when it pauses, when the next play starts and when the app goes to the background. A play
 ///   can have several; the last one counts (a crash loses only the time since the last one).
+/// Since 0.47.0 also `"source"` (autoplay or picked) and `"next": true` (ended with Next), for an autoplay
+/// that learns.
 final class PlayLog: Sendable {
     struct Play: Codable, Sendable {
         let play: UUID
@@ -23,11 +25,15 @@ final class PlayLog: Sendable {
         let album: String?
         let artworkURL: URL?
         let at: Date
+        /// `autoplay`: autoplay chose the song and nobody tapped it; `picked`: everything else (0.47.0).
+        let source: String?
     }
 
     struct Heard: Codable, Sendable {
         let heard: UUID
         let seconds: Int
+        /// True: Next ended it (0.47.0). In at least one of a play's lines, not always the last.
+        let next: Bool?
     }
 
     let fileURL: URL
@@ -40,16 +46,16 @@ final class PlayLog: Sendable {
     }
 
     /// Logs a play; returns its id for `heard(_:seconds:)`.
-    func start(_ song: Song, at date: Date = Date()) -> UUID {
+    func start(_ song: Song, byAutoplay: Bool, at date: Date = Date()) -> UUID {
         let id = UUID()
         write(Play(play: id, videoID: song.videoID, title: song.title, artist: song.artist,
                    artistID: song.artistID, albumID: song.albumID, album: song.album,
-                   artworkURL: song.artworkURL, at: date))
+                   artworkURL: song.artworkURL, at: date, source: byAutoplay ? "autoplay" : "picked"))
         return id
     }
 
-    func heard(_ id: UUID, seconds: Double) {
-        write(Heard(heard: id, seconds: Int(seconds.rounded())))
+    func heard(_ id: UUID, seconds: Double, endedByNext: Bool = false) {
+        write(Heard(heard: id, seconds: Int(seconds.rounded()), next: endedByNext ? true : nil))
     }
 
     private func write(_ value: some Encodable & Sendable) {

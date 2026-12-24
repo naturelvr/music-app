@@ -68,6 +68,7 @@ actor SavedSongs {
     nonisolated func remove(_ videoID: String) {
         guard SavedSongRules.isValid(videoID) else { return }
         try? FileManager.default.removeItem(at: Self.file(videoID))
+        try? FileManager.default.removeItem(at: SongMusicStore.file(videoID))
     }
 
     func played(_ videoID: String) {
@@ -78,6 +79,7 @@ actor SavedSongs {
     func clear() {
         clears += 1
         try? FileManager.default.removeItem(at: Self.folder)
+        try? FileManager.default.removeItem(at: SongMusicStore.folder)
     }
 
     /// Downloads the song and keeps it once the file is whole. Returns a line for the log, nil if

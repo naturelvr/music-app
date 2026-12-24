@@ -62,6 +62,9 @@ enum SettingsStrings {
     static let evenVolumeFoot = String(localized: "settings.evenVolumeFoot",
                                        defaultValue: "Turns loud songs down to match the rest.")
     static let crossfadeLength = String(localized: "settings.crossfadeLength", defaultValue: "Length")
+    static let dj = String(localized: "settings.dj", defaultValue: "DJ")
+    static let djFoot = String(localized: "settings.djFoot",
+                                defaultValue: "Mixes songs on the beat when they fit together. Others just fade. Not over AirPlay.")
     /// "6 s"
     static func seconds(_ count: Int) -> String {
         String(localized: "settings.seconds", defaultValue: "\(count) s")
@@ -84,6 +87,13 @@ enum SettingsStrings {
     static let movingCovers = String(localized: "settings.movingCovers", defaultValue: "Moving covers")
     static let movingCoversFoot = String(localized: "settings.movingCoversFoot",
                                          defaultValue: "Some album covers move while the song plays.")
+    static let look = String(localized: "settings.look", defaultValue: "Player")
+    static let lookColour = String(localized: "settings.lookColour", defaultValue: "Colour")
+    static let lookColourSub = String(localized: "settings.lookColourSub", defaultValue: "The cover fades into its colours")
+    static let lookGlass = String(localized: "settings.lookGlass", defaultValue: "Glass")
+    static let lookGlassSub = String(localized: "settings.lookGlassSub", defaultValue: "The cover goes on under the buttons, blurred")
+    static let lookFull = String(localized: "settings.lookFull", defaultValue: "Full screen")
+    static let lookFullSub = String(localized: "settings.lookFullSub", defaultValue: "Moving covers fill the screen, others use Glass")
     static let movingBehind = String(localized: "settings.movingBehind", defaultValue: "Behind lyrics and queue")
     static let movingSoft = String(localized: "settings.movingSoft", defaultValue: "Soft")
     static let movingSoftSub = String(localized: "settings.movingSoftSub", defaultValue: "Blurred and calm, flashes are softened")

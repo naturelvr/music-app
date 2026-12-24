@@ -174,6 +174,29 @@ struct MovingFrames: Sendable {
         return (0..<wanted).map { pictures[$0 * pictures.count / wanted] }
     }
 
+    /// Three bytes a pixel become four, as `picture(at:)` gives them.
+    static func fourBytes(_ picture: Picture) -> [UInt8] {
+        var out = [UInt8](repeating: 255, count: picture.count / 3 * 4)
+        for pixel in 0..<(picture.count / 3) {
+            for channel in 0..<3 { out[pixel * 4 + channel] = picture[pixel * 3 + channel] }
+        }
+        return out
+    }
+
+    /// The picture goes on below its lower edge, mirrored, until it has `rows` rows (0.47.0). Four bytes a
+    /// pixel. Nil if it doesn't fit.
+    static func extended(_ pixels: [UInt8], width: Int, height: Int, to rows: Int) -> [UInt8]? {
+        let line = width * 4
+        guard width > 0, height > 0, rows >= height, rows <= height * 2, pixels.count == line * height else { return nil }
+        var out = pixels
+        out.reserveCapacity(line * rows)
+        for row in 0..<(rows - height) {
+            let start = (height - 1 - row) * line
+            out.append(contentsOf: pixels[start..<start + line])
+        }
+        return out
+    }
+
     static func mean(_ bytes: some Collection<UInt8>) -> Double {
         guard !bytes.isEmpty else { return 0 }
         return Double(bytes.reduce(0) { $0 + Int($1) }) / Double(bytes.count) / 255

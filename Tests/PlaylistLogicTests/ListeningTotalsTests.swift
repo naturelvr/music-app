@@ -32,6 +32,13 @@ struct ListeningTotalsTests {
         #expect(ListeningTotals.minutes(plays) == 2)
     }
 
+    @Test("What autoplay notes since 0.47.0 changes nothing here")
+    func autoplayNotes() {
+        let log = [play(one, "a", at: "2026-12-24T10:00:00Z", more: #","source":"autoplay""#),
+                   #"{"heard":"\#(one)","seconds":61,"next":true}"#].joined(separator: "\n")
+        #expect(ListeningTotals.plays(in: log).map(\.seconds) == [61])
+    }
+
     @Test("Broken lines, a play that is there twice and time without a play are skipped")
     func skipsBadLines() {
         let log = [play(one, "a", at: "2026-12-21T10:00:00Z"), play(one, "a", at: "2026-12-21T10:00:00Z"),

@@ -50,6 +50,9 @@ struct BackupSettings: Codable, Sendable {
     /// 0.46.0.
     var movingCovers: Bool?
     var movingCoverStyle: String?
+    /// 0.47.0.
+    var dj: Bool?
+    var playerLook: String?
     /// Accent colour, Library's list or grid, and the sort of each list, by UserDefaults key.
     var values: [String: String]
 
@@ -67,6 +70,8 @@ struct BackupSettings: Codable, Sendable {
                               evenVolume: stored[PlaybackSettings.evenVolumeKey] as? Bool,
                               movingCovers: stored[MovingCoverSettings.isOnKey] as? Bool,
                               movingCoverStyle: stored[MovingCoverSettings.styleKey] as? String,
+                              dj: stored[PlaybackSettings.djKey] as? Bool,
+                              playerLook: stored[PlayerLook.key] as? String,
                               values: stored.filter { isKnown($0.key) }.compactMapValues { $0 as? String })
     }
 
@@ -91,6 +96,12 @@ struct BackupSettings: Codable, Sendable {
         }
         if let style = movingCoverStyle.flatMap(MovingCoverStyle.init), defaults.object(forKey: MovingCoverSettings.styleKey) == nil {
             defaults.set(style.rawValue, forKey: MovingCoverSettings.styleKey)
+        }
+        if let dj, defaults.object(forKey: PlaybackSettings.djKey) == nil {
+            defaults.set(dj, forKey: PlaybackSettings.djKey)
+        }
+        if let look = playerLook.flatMap(PlayerLook.init), defaults.object(forKey: PlayerLook.key) == nil {
+            defaults.set(look.rawValue, forKey: PlayerLook.key)
         }
         for (key, value) in values where Self.isKnown(key) && defaults.object(forKey: key) == nil {
             if key == AppAccent.defaultsKey {

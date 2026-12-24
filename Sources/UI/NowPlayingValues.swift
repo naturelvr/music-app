@@ -130,6 +130,11 @@ enum NowPlayingValues {
         /// Mask: opaque until 60% of the height, transparent at 100%.
         static let fadeStart: CGFloat = 0.60
         static let fadeEnd: CGFloat = 1.00
+        /// Glass (0.47.0): the cover stays sharp a little longer.
+        static let glassFadeStart: CGFloat = 0.74
+        /// Full screen (0.47.0): of the screen's height.
+        static let fullFadeStart: CGFloat = 0.56
+        static let fullFadeEnd: CGFloat = 0.74
         /// Requested art size: 540 pt x 3 (screen scale) = 1620 px; cropped to fill.
         static let requestPixels = 1620
     }
@@ -265,9 +270,6 @@ enum NowPlayingValues {
         static let nameIn: Double = 0.32
         /// Seconds into a song before the next cover is fetched.
         static let nextCoverAfter: Double = 5
-        /// Seconds into a song before Apple Music is asked for a moving cover (0.46.0); skipped songs aren't.
-        /// Then again and again until enough of the song is loaded.
-        static let movingCoverAfter: Double = 1
         /// Song change with a slow connection: after this many seconds the small cover shows instead of the
         /// last song's (0.39.0).
         static let earlyCoverAfter: Double = 0.6

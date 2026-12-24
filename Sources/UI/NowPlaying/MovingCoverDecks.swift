@@ -21,6 +21,8 @@ final class MovingCoverDecks {
     private static let longestSettling = 30
 
     private let info: MovingCoverInfo
+    /// Only the first seconds are here (0.47.0): it waits at its end.
+    private let isStart: Bool
     private let overlap: Double
     private let decks: [Deck]
     /// The one below, solid; the other one blends in over it.
@@ -33,6 +35,7 @@ final class MovingCoverDecks {
 
     init(_ cover: MovingCover, overlap: Double) {
         info = cover.info
+        isStart = cover.isStart
         self.overlap = overlap
         let asset = AVURLAsset(url: cover.video, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         decks = (0..<2).map { _ in
@@ -58,6 +61,9 @@ final class MovingCoverDecks {
         guard state == .failed else { return nil }
         return decks.lazy.compactMap { $0.player.currentItem?.error?.localizedDescription }.first ?? "unknown"
     }
+
+    /// The first seconds have played to their end, and the last picture stays.
+    var isWaiting: Bool { isStart && isReady && isRunning && decks[front].player.rate == 0 }
 
     /// Seconds into the loop.
     var position: Double {
@@ -106,6 +112,7 @@ final class MovingCoverDecks {
     }
 
     private func loop() {
+        guard !isStart else { return }
         let back = 1 - front
         if !isBlending {
             // Stopped by itself: it is at its end.
