@@ -12,7 +12,8 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
 | 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
 | 0.52.0 | Clean-up, no new features | Approved 24 Dec, being built |
-| later | Syncing, then the Linux app | A plan of its own |
+| next | Sign-up, and the app feels complete for a new person, too | Its scope is being agreed with Nikola (24 Dec) |
+| later | A small Linux trial, then syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
 starts on 21 Dec 2026.
@@ -246,7 +247,17 @@ No new features. Nikola's test of 0.49.0 to 0.51.0 found no bugs (24 Dec). **The
    and the unused draft of 0.30.0. IPAs and drawings stay, and one branch with the test tools, for later builds.
 9. **`PLAN.md`** keeps what is true now; the finished builds move to a file of their own.
 
-## Later: syncing, then the Linux app
+## Next, after 0.52.0: sign-up, and an app that feels complete
+
+Nikola, 24 Dec: "right now, you cannot create an account and it's only for 1 user. I'd like that we add a sign up, and make the app feel
+complete". It comes before the three steps below. Not agreed yet: who can sign up, what an account does, what "complete" holds.
+Seen in the code: the name "nikola" under every own playlist and the letter "N" are fixed; there is no first start (welcome, name, artists).
+
+## Later: a small Linux trial, syncing, then the full Linux app
+
+**Order approved by Nikola on 24 Dec** ("The roadmap, I like the 3 orders, 3 steps"): (1) one window on Linux that searches and plays a song,
+to see whether songs play there and whether it can look like Vela; (2) syncing, tested between the phone and the trial; (3) the full Linux
+app, page by page, drawn first. The answers below are proposals.
 
 A plan of its own, to be made after 0.52.0. To decide then: where the data is kept, how to sign in, what syncs (proposal:
 playlists, liked songs, history and settings, no music files), what happens when two devices change the same thing, and
