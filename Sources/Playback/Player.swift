@@ -2232,10 +2232,16 @@ final class Player {
             entryStream[entry.id] = nil
             entryDuration[entry.id] = nil
         }
-        let stream = try await resolve(entry, urgent: true)
-        let wait = stream.availableAt.timeIntervalSinceNow
-        if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
-        return makeItem(stream, for: entry)
+        do {
+            let stream = try await resolve(entry, urgent: true)
+            let wait = stream.availableAt.timeIntervalSinceNow
+            if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
+            metrics.recordQueueEvent("Import: listening to \(song.videoID), \(stream.source)")
+            return makeItem(stream, for: entry)
+        } catch {
+            metrics.recordQueueEvent("Import: \(song.videoID) can't be played: \(Self.shortReason(error))")
+            throw error
+        }
     }
 
     private func makeItem(_ stream: ResolvedStream, for entry: QueueEntry) -> AVPlayerItem {
