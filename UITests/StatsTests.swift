@@ -60,6 +60,15 @@ final class StatsTests: XCTestCase {
         app.terminate()
     }
 
+    /// The page's wide Play button, not the mini player's.
+    @MainActor private func playFromPage(_ app: XCUIApplication, _ name: String) {
+        guard let play = app.buttons.matching(identifier: "Play").allElementsBoundByIndex.first(where: { $0.frame.width > 200 }) else {
+            return note("no Play button on the page")
+        }
+        note("play: \(play.frame) \(play.isEnabled)")
+        play.tap(); sleep(8); shot(app, name)
+    }
+
     /// The lists and the pages of a song, an artist and an album.
     @MainActor func testStatsPages() {
         let app = XCUIApplication()
@@ -81,6 +90,7 @@ final class StatsTests: XCTestCase {
             at(app, 365, head.frame.midY).tap(); sleep(5); shot(app, "1\(n) a \(title)")
             app.buttons["Minutes"].firstMatch.tap(); sleep(1); shot(app, "1\(n) b in minutes")
             at(app, 200, 205).tap(); sleep(6); shot(app, "1\(n) c first one's page")
+            if n == 0 { playFromPage(app, "10 cc song plays") }
             up(app); shot(app, "1\(n) d further down")
             if n == 1 {
                 let all = app.buttons["Show all"].firstMatch
@@ -89,10 +99,8 @@ final class StatsTests: XCTestCase {
                 if find(app, open) { open.tap(); sleep(6); shot(app, "11 f the artist"); back(app) }
             }
             if n == 2 {
-                let play = app.buttons["Play"].firstMatch
                 at(app, 200, 300).press(forDuration: 0.05, thenDragTo: at(app, 200, 700)); sleep(1)
-                note("play: \(play.frame) \(play.isEnabled)")
-                play.tap(); sleep(8); shot(app, "12 e album plays")
+                playFromPage(app, "12 e album plays")
             }
             back(app); back(app)
         }
