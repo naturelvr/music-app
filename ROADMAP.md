@@ -74,6 +74,18 @@ Nikola doesn't use. It replaces the decision in `design/AUDIT-2.md` to leave a S
 
 **Also in this build (Nikola, 24 Dec): the two fixes from 0.48.0**, smooth line changes and the mixing look on every DJ transition. Details in `PLAN.md`.
 
+**Drawn and approved by Nikola on 24 Dec ("Build it"), four boards (`build/mockups/import-1-where.png` to `import-4-file.png`, on the laptop only):**
+- Settings gets a fourth row, "Import music", under Storage. While songs are being found, its second line says how many.
+- Import music: a link field with "Paste", "Choose a file", and a page of steps for each service, with a button that opens the service's
+  page in Safari. A link that can't be opened is said in red under the field, no pop-up.
+- One playlist: finding (progress, the found songs), then the list: found / to check / not found, "Add 81 songs", and after that "Open playlist".
+  Songs to check are left out until one is picked; that also works after adding.
+- "Which one is it?": tap a cover to listen, tap a song to pick it, or "None of these". Listening interrupts the music; when the
+  sheet closes, the song from before goes on where it was.
+- Spotify links with more than 100 songs: said on the list, with the way to the file.
+- A file: what is in it (playlists one by one, liked songs, history), finding with the time left, the same list.
+- Imported history is listed on Import music with "Remove". It is seen in Your listening only with 0.51.0.
+
 One new row, "Import music", in Settings. Nothing about it anywhere else in the app. No login to any of them.
 
 | | Spotify | Apple Music | YouTube Music |
