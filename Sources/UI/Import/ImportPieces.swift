@@ -259,14 +259,14 @@ final class PasteTarget: UIView {
     override func paste(itemProviders: [NSItemProvider]) {
         for provider in itemProviders {
             if provider.canLoadObject(ofClass: NSURL.self) {
-                provider.loadObject(ofClass: NSURL.self) { [weak self] object, _ in
+                provider.loadObject(ofClass: NSURL.self) { @Sendable [weak self] object, _ in
                     guard let text = (object as? NSURL)?.absoluteString else { return }
                     Task { @MainActor [weak self] in self?.onPaste(text) }
                 }
                 return
             }
             if provider.canLoadObject(ofClass: NSString.self) {
-                provider.loadObject(ofClass: NSString.self) { [weak self] object, _ in
+                provider.loadObject(ofClass: NSString.self) { @Sendable [weak self] object, _ in
                     guard let text = object as? String else { return }
                     Task { @MainActor [weak self] in self?.onPaste(text) }
                 }
