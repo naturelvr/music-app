@@ -3436,7 +3436,10 @@ extension Player {
         tail = (old, oldVideoID, 1, evenLevel?.entryID == oldID ? evenLevel?.level ?? 1 : 1)
         fadeInLevel = 0
         // A fade changes the song on screen at its start, as ever.
-        if let mix, mix.bars > 0 { mixing = Mixing(entry: queue[index], duration: currentDuration, length: mix.length) }
+        if let mix, mix.bars > 0 {
+            mixing = Mixing(entry: queue[index], duration: currentDuration, length: mix.length)
+            nowPlayingCenter?.prepare(self.index(of: new.entryID).flatMap { queue[$0].song?.artworkURL })
+        }
 
         // Before play(): the player's first events must find the new song in place.
         player = new.player

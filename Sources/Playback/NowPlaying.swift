@@ -82,8 +82,11 @@ final class NowPlaying {
 
         if snapshot.entryID != artworkEntry {
             artworkEntry = snapshot.entryID
-            artwork = nil
-            artworkImage = nil
+            // In memory already (the next song of a mix, a cover on screen): no empty square meanwhile.
+            artworkImage = snapshot.artworkURL.flatMap {
+                ArtworkLoader.shared.ready($0, width: Self.artworkPixels, height: Self.artworkPixels)
+            }
+            artwork = artworkImage.map { Self.makeArtwork(Self.atMostVideoWide($0)) }
             loadArtwork(for: snapshot)
         }
         let entryID = snapshot.entryID
@@ -113,6 +116,12 @@ final class NowPlaying {
         center.playbackState = snapshot.playbackState
     }
 
+    /// A mix began: the new song's cover is there when its name comes.
+    func prepare(_ url: URL?) {
+        guard let url else { return }
+        Task { _ = await ArtworkLoader.shared.image(for: url, pixels: Self.artworkPixels) }
+    }
+
     private func loadArtwork(for snapshot: Snapshot) {
         artworkTask?.cancel()
         guard let url = snapshot.artworkURL, let entryID = snapshot.entryID else { return }
@@ -121,6 +130,7 @@ final class NowPlaying {
                                                                          height: Self.artworkPixels),
                   !Task.isCancelled, self.artworkEntry == entryID else { return }
             ArtworkLoader.shared.keepCurrent(image, of: url)
+            guard image !== self.artworkImage else { return }
             self.artworkImage = image
             self.artwork = Self.makeArtwork(Self.atMostVideoWide(image))
             self.refresh()

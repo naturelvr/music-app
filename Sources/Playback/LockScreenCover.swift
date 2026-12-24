@@ -48,10 +48,10 @@ final class LockScreenCover {
         albumKey = song.albumKey
         artwork = nil
         search?.cancel()
-        search = Task {
+        search = Task { [log, weak self] in
             let covers = MovingCovers.shared
             if let saved = await covers.saved(song) {
-                await offer(saved, entryID)
+                await self?.offer(saved, entryID)
                 return
             }
             // Skipped songs aren't looked for.
@@ -60,7 +60,7 @@ final class LockScreenCover {
             let found = await covers.find(song)
             if let note = found.note { log(note) }
             guard !Task.isCancelled, let id = found.albumID else { return }
-            set(Self.make(id: "album-\(id)", picture: { [log, weak self] in
+            self?.set(Self.make(id: "album-\(id)", picture: { [log, weak self] in
                 let asked = ContinuousClock.now
                 let start = await covers.start(id)
                 if let note = start.note { await log(note) }
