@@ -38,8 +38,9 @@ struct MovingCover: Equatable, Sendable {
 
 /// Moving album covers from Apple Music (0.46.0): found by album or by song (`MovingCoverSource`), loaded on
 /// Wi-Fi and mobile data, one folder per album. In three steps (0.47.0): `find` only asks which album has one,
-/// `start` loads the first seconds, `whole` the rest. The lock screen only needs the `video` (0.48.0). Without a match, or when anything fails, the still cover
-/// stays. In Caches: iOS may remove them when the phone runs low on space.
+/// `start` loads the first seconds, `whole` the rest. The lock screen only needs the `video` (0.48.0). Without a
+/// match, or when anything fails, the still cover stays. In Caches: iOS may remove them when the phone runs low
+/// on space.
 actor MovingCovers {
     static let shared = MovingCovers()
 
