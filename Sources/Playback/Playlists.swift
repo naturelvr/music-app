@@ -32,11 +32,6 @@ struct Playlist: Codable, Equatable, Identifiable, Sendable {
         CollageSelection.make(covers: songs.map { $0.thumbnailURL?.absoluteString })
     }
 
-    /// For the Library's "Recents" order: the newest change (creation or last add).
-    var lastChange: Date {
-        max(createdAt, songs.map(\.addedAt).max() ?? createdAt)
-    }
-
     func contains(_ videoID: String) -> Bool {
         songs.contains { $0.videoId == videoID }
     }

@@ -73,7 +73,6 @@ enum MyPlaylistValues {
     /// Liked songs) once the big title's bottom passes the band's bottom.
     enum Header {
         static let height: CGFloat = 120
-        static let fadeDuration: Double = 0.2
     }
 
     // MARK: Empty playlist (PlaylistEmpty / PlaylistEmptyScrolled)
@@ -245,8 +244,6 @@ enum MyPlaylistValues {
         static let fieldHeight: CGFloat = 48
         static let fieldRadius: CGFloat = 24
         static let fieldFill = Color(hex: 0x282828)
-        static let fieldRestTop: CGFloat = 729
-        static let fieldFindTop: CGFloat = 714
         static let fieldAboveKeyboard: CGFloat = 15
         /// Rest: padding 16, magnifier 16 (stroke 2.6), gap 12, 16 pt at 72%.
         static let restPaddingLeft: CGFloat = 16

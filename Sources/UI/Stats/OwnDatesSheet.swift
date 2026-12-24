@@ -13,7 +13,6 @@ struct OwnDatesSheetHost: View {
 
     var body: some View {
         DragSheet(
-            name: "Your own dates",
             frame: CGRect(x: 0, y: HomeValues.canvasHeight - V.height, width: HomeValues.canvasWidth, height: V.height),
             scrim: ImportValues.Sheet.scrim,
             closeRequest: closeRequest,

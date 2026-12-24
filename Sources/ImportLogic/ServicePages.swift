@@ -11,7 +11,6 @@ enum ServicePages {
 
     /// Spotify's page lists 100 songs, Apple's 300. The rest is only in the file.
     static let spotifyLimit = 100
-    static let appleLimit = 300
 
     // MARK: Spotify
 

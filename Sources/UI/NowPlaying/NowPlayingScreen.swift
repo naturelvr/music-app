@@ -57,8 +57,6 @@ struct NowPlayingScreen: View {
     @State private var controlsTouch = 0
     /// A finger on the progress bar: the controls stay for as long as it does (0.39.0).
     @State private var barHeld = false
-    /// Debug: live readout of the drift conditions (toggle on the debug screen).
-    @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
 
     /// Artist, times, progress and lit buttons: one bright colour from the cover (0.35.0).
     private var highlight: CoverHighlight { mixHighlight ?? palette.highlight }
@@ -110,7 +108,6 @@ struct NowPlayingScreen: View {
     private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.state) }
 
     var body: some View {
-        let _ = recordDriftConditions()
         ZStack(alignment: .topLeading) {
             V.Colours.screenBase
 
@@ -148,12 +145,8 @@ struct NowPlayingScreen: View {
             .allowsHitTesting(controlsVisible)
             .simultaneousGesture(TapGesture().onEnded { touchedLyrics() })
             .animation(controlsAnimation, value: controlsVisible)
-            if showDriftDiagnostics {
-                DriftDiagnosticsOverlay().offset(x: 14, y: 120)
-            }
             if case let .pick(songs, source) = sheets.sheet {
                 DragSheet(
-                    name: "Playlist picker",
                     frame: CGRect(x: 0, y: MyPlaylistValues.AddSheet.top, width: V.canvasWidth,
                                   height: MyPlaylistValues.AddSheet.height),
                     scrim: MyPlaylistValues.Picker.scrim,
@@ -330,22 +323,6 @@ struct NowPlayingScreen: View {
             .offset(y: L.Mask.touchBottom)
             .transition(.identity)
             .accessibilityHidden(true)
-    }
-
-    /// Debug readout: the exact values the drift gate uses.
-    private func recordDriftConditions() {
-        let d = DriftDiagnostics.shared
-        d.playerState = ".\(player.state)"
-        d.iconShowsPause = showsPause
-        d.visible = visible
-        d.scenePhase = switch scenePhase {
-        case .active: "active"
-        case .inactive: "inactive"
-        case .background: "background"
-        @unknown default: "unknown"
-        }
-        d.lowPower = lowPower
-        d.reduceMotion = reduceMotion
     }
 
     // MARK: Cover
@@ -627,8 +604,8 @@ struct NowPlayingScreen: View {
             }
             .buttonStyle(.plain)
             .disabled(song == nil) // the test-song placeholder can't be liked
-            .accessibilityLabel(liked ? String(localized: "nowPlaying.unlike", defaultValue: "Remove from Liked songs")
-                                      : String(localized: "nowPlaying.like", defaultValue: "Add to Liked songs"))
+            .accessibilityLabel(liked ? String(localized: "nowPlaying.unlike", defaultValue: "Remove from Liked Songs")
+                                      : String(localized: "nowPlaying.like", defaultValue: "Add to Liked Songs"))
             .offset(x: a.starX - a.hitSize / 2)
 
             // The dots are drawn under the menu, so they slide exactly with the star.

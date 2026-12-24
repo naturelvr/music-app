@@ -36,16 +36,6 @@ enum LibraryValues {
         static let letterWeight: Font.Weight = .semibold // 600
     }
 
-    /// Hidden for now (no albums/artists, and one kind of playlist). Values kept for later.
-    enum Pills {
-        static let marginTop: CGFloat = 10
-        static let sidePadding: CGFloat = 16
-        static let gap: CGFloat = 8
-        static let height: CGFloat = 27
-        static let horizontalPadding: CGFloat = 12
-        static let textSize: CGFloat = 13.5
-    }
-
     enum List {
         static let marginTop: CGFloat = 14
         static let rowHeight: CGFloat = 64

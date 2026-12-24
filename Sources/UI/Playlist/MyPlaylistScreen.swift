@@ -123,8 +123,7 @@ struct MyPlaylistScreen: View {
             PlaylistBand(name: playlist.name, kind: kind, scroll: scroll)
             if let reveal = kind.revealDistance {
                 // Above the header band: it sits at 115, just under the band's line (0.16.1).
-                FindField(placeholder: MyPlaylistStrings.findInPlaylist, query: $find.query, focused: $findFocused,
-                          onMeasure: { find.measuredY = $0 })
+                FindField(placeholder: MyPlaylistStrings.findInPlaylist, query: $find.query, focused: $findFocused)
                     .modifier(CollapsingFindBar(reveal: CGFloat(reveal), scroll: scroll, pinBlend: find.pinBlend))
             }
             backButton
@@ -135,7 +134,7 @@ struct MyPlaylistScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .ignoresSafeArea(.keyboard)
-        .modifier(FindPinning(screen: "Playlist", focused: findFocused, scroll: scroll, state: $find, metrics: metrics))
+        .modifier(FindPinning(focused: findFocused, scroll: scroll, state: $find))
         .foregroundStyle(C.text)
         .onAppear {
             recommendations.ensureLoaded(id)

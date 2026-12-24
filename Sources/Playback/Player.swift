@@ -56,7 +56,7 @@ struct QueueContext: Codable, Equatable {
         case single
     }
     var kind: Kind
-    /// Stable English name ("Liked Songs", "Recent searches", "Recently played", "Quick picks", "Debug").
+    /// Stable English name ("Liked Songs", "Recent searches", "Recently played", "Debug").
     /// For the debug log.
     var name: String
 
@@ -65,7 +65,6 @@ struct QueueContext: Codable, Equatable {
     /// Search's results (0.34.1).
     static let search = "Search"
     static let recentlyPlayed = "Recently played"
-    static let quickPicks = "Quick picks"
     static let debug = "Debug"
     /// A playlist page's "Recommended songs" rows (0.15.0); playlists use their own name.
     static let recommended = "Recommended songs"
@@ -163,8 +162,6 @@ final class Player {
     private(set) var showsLoading = false
     @ObservationIgnored private var loadingSignTask: Task<Void, Never>?
     private static let loadingSignDelay: Duration = .milliseconds(400)
-    /// Short failure text for the bar. Nil means generic.
-    private(set) var shortError: String?
     /// Whether Retry works right now.
     private(set) var canRetry = true
     /// When Retry becomes available (end of a bot-check back-off).
@@ -1052,7 +1049,7 @@ final class Player {
         guard let nowPlayingCenter else { return }
         let entry = shownEntry
         let artist: String? = switch state {
-        case .failed: shortError ?? "Can't play – open the app"
+        case .failed: PlaybackStrings.short(failure)
         default: entry?.song?.artist
         }
         let playbackState: MPNowPlayingPlaybackState = switch state {
@@ -1255,7 +1252,6 @@ final class Player {
             userStartedEntry = nil
         }
         if fresh { streamCache[queue[index].videoID] = nil }
-        shortError = nil
         canRetry = true
         retryAvailableAt = nil
         waitsForNetwork = false
@@ -1536,7 +1532,6 @@ final class Player {
         }
         lastErrorText = Self.clock(Date()) + " " + text
         failure = .paused(until: until)
-        shortError = "Bot check: paused until \(until)"
         canRetry = backoff.manualRetryAvailable
         retryAvailableAt = backoff.until
         enableRetryAfterBackoff()
@@ -2593,13 +2588,7 @@ final class Player {
         failure = Self.problem(of: error)
         lastErrorText = Self.clock(Date()) + " " + Self.describe(title, error)
         state = .failed
-        if let resolverError = error as? ResolverError, resolverError.isPermanent {
-            shortError = resolverError.shortLabel
-            canRetry = false
-        } else {
-            shortError = nil
-            canRetry = true
-        }
+        canRetry = (error as? ResolverError)?.isPermanent != true
         updateNowPlaying()
     }
 

@@ -19,9 +19,6 @@ enum PlaylistValues {
         /// Play pill fill #f4f6f7, its triangle and text #121416.
         static let playFill = Color(hex: 0xF4F6F7)
         static let playInk = Color(hex: 0x121416)
-        /// "Add songs" square: rgba(255,255,255,0.10); its plus rgba(244,246,247,0.75).
-        static let addSquare = Color(hex: 0xFFFFFF, opacity: 0.10)
-        static let addPlus = Color(hex: 0xF4F6F7, opacity: 0.75)
         /// Row dots rgba(244,246,247,0.6); separator rgba(255,255,255,0.10).
         static let dots = Color(hex: 0xF4F6F7, opacity: 0.6)
         static let separator = Color(hex: 0xFFFFFF, opacity: 0.10)

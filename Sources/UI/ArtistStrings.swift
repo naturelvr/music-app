@@ -22,10 +22,10 @@ enum ArtistStrings {
     static let youLiked = String(localized: "artist.youLiked", defaultValue: "You liked")
     static func likedCount(_ count: Int, _ name: String) -> String {
         count == 1
-            ? String(localized: "artist.likedOne", defaultValue: "1 song · \(name)")
-            : String(localized: "artist.likedMany", defaultValue: "\(count) songs · \(name)")
+            ? String(localized: "artist.likedOne", defaultValue: "1 song • \(name)")
+            : String(localized: "artist.likedMany", defaultValue: "\(count) songs • \(name)")
     }
-    static let likedSongs = String(localized: "artist.likedSongs", defaultValue: "Liked songs")
+    static let likedSongs = String(localized: "artist.likedSongs", defaultValue: "Liked Songs")
 
     static let popular = String(localized: "artist.popular", defaultValue: "Popular")
     static let showMore = String(localized: "artist.showMore", defaultValue: "Show more")
@@ -55,14 +55,9 @@ enum ArtistStrings {
         case .ep: kindEP
         }
     }
-    /// "Album · 2022" (or the kind alone without a year).
-    static func kindYear(_ kind: ReleaseKind, _ year: Int?) -> String {
-        guard let year else { return Self.kind(kind) }
-        return Self.kind(kind) + " · " + String(year)
-    }
 
-    /// 0.19.0 pages: "Album • 2022" (the demo's dot).
-    static func kindYearDot(_ kind: ReleaseKind, _ year: Int?) -> String {
+    /// "Album • 2022" (or the kind alone without a year).
+    static func kindYear(_ kind: ReleaseKind, _ year: Int?) -> String {
         guard let year else { return Self.kind(kind) }
         return Self.kind(kind) + " • " + String(year)
     }
@@ -75,13 +70,13 @@ enum ArtistStrings {
     }
 
     /// 0.19.0 pages' footer: "10 songs • 37 min".
-    static func songsAndLengthDot(_ count: Int, seconds: Int) -> String {
+    static func songsAndLength(_ count: Int, seconds: Int) -> String {
         guard seconds > 0 else { return songCount(count) }
         return songCount(count) + " • " + MyPlaylistStrings.duration(seconds: seconds)
     }
 
 
-    static let loadFailed = String(localized: "artist.loadFailed", defaultValue: "Couldn't load this page.")
+    static let loadFailed = String(localized: "artist.loadFailed", defaultValue: "Couldn’t load this page.")
     static let offline = String(localized: "artist.offline", defaultValue: "No internet connection.")
     static let tryAgain = String(localized: "artist.tryAgain", defaultValue: "Try again")
     static let noAlbum = String(localized: "artist.noAlbum", defaultValue: "This song has no album on YouTube Music.")

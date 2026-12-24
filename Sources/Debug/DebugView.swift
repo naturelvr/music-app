@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Hidden screen: long-press the "N" profile button on Home.
+/// Hidden screen: long-press the profile button in Your Library.
 struct DebugView: View {
     let metrics: Metrics
     let player: Player
@@ -10,8 +10,6 @@ struct DebugView: View {
     let history: PlayHistory
     @State private var memory = MemoryProbe.read()
     @State private var videoID = ""
-    @State private var probing = false
-    @AppStorage(DriftDiagnostics.overlayKey) private var showDriftDiagnostics = false
     @State private var autoplayWeeks: [String] = []
     @State private var playLogCount: Int?
     @Environment(\.dismiss) private var dismiss
@@ -55,13 +53,6 @@ struct DebugView: View {
                 }
 
                 Section {
-                    Toggle("Show drift diagnostics on Now Playing", isOn: $showDriftDiagnostics)
-                        .tint(AppAccent.color)
-                } header: { Text("Now Playing") } footer: {
-                    Text("A live readout over the Now Playing screen: each condition that gates the background animation, and how many frames were drawn in the last second.")
-                }
-
-                Section {
                     Button("Mark links as expired") { player.debugMarkLinksExpired() }
                 } header: { Text("Stream links") } footer: {
                     Text("The current and prepared songs get new links on the next resume, as if theirs had expired. Pause first, then press this, then resume.")
@@ -95,16 +86,6 @@ struct DebugView: View {
                     }
                 } header: { Text("Tap to sound (newest first)") } footer: {
                     Text("Link: from the tap until the link is ready. Buffer: from then until AVPlayer plays. Fetch: the request that got the link, direct or with YouTubeKit (pages, player responses, signature solving). Wait: waitUntilAvailable (preroll ad period). Memory is now / peak since launch; a peak that rises between two points happened in between.")
-                }
-
-                Section {
-                    if let result = metrics.probeResult {
-                        Text(result).font(.caption.monospaced())
-                    }
-                    Button(probing ? "Probing…" : "Probe current stream") { probe() }
-                        .disabled(probing || player.stream == nil || player.state == .playing || player.state == .buffering)
-                } header: { Text("Stream probe") } footer: {
-                    Text("Pause first. Downloads the first 512 KB of the current stream twice, with and without a Range header (about 1 MB), to measure time to first byte and speed and to see whether YouTube throttles open-ended requests.")
                 }
 
                 Section {
@@ -200,41 +181,8 @@ struct DebugView: View {
                     Text("task_info phys_footprint, the number iOS uses to decide when to kill an app. Read only when this screen opens or you tap Refresh.")
                 }
 
-                Section {
-                    if let test = metrics.battery {
-                        row("Start", "\(Self.percent(test.startLevel)) at \(test.startedAt.formatted(date: .omitted, time: .shortened))")
-                        if let end = test.endLevel, let ended = test.endedAt {
-                            row("Stop", "\(Self.percent(end)) at \(ended.formatted(date: .omitted, time: .shortened))")
-                            row("Rate", test.percentPerHour.map { String(format: "%.1f %%/h", $0) } ?? "–")
-                            row("Peak memory", test.peakMemoryMB.map(Self.mb) ?? "–")
-                            if !test.unpluggedThroughout {
-                                Text("Charger was connected at start or stop, so the rate is not valid.")
-                                    .font(.footnote).foregroundStyle(.red)
-                            }
-                        }
-                    }
-                    if metrics.batteryTestRunning {
-                        Button("Stop battery test") { metrics.stopBatteryTest() }
-                    } else {
-                        Button("Start battery test") { metrics.startBatteryTest() }
-                    }
-                } header: { Text("Battery") } footer: {
-                    Text("Reads the battery level only at start and stop. iOS reports it in 5% steps, so run it for about an hour with the charger unplugged. Compare with Settings › Battery.")
-                }
-
                 if let error = metrics.audioSessionError {
                     Section("Audio session") { Text(error).font(.caption) }
-                }
-
-                Section {
-                    if SheetDragLog.shared.lines.isEmpty {
-                        Text("No pulls yet").foregroundStyle(.secondary)
-                    }
-                    ForEach(Array(SheetDragLog.shared.lines.enumerated()), id: \.offset) {
-                        Text($0.element).font(.caption.monospaced())
-                    }
-                } header: { Text("Sheet drag log (newest first)") } footer: {
-                    Text("Pulls on the Queue sheet and the sleep timer: clock time at began, then ms since began, state, finger translation y and velocity y (pt, pt/s, from where the pull was caught), and on release the decision. The last 60 events; all in Copy all.")
                 }
 
                 Section {
@@ -246,17 +194,6 @@ struct DebugView: View {
                     }
                 } header: { Text("Lyrics (newest first)") } footer: {
                     Text("Per song: the title and artist asked for, what LRCLIB, Better Lyrics, Lastwave and YouTube Music answered (time, kinds found), how far each word timing is from other people's line starts, and the source used. The last 20; all in Copy all.")
-                }
-
-                Section {
-                    if metrics.findBarLog.isEmpty {
-                        Text("No find bar events yet").foregroundStyle(.secondary)
-                    }
-                    ForEach(Array(metrics.findBarLog.enumerated()), id: \.offset) {
-                        Text($0.element).font(.caption.monospaced())
-                    }
-                } header: { Text("Find bar (newest first)") } footer: {
-                    Text("On focus on/off and keyboard open/close: page y (expected 0.0), the bar's top on screen, scroll offset, keyboard height, pinned. The last 40; all in Copy all.")
                 }
 
                 Section {
@@ -273,16 +210,6 @@ struct DebugView: View {
 
     private func row(_ label: String, _ value: String) -> some View {
         LabeledContent(label) { Text(value).monospacedDigit() }
-    }
-
-    private func probe() {
-        guard let url = player.stream?.url else { return }
-        probing = true
-        Task {
-            let result = await StreamProbe.run(url)
-            metrics.probeResult = result
-            probing = false
-        }
     }
 
     private static func detailLines(_ entry: Metrics.TapToSound) -> [String] {
@@ -356,10 +283,6 @@ struct DebugView: View {
         lines.append("Playlists: \(playlists.all.count); last seeds \(recommendations.lastSeeds.joined(separator: ", ")); last fetch \(recommendations.lastFetch?.formatted(date: .omitted, time: .standard) ?? "–"), \(recommendations.lastCount) songs; fallback \(recommendations.lastFallback ?? "not used"); \(recommendations.lastNote)")
         lines.append("Lyrics (newest first):")
         lines.append(contentsOf: metrics.lyricsLog.map { "  " + $0 })
-        lines.append("Find bar (newest first):")
-        lines.append(contentsOf: metrics.findBarLog.map { "  " + $0 })
-        lines.append("Sheet drag log (newest first):")
-        lines.append(contentsOf: SheetDragLog.shared.lines.map { "  " + $0 })
         lines.append("Autoplay's songs, by week:")
         lines.append(contentsOf: autoplayWeeks.map { "  " + $0 })
         if !metrics.autoplayLog.isEmpty {
@@ -374,9 +297,6 @@ struct DebugView: View {
             lines.append("Queue:")
             lines.append(contentsOf: metrics.queueEvents.reversed().map { "  " + $0 })
         }
-        if let probe = metrics.probeResult {
-            lines.append("Probe:\n" + probe)
-        }
         if let search = metrics.lastSearch {
             lines.append("Last search \"\(search.query)\": network \(Self.ms(search.timing.networkMs)), parse \(Self.ms(search.timing.parseMs)), \(search.timing.bytes / 1024) KB, \(search.count) songs")
         }
@@ -385,18 +305,6 @@ struct DebugView: View {
         }
         if let memory {
             lines.append("Memory: now \(Self.mb(memory.currentMB)), peak \(Self.mb(memory.peakMB))")
-        }
-        if let test = metrics.battery {
-            var line = "Battery: \(Self.percent(test.startLevel)) at \(test.startedAt.formatted(date: .omitted, time: .shortened))"
-            if let end = test.endLevel, let ended = test.endedAt {
-                line += " -> \(Self.percent(end)) at \(ended.formatted(date: .omitted, time: .shortened))"
-                line += test.percentPerHour.map { String(format: ", %.1f %%/h", $0) } ?? ""
-                line += test.peakMemoryMB.map { ", peak memory \(Self.mb($0))" } ?? ""
-                if !test.unpluggedThroughout { line += " (charger connected: invalid)" }
-            } else {
-                line += " (running)"
-            }
-            lines.append(line)
         }
         if let error = metrics.audioSessionError { lines.append("Audio session: \(error)") }
         return lines.joined(separator: "\n")
@@ -409,5 +317,4 @@ struct DebugView: View {
 
     private static func ms(_ value: Double) -> String { "\(Int(value.rounded())) ms" }
     private static func mb(_ value: Double) -> String { String(format: "%.1f MB", value) }
-    private static func percent(_ level: Float) -> String { level < 0 ? "unknown" : "\(Int((level * 100).rounded()))%" }
 }

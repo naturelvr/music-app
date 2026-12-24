@@ -8,10 +8,10 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 |---|---|---|
 | 0.47.0 | DJ in Crossfade, better moving covers, Player setting | Done, tested by Nikola 24 Dec |
 | 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Tested 24 Dec (b109): lock screen and lyrics good; line changes and the mixing look are fixed in 0.49.0 |
-| 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | A real export file of each, to test with |
-| 0.50.0 | Autoplay that learns | 0.49.0 |
-| 0.51.0 | Your listening becomes full stats | 0.49.0 |
-| 0.52.0 | Clean-up, no new features | |
+| 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | Done (b117), tested by Nikola 24 Dec |
+| 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
+| 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
+| 0.52.0 | Clean-up, no new features | Approved 24 Dec, being built |
 | later | Syncing, then the Linux app | A plan of its own |
 
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
@@ -21,6 +21,9 @@ starts on 21 Dec 2026.
 
 As soon as a build is finished, the next one is started, up to and with 0.51.0. After each build Nikola is told what to test. **Then it
 stops, before the clean-up:** Nikola gets one list for 0.49.0 to 0.51.0 and tests the whole app; the bugs and changes found go into 0.52.0.
+**24 Dec, evening:** 0.49.0 and 0.50.0 are tested, no bugs. Nikola tests 0.51.0 when it is built. Without bugs the clean-up goes on after that;
+bugs that are found go into it.
+**24 Dec, later:** 0.51.0 is tested, too ("I tested everything and it works perfectly"). No bugs go into 0.52.0; its list is agreed next.
 
 **Approved by Nikola on 24 Dec ("I approve of everything"):**
 1. Stats: tapping a song in the top lists opens its stats page, which has a Play button. Recently played still plays at once.
@@ -211,6 +214,10 @@ In Settings > Your listening, which exists already. No new tab. Drawn first.
 - **Look back** is there from the first play of a year on, older years are rows below it. A year with no minutes shows its plays.
 - **A song that is only a name** (from an import) is looked for when its row is seen, for the cover, and before it plays. If it isn't
   on YouTube Music, its Play button is grey.
+- **An album that is only a name** is looked for by its name and artist, before it plays or opens. YouTube Music often has a hit on its
+  single ("Blinding Lights", not "After Hours"), so a song's own album only counts when it has the same name. An album before a single, and
+  another edition only when the right one isn't there. Not found: its Play button is grey. (Found in the last check: the album page of "After
+  Hours" played the single.)
 - "Show all" has up to 500 rows. The picture is made on the phone and goes through iOS's own share sheet; "Save Image" asks for access once.
 - Home and its mixes still use Vela's own plays only.
 
@@ -220,12 +227,24 @@ later).
 
 ## 0.52.0: Clean-up
 
-No new features. Starts only after Nikola has tested the whole app (24 Dec): the bugs and changes found then come first. Known already:
-- `Player.swift` (3,800 lines) and the player screen are split into smaller parts, once the test results are in.
-- The outdated Apple calls in `MovingCoverMaker.swift` are replaced.
-- Speed and memory with a large history and many playlists.
-- Texts, spacing and menus of the new pages checked against the rest of the app.
-- Old test branches and leftover files, after showing Nikola the list.
+No new features. Nikola's test of 0.49.0 to 0.51.0 found no bugs (24 Dec). **The list below is approved by Nikola
+(24 Dec: "Yes, I approve. Continue."), including deleting the leftovers after the test of 0.52.0.**
+
+1. **Speed with a lot of music.** Measured first with a made-up big library (100 playlists, 20,000 songs, 100,000 imported plays), then only
+   what is slow is changed. Seen in the code already: the weekly backup and the Import music page read the imported history on the main
+   thread, so the app can stop for a moment; at launch all playlists and all own playlist covers are read before the first screen.
+2. **One wording everywhere:** "Liked Songs" (now also "Liked songs"), "Try again" (now also "Retry"), "Autoplay" (now also "AutoPlay"),
+   "Vela" (now also "this app"), one kind of dot between details, one kind of apostrophe. Storage's note names saved songs, too.
+3. **Spacing and menus** of Import and the stats pages compared with the other pages. A visible difference is shown to Nikola before it is changed.
+4. **Finished test tools leave the app:** battery test, stream probe, the readout over Now Playing, the find bar and sheet drag logs. The
+   hidden Debug page and its report stay.
+5. **Unused code goes:** about 15 values and functions that nothing uses.
+6. **`Player.swift` (3,953 lines) becomes about ten files.** Code is only moved, not rewritten. Last step, so that it can be left out.
+7. **Left as they are:** the calls in `MovingCoverMaker.swift` (Apple calls them outdated from iOS 27 on, they still work, and that code
+   caused the loading bug fixed in 0.49.0); `NowPlayingScreen.swift` (803 lines).
+8. **Leftovers, once 0.52.0 is tested:** about 5.8 GB of test recordings and copies in `build/`, the finished branches here and on GitHub,
+   and the unused draft of 0.30.0. IPAs and drawings stay, and one branch with the test tools, for later builds.
+9. **`PLAN.md`** keeps what is true now; the finished builds move to a file of their own.
 
 ## Later: syncing, then the Linux app
 

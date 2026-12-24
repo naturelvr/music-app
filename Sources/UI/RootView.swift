@@ -275,7 +275,6 @@ struct RootView: View {
         typealias C = MyPlaylistValues.Create
         let suggestion = playlists.suggestedName
         return DragSheet(
-            name: "Create playlist",
             frame: CGRect(x: 0, y: C.sheetTop, width: V.canvasWidth, height: C.sheetHeight),
             scrim: 1,
             closeRequest: createCloseRequest,
@@ -304,7 +303,6 @@ struct RootView: View {
         switch sheet {
         case let .add(id):
             DragSheet(
-                name: "Add to playlist",
                 frame: CGRect(x: 0, y: MyPlaylistValues.AddSheet.top, width: V.canvasWidth,
                               height: MyPlaylistValues.AddSheet.height),
                 scrim: MyPlaylistValues.AddSheet.scrim,
@@ -363,7 +361,6 @@ struct RootView: View {
     private func pickerSheet(songs: [Song], source: String) -> some View {
         typealias A = MyPlaylistValues.AddSheet
         return DragSheet(
-            name: "Playlist picker",
             frame: CGRect(x: 0, y: A.top, width: V.canvasWidth, height: A.height),
             scrim: MyPlaylistValues.Picker.scrim,
             closeRequest: sheets.closeRequest,
@@ -434,7 +431,6 @@ private struct DetailsSheetHost: View {
     var body: some View {
         let top = keyboardTop.map { $0 - DetailsSheet.height } ?? DetailsSheet.restTop
         DragSheet(
-            name: "Name & details",
             frame: CGRect(x: M.x, y: top, width: M.width, height: DetailsSheet.height),
             scrim: M.scrim,
             closeRequest: sheets.closeRequest,

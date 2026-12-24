@@ -64,6 +64,19 @@ struct YTMusicSearch: SongSearch, CatalogSearch {
         }
     }
 
+    /// Only the albums, EPs and singles among the results (statistics, 0.51.0).
+    func albums(_ query: String) async throws -> [SearchAlbum] {
+        let answer = try await fetch(["query": query])
+        do {
+            return try BrowseParser.search(answer.data).items.compactMap { item -> SearchAlbum? in
+                guard case let .album(album) = item else { return nil }
+                return album
+            }
+        } catch {
+            throw SearchError.refused(detail: answer.detail + ", not a search answer, " + Self.preview(answer.data))
+        }
+    }
+
     private func open(_ link: PastedLink) async throws -> CatalogResult {
         let start = ContinuousClock.now
         var item: SearchItem?

@@ -9,10 +9,10 @@ enum SearchStrings {
     static let separator = String(localized: "search.separator", defaultValue: "•")
     /// 0.19.0: Search shows more than songs.
     static let noResultsAll = String(localized: "search.noResultsAll", defaultValue: "No results found")
-    static let retry = String(localized: "search.retry", defaultValue: "Retry")
-    static let like = String(localized: "search.like", defaultValue: "Add to Liked songs")
+    static let retry = String(localized: "search.retry", defaultValue: "Try again")
+    static let like = String(localized: "search.like", defaultValue: "Add to Liked Songs")
     static let recentTitle = String(localized: "search.recentTitle", defaultValue: "Recent searches")
     static let removeRecent = String(localized: "search.removeRecent", defaultValue: "Remove from recent searches")
-    static let unlike = String(localized: "search.unlike", defaultValue: "Remove from Liked songs")
+    static let unlike = String(localized: "search.unlike", defaultValue: "Remove from Liked Songs")
     static let searching = String(localized: "search.searching", defaultValue: "Searching")
 }

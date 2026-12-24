@@ -139,7 +139,7 @@ struct StatsItemScreen: View {
         ForEach(Array(page.songs.prefix(kind == .artist ? shown : 100).enumerated()), id: \.element.item) { index, row in
             let song = book.songs[row.item]
             StatsSongRow(song: song, number: index + 1, value: StatsMeasure.plays.text(row),
-                         line: kind == .artist ? song.shown.album ?? song.shown.artist : song.shown.artist, services: services) {
+                         line: kind == .artist ? song.album.map { book.albums[$0].title } ?? song.shown.album ?? song.shown.artist : song.shown.artist, services: services) {
                 services.open(.statsSong(song.key))
             }
         }
@@ -156,15 +156,11 @@ struct StatsItemScreen: View {
     }
 
     private func play(_ edition: Stats.Edition, _ item: Int) {
-        guard let face = face(edition, item) else { return }
-        if kind == .song { return services.playFromStats(face) }
-        let album = edition.book.albums[item]
+        if kind == .song { return services.playFromStats(edition.book.songs[item].shown) }
+        let album = albumRef(edition, item)
         Task {
             var id = album.id
-            if id == nil, let song = await FoundSongs.shared.find(face) {
-                id = song.albumID
-                if id == nil { id = try? await services.browse.links(for: song).albumID }
-            }
+            if id == nil { id = try? await services.browse.albumID(named: album.title, by: album.artist ?? "") }
             guard let id, let page = await services.browse.album(id).value, !page.tracks.isEmpty else {
                 isOff = true
                 return
@@ -174,13 +170,22 @@ struct StatsItemScreen: View {
     }
 
     private func openPage(_ edition: Stats.Edition, _ item: Int) {
-        let song = face(edition, item).flatMap { FoundSongs.shared.song(for: $0) }
-        if kind == .artist {
-            let artist = edition.book.artists[item]
-            services.open(.artist(ArtistRef(id: artist.id, name: artist.name, song: song)))
-        } else {
-            let album = edition.book.albums[item]
-            services.open(.album(AlbumRef(id: album.id ?? song?.albumID, title: album.title, song: song)))
-        }
+        guard kind == .artist else { return services.open(.album(albumRef(edition, item))) }
+        let artist = edition.book.artists[item]
+        services.open(.artist(ArtistRef(id: artist.id, name: artist.name, song: knownSong(edition, item))))
+    }
+
+    /// YouTube Music often has a hit on its single ("Blinding Lights", not "After Hours"): a song only gives the
+    /// album's id if its own album has the same name and isn't named after the song. Else it is looked for by name.
+    private func albumRef(_ edition: Stats.Edition, _ item: Int) -> AlbumRef {
+        let album = edition.book.albums[item]
+        var id = album.id
+        if id == nil, let song = knownSong(edition, item), let title = song.album, !SameSong.isNamedAfter(song.title, album: title),
+           SameSong.albumKey(title, artist: song.artist) == album.key { id = song.albumID }
+        return AlbumRef(id: id, title: album.title, artist: album.artist.map { edition.book.artists[$0].name } ?? "")
+    }
+
+    private func knownSong(_ edition: Stats.Edition, _ item: Int) -> Song? {
+        face(edition, item).flatMap { FoundSongs.shared.song(for: $0) }
     }
 }

@@ -8,9 +8,9 @@ enum SettingsStrings {
     static let cardLabel = String(localized: "settings.card.label", defaultValue: "Your listening")
     static let cardEmptyName = String(localized: "settings.card.emptyName", defaultValue: "Nothing yet")
     static let cardEmptyLine = String(localized: "settings.card.emptyLine", defaultValue: "Play something to see your stats")
-    /// "Top artist · 1,248 plays · 312 songs"
+    /// "Top artist • 1,248 plays • 312 songs"
     static func cardLine(plays: Int, songs: Int) -> String {
-        String(format: String(localized: "settings.card.line", defaultValue: "Top artist · %@ · %@"),
+        String(format: String(localized: "settings.card.line", defaultValue: "Top artist • %@ • %@"),
                self.plays(plays), self.songs(songs))
     }
 
@@ -95,7 +95,7 @@ enum SettingsStrings {
     static let cancel = String(localized: "settings.cancel", defaultValue: "Cancel")
     static let cleared = String(localized: "settings.cleared", defaultValue: "Cache cleared")
     static let storageFoot = String(localized: "settings.storageFoot",
-                                    defaultValue: "Covers, Home and lyrics. Playlists, likes and history are never cleared.")
+                                    defaultValue: "Saved songs, covers, Home and lyrics. Playlists, likes and history are never cleared.")
 
     /// "1 play", "1,248 plays"
     static func plays(_ count: Int) -> String {

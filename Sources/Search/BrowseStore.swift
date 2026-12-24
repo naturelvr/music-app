@@ -31,6 +31,8 @@ final class BrowseStore {
     private(set) var playlists: [String: Load<PlaylistPage>] = [:]
 
     @ObservationIgnored private var links: [String: SongLinks] = [:]
+    /// Ids of albums that were looked for by name.
+    @ObservationIgnored private var named: [String: String] = [:]
     @ObservationIgnored private var running: Set<String> = []
     /// Albums and playlists shown from the phone because they couldn't be loaded; replaced when they can.
     @ObservationIgnored private var fromPhone: Set<String> = []
@@ -124,6 +126,16 @@ final class BrowseStore {
         loadAlbum(id, retry: albums[id]?.value == nil)
         await finished("album " + id)
         return albums[id] ?? .failed(ArtistStrings.loadFailed)
+    }
+
+    /// The id of an album that is only known by name (statistics, 0.51.0); nil: YouTube Music doesn't have it.
+    func albumID(named title: String, by artist: String) async throws -> String? {
+        let name = SameSong.albumKey(title, artist: artist)
+        if let known = named[name] { return known }
+        let found = NamedAlbum.pick(title, by: artist, from: try await YTMusicSearch().albums(title + " " + artist))
+        named[name] = found?.release.id
+        note("album \"\(title)\" by \(artist): \(found.map { "\($0.release.title), \($0.release.id)" } ?? "not found")")
+        return found?.release.id
     }
 
     // MARK: Playlist

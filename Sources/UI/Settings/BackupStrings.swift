@@ -6,17 +6,17 @@ enum BackupStrings {
     static let export = String(localized: "backup.export", defaultValue: "Export backup")
     static let importBackup = String(localized: "backup.import", defaultValue: "Import backup")
     static let foot = String(localized: "backup.foot",
-                             defaultValue: "Playlists, Liked songs, saved albums, history and settings in one file. Importing only adds what's missing.")
+                             defaultValue: "Playlists, Liked Songs, saved albums, history and settings in one file. Importing only adds what’s missing.")
     static let saved = String(localized: "backup.saved", defaultValue: "Backup saved")
     static let importTitle = String(localized: "backup.importTitle", defaultValue: "Import this backup?")
     static let importButton = String(localized: "backup.importButton", defaultValue: "Import")
-    static let failedTitle = String(localized: "backup.failedTitle", defaultValue: "That didn't work")
+    static let failedTitle = String(localized: "backup.failedTitle", defaultValue: "That didn’t work")
     static let ok = String(localized: "backup.ok", defaultValue: "OK")
-    static let exportFailed = String(localized: "backup.exportFailed", defaultValue: "The backup wasn't saved. Try again.")
-    static let notABackup = String(localized: "backup.notABackup", defaultValue: "This file isn't a backup from this app.")
+    static let exportFailed = String(localized: "backup.exportFailed", defaultValue: "The backup wasn’t saved. Try again.")
+    static let notABackup = String(localized: "backup.notABackup", defaultValue: "This file isn’t a backup from Vela.")
     static let newerVersion = String(localized: "backup.newerVersion",
-                                     defaultValue: "This backup was made with a newer version of the app. Update the app first.")
-    static let readFailed = String(localized: "backup.readFailed", defaultValue: "The file couldn't be opened. Try again.")
+                                     defaultValue: "This backup was made with a newer version of Vela. Update Vela first.")
+    static let readFailed = String(localized: "backup.readFailed", defaultValue: "The file couldn’t be opened. Try again.")
 
     /// "Music backup 2026-12-22"
     static func fileName(_ date: Date = Date()) -> String {
@@ -70,7 +70,7 @@ enum BackupStrings {
         var parts = Self.parts(playlists: file.playlists.count, liked: file.liked.count,
                           saved: file.artists.count + file.albums.count + file.savedPlaylists.count)
         if parts.isEmpty { parts = [String(localized: "backup.onlyHistory", defaultValue: "listening history and settings")] }
-        return String(format: String(localized: "backup.importMessage", defaultValue: "From %@: %@. Only what's missing is added."),
+        return String(format: String(localized: "backup.importMessage", defaultValue: "From %@: %@. Only what’s missing is added."),
                       day(file.createdAt), parts.joined(separator: ", "))
     }
 

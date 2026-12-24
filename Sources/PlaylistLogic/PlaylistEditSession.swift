@@ -28,7 +28,6 @@ struct PlaylistEditSession: Equatable, Sendable {
     }
 
     var changed: Bool { order != original }
-    var selectedCount: Int { selected.count }
 
     /// Title: "Edit playlist", "Select items", "N selected".
     enum Title: Equatable, Sendable { case edit, selectItems, selected(Int) }
