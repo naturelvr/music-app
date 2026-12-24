@@ -96,15 +96,25 @@ jobs:
           net() {
             echo "network $(date -u +%H:%M:%S): spotify $(curl -s -m 15 -o /dev/null -w '%{http_code}' https://open.spotify.com/embed/playlist/6qI2GFUaf3GCeecJ3huGxB || true), youtube $(curl -s -m 15 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://music.youtube.com' -d '{"context":{"client":{"clientName":"WEB_REMIX","clientVersion":"1.20261201.01.00","hl":"en","gl":"US"}},"query":"Kill Bill SZA"}' 'https://music.youtube.com/youtubei/v1/search?prettyPrint=false' || true)"
           }
+          # When async work stands still, a look at all threads of the app.
+          watch() {
+            while sleep 5; do
+              C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data 2>/dev/null) || continue
+              grep -q STUCK "$C/Documents/queuetest.txt" 2>/dev/null || continue
+              P=$(pgrep -n -x MusicApp) && sample "$P" 3 -file "$1/stuck.txt" > /dev/null 2>&1
+              return 0
+            done
+          }
           for T in ${{ matrix.tests }}; do
             W=${T#*/test}; O="out/$W"; mkdir -p "$O"
             printf %s "https://open.spotify.com/playlist/6qI2GFUaf3GCeecJ3huGxB" | xcrun simctl pbcopy "$D" || true
             echo "copied: $(xcrun simctl pbpaste "$D" || true)"
             net
             xcrun simctl io "$D" recordVideo --codec h264 --force "$O/video.mov" > /dev/null 2>&1 & V=$!
+            watch "$O" & L=$!
             xcodebuild test-without-building -project MusicApp.xcodeproj -scheme QueueTest -destination "id=$D" -derivedDataPath build \
               -only-testing:"QueueUITests/$T" -resultBundlePath "$RUNNER_TEMP/$W.xcresult" CODE_SIGNING_ALLOWED=NO > "$O/test.log" 2>&1 || true
-            kill -INT $V || true; wait $V || true
+            kill -INT $V || true; wait $V || true; kill $L 2>/dev/null || true
             echo "=== $W"; grep -a -E "Test Case|error:|RESULT" "$O/test.log" | cut -c1-260 || true
             C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data || true)
             mv "$C"/Documents/*.png "$O/" 2>/dev/null || true
