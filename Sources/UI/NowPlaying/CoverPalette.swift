@@ -64,7 +64,7 @@ struct CoverPalette: Equatable, Sendable {
 
     var all: [RGB] { [c1, c2, c3] }
 
-    /// Neutral blue-grey (Nikola): only if extraction fails completely. Same as NowPlayingValues.CoverColours.fallbackC1-3.
+    /// Neutral blue-grey (Nikola): only if extraction fails completely. Exempt from the minimum saturation: meant to be neutral.
     static let fallback = CoverPalette(c1: RGB(hex: 0x8A97A6), c2: RGB(hex: 0x5F6F85), c3: RGB(hex: 0x4D5D70))
 
     static func mix(_ a: CoverPalette, _ b: CoverPalette, _ t: Double) -> CoverPalette {

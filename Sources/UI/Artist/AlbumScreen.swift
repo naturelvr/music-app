@@ -44,7 +44,7 @@ struct AlbumScreen: View {
         return CollectionPage(
             title: album.title, line2: album.artist,
             onLine2: { services.open(.artist(album.artistRef(albumID: id))) },
-            meta: ArtistStrings.kindYearDot(album.kind, album.year), artworkURL: album.artworkURL,
+            meta: ArtistStrings.kindYear(album.kind, album.year), artworkURL: album.artworkURL,
             songs: album.songs(albumID: id),
             isPlaylist: false, isSaved: services.collections.hasAlbum(id), context: album.title, services: services,
             onToggleSave: { services.toggleSaved(subject) },

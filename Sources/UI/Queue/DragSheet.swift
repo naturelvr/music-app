@@ -14,8 +14,6 @@ import UIKit
 /// moves down; then the scroll view's own pan waits for ours to fail, so the two never run together.
 /// `excluded` areas (the Queue's reorder handles) never start it.
 struct DragSheet: UIViewControllerRepresentable {
-    /// "Queue" / "Sleep timer", for the debug log.
-    let name: String
     /// The panel's resting frame in Now Playing's canvas.
     let frame: CGRect
     /// Scrim alpha at rest (0...1).
@@ -214,16 +212,12 @@ final class DragSheetController: UIViewController, UIGestureRecognizerDelegate {
             g.setTranslation(.zero, in: view)
             captureInFlightOffset()
             startOffset = max(offset, 0)
-            SheetDragLog.shared.record(rep.name, "began", 0, v)
         case .changed:
             setOffset(SheetDrag.offset(forTranslation: startOffset + t))
-            SheetDragLog.shared.record(rep.name, "changed", t, v)
         case .ended:
             let decision = SheetDrag.decision(offset: offset, velocity: v, height: height)
-            SheetDragLog.shared.record(rep.name, "ended", t, v, decision.rawValue)
             if decision == .close { close(velocity: v) } else { springBack(velocity: v) }
         case .cancelled, .failed:
-            SheetDragLog.shared.record(rep.name, "cancelled", t, v, SheetDrag.Decision.springBack.rawValue)
             springBack(velocity: 0)
         default:
             break
@@ -258,32 +252,5 @@ final class DragSheetController: UIViewController, UIGestureRecognizerDelegate {
             view = current.superview
         }
         return nil
-    }
-}
-
-/// Debug screen "Sheet drag log": the last 60 pull events, newest first.
-@MainActor
-@Observable
-final class SheetDragLog {
-    static let shared = SheetDragLog()
-    static let capacity = 60
-
-    private(set) var lines: [String] = []
-    @ObservationIgnored private var beganAt: Date?
-    @ObservationIgnored private let clock: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss.SSS"
-        return f
-    }()
-
-    func record(_ panel: String, _ state: String, _ translation: CGFloat, _ velocity: CGFloat, _ decision: String = "") {
-        let now = Date()
-        if state == "began" { beganAt = now }
-        let ms = Int((now.timeIntervalSince(beganAt ?? now) * 1000).rounded())
-        let when = state == "began" ? clock.string(from: now) : "+\(ms) ms"
-        var line = "\(when) \(panel) \(state) y \(String(format: "%.1f", translation)) vy \(String(format: "%.0f", velocity))"
-        if !decision.isEmpty { line += " -> \(decision)" }
-        lines.insert(line, at: 0)
-        if lines.count > Self.capacity { lines.removeLast(lines.count - Self.capacity) }
     }
 }

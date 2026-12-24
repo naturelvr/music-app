@@ -1,7 +1,6 @@
 import Darwin
 import Foundation
 import Observation
-import UIKit
 
 /// Numbers for the hidden debug screen. Nothing here runs in the background:
 /// values are recorded when events happen, and memory is read on demand.
@@ -23,28 +22,12 @@ final class Metrics {
         var wasPrepared: Bool { resolveMs < 50 }
     }
 
-    struct BatteryTest {
-        let startedAt: Date
-        let startLevel: Float
-        var endedAt: Date?
-        var endLevel: Float?
-        var unpluggedThroughout: Bool
-        var peakMemoryMB: Double?
-
-        var hours: Double? { endedAt.map { $0.timeIntervalSince(startedAt) / 3600 } }
-        var percentPerHour: Double? {
-            guard let hours, hours > 0, let endLevel else { return nil }
-            return Double(startLevel - endLevel) * 100 / hours
-        }
-    }
-
     /// Process start to first screen, in ms.
     private(set) var launchMs: Double?
     /// iOS can start the process early ("prewarm"), which inflates launch time.
     private(set) var launchWasPrewarmed = false
     /// Newest first, at most 20.
     private(set) var tapToSound: [TapToSound] = []
-    private(set) var battery: BatteryTest?
     /// Last search that went to the network (cache hits are not recorded).
     private(set) var lastSearch: (query: String, timing: SearchTiming, count: Int)?
     /// Response details of the last search that reached the network (or failed).
@@ -72,8 +55,6 @@ final class Metrics {
     var previousSessionEndedWhilePlaying: Date?
     /// Last state change of that session while it played in the background (song start, buffering, …).
     var previousSessionLastSeen: Date?
-    /// Result of the manual stream probe on the debug screen.
-    var probeResult: String?
     var audioSessionError: String?
 
     func recordLaunch() {
@@ -229,14 +210,6 @@ final class Metrics {
         Self.push(line, to: &queueEvents, limit: 200)
     }
 
-    /// Find bar (0.16.0): on focus on/off and keyboard open/close, page y, bar y, offset and
-    /// keyboard height, newest first, at most 40.
-    private(set) var findBarLog: [String] = []
-
-    func recordFindBar(_ line: String) {
-        Self.push(line, to: &findBarLog, limit: 40)
-    }
-
     /// Lyrics (0.17.0): per song, the query, LRCLIB and YouTube answers and the source used,
     /// newest first, at most 20.
     private(set) var lyricsLog: [String] = []
@@ -272,35 +245,6 @@ final class Metrics {
 
     func recordSearchFailure(query: String, message: String, detail: String) {
         lastSearchDetail = "\"\(query)\" failed: \(message) [\(detail)]"
-    }
-
-    // MARK: Battery test
-    // Reads the level only at start and stop. iOS reports it in 5% steps,
-    // so a test needs about an hour to mean anything.
-
-    var batteryTestRunning: Bool { battery != nil && battery?.endedAt == nil }
-
-    func startBatteryTest() {
-        let device = UIDevice.current
-        device.isBatteryMonitoringEnabled = true
-        battery = BatteryTest(
-            startedAt: Date(),
-            startLevel: device.batteryLevel,
-            unpluggedThroughout: device.batteryState == .unplugged
-        )
-        device.isBatteryMonitoringEnabled = false
-    }
-
-    func stopBatteryTest() {
-        guard var test = battery, test.endedAt == nil else { return }
-        let device = UIDevice.current
-        device.isBatteryMonitoringEnabled = true
-        test.endedAt = Date()
-        test.endLevel = device.batteryLevel
-        test.unpluggedThroughout = test.unpluggedThroughout && device.batteryState == .unplugged
-        test.peakMemoryMB = MemoryProbe.read()?.peakMB
-        device.isBatteryMonitoringEnabled = false
-        battery = test
     }
 
     private static func processStartDate() -> Date? {

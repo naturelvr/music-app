@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// The find bar (0.16.0): one design for every list page (Liked songs, playlist pages, the Add
 /// sheet's Find, later Library).
@@ -34,8 +33,6 @@ struct FindState {
     /// 0.2 s when it ends (the only animation in the scroll/collapse code).
     var pinBlend: Double = 0
     var pinOffset: CGFloat?
-    /// The bar's measured top on screen (debug line).
-    var measuredY: CGFloat = 0
 
     var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -51,7 +48,6 @@ struct FindField: View {
     let placeholder: String
     @Binding var query: String
     var focused: FocusState<Bool>.Binding
-    var onMeasure: ((CGFloat) -> Void)? = nil
 
     private typealias F = MyPlaylistValues.FindBar
 
@@ -79,7 +75,6 @@ struct FindField: View {
                 .allowsHitTesting(false)
         }
         .contentShape(.rect(cornerRadius: F.radius))
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { onMeasure?($0) }
     }
 }
 
@@ -142,26 +137,17 @@ struct RevealSnap: ScrollTargetBehavior {
     }
 }
 
-/// Pin rules and the debug line, applied to the page root.
-/// - Pinned while the field is focused or the query is not empty: the bar never collapses and the
-///   content keeps a minimum height (see `FindState`).
-/// - Debug (Nikola's approval): on focus on/off and keyboard open/close, one line in the debug
-///   screen's "Find bar" section: page y, bar y, offset, keyboard height.
+/// Applied to the page root. While the field is focused or the query is not empty, the bar is pinned: it never
+/// collapses, and the content keeps a minimum height (see `FindState`).
 struct FindPinning: ViewModifier {
-    let screen: String
     let focused: Bool
     let scroll: PageScroll
     @Binding var state: FindState
-    let metrics: Metrics
-
-    @State private var pageY: CGFloat = 0
-    @State private var keyboardHeight: CGFloat = 0
 
     private var pinned: Bool { focused || !state.query.isEmpty }
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { pageY = $0 }
             .onChange(of: pinned) { _, now in
                 if now {
                     var t = Transaction()
@@ -175,27 +161,6 @@ struct FindPinning: ViewModifier {
                     withAnimation(.easeOut(duration: MyPlaylistValues.FindBar.unpinFade)) { state.pinBlend = 0 }
                 }
             }
-            .onChange(of: focused) { _, now in log(now ? "focus on" : "focus off") }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
-                if let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
-                    keyboardHeight = max(0, HomeValues.canvasHeight - frame.minY)
-                }
-                log("keyboard open")
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                keyboardHeight = 0
-                log("keyboard close")
-            }
-    }
-
-    /// Written one main-loop turn later so page and bar belong to the same layout pass.
-    private func log(_ event: String) {
-        Task { @MainActor in
-            await Task.yield()
-            let line = String(format: "%@: %@ | page y %.1f | bar y %.1f | offset %.1f | keyboard h %.1f | pinned %@",
-                              screen, event, pageY, state.measuredY, scroll.offset, keyboardHeight, pinned ? "yes" : "no")
-            metrics.recordFindBar(line)
-        }
     }
 }
 

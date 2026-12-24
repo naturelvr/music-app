@@ -31,7 +31,6 @@ struct ImportPickSheetHost: View {
         if let job = imports.job(id), let answer = job.answers[place] {
             let height = V.height(versions: answer.choices.count)
             DragSheet(
-                name: "Which one is it",
                 frame: CGRect(x: 0, y: HomeValues.canvasHeight - height, width: HomeValues.canvasWidth, height: height),
                 scrim: V.scrim,
                 closeRequest: closeRequest,

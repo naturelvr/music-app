@@ -9,10 +9,10 @@ enum HomeStrings {
     static let newReleases = String(localized: "home.newReleases", defaultValue: "New releases")
 
     /// No plays yet, nothing cached and Home couldn't load.
-    static let loadFailed = String(localized: "home.loadFailed", defaultValue: "Couldn't load Home")
+    static let loadFailed = String(localized: "home.loadFailed", defaultValue: "Couldn’t load Home")
     static let loadFailedDetail = String(localized: "home.loadFailedDetail",
                                          defaultValue: "Check your connection and try again.")
-    static let retry = String(localized: "home.retry", defaultValue: "Retry")
+    static let retry = String(localized: "home.retry", defaultValue: "Try again")
 
     static let tabHome = String(localized: "tab.home", defaultValue: "Home")
     static let tabSearch = String(localized: "tab.search", defaultValue: "Search")

@@ -173,7 +173,6 @@ struct NewPlaylistForSongsSheet: View {
 
     var body: some View {
         DragSheet(
-            name: "Create playlist (picker)",
             frame: CGRect(x: 0, y: C.sheetTop, width: HomeValues.canvasWidth, height: C.sheetHeight),
             scrim: 1,
             closeRequest: sheets.closeRequest,

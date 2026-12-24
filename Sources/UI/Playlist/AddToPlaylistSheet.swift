@@ -134,10 +134,6 @@ struct AddToPlaylistSheet: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { note in
             withAnimation(Self.keyboardAnimation(note)) { keyboardHeight = 0 }
         }
-        .onChange(of: fieldFocused) { _, focused in
-            metrics.recordFindBar(String(format: "Add sheet: focus %@ | field y %.1f | keyboard h %.1f",
-                                         focused ? "on" : "off", fieldTop, keyboardHeight))
-        }
     }
 
     /// The field rides with the keyboard at the keyboard's own duration.

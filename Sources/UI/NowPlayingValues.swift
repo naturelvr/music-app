@@ -42,8 +42,6 @@ enum NowPlayingValues {
         static let maxFramesPerSecond: Double = 30
         /// CSS `ease-in-out` = cubic-bezier(0.42, 0, 0.58, 1), applied per keyframe segment.
         static let easeInOut = (x1: 0.42, y1: 0.0, x2: 0.58, y2: 1.0)
-        /// Base duration (HTML prop `speed`, default 28 s). d2 = round(28 x 1.3) = 36, d3 = round(28 x 1.7) = 48.
-        static let baseDuration: Double = 28
 
         struct Keyframe {
             let x: CGFloat
@@ -96,11 +94,6 @@ enum NowPlayingValues {
     // MARK: - Cover colours (Nikola's rule, not from the mockup)
 
     enum CoverColours {
-        /// Nikola (16 Dec): neutral blue-grey, used only if extraction fails completely.
-        /// Exempt from the minimum saturation on purpose (meant to be neutral).
-        static let fallbackC1 = Color(hex: 0x8A97A6)
-        static let fallbackC2 = Color(hex: 0x5F6F85)
-        static let fallbackC3 = Color(hex: 0x4D5D70)
         /// Nikola (16 Dec): HSB saturation at least 0.5, brightness kept in 0.45...0.85.
         static let minimumSaturation: Double = 0.5
         static let brightnessRange: ClosedRange<Double> = 0.45...0.85
@@ -167,7 +160,6 @@ enum NowPlayingValues {
 
     enum ArtistRow {
         /// Under the title, +2 pt -> y = 576 + 34 + 2 = 612.
-        static let gapBelowTitle: CGFloat = 2
         static let y: CGFloat = 612
         static let x: CGFloat = 25
         static let width: CGFloat = 250 // same right limit as the title

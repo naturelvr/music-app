@@ -180,11 +180,11 @@ enum ImportStrings {
             : String(format: String(localized: "import.playlist.other", defaultValue: "%@ playlists"), SettingsStrings.number(count))
         return String(format: String(localized: "import.playlistsAndSongs", defaultValue: "%@, %@"), lists, SettingsStrings.songs(songs))
     }
-    static let likedSongs = String(localized: "import.likedSongs", defaultValue: "Liked songs")
+    static let likedSongs = String(localized: "import.likedSongs", defaultValue: "Liked Songs")
     static let librarySongs = String(localized: "import.librarySongs", defaultValue: "Songs in your library")
-    /// Apple's and YouTube's library has no likes: "632 songs, for Liked songs"
+    /// Apple's and YouTube's library has no likes: "632 songs, for Liked Songs"
     static func libraryLine(_ songs: Int) -> String {
-        String(format: String(localized: "import.libraryLine", defaultValue: "%@, for Liked songs"), SettingsStrings.songs(songs))
+        String(format: String(localized: "import.libraryLine", defaultValue: "%@, for Liked Songs"), SettingsStrings.songs(songs))
     }
     static let listeningHistory = String(localized: "import.listeningHistory", defaultValue: "Listening history")
     static let onlyAdds = String(localized: "import.onlyAdds",

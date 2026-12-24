@@ -40,7 +40,7 @@ struct LyricsPanel: View {
             case .none:
                 message(String(localized: "lyrics.none", defaultValue: "No lyrics for this song"))
             case .failed:
-                message(String(localized: "lyrics.failed", defaultValue: "Couldn't load lyrics"))
+                message(String(localized: "lyrics.failed", defaultValue: "Couldn’t load lyrics"))
             case .loading:
                 Color.clear
             }

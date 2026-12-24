@@ -101,8 +101,7 @@ struct CollectionPage: View {
 
             CollectionBand(title: title, scroll: scroll, fallback: pageColour)
             if isPlaylist {
-                FindField(placeholder: MyPlaylistStrings.findInPlaylist, query: $find.query, focused: $findFocused,
-                          onMeasure: { find.measuredY = $0 })
+                FindField(placeholder: MyPlaylistStrings.findInPlaylist, query: $find.query, focused: $findFocused)
                     .modifier(CollapsingFindBar(reveal: zone, scroll: scroll, pinBlend: find.pinBlend))
             }
             PageBackButton(action: services.back)
@@ -113,8 +112,7 @@ struct CollectionPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .ignoresSafeArea(.keyboard)
-        .modifier(FindPinning(screen: isPlaylist ? "YouTube playlist" : "Album", focused: findFocused, scroll: scroll,
-                              state: $find, metrics: services.metrics))
+        .modifier(FindPinning(focused: findFocused, scroll: scroll, state: $find))
         .foregroundStyle(A.Colours.text)
         .task(id: artworkURL) { await loadTint() }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
@@ -183,7 +181,7 @@ struct CollectionPage: View {
             if shown.isEmpty, !find.trimmedQuery.isEmpty {
                 FindNoResults()
             } else {
-                Text(ArtistStrings.songsAndLengthDot(songs.count, seconds: seconds))
+                Text(ArtistStrings.songsAndLength(songs.count, seconds: seconds))
                     .font(.system(size: V.footerSize))
                     .foregroundStyle(A.Colours.text.opacity(V.footerOpacity))
                     .padding(.leading, V.sidePadding)

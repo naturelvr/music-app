@@ -18,6 +18,6 @@ struct MixScreen: View {
     /// "30 songs • 1h 58m • New every day".
     private var meta: String {
         let seconds = ArtistLogic.totalSeconds(mix.songs.map(\.duration))
-        return ArtistStrings.songsAndLengthDot(mix.songs.count, seconds: seconds) + " • " + MixStrings.newEveryDay
+        return ArtistStrings.songsAndLength(mix.songs.count, seconds: seconds) + " • " + MixStrings.newEveryDay
     }
 }

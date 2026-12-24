@@ -80,8 +80,7 @@ struct LikedSongsScreen: View {
 
             LikedBand(scroll: scroll)
             // Above the header band: it sits at 115, just under the band's line (0.16.1).
-            FindField(placeholder: PlaylistStrings.findLiked, query: $find.query, focused: $findFocused,
-                      onMeasure: { find.measuredY = $0 })
+            FindField(placeholder: PlaylistStrings.findLiked, query: $find.query, focused: $findFocused)
                 .modifier(CollapsingFindBar(reveal: Self.zone, scroll: scroll, pinBlend: find.pinBlend))
             backButton
             PageMoreButton { PageMenu(subject: .liked, services: services, sort: $sortRaw) }
@@ -91,7 +90,7 @@ struct LikedSongsScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
         .ignoresSafeArea(.keyboard)
-        .modifier(FindPinning(screen: "Liked", focused: findFocused, scroll: scroll, state: $find, metrics: metrics))
+        .modifier(FindPinning(focused: findFocused, scroll: scroll, state: $find))
         .foregroundStyle(V.Colours.text)
         .onAppear { metrics.recordQueueEvent("Liked: \(likes.entries.count) songs") }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in

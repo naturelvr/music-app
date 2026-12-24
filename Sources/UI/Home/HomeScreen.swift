@@ -203,7 +203,7 @@ struct HomeScreen: View {
 
     // MARK: - Failure
 
-    /// Nothing cached and the first piece failed: message and Retry, centred.
+    /// Nothing cached and the first piece failed: message and Try again, centred.
     private var failure: some View {
         VStack(spacing: 0) {
             Text(HomeStrings.loadFailed)
