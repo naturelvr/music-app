@@ -153,7 +153,7 @@ struct MovingCoverRulesTests {
         // One pixel wide, three rows.
         let pixels: [UInt8] = [1, 1, 1, 255, 2, 2, 2, 255, 3, 3, 3, 255]
         let more = MovingFrames.extended(pixels, width: 1, height: 3, to: 5)
-        #expect(more.map { stride(from: 0, to: $0.count, by: 4).map { i in $0[i] } } == [1, 2, 3, 3, 2])
+        #expect(more.map { all in stride(from: 0, to: all.count, by: 4).map { all[$0] } } == [1, 2, 3, 3, 2])
         #expect(MovingFrames.extended(pixels, width: 1, height: 3, to: 7) == nil)
         #expect(MovingFrames.extended(pixels, width: 2, height: 3, to: 5) == nil)
     }
