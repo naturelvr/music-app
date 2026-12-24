@@ -17,6 +17,12 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
 starts on 21 Dec 2026.
 
+## How the next builds are made (Nikola, 24 Dec)
+
+As soon as a build is finished, the next one is started, up to and with 0.52.0. Everything Nikola has to decide is settled before that, so
+nothing is needed in between. After each build Nikola is told what to test. If the results haven't come by the end, there is one
+list of what to test for all of them.
+
 ## 0.47.0 (done, b105; tested by Nikola 24 Dec: "everything works perfectly")
 
 - **DJ** in Settings > Playback > Crossfade: mixes on the beat when two songs fit, otherwise fades.
@@ -151,10 +157,14 @@ Formats: [Google's own description](https://developers.google.com/data-portabili
 2. **It starts with the imported history**, so it knows the taste from the first day.
 3. **Album version instead of the music video**, when autoplay brings a video and YouTube has the song: videos often have
    intros, talking or noises in them. This is what is left of "sound quality", see below.
+   Cause found on 24 Dec: a radio that starts from a music video brings only music videos (3 of 3 tried, 50 of 50 songs); one that starts
+   from a song brings 47 to 50 songs of 50 (5 of 5). YouTube's answer doesn't name the album version, so Vela looks it up before it asks.
 4. The debug report says for each song why it was chosen, and how many autoplay songs were skipped early, week by week.
    That number has to go down, otherwise the rules change.
 
 ## 0.51.0: Full stats
+
+**Drawn on 24 Dec, not approved yet:** `build/mock51/51-1-listening.png` and `51-2-pages.png` (on the laptop only).
 
 In Settings > Your listening, which exists already. No new tab. Drawn first.
 
