@@ -7,8 +7,8 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | Build | What | Waits for |
 |---|---|---|
 | 0.47.0 | DJ in Crossfade, better moving covers, Player setting | Done, tested by Nikola 24 Dec |
-| 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Tested 24 Dec (b109): lock screen and lyrics good; line changes and the mixing look need 0.48.1 |
-| 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history | A real export file of each, to test with |
+| 0.48.0 | Look while mixing, moving cover on the lock screen, better lyrics | Tested 24 Dec (b109): lock screen and lyrics good; line changes and the mixing look are fixed in 0.49.0 |
+| 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | A real export file of each, to test with |
 | 0.50.0 | Autoplay that learns | 0.49.0 |
 | 0.51.0 | Your listening becomes full stats | 0.49.0 |
 | 0.52.0 | Clean-up, no new features | |
@@ -33,6 +33,7 @@ Details: "Ideas after 0.45.0" and "Moving covers after 0.46.0" in `PLAN.md`.
    between the times, the covers blend. Demo in today's Glass player with moving covers: `48-1-mixing.html` (laptop only, 24 Dec).
    The movement of the light is still a guess, until there is a recording of Apple Music.
    - Decided 24 Dec: only for real mixes on the beat. A plain fade stays as it is now, name and cover change at its start.
+     **Changed by Nikola on 24 Dec after testing: on every transition while the DJ is on, also when it only fades. Comes with 0.49.0.**
    - Decided 24 Dec: mini player and lock screen also keep the old song until the end. Next during a mix goes straight to the new song.
    - Claude's choice while coding, told Nikola 24 Dec: going back during a mix means the old song; Pause ends the mix; the incoming song
      is fixed at the top of the queue.
@@ -70,6 +71,8 @@ Sources: [Lastwave](https://github.com/Clash-Projects/LastWaveLyricsAPI) and its
 
 **Decided by Nikola, 24 Dec:** import from Spotify, Apple Music and YouTube Music, all three, and it has to work perfectly, also for the services
 Nikola doesn't use. It replaces the decision in `design/AUDIT-2.md` to leave a Spotify import out.
+
+**Also in this build (Nikola, 24 Dec): the two fixes from 0.48.0**, smooth line changes and the mixing look on every DJ transition. Details in `PLAN.md`.
 
 One new row, "Import music", in Settings. Nothing about it anywhere else in the app. No login to any of them.
 
