@@ -8,7 +8,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 |---|---|---|
 | 0.47.0 | DJ in Crossfade, better moving covers, Player setting | GitHub's Mac |
 | 0.48.0 | DJ finished, moving cover on the lock screen, better lyrics | Nikola's test of 0.47.0; pictures and a recording of the mixing look |
-| 0.49.0 | Import: playlists, liked songs, listening history | An export file to test with |
+| 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history | A real export file of each, to test with |
 | 0.50.0 | Autoplay that learns | 0.49.0 |
 | 0.51.0 | Your listening becomes full stats | 0.49.0 |
 | 0.52.0 | Clean-up, no new features | |
@@ -56,22 +56,46 @@ Sources: [Lastwave](https://github.com/Clash-Projects/LastWaveLyricsAPI) and its
 
 ## 0.49.0: Import
 
-One new row, "Import music", in Settings. Nothing about it anywhere else in the app. It replaces the decision in
-`design/AUDIT-2.md` to leave a Spotify import out.
+**Decided by Nikola, 24 Dec:** import from Spotify, Apple Music and YouTube Music, all three, and it has to work perfectly, also for the services
+Nikola doesn't use. It replaces the decision in `design/AUDIT-2.md` to leave a Spotify import out.
 
-1. **By link:** a public playlist from Spotify, Apple Music, YouTube or YouTube Music. No login. Spotify shows only the
-   first 100 songs this way (tried with 3 playlists), and Vela says so.
-2. **By file:** a playlist as CSV (Exportify), and the files Spotify sends on request: playlists, liked songs, history.
-3. **Finding the songs:** by title, artist and length, album version before music video. First a list: how many were found,
-   and which weren't. Nothing doubtful is added silently. A long import goes on where it stopped when the app was closed.
+One new row, "Import music", in Settings. Nothing about it anywhere else in the app. No login to any of them.
+
+| | Spotify | Apple Music | YouTube Music |
+|---|---|---|---|
+| Public playlist by link | first 100 songs | all songs | all songs |
+| Longer and private playlists | file | make it public for a moment, then by link | link (public or unlisted), or file |
+| Liked songs, library | file | file (library) | file (library) |
+| Listening history | file, with seconds heard | file, with seconds heard | file, without seconds heard |
+
+1. **By link or by file, in one place.** Vela sees by itself which service it is, also when a file was renamed or is still zipped.
+   A guide for each service says where to ask for the file and how long it takes.
+2. **Finding the songs:** by title, artist and length, album version before music video. YouTube's playlist files name the exact
+   song, so nothing has to be searched.
+3. **A list before anything is added:** how many were found, which weren't, and which are doubtful (another length or title). Doubtful ones are
+   never added silently; a tap picks the right one. A long import goes on where it stopped when the app was closed.
 4. **Only adds**, as the backup does: importing twice changes nothing.
-5. **Listening history** goes to its own place beside Vela's log, and into the backup. A play counts from 30 seconds. Vela keeps
-   only song, artist, album, time, seconds heard and how it ended, nothing else from the file. It can be removed
-   again as a whole. Songs from the history aren't looked up on YouTube until they are needed.
+5. **Listening history** goes to its own place beside Vela's log, and into the backup. A play counts from 30 seconds; YouTube's
+   file doesn't say how long, so its plays count without minutes, as Vela's own from before 21 Dec do. Vela keeps only song,
+   artist, album, time, seconds heard and how it ended, nothing else from the file. It can be removed again as a whole. Songs from
+   the history aren't looked up until they are needed.
+6. **A file Vela can't read completely is said so**, with the number of lines left out. Never a half import without a word.
 
-Not in it: signing in to Spotify, Apple Music or Google; keeping playlists up to date; export to other services.
-Apple's and Google's history files only if there is a real one to test with. For Google's it isn't clear
-whether it says how long a song was heard.
+**What "perfectly" means here, and how it is tested before Nikola gets it:**
+- By link: ten public playlists of each service, short and long, in several languages. The number of songs has to be the service's own.
+- Finding: at least 98 of 100 songs right, no wrong one without a mark, on playlists with less known and non-English songs, too.
+- Files: made-up ones in the exact format of each service, with everything known to go wrong in them (missing artists, zero seconds, other names,
+  several files, a file twice). And one real file per service. **Without a real one, that service's file import says "beta".**
+- Not in anybody's hands: songs YouTube Music doesn't have, and the services changing their pages or files. Then the import says so.
+
+Not in it: signing in to a service; keeping playlists up to date; export to other services; Apple's favourites and playlists from
+the export file until a real one shows what is in it.
+
+Tried on 24 Dec: Apple's pages gave all songs of 8 playlists (99 to 120 songs), Spotify's never more than 100, for 3 playlists.
+90 songs of two Spotify playlists, all of them hits: 90 found on YouTube Music with the same title, artist and length (within 3 s), in 20 s.
+Not tried yet: less known songs, other languages, private Apple playlists made public, any real file.
+Formats: [Google's own description](https://developers.google.com/data-portability/schema-reference/youtube), a
+[reader of Apple's and Spotify's files](https://github.com/kevinbaba95/spotify-analyzer), [Spotify's list](https://support.spotify.com/us/article/understanding-my-data/).
 
 ## 0.50.0: Autoplay that learns
 
