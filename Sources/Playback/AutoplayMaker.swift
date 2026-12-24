@@ -120,19 +120,42 @@ enum AutoplayMaker {
 actor SongLookup {
     static let shared = SongLookup()
 
-    /// Nil inside: looked for, there is none.
-    private var known: [String: Song?] = [:]
+    enum Answer: Sendable {
+        case found(Song)
+        /// Looked for, there is none.
+        case nothing
+        /// No internet, or YouTube refused: may be found later.
+        case failed
+    }
+
+    private var known: [String: Answer] = [:]
+    private var nextTurn = ContinuousClock.now
+    private var quietUntil = ContinuousClock.now
+
+    /// Between two names, and after YouTube refused one: asking on would make it refuse everything else too.
+    private static let gap = Duration.milliseconds(100)
+    private static let rest = Duration.seconds(60)
 
     func song(for song: Song) async -> Song? {
+        if case let .found(song) = await look(for: song) { return song }
+        return nil
+    }
+
+    func look(for song: Song) async -> Answer {
         let name = song.videoID.isEmpty ? song.title + "\n" + song.artist : song.videoID
         if let answer = known[name] { return answer }
+        let turn = max(nextTurn, .now)
+        nextTurn = turn + Self.gap
+        try? await Task.sleep(until: turn)
+        if let answer = known[name] { return answer }
+        guard !Task.isCancelled, quietUntil <= .now else { return .failed }
         do {
-            let answer = try await Self.find(song)
-            known[name] = .some(answer)
+            let answer: Answer = try await Self.find(song).map { .found($0) } ?? .nothing
+            known[name] = answer
             return answer
         } catch {
-            // No internet: may be found later.
-            return nil
+            if case .refused? = error as? SearchError { quietUntil = .now + Self.rest }
+            return .failed
         }
     }
 
