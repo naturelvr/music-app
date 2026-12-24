@@ -48,6 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: import, ref: test/import-sim, tests: "ImportTests/testLink ImportTests/testFile ImportTests/testLimit" }
           - { name: autoplay, ref: test/autoplay-sim, tests: "PlayerTests/testAutoplay" }
           - { name: stats, ref: test/stats-sim, tests: "StatsTests/testStats StatsTests/testStatsPages" }
     steps:
@@ -94,6 +95,7 @@ jobs:
         run: |
           for T in ${{ matrix.tests }}; do
             W=${T#*/test}; O="out/$W"; mkdir -p "$O"
+            printf %s "https://open.spotify.com/playlist/6qI2GFUaf3GCeecJ3huGxB" | xcrun simctl pbcopy "$D" || true
             xcrun simctl io "$D" recordVideo --codec h264 --force "$O/video.mov" > /dev/null 2>&1 & V=$!
             xcodebuild test-without-building -project MusicApp.xcodeproj -scheme QueueTest -destination "id=$D" -derivedDataPath build \
               -only-testing:"QueueUITests/$T" -resultBundlePath "$RUNNER_TEMP/$W.xcresult" CODE_SIGNING_ALLOWED=NO > "$O/test.log" 2>&1 || true
