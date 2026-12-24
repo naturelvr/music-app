@@ -31,7 +31,7 @@ struct LyricsPanel: View {
 
     @ViewBuilder
     private var content: some View {
-        let song = player.nowPlaying?.videoID
+        let song = player.shownSong?.videoID
         if song != nil, service.videoID == song {
             switch service.status {
             case let .loaded(lyrics):
@@ -201,7 +201,7 @@ private struct LyricsLines: View {
         self.note = note
         let items = LyricsTiming.items(lyrics)
         self.items = items
-        let first = LyricsSnapshot.make(lyrics, items, time: player.elapsedSeconds)
+        let first = LyricsSnapshot.make(lyrics, items, time: player.shownElapsed)
         _snapshot = State(initialValue: first)
         _held = State(initialValue: first.anchor)
     }
@@ -279,7 +279,7 @@ private struct LyricsLines: View {
     /// nothing else redraws on its ticks.
     private var clock: some View {
         TimelineView(.animation(minimumInterval: running ? 1.0 / 30 : 0.5, paused: !synced)) { _ in
-            let now = LyricsSnapshot.make(lyrics, items, time: player.elapsedSeconds)
+            let now = LyricsSnapshot.make(lyrics, items, time: player.shownElapsed)
             Color.clear
                 .onChange(of: now, initial: true) { (_: LyricsSnapshot, value: LyricsSnapshot) in
                     if snapshot != value { snapshot = value }
@@ -355,7 +355,7 @@ private struct LyricsLines: View {
         Task { @MainActor in
             for delay in [150, 600] {
                 try? await Task.sleep(for: .milliseconds(delay))
-                let now = LyricsSnapshot.make(lyrics, items, time: player.elapsedSeconds)
+                let now = LyricsSnapshot.make(lyrics, items, time: player.shownElapsed)
                 if snapshot != now { snapshot = now }
             }
         }
@@ -394,13 +394,14 @@ private struct LyricsColumn: View, Equatable {
             ForEach(items.indices, id: \.self) { (index: Int) in
                 placedRow(index)
             }
+            credit
         }
         .frame(width: L.Lines.width, alignment: .leading)
         .padding(.leading, L.Lines.x)
         .padding(.top, L.Lines.firstTop - L.Scroll.top)
         // 0.17.3: just enough below the last row for it to reach y 297 (a whole screen let a fling
         // run past the end into a blank screen).
-        .padding(.bottom, NowPlayingValues.canvasHeight - L.Lines.currentTop)
+        .padding(.bottom, NowPlayingValues.canvasHeight - L.Lines.currentTop - L.Credit.height)
         .frame(maxWidth: .infinity, alignment: .leading)
         .coordinateSpace(.named(Self.contentSpace))
         // A tap outside the words: controls on / off (the words take their own taps).
@@ -409,6 +410,26 @@ private struct LyricsColumn: View, Equatable {
     }
 
     nonisolated private static let contentSpace = "lyricsContent"
+
+    /// "Lyrics from …" below the last line (0.48.0), moving and blurred like one more row. A tap opens the
+    /// source's page.
+    private var credit: some View {
+        let source = lyrics.source.credit
+        let isSharp = manual || lyrics.sync == .plain
+        let blur: CGFloat = isSharp ? 0 : CGFloat(LyricsTiming.distanceBlur(items: items, index: items.count, anchor: held))
+        return Link(destination: URL(string: source.address)!) {
+            Text(String(localized: "lyrics.credit", defaultValue: "Lyrics from \(source.name)"))
+                .font(.system(size: L.Credit.fontSize, weight: L.Credit.fontWeight))
+                .foregroundStyle(L.Credit.colour)
+                .frame(height: L.Credit.height, alignment: .leading)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .blur(radius: blur)
+        .animation(blurAnimation, value: blur)
+        .offset(y: glide)
+        .animation(glideAnimation(items.count), value: glide)
+    }
 
     private func placedRow(_ index: Int) -> some View {
         let blur: CGFloat = rowBlur(index)
@@ -488,7 +509,7 @@ private struct LyricsColumn: View, Equatable {
                              reduceMotion: reduceMotion, onWord: seek)
                 } else {
                     StillLine(line: line, style: style,
-                              colour: state == .upcoming ? L.Lines.dim : L.Lines.sung, onWord: seek)
+                              colour: state == .upcoming ? L.Lines.dim : L.Lines.sung, fades: lyrics.sync == .line, onWord: seek)
                 }
             }
             .frame(width: L.Lines.width, alignment: .leading)
@@ -536,6 +557,8 @@ private struct StillLine: View {
     let line: LyricLine
     let style: LyricsTextStyle
     let colour: Color
+    /// Line timing: the line whose turn it is fades to white (0.48.0).
+    let fades: Bool
     let onWord: () -> Void
 
     var body: some View {
@@ -545,6 +568,7 @@ private struct StillLine: View {
                 Text(pieces.groups[g].map { pieces.texts[$0] }.joined())
                     .font(style.font)
                     .foregroundStyle(colour)
+                    .animation(fades ? .easeOut(duration: LyricsValues.Lines.startFade) : nil, value: colour)
                     .contentShape(.rect)
                     .onTapGesture { onWord() }
             }
@@ -568,7 +592,7 @@ private struct SungLine: View {
     var body: some View {
         let pieces = LyricsTiming.pieces(lyrics.lines[lineIndex])
         TimelineView(.animation(paused: !running)) { _ in
-            let time: Double = player.elapsedSeconds
+            let time: Double = player.shownElapsed
             WordFlow(spacing: style.spaceWidth, rowHeight: style.lineHeight) {
                 ForEach(pieces.groups.indices, id: \.self) { (g: Int) in
                     HStack(spacing: 0) {
@@ -629,7 +653,7 @@ private struct DotsRow: View {
         Group {
             if shown {
                 TimelineView(.animation(paused: !running)) { context in
-                    let state = LyricsTiming.dots(start: start, end: end, time: player.elapsedSeconds)
+                    let state = LyricsTiming.dots(start: start, end: end, time: player.shownElapsed)
                     let clock: Double = context.date.timeIntervalSinceReferenceDate
                     let phase: Double = clock.truncatingRemainder(dividingBy: L.Dots.breathePeriod) / L.Dots.breathePeriod
                     let breathe: CGFloat = running && !reduceMotion ? CGFloat((1 - cos(2 * Double.pi * phase)) / 2) : 0

@@ -4,7 +4,7 @@ import Foundation
 enum LyricsParsing {
     /// Bump whenever parsing or `Lyrics` changes: the cache keeps parsed lyrics in a folder named
     /// with it, so old results are never shown (0.17.3; 0.17.1's cache hid 0.17.2's bracket split).
-    static let version = 3
+    static let version = 4
 
     // MARK: LRC
 
@@ -281,7 +281,7 @@ enum LyricsParsing {
     }
 
     /// Brackets off the first and last pieces; empty pieces dropped.
-    private static func unbracket(_ words: [LyricWord]) -> [LyricWord] {
+    static func unbracket(_ words: [LyricWord]) -> [LyricWord] {
         var words = words
         if let first = words.first {
             words[0] = LyricWord(text: String(first.text.drop { $0 == "(" }), start: first.start,
@@ -292,6 +292,11 @@ enum LyricsParsing {
                                                start: last.start, spaceAfter: last.spaceAfter)
         }
         return words.filter { !$0.text.isEmpty }
+    }
+
+    /// The line the pieces make.
+    static func text(_ words: [LyricWord]) -> String {
+        words.map { $0.text + ($0.spaceAfter ? " " : "") }.joined().trimmingCharacters(in: .whitespaces)
     }
 
     // MARK: Plain text

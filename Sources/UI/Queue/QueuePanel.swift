@@ -17,7 +17,8 @@ struct QueuePanel: View {
     private typealias L = QueueValues.List
 
     var body: some View {
-        let upcoming = player.shownUpcoming
+        let upcoming = player.listedUpcoming
+        let canClear = !player.shownUpcoming.isEmpty
         let shown = Array(upcoming.prefix(window))
         ZStack(alignment: .topLeading) {
             Color.clear.allowsHitTesting(false)
@@ -26,6 +27,7 @@ struct QueuePanel: View {
             QueueListView(
                 ids: shown.map(\.id),
                 entries: Dictionary(shown.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
+                fixedID: player.mixing == nil ? nil : player.currentEntry?.id,
                 look: look,
                 onTap: { player.playFromQueue($0) },
                 onRemove: { id in
@@ -41,7 +43,7 @@ struct QueuePanel: View {
         .frame(width: HomeValues.canvasWidth, height: HomeValues.canvasHeight, alignment: .topLeading)
         .onAppear {
             look.highlight = highlight.bright.color
-            look.canClear = !upcoming.isEmpty
+            look.canClear = canClear
             look.onClear = { [player] in
                 player.clearQueue()
                 Haptics.light()
@@ -50,7 +52,7 @@ struct QueuePanel: View {
         .onChange(of: highlight) { _, new in
             withAnimation(.easeInOut(duration: NowPlayingValues.Motion.highlightFade)) { look.highlight = new.bright.color }
         }
-        .onChange(of: upcoming.isEmpty) { _, empty in look.canClear = !empty }
+        .onChange(of: canClear) { _, canClear in look.canClear = canClear }
     }
 
     private var buttons: some View {

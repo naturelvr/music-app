@@ -234,7 +234,7 @@ struct ArtistScreen: View {
         let all = allTop(page, id: id)
         if !all.isEmpty {
             let shown = Array(all.prefix(showLong ? ArtistLogic.popularLong : ArtistLogic.popularShort))
-            let currentID = services.player.nowPlaying?.videoID
+            let currentID = services.player.shownSong?.videoID
             VStack(alignment: .leading, spacing: 0) {
                 PageSectionTitle(title: ArtistStrings.popular)
                 ForEach(Array(shown.enumerated()), id: \.element.videoID) { index, track in

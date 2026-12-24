@@ -104,6 +104,16 @@ enum LyricsValues {
         /// A sung line stays white and fades to 35 % over 0.3 s (v2, from the recording).
         static let doneOpacity: Double = 0.35
         static let doneFade: Double = 0.3
+        /// Line timing: the next line fades to white (0.48.0, `48-2-line-change.html`).
+        static let startFade: Double = 0.3
+    }
+
+    /// "Lyrics from …" below the last line (0.48.0). In the space every line has below it already.
+    enum Credit {
+        static let fontSize: CGFloat = 13
+        static let fontWeight: Font.Weight = .medium
+        static let height: CGFloat = 32
+        static let colour = Color(hex: 0xF4F6F7, opacity: 0.45)
     }
 
     /// Background vocals (v2): small, 3 pt under their line (estimated from the recording).

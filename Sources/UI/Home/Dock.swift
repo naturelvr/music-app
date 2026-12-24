@@ -76,14 +76,14 @@ struct NativeMiniPlayer: View {
     var body: some View {
         let inline = placement == .inline
         HStack(spacing: A.gap) {
-            CoverArt(url: player.nowPlaying?.artworkURL, size: inline ? A.inlineCoverSize : A.coverSize)
+            CoverArt(url: player.shownSong?.artworkURL, size: inline ? A.inlineCoverSize : A.coverSize)
                 .clipShape(.circle) // 0.34.1, Nikola
             VStack(alignment: .leading, spacing: 0) {
-                ScrollingName(text: HomeLayout.shortTitle(player.nowPlaying?.title ?? player.currentEntry?.title ?? ""),
+                ScrollingName(text: HomeLayout.shortTitle(player.shownSong?.title ?? player.shownEntry?.title ?? ""),
                               runs: !isCovered && scenePhase == .active)
                     .font(.system(size: M.titleSize, weight: M.titleWeight))
                 if !inline {
-                    Text(player.problem.map(PlaybackStrings.short) ?? player.nowPlaying?.artist ?? "")
+                    Text(player.problem.map(PlaybackStrings.short) ?? player.shownSong?.artist ?? "")
                         .font(.system(size: M.artistSize, weight: M.artistWeight))
                         .foregroundStyle(player.problem == nil ? HomeValues.Colours.textSecondary : HomeValues.Colours.textMain)
                         .lineLimit(1)

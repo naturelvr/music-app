@@ -15,12 +15,14 @@ import UIKit
 struct QueueListView: UIViewRepresentable {
     let ids: [UUID]
     let entries: [UUID: QueueEntry]
+    /// The song a mix is bringing in (0.48.0): it stays on top.
+    let fixedID: UUID?
     /// Colours and Clear, read by the cells themselves.
     let look: QueueLook
     let onTap: (UUID) -> Void
     /// Swiped away (0.26.0).
     let onRemove: (UUID) -> Void
-    /// The row with this ID was dropped at this position of the shown list (0 = next).
+    /// The row with this ID was dropped at this position of the shown list (0 = next; the fixed row doesn't count).
     let onMove: (UUID, Int) -> Void
     /// Scrolled near the end of the rows shown so far.
     let onNearEnd: () -> Void
@@ -178,7 +180,7 @@ struct QueueListView: UIViewRepresentable {
         // MARK: Swipe to remove
 
         private func swipeActions(at indexPath: IndexPath) -> UISwipeActionsConfiguration? {
-            guard !moving, let id = dataSource?.itemIdentifier(for: indexPath), id != headerID else { return nil }
+            guard !moving, let id = dataSource?.itemIdentifier(for: indexPath), id != headerID, id != rep?.fixedID else { return nil }
             let remove = UIContextualAction(style: .destructive, title: nil) { [weak self] _, _, done in
                 guard let self, let dataSource = self.dataSource else { return done(false) }
                 var snapshot = dataSource.snapshot()
@@ -230,7 +232,9 @@ struct QueueListView: UIViewRepresentable {
                             targetIndexPathForMoveOfItemFromOriginalIndexPath originalIndexPath: IndexPath,
                             atCurrentIndexPath currentIndexPath: IndexPath,
                             toProposedIndexPath proposedIndexPath: IndexPath) -> IndexPath {
-            proposedIndexPath.section == Part.header ? IndexPath(item: 0, section: Part.songs) : proposedIndexPath
+            let first = rep?.fixedID.flatMap { dataSource?.indexPath(for: $0) } == nil ? 0 : 1
+            return proposedIndexPath.section == Part.header || proposedIndexPath.item < first
+                ? IndexPath(item: first, section: Part.songs) : proposedIndexPath
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -246,7 +250,8 @@ struct QueueListView: UIViewRepresentable {
                 let v = pan.velocity(in: view)
                 if abs(v.x) > abs(v.y) { return false }
             }
-            return view.indexPathForItem(at: start)?.section == Part.songs
+            guard let place = view.indexPathForItem(at: start), place.section == Part.songs else { return false }
+            return dataSource?.itemIdentifier(for: place) != rep?.fixedID
         }
 
         @objc private func handlePan(_ pan: UIPanGestureRecognizer) {
@@ -314,7 +319,9 @@ struct QueueListView: UIViewRepresentable {
                 case let .remove(_, element, _): element
                 }
             }) else { return }
+            // A mix may have begun or ended under the finger.
             let order = transaction.finalSnapshot.itemIdentifiers(inSection: Part.songs)
+                .filter { $0 == id || $0 != rep?.fixedID && rep?.entries[$0] != nil }
             guard let to = order.firstIndex(of: id) else { return }
             rep?.onMove(id, to)
         }

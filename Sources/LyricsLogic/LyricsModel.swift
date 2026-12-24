@@ -28,7 +28,7 @@ struct LyricLine: Equatable, Sendable, Codable {
 
 /// How the lyrics are timed, best first.
 enum LyricsSync: String, Equatable, Sendable, Codable {
-    /// Every word has a start time (LRCLIB `lyricsfile` with `lines[].words`).
+    /// Every word has a start time.
     case word
     /// Every line has a start time (LRC).
     case line
@@ -36,12 +36,26 @@ enum LyricsSync: String, Equatable, Sendable, Codable {
     case plain
 }
 
-/// Where the lyrics came from (debug screen).
-enum LyricsSource: String, Equatable, Sendable, Codable {
+/// Where the lyrics came from: the debug screen, and "Lyrics from …" below the last line (0.48.0).
+enum LyricsSource: String, Equatable, Sendable, Codable, CaseIterable {
+    case betterWord = "Better Lyrics word sync"
+    case betterLine = "Better Lyrics line sync"
     case lrclibWord = "LRCLIB word sync"
     case lrclibLine = "LRCLIB line sync"
+    case lastwaveWord = "Lastwave word sync"
+    case lastwaveLine = "Lastwave line sync"
     case youtube = "YouTube Music"
     case lrclibPlain = "LRCLIB plain"
+
+    /// The name to show and the page it leads to. Lastwave asks for exactly this, Better Lyrics would like it.
+    var credit: (name: String, address: String) {
+        switch self {
+        case .betterWord, .betterLine: ("Better Lyrics", "https://better-lyrics.boidu.dev")
+        case .lrclibWord, .lrclibLine, .lrclibPlain: ("LRCLIB", "https://lrclib.net")
+        case .lastwaveWord, .lastwaveLine: ("Lastwave Lyrics", "https://clashgram.org")
+        case .youtube: ("YouTube Music", "https://music.youtube.com")
+        }
+    }
 }
 
 struct Lyrics: Equatable, Sendable, Codable {

@@ -1,4 +1,5 @@
-import Foundation
+import AVFoundation
+import UIKit
 
 /// An album's moving cover on the phone.
 struct MovingCover: Equatable, Sendable {
@@ -8,7 +9,7 @@ struct MovingCover: Equatable, Sendable {
     /// Only the video's first seconds, shown until all of it is there (0.47.0). Without blurred copies.
     var isStart = false
 
-    var video: URL { folder.appending(path: "cover.mp4") }
+    var video: URL { folder.appending(path: MovingCovers.videoName) }
 
     /// The blurred copy for behind lyrics and queue; nil for Still. Off the main thread.
     func frames(for style: MovingCoverStyle) async -> MovingFrames? {
@@ -37,8 +38,9 @@ struct MovingCover: Equatable, Sendable {
 
 /// Moving album covers from Apple Music (0.46.0): found by album or by song (`MovingCoverSource`), loaded on
 /// Wi-Fi and mobile data, one folder per album. In three steps (0.47.0): `find` only asks which album has one,
-/// `start` loads the first seconds, `whole` the rest. Without a match, or when anything fails, the still cover
-/// stays. In Caches: iOS may remove them when the phone runs low on space.
+/// `start` loads the first seconds, `whole` the rest. The lock screen only needs the `video` (0.48.0). Without a
+/// match, or when anything fails, the still cover stays. In Caches: iOS may remove them when the phone runs low
+/// on space.
 actor MovingCovers {
     static let shared = MovingCovers()
 
@@ -58,6 +60,9 @@ actor MovingCovers {
     private static let indexFile = folder.appending(path: "index.json", directoryHint: .notDirectory)
     /// A file's modification date is when the cover was last shown.
     private static let infoName = "info.json"
+    fileprivate static let videoName = "cover.mp4"
+    /// The video's first picture, for the lock screen (0.48.0).
+    private static let pictureName = "first.jpg"
     private static let maxBytes = 60_000_000
     /// Albums that are asked for a moving cover: with the same name, and with the same song.
     private static let maxNamed = 3
@@ -84,6 +89,11 @@ actor MovingCovers {
         var errorDescription: String? { "Apple asked for a break" }
     }
 
+    struct Video: Sendable {
+        var file: URL?
+        var note: String?
+    }
+
     private struct Start: Sendable {
         let cover: MovingCover
         let file: MovingCoverSource.File
@@ -105,6 +115,7 @@ actor MovingCovers {
     private var playlists: [Int: URL] = [:]
     /// The newest last.
     private var starts: [(id: Int, task: Task<Start, any Error>)] = []
+    private var videos: [Int: Task<Video, any Error>] = [:]
     private var wholes: [Int: Task<Answer, Never>] = [:]
     private var failures: [String: Int] = [:]
     private var quietUntil: ContinuousClock.Instant?
@@ -249,7 +260,7 @@ actor MovingCovers {
         if let running = starts.first(where: { $0.id == id }) { return running.task }
         let task = Task(priority: .userInitiated) { try await loadStart(id) }
         starts.append((id, task))
-        while starts.count > Self.maxStarts, let old = starts.firstIndex(where: { wholes[$0.id] == nil && $0.id != id }) {
+        while starts.count > Self.maxStarts, let old = starts.firstIndex(where: { videos[$0.id] == nil && $0.id != id }) {
             starts[old].task.cancel()
             try? FileManager.default.removeItem(at: Self.startPlace(starts[old].id))
             starts.remove(at: old)
@@ -272,7 +283,7 @@ actor MovingCovers {
         let folder = Self.startPlace(id)
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let video = folder.appending(path: "cover.mp4", directoryHint: .notDirectory)
+        let video = folder.appending(path: Self.videoName, directoryHint: .notDirectory)
         try data.write(to: video)
         let info = try await MovingCoverMaker.info(ofStart: video, seconds: file.firstSeconds)
         return Start(cover: MovingCover(albumID: id, info: info, folder: folder, isStart: true), file: file)
@@ -291,54 +302,109 @@ actor MovingCovers {
 
     // MARK: 3. All of it
 
+    /// The whole video alone, saved on the phone (0.48.0). Works with the phone locked, when iOS lets no app
+    /// read its pictures.
+    func video(_ id: Int) async -> Video {
+        if let file = Self.savedVideo(id) { return Video(file: file) }
+        let isNew = videos[id] == nil
+        guard let task = await videoTask(id) else { return Video() }
+        do {
+            let video = try await task.value
+            return Video(file: video.file, note: isNew ? video.note : nil)
+        } catch {
+            return Video(note: isNew ? failed("Moving cover \(id)", error) : nil)
+        }
+    }
+
+    private func videoTask(_ id: Int) async -> Task<Video, any Error>? {
+        if let running = videos[id] { return running }
+        guard let start = await startTask(id) else { return nil }
+        if let running = videos[id] { return running }
+        let task = Task(priority: .utility) { try await loadVideo(id, start) }
+        videos[id] = task
+        Task {
+            _ = await task.result
+            if videos[id] == task { videos[id] = nil }
+        }
+        return task
+    }
+
+    private func loadVideo(_ id: Int, _ start: Task<Start, any Error>) async throws -> Video {
+        let began = ContinuousClock.now
+        do {
+            let start = try await start.value
+            let file = start.file
+            let manager = FileManager.default
+            let loading = URL.temporaryDirectory.appending(path: "MovingCover-\(UUID().uuidString).mp4", directoryHint: .notDirectory)
+            defer { try? manager.removeItem(at: loading) }
+            // Nothing is loaded twice: the first part, then the rest.
+            try manager.copyItem(at: start.cover.video, to: loading)
+            if file.bytes > file.firstBytes {
+                let rest = try await part(of: file, from: file.firstBytes, to: file.bytes)
+                let handle = try FileHandle(forWritingTo: loading)
+                defer { try? handle.close() }
+                try handle.seekToEnd()
+                try handle.write(contentsOf: rest)
+            }
+            try Task.checkCancellation()
+            let place = Self.place(id)
+            try? manager.removeItem(at: place)
+            try manager.createDirectory(at: place, withIntermediateDirectories: true)
+            let video = place.appending(path: Self.videoName, directoryHint: .notDirectory)
+            try manager.moveItem(at: loading, to: video)
+            let removed = tidy(keeping: id)
+            return Video(file: video, note: "Moving cover \(id): \(file.bytes / 1024) KB, rest loaded in \(Self.took(since: began))"
+                + (removed.isEmpty ? "" : ", \(removed.count) old ones removed"))
+        } catch {
+            starts.removeAll { $0.id == id }
+            throw error
+        }
+    }
+
+    /// The first picture of a cover whose video, or its first part, is there. Nil when it can't be read, as
+    /// may happen with the phone locked.
+    func firstPicture(_ id: Int) async -> UIImage? {
+        let file = Self.place(id).appending(path: Self.pictureName, directoryHint: .notDirectory)
+        if let data = try? Data(contentsOf: file), let saved = UIImage(data: data) { return saved }
+        let whole = Self.savedVideo(id)
+        let begun = Self.startPlace(id).appending(path: Self.videoName, directoryHint: .notDirectory)
+        guard let picture = await MovingCoverMaker.firstPicture(of: whole ?? begun) else { return nil }
+        if whole != nil { try? picture.jpegData(compressionQuality: 0.9)?.write(to: file, options: .atomic) }
+        return picture
+    }
+
     /// The whole video with its blurred copies, saved on the phone.
     func whole(_ id: Int) async -> Answer {
         if let cover = Self.cover(id) { return Answer(cover: cover) }
         if let running = wholes[id] { return Answer(cover: await running.value.cover) }
-        guard let start = await startTask(id) else { return Answer() }
-        if let running = wholes[id] { return Answer(cover: await running.value.cover) }
-        let task = Task(priority: .utility) { await finish(id, start) }
+        var video: Task<Video, any Error>?
+        if Self.savedVideo(id) == nil {
+            video = await videoTask(id)
+            guard video != nil else { return Answer() }
+            if let running = wholes[id] { return Answer(cover: await running.value.cover) }
+        }
+        let task = Task(priority: .utility) { await finish(id, video) }
         wholes[id] = task
         let answer = await task.value
         if wholes[id] == task { wholes[id] = nil }
         return answer
     }
 
-    private func finish(_ id: Int, _ start: Task<Start, any Error>) async -> Answer {
+    private func finish(_ id: Int, _ video: Task<Video, any Error>?) async -> Answer {
         let began = ContinuousClock.now
-        let name = "Moving cover \(id)"
         do {
-            let start = try await start.value
-            let file = start.file
-            let manager = FileManager.default
-            let folder = URL.temporaryDirectory.appending(path: "MovingCover-\(UUID().uuidString)", directoryHint: .isDirectory)
-            try manager.createDirectory(at: folder, withIntermediateDirectories: true)
-            defer { try? manager.removeItem(at: folder) }
-            let video = folder.appending(path: "cover.mp4", directoryHint: .notDirectory)
-            // Nothing is loaded twice: the first part, then the rest.
-            try manager.copyItem(at: start.cover.video, to: video)
-            if file.bytes > file.firstBytes {
-                let rest = try await part(of: file, from: file.firstBytes, to: file.bytes)
-                let handle = try FileHandle(forWritingTo: video)
-                defer { try? handle.close() }
-                try handle.seekToEnd()
-                try handle.write(contentsOf: rest)
-            }
-            let loaded = Self.took(since: began)
-            let made = try await MovingCoverMaker.make(from: video)
+            let loaded = try await video?.value
+            guard let file = loaded?.file ?? Self.savedVideo(id) else { throw Failed(errorDescription: "the video is gone") }
+            let made = try await MovingCoverMaker.make(from: file)
             try Task.checkCancellation()
+            let folder = Self.place(id)
             try made.soft.write(to: folder.appending(path: MovingCover.softName))
             try made.vivid.write(to: folder.appending(path: MovingCover.vividName))
-            try JSONEncoder().encode(made.info).write(to: folder.appending(path: Self.infoName))
-            try manager.createDirectory(at: Self.folder, withIntermediateDirectories: true)
-            try? manager.removeItem(at: Self.place(id))
-            try manager.moveItem(at: folder, to: Self.place(id))
-            let removed = tidy(keeping: id)
-            return Answer(cover: Self.cover(id), note: "\(name): \(file.bytes / 1024) KB, rest loaded in \(loaded), ready after \(Self.took(since: began))"
-                + (removed.isEmpty ? "" : ", \(removed.count) old ones removed"))
+            // Last: with it the cover counts as complete.
+            try JSONEncoder().encode(made.info).write(to: folder.appending(path: Self.infoName), options: .atomic)
+            return Answer(cover: Self.cover(id), note: (loaded?.note ?? "Moving cover \(id)") + ", ready after \(Self.took(since: began))")
         } catch {
-            starts.removeAll { $0.id == id }
-            return Answer(note: failed(name, error))
+            return Answer(note: failed("Moving cover \(id)", error))
         }
     }
 
@@ -348,9 +414,11 @@ actor MovingCovers {
     func stopLoading() {
         searches.values.forEach { $0.cancel() }
         starts.forEach { $0.task.cancel() }
+        videos.values.forEach { $0.cancel() }
         wholes.values.forEach { $0.cancel() }
         searches = [:]
         starts = []
+        videos = [:]
         wholes = [:]
     }
 
@@ -375,8 +443,8 @@ actor MovingCovers {
         if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return nil }
         if error is Refused {
             quietUntil = .now + Self.pause
-        } else if !(error is URLError) {
-            // A weak connection isn't the album's fault: it may try again.
+        } else if !(error is URLError), (error as? AVError)?.code != .operationInterrupted {
+            // A weak connection or a locked phone isn't the album's fault: it may try again.
             failures[name, default: 0] += 1
         }
         return "\(name) failed: \(error.localizedDescription)"
@@ -423,8 +491,13 @@ actor MovingCovers {
         guard let data = try? Data(contentsOf: folder.appending(path: infoName)),
               let info = try? JSONDecoder().decode(MovingCoverInfo.self, from: data),
               info.version == MovingCoverInfo.currentVersion else { return nil }
-        let cover = MovingCover(albumID: id, info: info, folder: folder)
-        return FileManager.default.fileExists(atPath: cover.video.path(percentEncoded: false)) ? cover : nil
+        return savedVideo(id) == nil ? nil : MovingCover(albumID: id, info: info, folder: folder)
+    }
+
+    /// The whole video; its blurred copies may still be missing.
+    private static func savedVideo(_ id: Int) -> URL? {
+        let file = place(id).appending(path: videoName, directoryHint: .notDirectory)
+        return FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) ? file : nil
     }
 
     private func remember(_ key: String, _ id: Int?) {
@@ -441,7 +514,7 @@ actor MovingCovers {
             let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
             let files = (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? []
             let bytes = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: keys).fileSize) ?? 0) }
-            let info = files.first { $0.lastPathComponent == Self.infoName }
+            let info = files.first { $0.lastPathComponent == Self.infoName } ?? files.first { $0.lastPathComponent == Self.videoName }
             let used = try? info?.resourceValues(forKeys: keys).contentModificationDate
             return .init(albumID: id, bytes: bytes, lastUsed: used ?? .distantPast)
         }

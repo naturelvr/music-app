@@ -6,6 +6,8 @@ struct BlendingCover: View {
     let image: UIImage?
     /// Off while nobody looks (screen locked, player closed): the picture is simply replaced.
     let blends: Bool
+    /// Seconds for the whole way. Long in a mix (0.48.0); when it gets shorter on the way, the rest goes quickly.
+    var duration = NowPlayingValues.Motion.coverBlend
     var interpolation: Image.Interpolation = .medium
 
     private struct Layer: Identifiable {
@@ -30,21 +32,28 @@ struct BlendingCover: View {
             }
         }
         .onChange(of: image, initial: true) { _, new in show(new) }
+        .onChange(of: duration) { old, new in
+            // The same picture once more on top: a fade that runs can't be made faster.
+            if new < old, layers.count > 1, let image, image === layers.last?.image { add(image) }
+        }
     }
 
     private func show(_ new: UIImage?) {
-        let fade = Animation.easeInOut(duration: NowPlayingValues.Motion.coverBlend)
         guard let new else {
-            withAnimation(blends ? fade : nil) { layers = [] }
+            withAnimation(blends ? .easeInOut(duration: duration) : nil) { layers = [] }
             return
         }
         guard new !== layers.last?.image else { return }
+        add(new)
+    }
+
+    private func add(_ new: UIImage) {
         let layer = Layer(image: new)
         guard blends, !layers.isEmpty else {
             layers = [layer]
             return
         }
-        withAnimation(fade) {
+        withAnimation(.easeInOut(duration: duration)) {
             layers.append(layer)
         } completion: {
             // Covered now: everything below goes, without a fade.

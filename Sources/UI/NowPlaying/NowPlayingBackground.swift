@@ -12,6 +12,8 @@ struct NowPlayingBackground: View {
     let running: Bool
     let reduceMotion: Bool
     let palette: CoverPalette
+    /// Seconds from one song's colours to the next in a mix (0.48.0); nil: as always.
+    let blend: Double?
 
     private typealias B = NowPlayingValues.Background
 
@@ -58,12 +60,12 @@ struct NowPlayingBackground: View {
         .onChange(of: palette) { _, new in
             // Colours that are known when the player opens are there at once (0.39.0).
             let opening = openedAt.map { -$0.timeIntervalSinceNow < 0.1 } ?? true
-            fade.change(to: new, at: Date(), instant: reduceMotion || opening)
+            fade.change(to: new, at: Date(), over: blend ?? B.colourCrossFade, instant: reduceMotion || opening)
             fadeChanges += 1
         }
         .task(id: fadeChanges) {
             guard fadeChanges > 0 else { return }
-            try? await Task.sleep(for: .seconds(B.colourCrossFade + 0.1))
+            try? await Task.sleep(for: .seconds(fade.duration + 0.1))
             fadeEnds += 1
         }
         .accessibilityHidden(true)
@@ -94,6 +96,7 @@ struct ColourFade {
     private var from: CoverPalette
     private var to: CoverPalette
     private var start: Date = .distantPast
+    private(set) var duration = NowPlayingValues.Background.colourCrossFade
 
     init(palette: CoverPalette) {
         from = palette
@@ -101,19 +104,20 @@ struct ColourFade {
     }
 
     func isFading(at date: Date) -> Bool {
-        date.timeIntervalSince(start) < NowPlayingValues.Background.colourCrossFade
+        date.timeIntervalSince(start) < duration
     }
 
     func palette(at date: Date) -> CoverPalette {
-        let p = date.timeIntervalSince(start) / NowPlayingValues.Background.colourCrossFade
+        let p = date.timeIntervalSince(start) / duration
         guard p < 1 else { return to }
         // CSS `ease` = cubic-bezier(0.25, 0.1, 0.25, 1).
         return .mix(from, to, CubicBezier.value(max(p, 0), x1: 0.25, y1: 0.1, x2: 0.25, y2: 1))
     }
 
-    mutating func change(to new: CoverPalette, at date: Date, instant: Bool) {
+    mutating func change(to new: CoverPalette, at date: Date, over seconds: Double, instant: Bool) {
         from = instant ? new : palette(at: date)
         to = new
+        duration = seconds
         start = instant ? .distantPast : date
     }
 }

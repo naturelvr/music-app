@@ -151,7 +151,7 @@ struct AddToPlaylistSheet: View {
     private var list: some View {
         let inPlaylist = Set(playlist?.songs.map(\.videoId) ?? [])
         let rows = songs
-        let current = player.nowPlaying?.videoID
+        let current = player.shownSong?.videoID
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: R.pitch - R.height) {
                 ForEach(rows) { song in

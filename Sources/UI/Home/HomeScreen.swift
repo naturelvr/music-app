@@ -193,7 +193,7 @@ struct HomeScreen: View {
     }
 
     private func isCurrent(_ song: HomeSong) -> Bool {
-        guard let id = player.currentEntry?.videoID else { return false }
+        guard let id = player.shownEntry?.videoID else { return false }
         return song.copyIDs.contains(id)
     }
 

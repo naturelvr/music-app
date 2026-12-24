@@ -198,7 +198,7 @@ struct MyPlaylistScreen: View {
 
     private func filledContent(_ playlist: Playlist) -> some View {
         typealias F = V.Filled
-        let currentID = player.nowPlaying?.videoID
+        let currentID = player.shownSong?.videoID
         let shown = shownSongs(playlist)
         return VStack(alignment: .leading, spacing: 0) {
             // The collage is pinned behind the ScrollView; rows from 495.4 (0.16.1).
@@ -356,7 +356,7 @@ struct MyPlaylistScreen: View {
                 } else if !songs.isEmpty {
                     VStack(alignment: .leading, spacing: R.pitch - R.height) {
                         ForEach(songs) { song in
-                            RecommendationRow(song: song, isCurrent: song.videoID == player.nowPlaying?.videoID,
+                            RecommendationRow(song: song, isCurrent: song.videoID == player.shownSong?.videoID,
                                               onPlay: { playRecommendation(song, in: songs) },
                                               onAdd: { add(song) })
                                 .transition(.asymmetric(insertion: .opacity,

@@ -27,10 +27,17 @@ final class MovingCoverStage {
     private(set) var coverFade = NowPlayingValues.Motion.coverBlend
     private(set) var blurLayers: [CALayer] = []
     private(set) var showsBlur = false
+    private(set) var blurFade = NowPlayingValues.Motion.coverBlend
+    /// The old one was on a long way out and has to go now (0.48.0).
+    private(set) var isCut = false
     /// The cover shown now fills the screen.
     private(set) var isFull = false
 
     @ObservationIgnored var note: (String) -> Void = { _ in }
+    /// Seconds the old one takes to go: longer in a mix.
+    @ObservationIgnored var blend = NowPlayingValues.Motion.coverBlend {
+        didSet { if blend < oldValue { cut() } }
+    }
     @ObservationIgnored private var scene: Scene?
     @ObservationIgnored private var shown: MovingCover?
     @ObservationIgnored private var decks: MovingCoverDecks?
@@ -76,10 +83,24 @@ final class MovingCoverStage {
     private func change() {
         changing?.cancel()
         isLeaving = true
-        if showsCover || showsBlur { fadedOut = .now + .seconds(NowPlayingValues.Motion.coverBlend) }
-        coverFade = NowPlayingValues.Motion.coverBlend
+        if showsCover || showsBlur { fadedOut = .now + .seconds(blend) }
+        coverFade = blend
+        blurFade = blend
         showsCover = false
         showsBlur = false
+        waitThenLoad()
+    }
+
+    private func cut() {
+        let quick = ContinuousClock.now + .seconds(NowPlayingValues.Motion.coverBlend)
+        guard isLeaving, fadedOut > quick else { return }
+        fadedOut = quick
+        isCut = true
+        changing?.cancel()
+        waitThenLoad()
+    }
+
+    private func waitThenLoad() {
         changing = Task {
             try? await Task.sleep(until: fadedOut, clock: .continuous)
             guard !Task.isCancelled else { return }
@@ -98,6 +119,9 @@ final class MovingCoverStage {
         position = 0
         isFull = false
         isLeaving = false
+        isCut = false
+        coverFade = NowPlayingValues.Motion.coverBlend
+        blurFade = NowPlayingValues.Motion.coverBlend
         run()
     }
 
