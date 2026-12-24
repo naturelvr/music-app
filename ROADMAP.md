@@ -250,7 +250,15 @@ No new features. Nikola's test of 0.49.0 to 0.51.0 found no bugs (24 Dec). **The
 ## Next, after 0.52.0: sign-up, and an app that feels complete
 
 Nikola, 24 Dec: "right now, you cannot create an account and it's only for 1 user. I'd like that we add a sign up, and make the app feel
-complete". It comes before the three steps below. Not agreed yet: who can sign up, what an account does, what "complete" holds.
+complete". It comes before the three steps below.
+
+**Decided by Nikola, 24 Dec: anyone who has the IPA can sign up, no invite codes** ("anyone that has the IPA. So I will basically choose").
+For that the IPA must not be free to take: the repo is public, so today anyone signed in to GitHub can download every build for 14 days.
+Proposal: the IPA is encrypted before it is uploaded, and the server's address and key come from a GitHub secret, not from the code.
+
+Proposal, not agreed yet: **0.53.0** = first start (welcome, name, import or a few artists), own name and photo, empty pages that say what to
+do next. **0.54.0** = accounts: sign up, sign in, sign out, reset the password, delete the account; the library is saved to the account and
+comes back after signing in; Vela still works without one. Both are drawn first.
 Seen in the code: the name "nikola" under every own playlist and the letter "N" are fixed; there is no first start (welcome, name, artists).
 
 ## Later: a small Linux trial, syncing, then the full Linux app
