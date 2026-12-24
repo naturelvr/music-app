@@ -21,7 +21,7 @@ final class LayerStackView: UIView {
     func show(_ layers: [CALayer]) {
         guard !shown.elementsEqual(layers, by: ===) else { return }
         // One that stays isn't touched: its video would blink.
-        for old in shown where !layers.contains(where: { $0 === old }) { old.removeFromSuperlayer() }
+        for old in shown where old.superlayer === layer && !layers.contains(where: { $0 === old }) { old.removeFromSuperlayer() }
         for (place, new) in layers.enumerated() where new.superlayer !== layer {
             layer.insertSublayer(new, at: UInt32(place))
         }

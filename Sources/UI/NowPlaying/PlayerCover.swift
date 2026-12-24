@@ -37,14 +37,14 @@ struct PlayerCover: View, Animatable {
                 .frame(width: between(C.width, T.size), height: between(C.height, T.size))
                 // A song without a cover: a dark square in the header, nothing on the player.
                 .background(NowPlayingValues.Colours.screenBase.opacity(share))
-                .overlay { if !stage.isFull { MovingPicture(stage: stage).opacity(1 - behind) } }
+                .overlay { if !stage.isFull { MovingPicture(stage: stage, isFull: false).opacity(1 - behind) } }
                 .clipShape(.rect(cornerRadius: T.cornerRadius * min(share / M.roundAt, 1)))
                 .mask { CoverFade(look: look, solid: solid) }
                 .modifier(CoverBelowFull(isHidden: stage.isFull && stage.showsCover, share: behind))
                 .offset(x: between(C.x, T.x), y: between(C.y, T.y))
 
             if stage.isFull {
-                MovingPicture(stage: stage)
+                MovingPicture(stage: stage, isFull: true)
                     .frame(width: between(C.width, T.size), height: between(NowPlayingValues.canvasHeight, T.size))
                     .clipped()
                     .mask { LinearGradient.fade(from: C.fullFadeStart, to: C.fullFadeEnd) }
@@ -116,9 +116,11 @@ private struct Backdrop: View {
 
 private struct MovingPicture: View {
     let stage: MovingCoverStage
+    /// Which of the two places this is. A layer can only be in one view, so the other one never asks for it.
+    let isFull: Bool
 
     var body: some View {
-        LayerStack(layers: stage.coverLayers)
+        LayerStack(layers: stage.isFull == isFull ? stage.coverLayers : [])
             .opacity(stage.showsCover ? 1 : 0)
             .animation(.easeInOut(duration: stage.coverFade), value: stage.showsCover)
     }
