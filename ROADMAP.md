@@ -1,0 +1,125 @@
+# Vela: what comes in which build
+
+Order approved by Nikola on 24 Dec 2026 ("Okay, yeah, but now make it a detailed plan"). The details below are Claude's
+proposal unless they say "approved". Before each build starts, its list is confirmed with Nikola once more, and anything
+that changes how the app looks is drawn first. Everything works on mobile data as well as on Wi-Fi. English only.
+
+| Build | What | Waits for |
+|---|---|---|
+| 0.47.0 | DJ in Crossfade, better moving covers, Player setting | GitHub's Mac |
+| 0.48.0 | DJ finished, moving cover on the lock screen, better lyrics | Nikola's test of 0.47.0; pictures and a recording of the mixing look |
+| 0.49.0 | Import: playlists, liked songs, listening history | An export file to test with |
+| 0.50.0 | Autoplay that learns | 0.49.0 |
+| 0.51.0 | Your listening becomes full stats | 0.49.0 |
+| 0.52.0 | Clean-up, no new features | |
+| later | Syncing, then the Linux app | A plan of its own |
+
+Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
+starts on 21 Dec 2026.
+
+## 0.47.0 (approved, code written, being checked)
+
+- **DJ** in Settings > Playback > Crossfade: mixes on the beat when two songs fit, otherwise fades.
+- **Moving covers:** found by song, too; shown sooner; also on mobile data; the whole screen moves behind lyrics and queue.
+- **Settings > Appearance > Player:** Colour, Glass (from the start), Full screen.
+- **Noted for autoplay:** who picked a song, and whether Next ended it. Nothing looks different.
+
+Details: "Ideas after 0.45.0" and "Moving covers after 0.46.0" in `PLAN.md`.
+
+## 0.48.0: DJ, lock screen, lyrics
+
+1. **DJ rules by ear.** Every mix that sounded wrong in 0.47.0 is looked up in the debug report and its rule changed.
+2. **The look while mixing**, as in Apple Music: the old song's name stays until the end, the bar lights up, "Mixing" stands
+   between the times, the covers blend. Drawn again after Nikola's pictures and recording.
+3. **Moving cover on the lock screen** (`MPMediaItemAnimatedArtwork`), for songs that have one. It follows the switch
+   "Moving covers" and stays off in Low Power Mode.
+4. **Word-for-word lyrics for more songs.**
+   - Order: LRCLIB word by word, Lastwave word by word, Better Lyrics word by word, then line by line, then plain text.
+   - LRCLIB is searched better: today Vela takes its first answer, even when another entry of the same song has word timing.
+   - Lyrics from the new sources are only used when they are for this song: same artist, title and length (2 s), and the
+     text and line times agree with LRCLIB's where it has any. In doubt the line version stays.
+   - A small "Lyrics from ..." with a link below the last line; Lastwave asks for that.
+   - Songs saved with line timing are asked for once more.
+   - No new setting. If a source is gone, the next one is used.
+5. **Smooth line changes.** With line timing only, the new line fades to white instead of jumping. The app may draw its own
+   movements at 120 Hz (`CADisableMinimumFrameDurationOnPhone`). An interactive demo comes first.
+
+Not in it: Unison (word timing for 11 of 30 songs, and strict rules about who may use it), translations, own lyrics.
+If the DJ fails its test: points 3 to 5 only.
+
+Measured on 24 Dec, word timing for 30 well-known songs: LRCLIB's direct answer 19, LRCLIB searched 22, Better Lyrics about
+26 (it only answers for songs it already has), Lastwave 30. For 19 harder songs Lastwave had word timing for 14 and line
+timing for 2. Only checked that the timing is there, not how exact it is. Once it gave lyrics for a song that is
+probably instrumental ("Resonance" by HOME).
+Sources: [Lastwave](https://github.com/Clash-Projects/LastWaveLyricsAPI) and its [rules](https://clashgram.org/docs),
+[Better Lyrics](https://docs.betterlyrics.org/), [Unison](https://github.com/better-lyrics/unison).
+
+## 0.49.0: Import
+
+One new row, "Import music", in Settings. Nothing about it anywhere else in the app. It replaces the decision in
+`design/AUDIT-2.md` to leave a Spotify import out.
+
+1. **By link:** a public playlist from Spotify, Apple Music, YouTube or YouTube Music. No login. Spotify shows only the
+   first 100 songs this way (tried with 3 playlists), and Vela says so.
+2. **By file:** a playlist as CSV (Exportify), and the files Spotify sends on request: playlists, liked songs, history.
+3. **Finding the songs:** by title, artist and length, album version before music video. First a list: how many were found,
+   and which weren't. Nothing doubtful is added silently. A long import goes on where it stopped when the app was closed.
+4. **Only adds**, as the backup does: importing twice changes nothing.
+5. **Listening history** goes to its own place beside Vela's log, and into the backup. A play counts from 30 seconds. Vela keeps
+   only song, artist, album, time, seconds heard and how it ended, nothing else from the file. It can be removed
+   again as a whole. Songs from the history aren't looked up on YouTube until they are needed.
+
+Not in it: signing in to Spotify, Apple Music or Google; keeping playlists up to date; export to other services.
+Apple's and Google's history files only if there is a real one to test with. For Google's it isn't clear
+whether it says how long a song was heard.
+
+## 0.50.0: Autoplay that learns
+
+1. **Approved on 24 Dec:** YouTube still finds the songs, asked for several liked or fitting songs instead of one; Vela sorts
+   them and leaves some out. Finished, repeated and liked count for a song and its artist, an early Next against it. One
+   skip counts little, several push a song out, old ones fade. Two skips of an artist in a row take the artist's other songs out of the
+   queue. About a third known favourites, the rest new. Only on the phone and in the backup. No new screen.
+2. **It starts with the imported history**, so it knows the taste from the first day.
+3. **Album version instead of the music video**, when autoplay brings a video and YouTube has the song: videos often have
+   intros, talking or noises in them. This is what is left of "sound quality", see below.
+4. The debug report says for each song why it was chosen, and how many autoplay songs were skipped early, week by week.
+   That number has to go down, otherwise the rules change.
+
+## 0.51.0: Full stats
+
+In Settings > Your listening, which exists already. No new tab. Drawn first.
+
+1. **Any period:** 4 weeks, 6 months, a year, all time, or own dates.
+2. **Top songs, artists and albums**, by plays or by minutes, as long lists.
+3. **A page for each song, artist and album:** plays, minutes, first and last time heard, plays over time, its top songs.
+4. **Listening clock** (hours of the day), days of the week, and minutes per day or month as a chart.
+5. **New artists found** in a period, and the songs skipped most.
+6. **A look back at the year**, with a picture to share.
+7. All of it is counted on the phone, from Vela's log and the imported history.
+
+Not in it: friends, leaderboards, soulmates and badges (they need a server and other users); streaks and other
+games (`PLAN.md`: no gamification); genres and moods (YouTube doesn't name them, so another source would be needed: decided
+later).
+
+## 0.52.0: Clean-up
+
+No new features. The list is made just before, from what bothers Nikola in daily use. Known already:
+- `Player.swift` (3,700 lines) and the player screen are split into smaller parts.
+- The outdated Apple calls in `MovingCoverMaker.swift` are replaced.
+- Speed and memory with a large history and many playlists.
+- Texts, spacing and menus of the new pages checked against the rest of the app.
+- Old test branches and leftover files, after showing Nikola the list.
+
+## Later: syncing, then the Linux app
+
+A plan of its own, to be made after 0.52.0. To decide then: where the data is kept, how to sign in, what syncs (proposal:
+playlists, liked songs, history and settings, no music files), what happens when two devices change the same thing, and
+what the Linux app is built with.
+
+## Looked at and left as it is: sound quality
+
+Vela plays YouTube's 128 kbps AAC. 256 kbps needs a Premium login, which [other apps report as
+unreliable](https://github.com/music-assistant/support/issues/6911) and which could put the Google account at risk. YouTube's other format
+(Opus) comes in WebM, which [the iPhone's player can't open](https://developer.apple.com/forums/thread/775937), at about the same quality. At
+128 kbps the difference is [hard to prove even in tests](https://lists.xiph.org/pipermail/opus/2017-September/003960.html). An equalizer stays
+out (Audit 2).

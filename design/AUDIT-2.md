@@ -246,4 +246,4 @@ artist a day.
 **17. Clean-up.** `LinkTest`, `FamilyHTTP` and the "Old playback" switch, about 400 lines.
 - A: remove them, keep the debug report. B: leave it.
 
-Left out on purpose: widgets, Siri, equalizer, Spotify import, YouTube's mixes on Home, CarPlay (needs Apple's permission).
+Left out on purpose: widgets, Siri, equalizer, Spotify import (since 24 Dec planned for 0.49.0, `ROADMAP.md`), YouTube's mixes on Home, CarPlay (needs Apple's permission).

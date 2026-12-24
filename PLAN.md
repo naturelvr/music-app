@@ -37,11 +37,8 @@ A new chat should be able to continue from this file alone. Read this section, t
   - Claude's new proposal: keep moving behind lyrics and queue, with Vela's own blur. The blurred copy is made once per album, small, not live (battery): flashes and cuts evened out over about 1 s, never brighter than the still blurred cover. Largest step between two frames for After Hours: 1.0% instead of 13.9%. Small cover still. Blur stays on when the song changes. Demo `46-4-moving-lyrics.html` (laptop only). Waiting for Nikola.
 - Possible addition, not decided: the moving cover on the lock screen. Since iOS 26 other apps may do this too (`MPMediaItemAnimatedArtwork`).
 
-**Order after 0.47.0 (Nikola, 24 Dec). Each build still needs its own scope and go-ahead.**
-1. 0.48.0: finish the DJ: rules tuned by ear after the 0.47.0 test, and the Apple Music look while mixing (needs Nikola's Spotify pictures and a recording of Apple Music mixing). Also the moving cover on the lock screen (`MPMediaItemAnimatedArtwork`; the video must be a file on the phone, which it is; effect on the battery not known). If the DJ fails its test, only the lock screen cover.
-2. 0.49.0: Nikola's idea (24 Dec): autoplay that learns (approved). Details below ("0.49.0"). The looks of the player moved to 0.47.0 (Nikola, 24 Dec).
-3. 0.50.0: clean-up, no new features, only what bothers in daily use.
-4. Then syncing and the Linux app, with a plan of their own. Syncing first. Proposed by Claude, Nikola didn't object.
+**Order after 0.47.0: see `ROADMAP.md`** (Nikola, 24 Dec: lyrics, import and stats added before the clean-up, "make it a detailed plan"). Each build still needs its own scope and go-ahead.
+- 0.48.0 DJ finished, lock screen cover, lyrics. 0.49.0 import. 0.50.0 autoplay that learns (was 0.49.0). 0.51.0 stats. 0.52.0 clean-up (was 0.50.0). Then syncing, then the Linux app.
 - Claude's advice: leave YouTube's charts and moods out of Search.
 
 **Moving covers after 0.46.0 (Nikola's test, 24 Dec).**
@@ -58,7 +55,7 @@ Wishes: the whole screen moves behind lyrics and queue, as in the Spotify record
   - Full screen is Apple's 3:4 cover enlarged: 61% of its width stays visible, a little less sharp. Looked at with 16 covers: good on most, on 4 lettering is cut off (Linkin Park, Green Day, David Guetta, Hozier).
   - Drawn in `49-2-full-screen.html` (laptop only), confirmed 24 Dec.
 
-**0.49.0 (Nikola, 24 Dec, with a recording of Spotify). Autoplay is approved; for the looks of the player see "Moving covers after 0.46.0".**
+**Autoplay that learns, now 0.50.0 (Nikola, 24 Dec, with a recording of Spotify). Autoplay is approved; for the looks of the player see "Moving covers after 0.46.0".**
 1. **Autoplay learns Nikola's taste and gets better over time.**
    - Today: YouTube Music's radio of the first song, in YouTube's order, asked without a sign-in. Vela uses nothing it knows about the listening.
    - Known already: every play with the seconds heard (`PlayLog`, since 21 Dec), likes, play counts. Not noted: whether autoplay or Nikola picked a song, and whether Next ended it. A short play alone doesn't say "skipped".
