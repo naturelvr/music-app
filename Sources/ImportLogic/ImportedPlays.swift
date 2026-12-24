@@ -64,15 +64,21 @@ struct ImportedPlays: Codable, Equatable, Sendable {
     var isEmpty: Bool { numbers.isEmpty }
 
     var plays: [Play] {
-        stride(from: 0, to: numbers.count, by: 4).map { i in
-            Play(song: Int(numbers[i]), start: Int(numbers[i + 1]), seconds: numbers[i + 2] < 0 ? nil : Int(numbers[i + 2]),
-                 end: End(rawValue: Int(numbers[i + 3])) ?? .unknown)
+        stride(from: 0, to: numbers.count, by: 4).map { (i: Int) -> Play in
+            let seconds = Int(numbers[i + 2])
+            let end = End(rawValue: Int(numbers[i + 3])) ?? .unknown
+            return Play(song: Int(numbers[i]), start: Int(numbers[i + 1]), seconds: seconds < 0 ? nil : seconds, end: end)
         }
     }
 
     /// Plays of at least 30 seconds, and those without a length.
     var counted: Int {
-        stride(from: 2, to: numbers.count, by: 4).reduce(0) { $0 + (numbers[$1] < 0 || Int(numbers[$1]) >= Self.countsFrom ? 1 : 0) }
+        var count = 0
+        for i in stride(from: 2, to: numbers.count, by: 4) {
+            let seconds = Int(numbers[i])
+            if seconds < 0 || seconds >= Self.countsFrom { count += 1 }
+        }
+        return count
     }
 
     /// When the first and the last play began.
