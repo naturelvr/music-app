@@ -84,14 +84,14 @@ Nikola doesn't use. It replaces the decision in `design/AUDIT-2.md` to leave a S
   sheet closes, the song from before goes on where it was.
 - Spotify links with more than 100 songs: said on the list, with the way to the file.
 - A file: what is in it (playlists one by one, liked songs, history), finding with the time left, the same list.
-- Imported history is listed on Import music with "Remove". It is seen in Your listening only with 0.51.0.
+- Imported history is listed on Import music with "Remove", and it is in the backup. It is seen in Your listening only with 0.51.0.
 
 One new row, "Import music", in Settings. Nothing about it anywhere else in the app. No login to any of them.
 
 | | Spotify | Apple Music | YouTube Music |
 |---|---|---|---|
-| Public playlist by link | first 100 songs | all songs | all songs |
-| Longer and private playlists | file | make it public for a moment, then by link | link (public or unlisted), or file |
+| Public playlist by link | first 100 songs | first 300 songs | all songs |
+| Longer and private playlists | file | file; or make it public for a moment, then by link | link (public or unlisted), or file |
 | Liked songs, library | file | file (library) | file (library) |
 | Listening history | file, with seconds heard | file, with seconds heard | file, without seconds heard |
 
@@ -115,8 +115,26 @@ One new row, "Import music", in Settings. Nothing about it anywhere else in the 
   several files, a file twice). And one real file per service. **Without a real one, that service's file import says "beta".**
 - Not in anybody's hands: songs YouTube Music doesn't have, and the services changing their pages or files. Then the import says so.
 
-Not in it: signing in to a service; keeping playlists up to date; export to other services; Apple's favourites and playlists from
-the export file until a real one shows what is in it.
+Not in it: signing in to a service; keeping playlists up to date; export to other services; Apple's favourites until a real file
+shows what is in it.
+
+**Found and settled while building (Claude, 24 Dec):**
+- **Apple by link stops at 300 songs**, and the page doesn't say how many there are in all. So Apple's playlists are read from the file
+  after all. A private or deleted playlist looks the same as one that never existed: "not found".
+- **Spotify by link:** the real number of songs is read too, so the list can say how many are left out.
+- **Spotify's file has no song lengths.** Without a length, 9 of 689 songs were a version of another length without a mark. So Vela
+  looks the length up on the song's own page (600 pages: 589 answered, in 126 s). If it stays unknown, a song is only taken when all
+  fitting versions are about as long as each other (within 6 s); otherwise it is "to check".
+- **YouTube:** the number in a playlist's header can be higher than what is there, because of removed videos. Vela says how many are gone.
+- **Finding, tried on 1,515 songs of real playlists:** 1,419 sure, 81 to check, 15 not found; one wrong sure match (a tribute band), fixed.
+  Well-known lists: 95 to 100 of 100 sure. **98 of 100 is not reached on little-known Macedonian lists**: those songs are on YouTube only as
+  somebody's upload, or not at all. They are under "to check" or "not found", not guessed.
+- **Library songs** of Apple Music and YouTube Music go to Liked songs, with a switch before finding starts.
+- **Importing again** adds only what is missing. A playlist with the same name in Vela gets the missing songs, also when it was made
+  in Vela and not by an import; there is no second playlist with the same name.
+- Small parts that weren't drawn: "Not finished" at the top of Import music; a red row to cancel (asked once more only for a file);
+  "Open library" after a file; a question before imported history is removed; "Beta" beside the three guides until a real file was read;
+  "None of these" can be opened again.
 
 Tried on 24 Dec: Apple's pages gave all songs of 8 playlists (99 to 120 songs), Spotify's never more than 100, for 3 playlists.
 90 songs of two Spotify playlists, all of them hits: 90 found on YouTube Music with the same title, artist and length (within 3 s), in 20 s.
