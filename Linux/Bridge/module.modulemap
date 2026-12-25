@@ -1,5 +1,6 @@
 module CVela {
     header "VelaCore.h"
+    header "Laptop.h"
 }
 
 module CMpv {

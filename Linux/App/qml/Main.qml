@@ -27,7 +27,8 @@ Window {
         const now = steps.get(step)
         if (now.page === page && now.key === id) return
         if (steps.count > step + 1) steps.remove(step + 1, steps.count - step - 1)
-        steps.append({ page: page, key: id, title: known.title ?? "", covers: (known.covers ?? []).join("\n") })
+        steps.append({ page: page, key: id, title: known.title ?? "", covers: (known.covers ?? []).join("\n"),
+                       grid: known.grid ? JSON.stringify(known.grid) : "" })
         go(step + 1)
     }
     function go(to) {
@@ -41,14 +42,33 @@ Window {
     }
     /// One of the places at the side. Search and Settings lie over the page.
     function choose(place) {
+        if (place === "account" && Mine.isIn) {
+            closePanels()
+            return settings.open("Account")
+        }
         if (place !== "search" && place !== "settings") return show(place, "", {})
         const panel = place === "search" ? search : settings, wasOpen = panel.isOpen
         closePanels()
         if (!wasOpen) panel.open()
     }
-    ListModel { id: steps; ListElement { page: "home"; key: ""; title: ""; covers: "" } }
+    ListModel { id: steps; ListElement { page: "home"; key: ""; title: ""; covers: ""; grid: "" } }
     Connections { target: Pop; function onWent(kind, id, known) { window.show(kind, id, known) } }
     Connections { target: vela; function onMessage(m) { if (m.type === "copy") vela.copy(m.text) } }
+    // Someone else, or nobody: from Home again.
+    Connections {
+        target: Mine
+        function onIsInChanged() {
+            window.closePanels()
+            big.close()
+            steps.clear()
+            steps.append({ page: "home", key: "", title: "", covers: "", grid: "" })
+            window.go(0)
+        }
+        // Without Vela's server everything begins with the search.
+        function onCoverChanged() { if (Mine.cover === "none" && !Mine.isOffered) search.open() }
+    }
+    // The window is used again: whether the iPhone changed something.
+    onActiveChanged: if (active) vela.account("look")
     function grow() { isFull ? showNormal() : showMaximized() }
 
     property bool isQueueOpen: false
@@ -96,13 +116,15 @@ Window {
                         required property string key
                         required property string title
                         required property string covers
-                        readonly property var known: ({ title: title, covers: covers ? covers.split("\n") : [] })
+                        required property string grid
+                        readonly property var known: ({ title: title, covers: covers ? covers.split("\n") : [], grid: grid ? JSON.parse(grid) : undefined })
                         anchors.fill: parent
                         visible: index === window.step
                         active: Math.abs(index - window.step) <= 5
                         Component.onCompleted: {
                             if (page === "artist") setSource("ArtistPage.qml", { page: key, known: known })
-                            else if (page === "album" || page === "playlist") setSource("ListPage.qml", { kind: page, page: key, known: known })
+                            else if (["album", "playlist", "mine", "liked", "likedby", "mix"].includes(page)) setSource("ListPage.qml", { kind: page, page: key, known: known })
+                            else if (Mine.isIn && page !== "account") setSource(page === "home" ? "HomePage.qml" : "LibraryPage.qml")
                             else setSource("LaterPage.qml", { page: page })
                         }
                     }
@@ -140,15 +162,21 @@ Window {
             }
             Side {
                 height: parent.height
-                page: settings.isOpen ? "settings" : search.isOpen ? "search" : ["artist", "album", "playlist"].includes(window.page) ? "" : window.page
+                page: settings.isOpen ? "settings" : search.isOpen ? "search" : ["home", "library", "account"].includes(window.page) ? window.page : ["mine", "liked"].includes(window.page) ? "library" : ""
                 onChosen: page => window.choose(page)
             }
         }
         SearchBox { id: search; anchors.fill: parent }
-        SettingsPanel { id: settings; anchors.fill: parent }
+        SettingsPanel {
+            id: settings
+            anchors.fill: parent
+            onLeaves: question.ask("Sign out?", "Your library is saved. It leaves this computer and comes back when you sign in again.", "Sign out", () => vela.account("signOut"))
+        }
 
         BigPlayer { id: big; width: parent.width; height: parent.height; corner: window.corner }
     }
+    SignIn { id: door; anchors.fill: parent; corner: window.corner }
+    Question { id: question; anchors.fill: parent }
     PopMenu { id: menu; anchors.fill: parent; behind: stage }
     SmallMenu { id: small; anchors.fill: parent }
 
@@ -185,20 +213,19 @@ Window {
         }
     }
 
-    Shortcut { sequence: "Space"; enabled: !window.isTyping; onActivated: Now.toggle() }
+    Shortcut { sequence: "Space"; enabled: !window.isTyping && !door.isOpen; onActivated: Now.toggle() }
     // One press, one jump: held down it would run through the song in a second.
-    Shortcut { sequence: "Left"; autoRepeat: false; enabled: !window.isTyping; onActivated: Now.jump(-5) }
-    Shortcut { sequence: "Right"; autoRepeat: false; enabled: !window.isTyping; onActivated: Now.jump(5) }
+    Shortcut { sequence: "Left"; autoRepeat: false; enabled: !window.isTyping && !door.isOpen; onActivated: Now.jump(-5) }
+    Shortcut { sequence: "Right"; autoRepeat: false; enabled: !window.isTyping && !door.isOpen; onActivated: Now.jump(5) }
     Shortcut {
         sequence: "Escape"
-        enabled: menu.isOpen || small.isOpen || big.isOpen || search.isOpen || settings.isOpen
+        enabled: question.isOpen || menu.isOpen || small.isOpen || big.isOpen || search.isOpen || settings.isOpen
         onActivated: {
-            if (menu.isOpen) menu.close()
+            if (question.isOpen) question.close()
+            else if (menu.isOpen) menu.close()
             else if (small.isOpen) small.close()
             else if (big.isOpen) big.close()
             else window.closePanels()
         }
     }
-    // Without an account everything begins with the search.
-    Component.onCompleted: search.open()
 }

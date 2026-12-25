@@ -33,12 +33,13 @@ Rectangle {
     SongName {
         x: 70
         y: 13
-        width: 154
+        width: star.visible ? 154 : 190
         height: 20
         text: Now.title
         font.pixelSize: 15
         TapHandler { enabled: root.hasSong; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.opened() }
     }
+    Icon { id: star; name: "starfill"; size: 18; ratio: 1.05; x: 243; y: 24.5; colour: "white"; visible: root.hasSong && (Mine.likes[Now.song] ?? false) }
     Label {
         x: 70
         y: 35

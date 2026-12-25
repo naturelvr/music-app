@@ -48,11 +48,11 @@ Item {
         height: 40
         radius: 8
         color: accountHover.hovered ? "#38393d" : "#2a2b2e"
+        Face { anchors.fill: parent; radius: 8; color: "transparent"; letterSize: 15 }
         Accessible.role: Accessible.PageTab
         Accessible.name: "Account"
         Accessible.onPressAction: root.chosen("account")
         Rectangle { anchors.fill: parent; anchors.margins: -1.5; radius: 9.5; color: "transparent"; border.width: 1.5; border.color: "#f4f6f7"; visible: root.page === "account" }
-        Icon { name: "person"; size: 16; ratio: 0.936; anchors.centerIn: parent; colour: "#f4f6f7" }
         HoverHandler { id: accountHover }
         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.chosen("account") }
         Tip { x: 58; text: "Account"; isShown: accountHover.hovered }

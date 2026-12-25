@@ -3,7 +3,11 @@ import Foundation
 /// The pages of artists, albums and playlists. What was loaded stays until Vela is closed.
 @MainActor
 final class Pages {
-    enum Kind: String { case artist, album, playlist }
+    /// The last four are the person's own: `mine` a playlist, `liked` the Liked Songs, `likedby` those of one artist, `mix` one of Home's.
+    enum Kind: String {
+        case artist, album, playlist, mine, liked, likedby, mix
+        var isOwn: Bool { ![.artist, .album, .playlist].contains(self) }
+    }
 
     @MainActor
     private final class Page {
@@ -31,14 +35,18 @@ final class Pages {
 
     private let host: Host
     private let book: SongBook
+    private let library: Library
+    private let home: Home
     private var pages: [String: Page] = [:]
     private var loading: [String: Task<Page, any Error>] = [:]
     /// Artist and album of songs that didn't say.
     private var links: [String: SongLinks] = [:]
 
-    nonisolated init(host: Host, book: SongBook) {
+    nonisolated init(host: Host, book: SongBook, library: Library, home: Home) {
         self.host = host
         self.book = book
+        self.library = library
+        self.home = home
     }
 
     // MARK: Opening
@@ -46,6 +54,10 @@ final class Pages {
     /// `id`: the page's own, or "song:" and a song's, for its artist or album.
     func open(_ kind: Kind, _ id: String) {
         let name = kind.rawValue + ":" + id
+        if kind.isOwn {
+            Task { await openOwn(kind, id, name) }
+            return
+        }
         Task {
             do {
                 let page = try await page(kind, id)
@@ -61,9 +73,68 @@ final class Pages {
 
     /// For Add to Queue without the page: nothing if it can't be loaded.
     func songs(_ kind: Kind, _ id: String) async -> [Song] {
+        if kind.isOwn { return ownSongs(kind, id) ?? [] }
         guard let page = try? await page(kind, id) else { return [] }
         while !page.isWhole { try? await Task.sleep(for: .milliseconds(100)) }
         return page.songs
+    }
+
+    // MARK: The person's own
+
+    private func ownSongs(_ kind: Kind, _ id: String) -> [Song]? {
+        switch kind {
+        case .liked: library.contents.liked.map(\.song)
+        case .likedby: pages["artist:" + id]?.artist.map { liked(by: $0.name) }
+        case .mine: library.contents.playlists.first { $0.id.uuidString == id }?.list
+        case .mix: home.mixes.first { $0.id.uuidString == id }?.songs
+        case .artist, .album, .playlist: nil
+        }
+    }
+
+    private func liked(by artist: String) -> [Song] {
+        library.contents.liked.filter { ArtistLogic.credits($0.artist, artist: artist) }.map(\.song)
+    }
+
+    /// Always as it is now, never from before.
+    private func openOwn(_ kind: Kind, _ id: String, _ name: String) async {
+        guard let songs = ownSongs(kind, id) else {
+            return host.send(["type": "pageFailed", "name": name, "text": "This isn’t in your library any more."])
+        }
+        var message: [String: Any] = ["type": "page", "name": name, "id": id, "songs": songs.map { book.row($0) }, "count": songs.count, "whole": true]
+        var cover: String?
+        switch kind {
+        case .liked:
+            message["title"] = "Liked Songs"
+            message["facts"] = [String]()
+        case .likedby:
+            let artist = pages["artist:" + id]?.artist
+            message["title"] = artist?.name
+            message["covers"] = book.covers(artist?.photoURL, width: 140)
+            message["facts"] = ["Songs you liked"]
+            cover = artist?.photoURL
+        case .mine:
+            guard let playlist = library.contents.playlists.first(where: { $0.id.uuidString == id }) else { return }
+            message["title"] = playlist.name
+            message["facts"] = library.contents.name.map { [$0] } ?? []
+            message.merge(library.pictures(playlist, width: 140)) { $1 }
+            cover = library.contents.covers[playlist.id]?.absoluteString ?? playlist.list.first { $0.artworkURL != nil }?.artworkURL?.absoluteString
+        case .mix:
+            guard let mix = home.mixes.first(where: { $0.id.uuidString == id }) else { return }
+            message["title"] = mix.artist
+            message["facts"] = [Home.pageLine(mix)]
+            message.merge(home.pictures(mix, width: 140)) { $1 }
+            cover = mix.covers.first
+        case .artist, .album, .playlist: return
+        }
+        host.send(message)
+        if let colour = await wash(of: cover) { host.send(["type": "pageColour", "name": name, "colour": colour]) }
+    }
+
+    /// The library changed: the artists' pages say how many of their songs are liked.
+    func libraryChanged() {
+        for page in pages.values {
+            if let artist = page.artist { tell(page, ["type": "pageLiked", "liked": liked(by: artist.name).count]) }
+        }
     }
 
     private func page(_ kind: Kind, _ asked: String) async throws -> Page {
@@ -118,6 +189,7 @@ final class Pages {
             page.playlist = playlist
             page.songs = playlist.tracks.map { Song($0) }
             page.isWhole = playlist.continuation == nil
+        case .mine, .liked, .likedby, .mix: break
         }
         Log.write("\(kind.rawValue) \(id): \(page.songs.count) songs")
         return page
@@ -151,6 +223,7 @@ final class Pages {
         case .playlist:
             colour(page, from: page.playlist?.artworkURL)
             if !page.isWhole { Task { await loadRest(page) } }
+        case .mine, .liked, .likedby, .mix: break
         }
     }
 
@@ -201,14 +274,19 @@ final class Pages {
     }
 
     private func colour(_ page: Page, from address: String?) {
-        // Google's servers crop a small one; that is enough for a colour.
-        guard let url = book.covers(address, width: 120).last.flatMap(URL.init(string:)) else { return }
         Task {
-            guard let (data, _) = try? await URLSession.shared.data(from: url), host.keep(data, as: "page"),
-                  let colour = CoverLook.wash("page", host) else { return }
-            page.colour = [colour.x, colour.y, colour.z]
-            tell(page, ["type": "pageColour", "colour": page.colour ?? []])
+            guard let colour = await wash(of: address) else { return }
+            page.colour = colour
+            tell(page, ["type": "pageColour", "colour": colour])
         }
+    }
+
+    private func wash(of address: String?) async -> [Double]? {
+        // Google's servers crop a small one; that is enough for a colour.
+        guard let url = book.covers(address, width: 120).last.flatMap(URL.init(string:)) else { return nil }
+        let data = url.isFileURL ? try? Data(contentsOf: url) : try? await URLSession.shared.data(from: url).0
+        guard let data, host.keep(data, as: "page"), let colour = CoverLook.wash("page", host) else { return nil }
+        return [colour.x, colour.y, colour.z]
     }
 
     // MARK: Messages
@@ -223,8 +301,10 @@ final class Pages {
         if let artist = page.artist {
             message["title"] = artist.name
             message["photo"] = book.covers(artist.photoURL, width: 1920, height: 800)
+            message["face"] = book.covers(artist.photoURL, width: 48)
             message["listeners"] = artist.listeners ?? ""
             message["about"] = artist.about ?? ""
+            message["liked"] = liked(by: artist.name).count
             message["albums"] = artist.albums.map(release)
             message["singles"] = artist.singles.map(release)
         } else if let album = page.album {

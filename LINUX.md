@@ -279,6 +279,8 @@ Goes on beside the iPhone's builds, without waiting for syncing.
     Desktop client in Vela's Google project. `Linux/server.sh` asks for them. [Google](https://developers.google.com/identity/protocols/oauth2/native-app)
     calls the secret optional and doesn't treat it as confidential in desktop apps; it is asked for in case the sign-in wants it. The Desktop client's ID also goes into
     Supabase's Google page, behind the iPhone's, with a comma.
+27. **The laptop needs an account, like the iPhone** (Nikola, 25 Dec): signed out, the welcome page fills the window. (Not chosen: searching and playing
+    without one.)
 
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
@@ -318,6 +320,26 @@ playlists, Settings, only shown. 4. Syncing.
   forward, dragging a row of albums, copy link, slow and failing pages, every page of Settings, full screen, seven songs one after another in the big player.
   The queue's rule: 20,000 random changes. Real YouTube, silent: one artist, one album played; no bot check.
 - Not tried: a real playlist, Even volume by ear, coming back online by itself, hours of use.
+
+**Part 3, built on 25 Dec 2026; not tried by Nikola yet**
+- As in "Your mix" with the account: signing in, Home, Your Library, Liked Songs, own playlists, "You liked" on artists, stars, the account in Settings and
+  signing out. Laid next to the drawing at 1200 x 780. Only shown: the laptop never calls `use_here` or `save_parts`.
+- The key to the account is in GNOME's keyring. The copy of the library and who is signed in are in Vela's folder, readable only by this user of the laptop.
+- Google opens in the laptop's own browser and comes back to 127.0.0.1, where Vela listens for 15 minutes or until Back.
+- Signing out stops the music and empties the queue, and deletes the key, the copy, the mixes and the recent searches. Only this laptop is signed out.
+- When the server knows the laptop no more (a new password, the account deleted), the music goes on; Welcome comes at the next start, as on the iPhone.
+- Without `server.conf` nothing of this shows, and Vela works as in part 2.
+- Chosen while building, for Nikola to judge:
+  - Mixes aren't in the account, so the laptop makes its own from the same listening, once a day. Their songs differ from the iPhone's.
+  - A mix's page says "with ..." or "Artist mix" where the drawing had a year.
+  - Following, + and the star as a button are left out until syncing: they would do nothing.
+  - Songs played on the laptop don't come into Recently played until syncing.
+  - Your Library remembers grid or list and the order. The right button on a cover opens its menu. Own lists have no Copy link.
+- Tried in the hidden screen with a made-up account, an imitation of Supabase and Google, and a keyring of its own: Google, also refused; email that is taken,
+  wrong password, new password, wrong code; a library that breaks off and is tried again; an empty account; 600 liked songs; a change made elsewhere; a server
+  that fails; a session that ended; signing out, after which the key and the copy were gone.
+- Corrected: Qt gives "%20" in an address to the browser as a plain space, so Google's page is asked for with "+".
+- Not tried: the real server and Google, a real library, a new account from start to end, a locked keyring, mixes from real listening.
 
 **Added while building, not in the drawing, for Nikola to judge**
 - The star, the big player's three dots and the artist's small picture are left out until there is an account. The account shows a person instead of a letter.

@@ -77,32 +77,37 @@ Item {
                 model: root.items
                 Rectangle {
                     id: row
+                    /// null: a line between two groups.
                     required property var modelData
+                    readonly property bool isLine: modelData === null
                     width: rows.width
-                    height: 36
+                    height: isLine ? 13 : 36
                     radius: 9
-                    color: hover.hovered ? "#1fffffff" : "transparent"
+                    enabled: !isLine
+                    Rectangle { visible: row.isLine; x: 10; y: 6; width: parent.width - 20; height: 1; color: "#24ffffff" }
+                    color: hover.hovered && !isLine ? "#1fffffff" : "transparent"
                     Accessible.role: Accessible.MenuItem
-                    Accessible.name: modelData.text
+                    Accessible.name: modelData?.text ?? ""
                     Accessible.onPressAction: press()
                     function press() {
                         root.close()
                         modelData.run()
                     }
                     Icon {
-                        name: row.modelData.icon
-                        ratio: row.modelData.ratio
+                        name: row.modelData?.icon ?? ""
+                        visible: name !== ""
+                        ratio: row.modelData?.ratio ?? 1
                         size: ratio > 1 ? 17 : 17 * ratio
                         x: 10 + (19 - width) / 2
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Label {
-                        x: 41
-                        width: parent.width - 41 - 33
+                        x: row.modelData?.icon ? 41 : 10
+                        width: parent.width - x - 33
                         height: parent.height
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
-                        text: row.modelData.text
+                        text: row.modelData?.text ?? ""
                         font.pixelSize: 15
                     }
                     Icon {
@@ -110,7 +115,7 @@ Item {
                         ratio: 1.008
                         size: 13
                         colour: Chosen.accent
-                        visible: row.modelData.isChecked ?? false
+                        visible: row.modelData?.isChecked ?? false
                         anchors.right: parent.right
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter

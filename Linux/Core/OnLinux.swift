@@ -42,6 +42,8 @@ final class Kept: @unchecked Sendable {
         var evenVolume: Bool?
         /// "#0091ff"
         var accent: String?
+        var libraryIsGrid: Bool?
+        var libraryByTitle: Bool?
     }
     private let file: URL
     var values: Values {

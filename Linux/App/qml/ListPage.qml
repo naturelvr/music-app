@@ -4,19 +4,24 @@ import VelaWindow
 /// An album or a playlist, on its cover's own colour.
 Item {
     id: root
-    /// "album" or "playlist"
+    /// "album" or "playlist"; the person's own: "mine", "liked", "likedby" (an artist's), "mix"
     required property string kind
     /// The page's own ID, or "song:" and a song's.
     required property string page
     required property var known
     readonly property string name: kind + ":" + page
     readonly property bool isAlbum: kind === "album"
-    property var info: ({ title: known.title ?? "", covers: known.covers ?? [], facts: [], songs: [] })
+    readonly property bool isOwn: !["album", "playlist"].includes(kind)
+    /// The library changed; the same page came in again.
+    property bool comesAgain: false
+    property var info: ({ title: known.title ?? "", covers: known.covers ?? [], grid: known.grid, facts: [], songs: [] })
     property bool isLoading: true
     property bool isWhole: false
     property string problem: ""
     property var songs: []
-    property color wash: "#00121416"
+    property color wash: kind === "liked" ? likedWash : "#00121416"
+    /// The violet of its cover, as strong as the others.
+    readonly property color likedWash: "#271b69"
     Behavior on wash { ColorAnimation { duration: 250 } }
 
     // MARK: The order
@@ -61,14 +66,24 @@ Item {
     }
     Component.onCompleted: ask()
     Connections {
+        target: Mine
+        enabled: root.isOwn && root.kind !== "mix"
+        function onLibraryCame() {
+            root.comesAgain = true
+            vela.open(root.kind, root.page)
+        }
+    }
+    Connections {
         target: vela
         function onMessage(m) {
             if (m.name !== root.name) return
             switch (m.type) {
             case "page":
                 // Another page with the same name asked for it.
-                if (!root.isLoading) return
+                if (!root.isLoading && !root.comesAgain) return
+                root.comesAgain = false
                 root.info = m
+                if (!root.isLoading && m.songs.length === root.songs.length && m.songs.every((song, i) => song.id === root.songs[i].id)) return
                 root.isWhole = m.whole
                 root.songs = m.songs
                 root.isLoading = false
@@ -139,7 +154,8 @@ Item {
         header: Item {
             width: list.width
             height: 256
-            Picture { x: 24; y: 24; width: 140; height: 140; corners: Qt.vector4d(4, 4, 4, 4); addresses: root.info.covers ?? [] }
+            Collage { x: 24; y: 24; width: 140; height: 140; corner: 4; visible: root.isOwn; what: ({ kind: root.kind, covers: root.info.covers, grid: root.info.grid }) }
+            Picture { x: 24; y: 24; width: 140; height: 140; corners: Qt.vector4d(4, 4, 4, 4); addresses: root.isOwn ? [] : root.info.covers ?? [] }
             PageTitle { x: 184; middle: 107; end: 137; width: parent.width - x - 24; text: root.info.title ?? "" }
             Row {
                 x: 184
@@ -188,7 +204,7 @@ Item {
                         width: parent.width - 48
                         height: 32
                         size: 15
-                        hint: root.isAlbum ? "Search in album" : "Search in playlist"
+                        hint: ({ album: "Search in album", liked: "Search in Liked Songs", likedby: "Search in these songs" })[root.kind] ?? "Search in playlist"
                         onTyped: root.wanted = text
                         Keys.onEscapePressed: focus = false
                     }
@@ -234,6 +250,7 @@ Item {
                 covers: row.song.covers
                 isExplicit: row.song.explicit
                 isCurrent: row.song.id === Now.song
+                isLiked: Mine.likes[row.song.id] ?? false
                 onClicked: root.play(row.place, -1)
                 onAsked: dots => Pop.song(dots, row.song, root.kind)
             }

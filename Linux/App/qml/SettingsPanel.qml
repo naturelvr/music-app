@@ -8,7 +8,10 @@ Item {
     property bool isOpen: false
     property string chosen: "Playback"
     readonly property string wanted: field.text.trim().toLowerCase()
+    signal leaves
     readonly property var groups: [
+        ...Mine.isIn ? [{ name: "Account", pages: [
+            { icon: "artist", name: "Account", text: Mine.hasGoogle ? "The Google account Vela is signed in with." : "The account Vela is signed in with.", rows: Mine.name + " " + Mine.email + " Sign out" }] }] : [],
         { name: "Player", pages: [
             { icon: "play", name: "Playback", text: "What plays after your music, how loud, and where.", rows: "Autoplay Similar songs when your music ends. Even volume Turns loud songs down to match the rest. Sound output The laptop's speakers, headphones or Bluetooth." },
             { icon: "keys", name: "Shortcuts", text: "The keys that work in Vela.", rows: "Play / Pause Space Forward 5 seconds Right Back 5 seconds Left Close a menu or the big player Esc" }] },
@@ -27,8 +30,8 @@ Item {
     opacity: isOpen ? 1 : 0
     Behavior on opacity { enabled: root.isOpen; NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
 
-    function open() {
-        chosen = "Playback"
+    function open(page) {
+        chosen = page ?? "Playback"
         field.text = ""
         isOpen = true
         vela.outputs()
@@ -126,8 +129,8 @@ Item {
             height: parent.height - 16
             radius: 14
             color: "#1b1b1b"
-            PageText { x: 20; y: 19; height: 24; text: root.page.name; size: 18; weight: 600 }
-            PageText { x: 20; y: 45; height: 18; text: root.page.text; size: 13; color: "#8a8a8a" }
+            PageText { x: 20; y: 19; height: 24; text: root.page?.name ?? ""; size: 18; weight: 600 }
+            PageText { x: 20; y: 45; height: 18; text: root.page?.text ?? ""; size: 13; color: "#8a8a8a" }
             Item {
                 x: parent.width - 38
                 y: 26
@@ -144,7 +147,7 @@ Item {
                 x: 20
                 y: 82
                 width: parent.width - 40
-                sourceComponent: ({ "Playback": playback, "Shortcuts": shortcuts, "Appearance": appearance, "Cache & Storage": storage, "About": about })[root.chosen]
+                sourceComponent: ({ "Account": account, "Playback": playback, "Shortcuts": shortcuts, "Appearance": appearance, "Cache & Storage": storage, "About": about })[root.chosen]
             }
         }
     }
@@ -212,6 +215,27 @@ Item {
         MouseArea { anchors.fill: parent; enabled: pill.isButton; onClicked: pill.pressed() }
     }
 
+    Component {
+        id: account
+        Card {
+            Item {
+                width: parent.width
+                height: 60
+                Rectangle {
+                    y: 10
+                    width: 40
+                    height: 40
+                    radius: 8
+                    color: "#3a3a3a"
+                    Icon { visible: Mine.hasGoogle; name: "google"; folder: "qrc:/qt/qml/VelaWindow/App/icons/"; size: 18; ratio: 1; anchors.centerIn: parent; colour: "#f2f2f2" }
+                    PageIcon { visible: !Mine.hasGoogle; name: "artist"; size: 19; colour: "#c4c4c4"; anchors.centerIn: parent }
+                }
+                PageText { x: 52; y: 12; width: parent.width - 152; height: 18; elide: Text.ElideRight; text: Mine.name || Mine.email; size: 14; weight: 500 }
+                PageText { x: 52; y: 32; width: parent.width - 152; height: 17; elide: Text.ElideRight; text: Mine.name ? Mine.email : ""; size: 12; color: "#8e8e8e" }
+                Pill { x: parent.width - width; y: 15; text: "Sign out"; isButton: true; width: needed; onPressed: root.leaves() }
+            }
+        }
+    }
     Component {
         id: playback
         Card {

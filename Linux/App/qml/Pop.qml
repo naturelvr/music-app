@@ -22,16 +22,32 @@ QtObject {
     }
     /// `page`: the kind of page it is on; what leads there is left out.
     function song(button, song, page) {
-        small(button, [
+        small(button, songItems(song, page), -120, 14, 0)
+    }
+    function songItems(song, page) {
+        return [
             { icon: "add", text: "Add to queue", run: () => vela.add([song.id]) },
             { icon: "share", text: "Copy link", run: () => vela.copyLink("song", song.id) },
             ...page === "album" ? [] : [{ icon: "album", text: "Go to album", run: () => went("album", song.album || "song:" + song.id, {}) }],
             ...page === "artist" ? [] : [{ icon: "artist", text: "Go to artist", run: () => went("artist", song.by || "song:" + song.id, {}) }]
-        ], -120, 14, 0)
+        ]
     }
-    function page(button, kind, id, add) {
-        small(button, [{ icon: "add", text: "Add to queue", run: add ?? (() => vela.addPage(kind, id)) },
-                       { icon: "share", text: "Copy link", run: () => vela.copyLink(kind, id) }], -106, 20, 160)
+    function page(button, kind, id, add) { small(button, pageItems(kind, id, add), -106, 20, 160) }
+    /// The person's own lists have no address.
+    function pageItems(kind, id, add) {
+        const isOwn = ["mine", "liked", "likedby", "mix"].includes(kind)
+        return [{ icon: "add", text: "Add to queue", run: add ?? (() => vela.addPage(kind, id)) },
+                ...isOwn ? [] : [{ icon: "share", text: "Copy link", run: () => vela.copyLink(kind, id) }]]
+    }
+
+    /// The right button on a cover: the menu comes where it was pressed.
+    function songAt(item, point, song) {
+        const at = item.mapToItem(null, point.x, point.y)
+        askedSmall(songItems(song, ""), at.x, at.y, 0)
+    }
+    function pageAt(item, point, kind, id) {
+        const at = item.mapToItem(null, point.x, point.y)
+        askedSmall(pageItems(kind, id), at.x, at.y, 160)
     }
 
     /// The laptop's outputs, above the button, or below it.

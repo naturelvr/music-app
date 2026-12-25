@@ -2,7 +2,7 @@ import CVela
 import Foundation
 
 // The functions of `VelaCore.h`. `vela_start` comes first and from the main thread, so nothing races for `engine`.
-nonisolated(unsafe) private var vela: (engine: Engine, desk: Desk, pages: Pages, book: SongBook, host: Host)?
+nonisolated(unsafe) private var vela: (engine: Engine, desk: Desk, pages: Pages, account: Account, home: Home, book: SongBook, host: Host)?
 
 private func tell(_ input: Engine.Input) { vela?.engine.inputs.yield(input) }
 
@@ -13,16 +13,30 @@ private func onMain(_ work: @escaping @MainActor (Desk, Pages) -> Void) {
 }
 
 @_cdecl("vela_start")
-public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar>, _ scale: Double) {
+public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar>, _ details: UnsafePointer<CChar>, _ scale: Double) {
     // Search uses the shared session: no cookies, and nothing on the disk.
     URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0, diskPath: nil)
     HTTPCookieStorage.shared.cookieAcceptPolicy = .never
     let host = Host(host: host.pointee), book = SongBook(scale: scale), folder = URL(filePath: String(cString: folder))
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    ServerDetails.read(String(cString: details))
     let engine = Engine(host: host, book: book, folder: folder)
-    vela = (engine, Desk(host: host, book: book, folder: folder), Pages(host: host, book: book), book, host)
+    let library = Library(host: host, book: book, folder: folder)
+    let home = Home(host: host, book: book, library: library, folder: folder)
+    let pages = Pages(host: host, book: book, library: library, home: home)
+    let account = Account(host: host, library: library, home: home, folder: folder)
+    let desk = Desk(host: host, book: book, folder: folder)
+    vela = (engine, desk, pages, account, home, book, host)
     Task.detached { await engine.run() }
     onMain { desk, _ in desk.start() }
+    Task { @MainActor in
+        library.onChange = { pages.libraryChanged() }
+        account.onLeave = {
+            tell(.leave)
+            desk.forgetAll()
+        }
+        await account.start()
+    }
 }
 
 @_cdecl("vela_stop")
@@ -58,6 +72,19 @@ public func more(_ artist: UnsafePointer<CChar>, _ group: UnsafePointer<CChar>) 
     guard let group = Pages.Group(rawValue: String(cString: group)) else { return }
     let artist = String(cString: artist)
     onMain { _, pages in pages.more(group, of: artist) }
+}
+
+@_cdecl("vela_account")
+public func account(_ action: UnsafePointer<CChar>, _ first: UnsafePointer<CChar>, _ second: UnsafePointer<CChar>) {
+    guard let account = vela?.account else { return }
+    let action = String(cString: action), first = String(cString: first), second = String(cString: second)
+    Task { @MainActor in account.act(action, first, second) }
+}
+
+@_cdecl("vela_home_again")
+public func homeAgain() {
+    guard let home = vela?.home else { return }
+    Task { @MainActor in home.again() }
 }
 
 @_cdecl("vela_copy_link")
@@ -111,6 +138,8 @@ public func set(_ name: UnsafePointer<CChar>, _ value: UnsafePointer<CChar>) {
     case "autoplay": tell(.autoplay(value == "true"))
     case "evenVolume": tell(.evenVolume(value == "true"))
     case "accent": tell(.accent(value))
+    case "libraryIsGrid": tell(.libraryIsGrid(value == "true"))
+    case "libraryByTitle": tell(.libraryByTitle(value == "true"))
     default: break
     }
 }

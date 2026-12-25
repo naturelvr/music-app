@@ -166,8 +166,10 @@ Item {
             id: names
             y: root.coverSize + 20
             width: parent.width
-            SongName { width: parent.width; height: 32; text: Now.title; font.family: look.title; font.weight: Font.DemiBold; font.pixelSize: 26 }
-            Label { y: 32; width: parent.width; height: 22; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.artist; color: "#c7ffffff"; font.pixelSize: 16 }
+            readonly property bool isLiked: Mine.likes[Now.song] ?? false
+            Icon { name: "starfill"; size: 23.2; ratio: 1.05; x: parent.width - width; y: 15; colour: "white"; visible: names.isLiked }
+            SongName { width: parent.width - (names.isLiked ? 40 : 0); height: 32; text: Now.title; font.family: look.title; font.weight: Font.DemiBold; font.pixelSize: 26 }
+            Label { y: 32; width: parent.width - (names.isLiked ? 40 : 0); height: 22; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.artist; color: "#c7ffffff"; font.pixelSize: 16 }
         }
 
         TimeLine {

@@ -125,7 +125,7 @@ int main(int argc, char **argv)
 
     const VelaHost host = vela->host();
     const QString state = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/vela";
-    vela_start(&host, state.toUtf8().constData(), app.primaryScreen() ? app.primaryScreen()->devicePixelRatio() : 1);
+    vela_start(&host, state.toUtf8().constData(), qEnvironmentVariable("VELA_SERVER", VELA_SERVER).toUtf8().constData(), app.primaryScreen() ? app.primaryScreen()->devicePixelRatio() : 1);
 
     // What Swift wants done on the main thread.
     QSocketNotifier main(vela_main_handle(), QSocketNotifier::Read);

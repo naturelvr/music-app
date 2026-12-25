@@ -16,8 +16,10 @@ actor Engine {
         case shuffle, repeats
         case volume(Double), mute
         case outputs, output(String)
-        case autoplay(Bool), evenVolume(Bool), accent(String)
+        case autoplay(Bool), evenVolume(Bool), accent(String), libraryIsGrid(Bool), libraryByTitle(Bool)
         case sound(Sound.Event)
+        /// Signed out: nothing of the person's music stays.
+        case leave
     }
 
     nonisolated let inputs: AsyncStream<Input>.Continuation
@@ -81,7 +83,14 @@ actor Engine {
         case let .accent(colour):
             kept.values.accent = colour
             sendSettings()
+        case let .libraryIsGrid(isOn):
+            kept.values.libraryIsGrid = isOn
+            sendSettings()
+        case let .libraryByTitle(isOn):
+            kept.values.libraryByTitle = isOn
+            sendSettings()
         case let .sound(event): heard(event)
+        case .leave: leave()
         }
     }
 
@@ -165,6 +174,19 @@ actor Engine {
         isRadioAsked = false
         isRadioOver = false
         waitsForRadio = false
+    }
+
+    private func leave() {
+        turn += 1
+        loading?.cancel()
+        forgetSounds()
+        sound?.stop()
+        fill([], from: 0)
+        (position, length, problem, isLoading) = (0, 0, nil, false)
+        setPlaying(false)
+        host.send(["type": "song", "id": "", "title": "", "artist": "", "covers": [String]()])
+        host.send(["type": "cover", "id": ""])
+        host.send(["type": "queue", "songs": [Any]()])
     }
 
     /// The song at `index`, from its beginning.
@@ -612,7 +634,8 @@ actor Engine {
 
     private func sendSettings() {
         let values = kept.values
-        host.send(["type": "settings", "autoplay": values.autoplay ?? true, "evenVolume": values.evenVolume ?? true, "accent": values.accent ?? "#0091ff"])
+        host.send(["type": "settings", "autoplay": values.autoplay ?? true, "evenVolume": values.evenVolume ?? true, "accent": values.accent ?? "#0091ff",
+                   "libraryIsGrid": values.libraryIsGrid ?? true, "libraryByTitle": values.libraryByTitle ?? false])
     }
 
     private func sendOutputs() {

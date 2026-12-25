@@ -20,8 +20,9 @@ typedef struct {
     int32_t (*sample)(void *context, const char *name, int32_t width, int32_t height, int32_t crop, uint8_t *out);
 } VelaHost;
 
-/// Once, before everything else. `folder`: where the visitor ID is kept. `scale`: screen pixels per point.
-void vela_start(const VelaHost *host, const char *folder, double scale);
+/// Once, before everything else. `folder`: where the visitor ID is kept. `details`: the file with what signing in needs.
+/// `scale`: screen pixels per point.
+void vela_start(const VelaHost *host, const char *folder, const char *details, double scale);
 void vela_stop(void);
 
 void vela_search(const char *text);
@@ -35,6 +36,12 @@ void vela_forget(const char *id);
 void vela_open(const char *kind, const char *id);
 /// The rest of an artist's "albums" or "singles": the message "pageReleases".
 void vela_more(const char *artist, const char *group);
+/// Signing in and out, one step at a time: "google", "browser" (its page again), "stopGoogle", "signIn" (email, password),
+/// "create" (email, password), "forgot" (email), "code" (code), "sendAgain", "newPassword" (password), "loadAgain", "signOut",
+/// and "look" when the window is used again. The messages "account" and "form" say what came of it.
+void vela_account(const char *action, const char *first, const char *second);
+/// "Try again" on Home.
+void vela_home_again(void);
 /// Asks for the message "copy" with the address.
 void vela_copy_link(const char *kind, const char *id);
 
@@ -71,7 +78,7 @@ void vela_mute(void);
 void vela_outputs(void);
 void vela_output(const char *name);
 
-/// "autoplay" and "evenVolume": "true" or "false"; "accent": "#0091ff". The message "settings" follows.
+/// "autoplay", "evenVolume", "libraryIsGrid" and "libraryByTitle": "true" or "false"; "accent": "#0091ff". The message "settings" follows.
 void vela_set(const char *name, const char *value);
 /// Asks for the message "storage"; 1 empties it first.
 void vela_storage(int32_t clears);

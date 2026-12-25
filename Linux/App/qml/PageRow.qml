@@ -11,6 +11,7 @@ Rectangle {
     property bool isRound: false
     property bool isExplicit: false
     property bool isCurrent: false
+    property bool isLiked: false
     property int number: 0
     readonly property bool isLow: number > 0
     property color under: "#252525"
@@ -18,6 +19,7 @@ Rectangle {
     property real edge: 0
     /// An × behind the dots.
     property bool canLeave: false
+    property bool hasDots: true
     signal clicked
     /// The three dots, or the right button.
     signal asked(Item dots)
@@ -33,7 +35,7 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: mouse => mouse.button === Qt.RightButton ? root.asked(dots) : root.clicked()
+        onClicked: mouse => mouse.button === Qt.RightButton ? root.hasDots && root.asked(dots) : root.clicked()
     }
 
     component Explicit: Rectangle {
@@ -57,7 +59,7 @@ Rectangle {
     Item {
         id: words
         x: 72
-        width: (time.visible ? time.x - 16 : dots.x - 10) - x
+        width: (star.visible ? star.x - 10 : time.visible ? time.x - 16 : dots.x - 10) - x
         height: parent.height
         Explicit { id: before; y: 15.5; visible: root.isLow && root.isExplicit }
         PageText {
@@ -95,6 +97,16 @@ Rectangle {
         font.features: { "tnum": 1 }
         color: "#7c7c7c"
     }
+    Icon {
+        id: star
+        name: "starfill"
+        size: 17
+        ratio: 1.05
+        visible: root.isLiked
+        // In the middle of 32 points that end 8 before the time.
+        x: (time.visible ? time.x - 16 + 8 : dots.x) - 32 + (32 - width) / 2
+        y: (parent.height - height) / 2
+    }
     component Small: Item {
         property alias icon: icon.name
         property alias size: icon.size
@@ -111,6 +123,7 @@ Rectangle {
     Small {
         id: dots
         x: root.width - root.edge - 32 - (root.canLeave ? 40 : 0)
+        visible: root.hasDots
         icon: "dots"
         colour: "#8d8d8d"
         Accessible.name: "More"

@@ -51,6 +51,11 @@ public:
     Q_INVOKABLE void forget(const QString &id) { vela_forget(id.toUtf8().constData()); }
     Q_INVOKABLE void open(const QString &kind, const QString &id) { vela_open(kind.toUtf8().constData(), id.toUtf8().constData()); }
     Q_INVOKABLE void more(const QString &artist, const QString &group) { vela_more(artist.toUtf8().constData(), group.toUtf8().constData()); }
+    Q_INVOKABLE void account(const QString &action, const QString &first = {}, const QString &second = {})
+    {
+        vela_account(action.toUtf8().constData(), first.toUtf8().constData(), second.toUtf8().constData());
+    }
+    Q_INVOKABLE void homeAgain() { vela_home_again(); }
     Q_INVOKABLE void copyLink(const QString &kind, const QString &id) { vela_copy_link(kind.toUtf8().constData(), id.toUtf8().constData()); }
     Q_INVOKABLE void copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
     Q_INVOKABLE void play(const QString &id) { vela_play(id.toUtf8().constData()); }

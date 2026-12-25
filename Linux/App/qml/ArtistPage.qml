@@ -48,6 +48,9 @@ Item {
                 root.problem = ""
                 root.put()
                 break
+            case "pageLiked":
+                root.info = Object.assign({}, root.info, { liked: m.liked })
+                break
             case "pageSongs":
                 root.songs = m.songs
                 root.put()
@@ -79,7 +82,9 @@ Item {
             id: head
             readonly property real block: root.isTall ? 480 : 320
             width: list.width
-            height: block + (songsTitle.visible ? 83 : 24)
+            height: block + likedPart + (songsTitle.visible ? 83 : 24)
+            /// "You liked" stands between the photo and the songs.
+            readonly property real likedPart: root.info.liked > 0 ? 74 : 0
             Picture {
                 id: photo
                 width: parent.width
@@ -109,10 +114,36 @@ Item {
                 PageButton { icon: "shuffle"; size: 20; label: "Shuffle"; enabled: root.songs.length > 0; onClicked: root.play(-1, 1) }
                 PageButton { icon: "share"; label: "Copy link"; enabled: !!root.info.id; onClicked: vela.copyLink("artist", root.info.id) }
             }
-            PageText { id: songsTitle; x: 24; y: head.block + 50; height: 28; visible: root.isLoading || root.songs.length > 0; text: "Popular Songs"; size: 22; weight: 500 }
+            Item {
+                x: 16
+                y: head.block + 34
+                width: parent.width - 32
+                height: 64
+                visible: head.likedPart > 0
+                PageRow {
+                    width: parent.width
+                    hasDots: false
+                    isRound: true
+                    title: "You liked"
+                    line: root.info.liked + (root.info.liked === 1 ? " song" : " songs")
+                    covers: root.info.face ?? []
+                    onClicked: Pop.went("likedby", root.info.id, { title: root.info.title, covers: root.info.face })
+                }
+                Rectangle {
+                    x: 38
+                    y: 38
+                    width: 22
+                    height: 22
+                    radius: 11
+                    color: "#121416"
+                    Rectangle { anchors.centerIn: parent; width: 18; height: 18; radius: 9; color: Chosen.accent }
+                    Icon { name: "starfill"; size: 10; ratio: 1.05; anchors.centerIn: parent; colour: "#0b0c0d" }
+                }
+            }
+            PageText { id: songsTitle; x: 24; y: head.block + head.likedPart + 50; height: 28; visible: root.isLoading || root.songs.length > 0; text: "Popular Songs"; size: 22; weight: 500 }
             PageText {
                 x: parent.width - 24 - width
-                y: head.block + 50
+                y: head.block + head.likedPart + 50
                 height: 28
                 visible: root.songs.length > root.few
                 text: root.showsAll ? "Show less" : "Show all"
@@ -140,6 +171,7 @@ Item {
                 covers: row.song.covers
                 isExplicit: row.song.explicit
                 isCurrent: row.song.id === Now.song
+                isLiked: Mine.likes[row.song.id] ?? false
                 onClicked: root.play(row.place, -1)
                 onAsked: dots => Pop.song(dots, row.song, "artist")
             }
