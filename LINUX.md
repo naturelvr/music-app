@@ -498,7 +498,8 @@ Stars and playlists can only be changed once the account syncs, so on Nikola's a
 
 "Someone will have only a computer account and no phone app. So everything needs to be available on desktop as well. … it needs to be like a complete app, not a
 plus for the iOS app." So nothing may need an iPhone, and what was left out as "comes from the iPhone" (5) is built here: the first start, import, account, backup,
-Your listening. The order isn't decided yet.
+Your listening. **All of it is wanted** (Nikola, 26 Dec: "every feature, every saving, like absolutely everything. It should be in the PC app. … it's
+non-negotiable. And okay, let's start with everything"). An account is the same with a computer alone, an iPhone alone or both. Every screen is drawn first.
 
 - **An account made on the laptop** can already change everything: tried on 26 Dec with the imitated server (search, play, like, listening history, saved and synced).
 - **Only an account that an iPhone up to 0.57.1 saves to** is shown read-only, until 0.58.0 switches it. That is a one-time change, not how Vela is meant to be.
