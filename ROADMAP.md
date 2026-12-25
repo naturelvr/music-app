@@ -269,7 +269,7 @@ Proposal: the IPA is encrypted before it is uploaded, and the server's address a
 3. **Empty pages** with a title, a line and one button: Home (Pick artists), Library (Import music), Your listening (Import your history);
    Search has only the text.
 
-**0.54.0: accounts.** All points decided by Nikola on 25 Dec, one by one, each with options. After 0.53.0. The rule over all of
+**0.54.0: accounts.** All points decided by Nikola on 25 Dec, one by one, each with options, and the screens approved ("I approve of everything": boards `54-final-1`, `54-final-2`, `54-change-1`, and the messages of `54-3-problems`). After 0.53.0. The rule over all of
 them: Vela stays premium, clean and minimal, without bloat.
 
 Decided before that: Vela can't be used without an account; anyone with the IPA can sign up, no invite codes; Google **and** email. Sign in
