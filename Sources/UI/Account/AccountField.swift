@@ -18,6 +18,8 @@ struct AccountField: UIViewRepresentable {
     var leadsToNext = false
     /// Counted up to move the caret here.
     var focus = 0
+    /// Only for a password.
+    var isRight: @MainActor () -> Bool = { true }
     let onReturn: () -> Void
 
     func makeUIView(context: Context) -> AccountTextField {
@@ -46,13 +48,16 @@ struct AccountField: UIViewRepresentable {
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         field.opensKeyboard = isFirst
+        field.isRight = isRight
+        field.typed = { [weak coordinator = context.coordinator] in coordinator?.parent.text ?? "" }
         context.coordinator.focus = focus
         return field
     }
 
     func updateUIView(_ field: AccountTextField, context: Context) {
         context.coordinator.parent = self
-        if field.text != text { field.text = text }
+        // A right password stays in its field until the page is gone: that is what iOS offers to keep.
+        if !field.isEmptied, field.text != text, kind != .password || !isRight() { field.text = text }
         field.tintColor = AppAccent.uiColor
         if field.isSecureTextEntry != isHidden { field.hide(isHidden) }
         if context.coordinator.focus != focus {
@@ -81,6 +86,27 @@ struct AccountField: UIViewRepresentable {
 }
 
 final class AccountTextField: OpeningTextField {
+    var isRight: @MainActor () -> Bool = { true }
+    var typed: @MainActor () -> String = { "" }
+    private(set) var isEmptied = false
+
+    /// iOS offers to keep whatever stands in a password field that leaves the screen, also a wrong password or one
+    /// that still waits for its code. Emptied, it asks nothing.
+    override func willMove(toWindow newWindow: UIWindow?) {
+        if newWindow == nil, textContentType == .password, !isRight(), let text, !text.isEmpty {
+            isEmptied = true
+            self.text = ""
+        }
+        super.willMove(toWindow: newWindow)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, isEmptied else { return }
+        isEmptied = false
+        text = typed()
+    }
+
     override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
         if became { keepText() }

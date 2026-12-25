@@ -60,7 +60,7 @@ struct AccountFormPage<Rows: View>: View {
         }
         .firstStartPage()
         .followsKeyboard($keyboardTop)
-        .onAppear { forms.clearProblem() }
+        .onAppear { forms.pageOpened() }
     }
 }
 
@@ -103,6 +103,8 @@ struct AccountEmailRow: View {
 /// With an eye that shows what is typed.
 struct AccountPasswordRow: View {
     @Binding var password: String
+    /// iOS may offer to keep it.
+    let isRight: @MainActor () -> Bool
     var isFirst = false
     var focus = 0
     let onReturn: () -> Void
@@ -111,7 +113,7 @@ struct AccountPasswordRow: View {
     var body: some View {
         HStack(spacing: 0) {
             AccountField(text: $password, kind: .password, placeholder: AccountStrings.passwordField,
-                         isHidden: isHidden, isFirst: isFirst, focus: focus, onReturn: onReturn)
+                         isHidden: isHidden, isFirst: isFirst, focus: focus, isRight: isRight, onReturn: onReturn)
                 .frame(maxHeight: .infinity)
             Button { isHidden.toggle() } label: {
                 SymbolIcon(name: isHidden ? AppSymbol.show : AppSymbol.hide, width: 22, weight: .regular)

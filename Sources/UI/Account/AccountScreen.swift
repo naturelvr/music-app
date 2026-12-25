@@ -61,6 +61,7 @@ struct AccountScreen: View {
 
             SettingsGroup {
                 button(AccountStrings.signOut, colour: C.text, kind: .signOut) {
+                    deleteFailed = nil
                     // First everything is saved, then it asks.
                     run(.signOut) {
                         await keeper.save()
