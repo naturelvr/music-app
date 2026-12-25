@@ -203,7 +203,7 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 **The playing step, built on the laptop (25 Dec 2026), tried only with an imitated server and iPhone:**
 - **The server's change:** `Server/queue.sql`, applied to the real server on 25 Dec 2026 with Nikola's yes (migration `queue`). One table for the queue, and
   permission for the person's own devices to see each other and talk on the live line. Made-up accounts, undone afterwards, got every answer as planned and were
-  refused where they should be; the library's parts didn't change. Not seen yet on the real server: the devices seeing each other. Next: Nikola tries Vela Test 1 and 2.
+  refused where they should be; the library's parts didn't change. **Tested by Nikola on 25 Dec with Vela Test 1 and 2 on the real server: everything works.** Moving the music leaves a split second of silence.
 - **Shared rules:** `Sources/SyncLogic/SharedQueue.swift`: the queue, the messages (`DeviceTalk`) and who plays (`PlayingDevice`), with tests.
 - **How it runs:** presence says who is there (`kind`, `name`). The device that plays sends `state` and, when it is another one, `queue` in pieces; it alone saves,
   with `save_queue`. The others send `press`; `take` moves the music; `ask` makes the one that plays say everything; `bye` when Vela closes. Each message is
