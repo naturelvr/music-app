@@ -12,6 +12,10 @@ enum LyricsTiming {
     static let lineHold = 3.8
     /// The dots stop this long before the next line starts.
     static let dotsLead = 0.3
+    /// The page sets off this long before the next line is sung (0.57.0).
+    static let lead = 0.4
+    /// See `LyricsSnapshot.make`.
+    static let pausedSlack = 0.3
     /// Fill: the white front has a soft edge 18 % of the word wide; before the word it sits a whole
     /// edge to the left (nothing lit), when the word is sung it is at the word's right end.
     static let fillEdge = 0.18
@@ -97,6 +101,17 @@ enum LyricsTiming {
 
     static func groupEnd(_ lyrics: Lyrics, _ group: Group) -> Double {
         group.lines.map { lineEnd(lyrics, $0) }.max() ?? 0
+    }
+
+    /// Until when each line stays white (0.57.0): the next row's start; the last row's until its own end.
+    static func litEnds(_ items: [Item], _ lyrics: Lyrics) -> [Double] {
+        var ends = lyrics.lines.indices.map { lineEnd(lyrics, $0) }
+        for (index, item) in items.enumerated() where index + 1 < items.count {
+            guard case let .group(group) = item else { continue }
+            let next = start(items[index + 1], lyrics)
+            for line in group.lines { ends[line] = max(ends[line], next) }
+        }
+        return ends
     }
 
     static func start(_ item: Item, _ lyrics: Lyrics) -> Double {
