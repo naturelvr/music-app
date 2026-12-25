@@ -13,8 +13,8 @@ updates install in place. GitHub: `naturelvr`.
 - **0.55.0 (b137) is on the phone and tested** by Nikola on 25 Dec: "everything works perfectly". No known bugs.
 - **0.56.0 (b138)**, one app icon in white and grey and the grey letter instead of Google's picture, is built and waits for Nikola's test.
 - **0.57.0**, the lyrics (line to line as on Linux, calm jumps, fetched early), is built (b139). Nikola found a twitch at line changes; **0.57.1** with the fix is built (b144) and waits for Nikola's test: `ROADMAP.md`.
-- **0.58.0**, library syncing, is being built (branch `sync-58`). Nikola tries it with the test account first: `ROADMAP.md`.
-- The Linux app is built in a chat of its own (`LINUX.md` on `claude/linux-trial-8bd062`). After 0.58.0: the shared queue, then the full Linux app.
+- **0.58.0 (b146)**, library syncing and the icon on pure black, is built and waits for Nikola's test. Nikola signs out in 0.57.1 first and tries it with the test account: `ROADMAP.md`.
+- The Linux app is built in a chat of its own (`LINUX.md` on `claude/linux-trial-8bd062`). After 0.58.0: the shared queue (0.59.0).
 - **Version 1.0.0 is the final part** (Nikola, 26 Dec: "I think that the final part should be named version 1.", "Yes, after testing"). The shared queue is 0.59.0, fixes after it 0.59.x; 1.0.0 is the same app without new features, once Nikola has tested it and it works. "Beta" leaves Import if it was tried with real export files by then.
 - Skipped for good, don't ask again: the 30-minute pause test and the battery test (Nikola, 23 Dec).
 
