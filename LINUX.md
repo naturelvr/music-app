@@ -170,6 +170,18 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
     - **Vela is closed on the device that plays:** the music stops, and the other device shows the song paused. It doesn't start by itself.
     - **To try first on the iPhone:** opening Apple's list from a line of our own menu. As far as we know there is no official way.
 
+20. **The server keeps the queue, the song and the second** (Nikola, 25 Dec): opened on any device, it goes on where it stopped. (Not chosen: only while both
+    are open.) Needs a small change on the server, asked for separately.
+21. **New music started on the laptop while the iPhone plays, plays on the iPhone.** The laptop is a remote until another device is picked. (Not chosen: where
+    it was pressed.)
+22. **After 10 minutes on pause, the device where play is pressed becomes the one that plays.** Until then it stays the last one, while Vela is open there.
+    (Not chosen: always the last one; always where it was pressed.)
+23. **Both play, because one had no connection or both pressed play at once: the one started last wins**, the other one pauses and its queue is lost.
+    (Not chosen: both go on.)
+24. **Presses go straight over the live line** to the person's own devices; only the queue is saved on the server. A press without a connection is lost, and
+    Vela shows after a moment that nothing changed. (Not chosen: through the server.)
+25. **The laptop's part is built before the iPhone's library step is done** (Nikola, 25 Dec), tried with Vela Test 1 and 2.
+
 **Built on the laptop (25 Dec 2026), the app tried only with a made-up account and an imitated server:**
 - **Shared rules:** `Sources/SyncLogic` (new files, for both apps) puts two devices' changes together. Its tests run 300 random stories with three devices.
 - **The server's change:** `Server/sync.sql`. Applied to the real server on 25 Dec 2026 with Nikola's yes (migration `sync`). The library there didn't change
