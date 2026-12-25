@@ -369,7 +369,15 @@ password. Your library stays."; the page then says "You’ll sign in with it and
 - **App icon:** Nikola's picture, the Blue Ribbon's shape in white and grey on black, made from the sharp drawing in `design/icons/app`.
   **Decided by Nikola, 25 Dec:** it is the one icon for good; the choice in Settings > Appearance goes, with the Blue Ribbon and the Audio
   Ribbon ("Let's remove the choosing of the app icon"). It stays the same with a light Home Screen ("do not change it for light mode").
-- Open: what to do with a real Google photo; three options are drawn. Nothing is built yet.
+- **Decided by Nikola, 25 Dec ("I pick option 1"):** after signing in with Google there is always the grey letter; Google's picture isn't taken,
+  not even a real photo. An own photo can be added in Settings, in colour.
+- **Built:**
+  - `design/icons/app/AppIcon.svg` (`#EEEEEE`, `#9F9F9F`, `#656565` on `#111111`, the same shape as Nikola's picture). `light.png` and `dark.png` are
+    the same file on purpose: without a dark one iOS makes its own. The grey one for iOS's "Tinted" style stays. The older icons are in
+    `design/icons/app/until-0.55`.
+  - The choice in Appearance is gone, and "app icon" in the line under Appearance. The ribbon on Welcome has the same white and grey.
+  - New Google accounts take only the name. Pictures that 0.54.0 and 0.55.0 took go once: Vela loads Google's picture again and compares it with
+    the photo; only the same picture is removed, a photo chosen in Vela stays (`SamePicture`).
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 

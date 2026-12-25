@@ -292,8 +292,6 @@ struct AppearanceSettingsScreen: View {
                 .padding(.horizontal, S.Swatch.side)
             }
             SettingsFoot(text: SettingsStrings.accentFoot)
-            AppIconPicker()
-                .padding(.top, S.IconPicker.gapAbove)
             MovingCoverSection()
                 .padding(.top, S.Group.gapAbove)
         }

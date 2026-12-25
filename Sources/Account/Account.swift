@@ -37,6 +37,8 @@ final class Account {
         var mustClear: Bool?
         /// Somebody was signed in here before.
         var wasUsed: Bool?
+        /// The person whose photo was compared with Google's (0.56.0).
+        var photoChecked: String?
     }
 
     /// What stands over the app.
@@ -88,13 +90,17 @@ final class Account {
         needsLibrary = saved.needsLibrary ?? false
         wasUsed = saved.wasUsed ?? false
         mustClear = saved.mustClear ?? false
+        photoChecked = saved.photoChecked
     }
 
     @ObservationIgnored private var mustClear = false
+    @ObservationIgnored private var photoChecked: String?
+    @ObservationIgnored private var checkingPhoto: Task<Void, Never>?
     @ObservationIgnored private var clearing: Task<Void, Never>?
 
     private func save() {
-        file.save(File(person: person, device: device, needsLibrary: needsLibrary, mustClear: mustClear, wasUsed: wasUsed))
+        file.save(File(person: person, device: device, needsLibrary: needsLibrary, mustClear: mustClear, wasUsed: wasUsed,
+                       photoChecked: photoChecked))
     }
 
     /// Vela was opened, or came to the front.
@@ -111,6 +117,8 @@ final class Account {
             save()
         } else if needsLibrary {
             loadLibrary()
+        } else {
+            removeGooglePhoto()
         }
     }
 
@@ -135,7 +143,7 @@ final class Account {
             var names: [String] = []
             if !isNew { names = try await app.keeper.names() }
             if names.isEmpty {
-                await takeFromGoogle(session.user)
+                takeName(from: session.user)
             } else if Profile.shared.isFirstStart {
                 // The name and photo first: they are on the next page.
                 app.keeper.restoreProfile(try await app.keeper.fetch(names.filter { LibraryKind.of($0) == .profile }))
@@ -159,18 +167,54 @@ final class Account {
         }
     }
 
-    /// A new account made with Google: the name page is skipped.
-    private func takeFromGoogle(_ user: ServerPerson) async {
+    /// A new account made with Google: the name page is skipped. Google's picture isn't taken (Nikola, 25 Dec):
+    /// without an own photo there is the grey letter.
+    private func takeName(from user: ServerPerson) {
         guard user.hasGoogle, Profile.shared.name == nil else { return }
-        var photo: Data?
-        if Profile.shared.photoURL == nil, let url = user.photoURL {
+        Profile.shared.update(name: user.givenName ?? "", photo: .keep)
+    }
+
+    /// 0.54.0 and 0.55.0 took Google's picture, often a letter on a colour. It goes, once for each person; a photo
+    /// chosen in Vela stays. Without a connection it is tried again the next time Vela is opened.
+    private func removeGooglePhoto() {
+        guard let id = person?.id, photoChecked != id, checkingPhoto == nil, Profile.shared.isLoaded else { return }
+        guard let photo = Profile.shared.photoURL else { return donePhoto(id) }
+        checkingPhoto = Task {
+            defer { checkingPhoto = nil }
+            guard let user = try? await AccountServer.shared.send(.person, for: ServerPerson.self), user.id == id else { return }
+            guard let url = user.photoURL else { return donePhoto(id) }
             var request = URLRequest(url: url)
-            request.timeoutInterval = 6
-            if let (data, status) = try? await AccountServer.load(request), status == 200 {
-                photo = UIImage(data: data)?.jpegData(compressionQuality: 0.85)
+            request.timeoutInterval = 10
+            guard let (data, status) = try? await AccountServer.load(request) else { return }
+            let isGoogles = await Task.detached(priority: .utility) {
+                guard status == 200, let own = UIImage(contentsOfFile: photo.path), let googles = UIImage(data: data) else { return false }
+                return SamePicture.isSame(Self.colours(own), Self.colours(googles))
+            }.value
+            // Signed out, or another photo in the meantime.
+            guard person?.id == id, Profile.shared.photoURL == photo else { return }
+            if isGoogles {
+                Profile.shared.update(name: Profile.shared.name ?? "", photo: .remove)
+                note("Google's picture removed")
             }
+            donePhoto(id)
         }
-        Profile.shared.update(name: user.givenName ?? "", photo: photo.map(Profile.PhotoChange.new) ?? .keep)
+    }
+
+    private func donePhoto(_ id: String) {
+        photoChecked = id
+        save()
+    }
+
+    /// The picture very small: red, green and blue of each point.
+    nonisolated private static func colours(_ image: UIImage) -> [UInt8] {
+        let side = SamePicture.side
+        guard let picture = image.cgImage,
+              let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return [] }
+        context.interpolationQuality = .high
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let bytes = context.data?.assumingMemoryBound(to: UInt8.self) else { return [] }
+        return (0..<side * side * 4).filter { $0 % 4 != 3 }.map { bytes[$0] }
     }
 
     /// "Hi, name": the library comes in. Again when it broke off.
@@ -197,6 +241,7 @@ final class Account {
                 withAnimation(Self.fade) { Profile.shared.finishFirstStart() }
                 app.keeper.saveSoon()
                 app.mixes.refreshIfDue()
+                removeGooglePhoto()
             } catch {
                 note("library didn't load: \(error)")
                 if error == .signedOut {
