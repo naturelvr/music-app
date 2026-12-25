@@ -329,6 +329,17 @@ Server
     exist; Google and email sign-in are on, sign-up is open, new addresses must be confirmed. Not tried yet: a real code by mail and a real
     Google sign-in; the first build of 0.54.0 shows that.
 
+Settled while building 0.54.0 (Claude; Nikola gets the list with the build and can change any of it)
+- A small wheel in the button or row while something is on its way.
+- iOS offers to keep a password only after signing in with it or changing it, never a wrong one or one that still waits for its code. Its
+  "Use Strong Password?" sheet stays away: it covered the drawn keyboard.
+- A new account made with email goes on to the name page; on an iPhone that already has music, straight to Home.
+- "Sign in instead" keeps the email and empties the password.
+- The Saved line also says "Saving…", "Waiting for a connection", "Not yet, tries again" and "Full, over 40 MB".
+- Without a connection an account can't be deleted; a line under the button says so.
+- An account made with Google that gets another email can also set a password with "Forgot password?".
+- "Pick artists" from Home: the button stands over the tab bar (it was behind it in 0.53.0).
+
 ## Later: a small Linux trial, syncing, then the full Linux app
 
 **Order approved by Nikola on 24 Dec** ("The roadmap, I like the 3 orders, 3 steps"): (1) one window on Linux that searches and plays a song,
