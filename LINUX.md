@@ -445,6 +445,10 @@ playlists, Settings, only shown. 4. Syncing.
 5. **Other people get Vela from a page on GitHub** (Nikola, 25 Dec): installed from there once, updates then come through their app store or Flatpak itself. Anyone who finds
    the page can install it. Nikola's own package and its updates stay on this laptop. Nothing goes online before Nikola says so. (Not chosen: a file sent by hand, Flathub.)
 
+6. **Other people can sign in too** (Nikola, 25 Dec), with accounts on the same server. So the package holds what `server.conf` holds: Supabase's publishable key and the ID and
+   secret of Google's desktop client, which Google and Supabase both allow in a desktop app. They go in while the package is made, never into this repository; the
+   server's secret key never does. Look at it again if many strangers use it. (Not chosen: no signing in for others.)
+
 Built and photographed in the test build: Nikola's version is the same as before to the pixel on the playlist and settings pages.
 
-Still to decide: how the details for signing in get into it.
+Still to decide: whether music goes on when the window is closed.
