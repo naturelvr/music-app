@@ -465,4 +465,6 @@ Built and photographed in the test build: Nikola's version is the same as before
   one also: staying signed in after a new start, real sound output (AAC and Opus, silent), and an update from one build to the next. Not tried: picking a photo, the real server and
   YouTube from inside the package, another laptop or desktop.
 
-Still to do: Nikola installs and tries their own; the page on GitHub, signed, only when Nikola says so.
+**Nikola installed their own package on 25 Dec and tried it with the real account: everything works.**
+
+Still to do: the page on GitHub, with signed updates, only when Nikola says so. Then the first update: media keys.
