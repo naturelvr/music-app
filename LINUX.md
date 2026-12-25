@@ -134,3 +134,7 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
    file. (Not chosen: a private file; signing in every time.)
 9. **Any number of devices per account** sync. The rule "one iPhone saves at a time" and "Use this iPhone instead" of 0.54.0 go away with the syncing
    build. Still only one device plays at a time. (Not chosen: one iPhone and one computer.)
+10. **Putting changes together:** the library stays in 0.54.0's named parts, and each part gets a number that goes up with every save. A save on top of an older
+    number is refused; the device fetches the part, compares it and its own with the last version both had, puts both changes together and saves again.
+    Follows from it: each device keeps that last common version, play counts are added up and not the higher one taken (as a backup does), and the
+    play log's parts get the device in their name, because two devices write it at once. (Not chosen: a row per song; a ready-made sync library.)
