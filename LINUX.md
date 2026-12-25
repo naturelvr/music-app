@@ -160,7 +160,7 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 goes away (point 9), and texts with "another iPhone" become "another device".
 
 **Order of work**
-1. Nikola tests 0.54.0. Nothing below starts before that.
+1. Nikola tests 0.54.0. Done on 25 Dec; what was found goes into 0.55.0 on the iPhone.
 2. The library step: the numbers and the merging in shared Swift with tests, tried with a made-up account; the server's new functions; the iPhone version; the
    Linux window as drawn. One step by Nikola in Google's page (decision 7).
 3. Nikola tests the library step.
@@ -168,3 +168,14 @@ goes away (point 9), and texts with "another iPhone" become "another device".
 
 **Open, to be shown by the first build:** whether iOS keeps the live line open the whole time while music plays in the background, also on mobile data; how
 long a paused iPhone can still be reached; whether signing in over the VPN works without trouble.
+
+## The whole desktop app (from 25 Dec 2026)
+
+Goes on beside the iPhone's builds, without waiting for syncing.
+
+**Decided**
+1. **The whole desktop app is drawn first**, every page for the big window, on top of the approved window; Nikola approves the pages, then they are built one
+   after the other. (Not chosen: only building the approved window; changes that stay on the laptop until syncing.)
+2. **Until syncing, the laptop only shows the account's library and changes nothing.** The server lets one device save (`save_parts` in `Server/vela.sql`),
+   and that stays the iPhone; reading is allowed to every signed-in device. So neither the server nor the iPhone app changes for this. The star, new
+   playlists and other changes come with syncing. Follows from it: the laptop never calls `use_here` or `save_parts`, and signs out only itself.
