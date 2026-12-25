@@ -507,5 +507,11 @@ non-negotiable. And okay, let's start with everything"). An account is the same 
 - **Only an account that an iPhone up to 0.57.1 saves to** is shown read-only, until 0.58.0 switches it. That is a one-time change, not how Vela is meant to be.
 - **Vela opens where it was closed** (`Core/Resume.swift`): queue, song and second, paused as on the iPhone, for every account, also after a crash and without a
   connection. The place is written about every 5 seconds and on closing. A newer queue from another device wins. It goes when the person signs out.
-- **The drawing** of every missing screen: `build/linux/mockups/linux-27-complete.html`, clickable, sent to Nikola on 26 Dec, **not approved yet**. Planned order:
-  1 first start, 2 import, 3 account and backup, 4 Your listening, 5 playlists and look, 6 crossfade, DJ and offline songs. Moving covers get a moving demo first.
+- **The drawing** of every missing screen: `build/linux/mockups/linux-27-complete.html`, clickable, **approved whole by Nikola on 26 Dec**. Built in this order:
+  1. **First start:** name and photo, bring your music, pick artists, empty Home and Library.
+  2. **Import:** Spotify, Apple Music, YouTube Music.
+  3. **Account and backup:** name, photo, email, password, Google, deleting the account; backup by hand and every week.
+  4. **Your listening:** behind the letter button; top songs, artists, albums, a song's and an artist's page, the year and its picture.
+  5. **Playlists and look:** songs and whole albums into a playlist, recommended songs, "Go to artist", an own accent colour, moving covers (a moving demo first).
+  6. **Playback:** crossfade, DJ, played songs without internet.
+  Along the way: a pasted YouTube link in Search, videos that repeat a song left out, autoplay by taste.
