@@ -367,7 +367,9 @@ password. Your library stays."; the page then says "You’ll sign in with it and
 - **Profile picture:** "minimalistic and not with colors, not with Google colors". The purple letter is the picture Google makes for people without
   a photo. Vela shows its own grey letter instead, as it does for accounts made with email.
 - **App icon:** Nikola's picture, the Blue Ribbon's shape in white and grey on black, made from the sharp drawing in `design/icons/app`.
-- Drawn (Home Screen, Settings, Appearance, Welcome). Not built; Nikola's answers come here.
+  **Decided by Nikola, 25 Dec:** it is the one icon for good; the choice in Settings > Appearance goes, with the Blue Ribbon and the Audio
+  Ribbon ("Let's remove the choosing of the app icon"). It stays the same with a light Home Screen ("do not change it for light mode").
+- Open: what to do with a real Google photo; three options are drawn. Nothing is built yet.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
