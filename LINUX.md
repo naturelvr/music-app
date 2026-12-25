@@ -11,6 +11,7 @@ and can it look like Vela? The full Linux app comes later, page by page, each dr
 | 2 | Built with | Qt (Qt Quick) for the window, Vela's own Swift rules behind it, shared with the iPhone app. The piece that connects the two is written by us and is the main risk; the trial tests it. Not chosen: GTK with Swift, Qt without Swift, Electron | 25 Dec |
 | 3 | Where the code lives | In this repo, in a new folder `Linux/`, using the rule files in `Sources/` directly. The iPhone build only reads `Sources` and `Resources`, so it doesn't notice the folder | 25 Dec |
 | 4 | How songs are found | Direct requests only, the iPhone app's first way with the same rules. When YouTube refuses, the window says so and offers Try again. Not chosen: yt-dlp, as a backup or alone | 25 Dec |
+| 5 | What plays the sound | mpv's engine (libmpv), without its window. Not chosen: Qt's own player (no playing without a gap), GStreamer (most code) | 25 Dec |
 
 ## Found out (25 Dec 2026)
 
@@ -42,3 +43,6 @@ A real app needs more than an empty window with all three.
 **What could be reused:** about 9,200 lines of Vela's Swift rules use nothing from Apple (`Sources/*Logic`). The 19,000 lines of SwiftUI pages
 can't be used: SwiftUI doesn't exist on Linux. Qt's own [bridge from Swift to its pages](https://github.com/qt/qtbridge-swift) supports Linux, but
 is an early preview and [on pause since the summer](https://forums.swift.org/t/qt-bridge-for-swift-looking-for-early-feedback/84415).
+
+**For later, the DJ:** the iPhone app reads a song's beats and key with Apple's MusicUnderstanding (`SongMusicReader`), which isn't on Linux. The
+mixing rules (`DJRules`) can be shared, but the beats need another source. Crossfade alone doesn't need them.
