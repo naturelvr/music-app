@@ -672,18 +672,21 @@ private struct LyricsTextStyle {
     }
 
     /// Where each letter of a word's pieces stands in the word: plain text moves pairs like "AV" together (0.57.1).
+    /// From where the letters are drawn; the line's own offsets are for a cursor and lie between them.
     func letterPlaces(_ pieces: [String]) -> [[CGFloat]] {
         let word = NSAttributedString(string: pieces.joined(), attributes: [.font: uiFont])
         let line = CTLineCreateWithAttributedString(word)
-        var index = 0
-        return pieces.map { piece in
-            var edges: [Double] = [Double(CTLineGetOffsetForStringIndex(line, index, nil))]
-            for character in piece {
-                index += character.utf16.count
-                edges.append(Double(CTLineGetOffsetForStringIndex(line, index, nil)))
-            }
-            return LyricsTiming.letterPlaces(edges: edges).map { CGFloat($0) }
+        var glyphs: [(index: Int, x: Double)] = []
+        for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
+            let count = CTRunGetGlyphCount(run)
+            var indices = [CFIndex](repeating: 0, count: count)
+            var points = [CGPoint](repeating: .zero, count: count)
+            CTRunGetStringIndices(run, CFRange(location: 0, length: 0), &indices)
+            CTRunGetPositions(run, CFRange(location: 0, length: 0), &points)
+            glyphs += zip(indices, points).map { (index: $0, x: Double($1.x)) }
         }
+        let lengths = pieces.map { $0.map { $0.utf16.count } }
+        return LyricsTiming.letterPlaces(glyphs: glyphs, lengths: lengths).map { $0.map { CGFloat($0) } }
     }
 
     private static let mainFont = Font.system(size: LyricsValues.Lines.fontSize, weight: LyricsValues.Lines.fontWeight)

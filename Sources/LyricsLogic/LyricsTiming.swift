@@ -192,10 +192,18 @@ enum LyricsTiming {
         return (texts, texts.indices.map { [$0] })
     }
 
-    /// Where a word's letters begin, from the edges between them (0.57.1). In text that runs from right to left the
-    /// edges go down.
-    static func letterPlaces(edges: [Double]) -> [Double] {
-        zip(edges, edges.dropFirst()).map { min($0, $1) }
+    /// Where a word's letters stand (0.57.1), piece by piece. `glyphs`: what is drawn, each for the text from `index`
+    /// on; `lengths`: how much text each letter is. A letter drawn together with the one before it stands where that does.
+    static func letterPlaces(glyphs: [(index: Int, x: Double)], lengths: [[Int]]) -> [[Double]] {
+        var start = 0, last = 0.0
+        return lengths.map { piece in
+            piece.map { length in
+                let own = glyphs.filter { $0.index >= start && $0.index < start + length }
+                start += length
+                last = own.map(\.x).min() ?? last
+                return last
+            }
+        }
     }
 
     /// Start and end of piece `k` of a line. Real times when the line has them (a piece ends
