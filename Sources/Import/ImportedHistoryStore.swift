@@ -79,6 +79,16 @@ final class ImportedHistoryStore {
         await take(rest, isNew: true)
     }
 
+    func written() async { await file.written() }
+
+    /// From another device (0.58.0). Nil: it was removed there.
+    func replace(_ service: ImportService, with plays: ImportedPlays?) async {
+        await read()
+        var all = history
+        if let plays { all.set(plays, for: service) } else { all.remove(service) }
+        await take(all, isNew: true)
+    }
+
     /// Signed out (0.54.0).
     func removeAll() async {
         await read()

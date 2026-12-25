@@ -29,7 +29,7 @@ final class Account {
 
     private struct File: Codable {
         var person: Person?
-        /// This iPhone, until the next sign-in. One saves at a time.
+        /// This iPhone, until the next sign-in. Its plays carry the name.
         var device: UUID?
         /// Signed in, but the library isn't here yet.
         var needsLibrary: Bool?
@@ -138,19 +138,20 @@ final class Account {
         await server.take(session, isKept: false)
         device = UUID()
         do throws(ServerProblem) {
-            // From now on the other iPhone saves no more, so that nothing changes while the library is read.
-            try await server.send(.useHere(device: device))
-            var names: [String] = []
-            if !isNew { names = try await app.keeper.names() }
+            let names = try await app.keeper.open()
+            if await app.keeper.isOfAnother(session.user.id) {
+                note("someone else's library was here")
+                await app.removeEverything()
+            }
             if names.isEmpty {
                 takeName(from: session.user)
             } else if Profile.shared.isFirstStart {
                 // The name and photo first: they are on the next page.
-                app.keeper.restoreProfile(try await app.keeper.fetch(names.filter { LibraryKind.of($0) == .profile }))
+                try await app.keeper.fetchProfile(names)
             }
             await server.keep()
             note("signed in, \(names.count) parts on the server\(isNew ? ", new" : "")")
-            app.keeper.begin()
+            app.keeper.begin(session.user.id)
             progress = 0
             greetingProblem = nil
             isSessionOver = false
@@ -226,16 +227,14 @@ final class Account {
             // A small library would be there before the page is.
             async let moment: Void? = try? Task.sleep(for: .seconds(1.4))
             do throws(ServerProblem) {
-                let names = try await app.keeper.names()
-                withAnimation(.easeOut(duration: 0.3)) { progress = 0.2 }
-                let parts = try await app.keeper.fetch(names) { [self] done in
-                    withAnimation(.easeOut(duration: 0.3)) { progress = 0.2 + done * 0.7 }
+                withAnimation(.easeOut(duration: 0.3)) { progress = 0.1 }
+                try await app.keeper.fetchAll { [self] done in
+                    withAnimation(.easeOut(duration: 0.3)) { progress = 0.1 + done * 0.8 }
                 }
                 guard needsLibrary else { return }
-                await app.keeper.restore(parts)
                 withAnimation(.easeOut(duration: 0.4)) { progress = 1 }
                 _ = await moment
-                note("library is here, \(parts.count) parts")
+                note("library is here")
                 needsLibrary = false
                 save()
                 withAnimation(Self.fade) { Profile.shared.finishFirstStart() }
@@ -263,12 +262,12 @@ final class Account {
 
     // MARK: The account
 
-    /// The Account page was opened: the address may have changed on another iPhone, or that one saves now.
+    /// The Account page was opened: the address may have changed on another device, and what others saved comes.
     func refresh() async {
         guard person != nil else { return }
         do throws(ServerProblem) {
             try await take(AccountServer.shared.send(.person, for: ServerPerson.self))
-            await app.keeper.checkDevice()
+            await app.keeper.save()
         } catch {
             app.keeper.failed(error)
         }

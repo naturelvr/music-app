@@ -95,8 +95,15 @@ enum ServerDate {
 struct ServerPart: Decodable, Equatable, Sendable {
     let name: String
     let data: String
+    let number: Int
 }
 
 struct ServerPartName: Decodable, Equatable, Sendable {
     let name: String
+    let number: Int
+}
+
+struct ServerLibrary: Decodable, Equatable, Sendable {
+    let syncs: Bool
+    let number: Int
 }

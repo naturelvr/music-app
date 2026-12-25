@@ -11,7 +11,7 @@ enum LibraryKind: String, Codable, CaseIterable, Sendable {
     /// `playlist:<id>`, `cover:<id>`
     case playlists
     case history
-    /// Every play, `plays:0001` and so on.
+    /// Every play, `plays:<device>:0001` and so on (`SyncPlays`), and `plays:0001` from before 0.58.0.
     case plays
     /// `imported:<service>`
     case imported
@@ -42,29 +42,7 @@ enum LibraryParts {
         part.hasPrefix("cover:") ? UUID(uuidString: String(part.dropFirst(6))) : nil
     }
 
-    // MARK: Plays
-
-    /// Lines in one part. A full one never changes again.
-    static let linesInPart = 1000
-
-    static func plays(_ text: String) -> [(name: String, text: String)] {
-        let lines = text.split(separator: "\n")
-        return stride(from: 0, to: lines.count, by: linesInPart).map { start in
-            let number = String(start / linesInPart + 1)
-            return (name: "plays:" + String(repeating: "0", count: max(4 - number.count, 0)) + number,
-                    text: lines[start..<min(start + linesInPart, lines.count)].joined(separator: "\n") + "\n")
-        }
-    }
-
     // MARK: What to send
-
-    /// The parts that aren't on the server as they are here, and those of `kinds` that are gone here.
-    /// Both by name with the hash of the contents.
-    static func changes(here: [String: String], saved: [String: String], kinds: Set<LibraryKind>) -> (send: [String], remove: [String]) {
-        let send = here.filter { saved[$0.key] != $0.value }.keys.sorted()
-        let remove = saved.keys.filter { name in here[name] == nil && LibraryKind.of(name).map(kinds.contains) == true }.sorted()
-        return (send, remove)
-    }
 
     /// Several small parts go together, a large one alone.
     static func groups<Item>(_ items: [Item], size: (Item) -> Int, most: Int = 1_000_000, count: Int = 50) -> [[Item]] {

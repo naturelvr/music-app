@@ -92,6 +92,15 @@ final class PlayHistory {
         return list.filter { !before.contains($0.videoID) }.count
     }
 
+    var isNew: Bool { file.isNew }
+    func written() async { await file.written() }
+
+    /// From another device (0.58.0): the list as it is now. The plays go into `log`.
+    func replace(_ all: [Entry]) {
+        entries = all
+        save()
+    }
+
     /// Signed out (0.54.0): also every play.
     func removeAll() async {
         entries = []

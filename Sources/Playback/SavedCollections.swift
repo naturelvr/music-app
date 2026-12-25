@@ -161,6 +161,17 @@ final class SavedCollections {
         return added
     }
 
+    var isNew: Bool { file.isNew }
+    func written() async { await file.written() }
+
+    /// From another device (0.58.0): the lists as they are now.
+    func replace(artists: [SavedArtist], albums: [SavedAlbum], playlists: [SavedPlaylist]) {
+        self.artists = artists
+        self.albums = albums
+        self.playlists = playlists
+        save()
+    }
+
     /// Signed out (0.54.0).
     func removeAll() {
         artists = []

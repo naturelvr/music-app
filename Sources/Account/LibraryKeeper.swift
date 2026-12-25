@@ -1,62 +1,58 @@
-import CryptoKit
 import Foundation
 import Observation
 import UIKit
 
-/// Saves the library to the account (0.54.0): by itself, shortly after a change, only the parts that changed,
-/// on Wi-Fi and mobile data. And reads it back.
+/// Keeps the library here and in the account the same (0.54.0; both ways since 0.58.0, `LINUX.md`, syncing). What changed
+/// here is saved by itself, shortly after, only the parts that changed; what another device saved comes here. On Wi-Fi and
+/// mobile data. How two devices' changes are put together: `SyncMerge`.
 @MainActor
 @Observable
 final class LibraryKeeper {
-    private struct File: Codable {
-        /// The hash of each part on the server.
-        var parts: [String: String] = [:]
-        var savedAt: Date?
-        /// Changed here and not saved yet.
-        var pending: Set<LibraryKind> = []
-        var isElsewhere = false
+    /// What versions before 0.58.0 kept: the hash of each part on the server.
+    private struct OldFile: Codable {
+        var parts: [String: String]
     }
 
-    /// A part as it is here.
-    private struct Part: Sendable {
-        let name: String
-        let contents: Data
-        let hash: String
-
-        init(_ name: String, _ contents: Data) {
-            self.name = name
-            self.contents = contents
-            hash = SHA256.hash(data: contents).prefix(12).map { String(format: "%02x", $0) }.joined()
-        }
-    }
-
+    /// When everything here and in the account was the same last.
     private(set) var savedAt: Date?
     private(set) var problem: SavedLine.Stop?
     var line: SavedLine { .of(stop: problem, last: savedAt) }
     /// Everything is on the server.
-    var isDone: Bool { pending.isEmpty && savedAt != nil }
+    var isDone: Bool { pending.isEmpty && !desk.book.hasChanges && savedAt != nil }
 
-    @ObservationIgnored private var parts: [String: String] = [:]
-    @ObservationIgnored private var pending: Set<LibraryKind> = []
-    /// How often each kind changed: more came while it was being saved.
+    /// Changed only by the round that is running, and by `stop`.
+    @ObservationIgnored private var desk = SyncDesk()
+    @ObservationIgnored private let files = SyncFiles()
+    /// Lists that weren't looked at since they changed. All of them at first: Vela may have been closed before it could.
+    @ObservationIgnored private var pending = Set(LibraryKind.allCases)
+    /// How often each list changed here.
     @ObservationIgnored private var changes: [LibraryKind: Int] = [:]
-    @ObservationIgnored private var isRestoring = false
+    /// What comes from another device goes into the lists: no change made here.
+    @ObservationIgnored private var isTaking = false
+    @ObservationIgnored private var isReady = false
+    @ObservationIgnored private var loading: Task<Void, Never>?
+    @ObservationIgnored private var loadLine = "not loaded"
+    /// Counts sign-outs: what was asked before one doesn't come in after it.
+    @ObservationIgnored private var person = 0
+    /// Whose library this is. It stays when the server ended the session, until someone signs in.
+    @ObservationIgnored private var owner: String?
+    /// From a version that didn't sync, until the first round is through.
+    @ObservationIgnored private var oldHashes: [String: String] = [:]
+
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var due: Date?
-    @ObservationIgnored private var saving: Task<Void, Never>?
+    @ObservationIgnored private var working: Task<Result<Void, ServerProblem>, Never>?
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var moment = UIBackgroundTaskIdentifier.invalid
     @ObservationIgnored private var settingsWatch: (any NSObjectProtocol)?
-    @ObservationIgnored private let file = SafeFile<File>(folder: .applicationSupportDirectory, name: "account-saved")
+    @ObservationIgnored private var isInFront = false
+    @ObservationIgnored private lazy var live = LiveLine(onNews: { [weak self] in self?.schedule(0.2) }, note: { [weak self] in self?.note($0) })
 
-    @ObservationIgnored private let backup: Backup
-    /// Not in a backup, only in the account.
-    @ObservationIgnored private let recents: RecentSearches
+    @ObservationIgnored private let lists: LibraryLists
     @ObservationIgnored private let metrics: Metrics
 
     init(backup: Backup, recents: RecentSearches, metrics: Metrics) {
-        self.backup = backup
-        self.recents = recents
+        lists = LibraryLists(backup: backup, recents: recents)
         self.metrics = metrics
         load()
         // Settings are written in many places.
@@ -65,75 +61,149 @@ final class LibraryKeeper {
         }
     }
 
-    var loadNote: String { file.note }
-
-    private func load() {
-        guard let saved = file.load() else { return }
-        parts = saved.parts
-        savedAt = saved.savedAt
-        pending.formUnion(saved.pending)
-        // Signed in before 0.55.0.
-        if !parts.isEmpty, parts[LibraryKind.searches.rawValue] == nil { pending.insert(.searches) }
-        if saved.isElsewhere { problem = .elsewhere }
-    }
-
-    private func store() {
-        file.save(File(parts: parts, savedAt: savedAt, pending: pending, isElsewhere: problem == .elsewhere))
-    }
+    var loadNote: String { loadLine }
 
     private func note(_ line: String) {
-        metrics.recordQueueEvent("Saving: " + line)
+        metrics.recordQueueEvent("Syncing: " + line)
     }
 
     private var isOn: Bool {
-        guard !isRestoring, !file.isWaiting, Account.shared.person != nil else { return false }
+        guard isReady, Account.shared.person != nil else { return false }
         return Account.shared.cover == .none || Account.shared.cover == .newcomer
+    }
+
+    // MARK: The files
+
+    private func load() {
+        guard !isReady, loading == nil else { return }
+        let person = person
+        loading = Task {
+            let read = await files.load()
+            guard person == self.person else { return }
+            loading = nil
+            switch read {
+            case .locked:
+                loadLine = "can't be read yet"
+                return
+            case .missing:
+                loadLine = "no file yet"
+                let old = SafeFile<OldFile>(folder: .applicationSupportDirectory, name: Self.oldName)
+                oldHashes = old.load()?.parts ?? [:]
+                if old.isWaiting {
+                    loadLine = "the old file can't be read yet"
+                    return
+                }
+            case let .kept(kept):
+                loadLine = "loaded, \(kept.desk.book.parts.count) parts"
+                desk = kept.desk
+                savedAt = kept.savedAt
+                owner = kept.owner
+            }
+            isReady = true
+            takeBack()
+            if isInFront { appBecameActive() }
+        }
+    }
+
+    private static let oldName = "account-saved"
+
+    private static func removeOldFile() {
+        for end in [".json", ".copy.json"] {
+            try? FileManager.default.removeItem(at: .applicationSupportDirectory.appending(path: oldName + end))
+        }
+    }
+
+    /// First the lists, then what is known of them: else something that came would look deleted here after a crash.
+    private func store() async {
+        await lists.written()
+        let person = person
+        owner = Account.shared.person?.id ?? owner
+        guard let problem = await files.save(desk, savedAt: savedAt, owner: owner), person == self.person else { return }
+        note("not kept: \(problem)")
+    }
+
+    /// A list's file is lost, but what it had is known: it comes back, and nobody takes it for deleted.
+    private func takeBack() {
+        let lost = lists.new
+        let names = desk.book.names.filter { name in desk.here[name] != nil && LibraryKind.of(name).map(lost.contains) == true }
+        guard !names.isEmpty else { return }
+        note("lost here, comes back: \(names.count) parts")
+        put(LibraryNews(names, in: desk.book))
     }
 
     // MARK: Signing in and out
 
-    /// Someone signed in: nothing of theirs was saved from here yet.
-    func begin() {
-        stop()
-        pending = Set(LibraryKind.allCases)
-        store()
+    /// Someone signs in. The account syncs from now on. Returns the names of everything that is in it.
+    func open() async throws(ServerProblem) -> [String] {
+        _ = try await head()
+        return try await list().keys.sorted()
     }
 
-    func stop() {
+    /// Someone else's library is on this iPhone: the server ended their session, they didn't sign out.
+    func isOfAnother(_ id: String) async -> Bool {
+        load()
+        await loading?.value
+        return owner != nil && owner != id
+    }
+
+    /// Someone signed in. Nothing is known of their library yet, except after a session that the server ended.
+    func begin(_ id: String) {
+        guard isReady, owner == id else { return stop() }
+        pause()
+    }
+
+    /// Nothing that was asked until now comes in any more.
+    @discardableResult
+    private func pause() -> Task<Result<Void, ServerProblem>, Never>? {
+        person += 1
+        live.stop()
         timer?.cancel()
         timer = nil
         due = nil
-        saving?.cancel()
-        parts = [:]
-        pending = []
-        savedAt = nil
+        working?.cancel()
+        pending = Set(LibraryKind.allCases)
         problem = nil
         failures = 0
-        store()
+        return working
+    }
+
+    func stop() {
+        let last = pause(), person = person
+        desk = SyncDesk()
+        oldHashes = [:]
+        savedAt = nil
+        owner = nil
+        // Nothing of the last person's is read any more.
+        isReady = false
+        loading = Task {
+            _ = await last?.value
+            await files.clear()
+            Self.removeOldFile()
+            guard person == self.person else { return }
+            loading = nil
+            isReady = true
+        }
     }
 
     // MARK: Changes
 
     func changed(_ kinds: LibraryKind...) {
-        guard !isRestoring, Account.shared.person != nil else { return }
+        guard !isTaking, Account.shared.person != nil else { return }
         for kind in kinds { changes[kind, default: 0] += 1 }
-        if !pending.isSuperset(of: kinds) {
-            pending.formUnion(kinds)
-            store()
-        }
+        pending.formUnion(kinds)
         schedule(kinds.map(\.delay).min() ?? 0)
     }
 
     private func settingsMayHaveChanged() {
-        // Many things in there aren't settings. Looked at only if nothing is about to be saved anyway.
-        guard isOn, due == nil, !pending.contains(.settings), let part = Self.settingsPart(), parts[part.name] != part.hash else { return }
+        // Many things in there aren't settings. Looked at only if they aren't going to be anyway.
+        guard !isTaking, isOn, !pending.contains(.settings), let now = LibraryLists.settingsHash(),
+              desk.here[LibraryKind.settings.rawValue] != now else { return }
         changed(.settings)
     }
 
     func saveSoon() { schedule(1) }
 
     private func schedule(_ delay: TimeInterval) {
-        guard problem != .elsewhere else { return }
         let new = Date().addingTimeInterval(delay)
         if let due, due <= new { return }
         due = new
@@ -147,17 +217,26 @@ final class LibraryKeeper {
         }
     }
 
-    /// Vela came to the front.
+    /// Vela came to the front: what others saved meanwhile comes, and from now on at once.
     func appBecameActive() {
-        if file.isWaiting { load() }
+        isInFront = true
+        load()
         guard isOn else { return }
         settingsMayHaveChanged()
-        if !pending.isEmpty { schedule(3) }
+        schedule(0.5)
+        listen()
+    }
+
+    private func listen() {
+        guard isInFront, isOn, let person = Account.shared.person else { return }
+        live.start(person: person.id, device: Account.shared.device)
     }
 
     /// Left: what waits is saved now, iOS gives a moment for it.
     func appMovedToBackground() {
-        guard isOn, !pending.isEmpty, problem != .elsewhere else { return }
+        isInFront = false
+        live.stop()
+        guard isOn, !pending.isEmpty || desk.book.hasChanges else { return }
         guard moment == .invalid else { return }
         moment = UIApplication.shared.beginBackgroundTask(withName: "Saving") { [weak self] in self?.endMoment() }
         Task {
@@ -172,59 +251,257 @@ final class LibraryKeeper {
         moment = .invalid
     }
 
-    // MARK: Saving
+    // MARK: One round
 
-    /// Everything that waits, now. Returns when it is saved or can't be.
+    /// Makes both the same, now. Returns when they are, or can't be.
     func save() async {
+        await loading?.value
         // What is on its way may be older than the last change.
-        while let saving { await saving.value }
-        guard isOn, problem != .elsewhere else { return }
+        while let working { _ = await working.value }
+        guard isOn else { return }
         timer?.cancel()
         timer = nil
         due = nil
-        let task = Task {
-            await round()
-            saving = nil
+        let person = person
+        _ = await work {
+            let result = await self.meet()
+            guard person == self.person else { return result }
+            switch result {
+            case .success:
+                self.problem = nil
+                self.failures = 0
+                self.savedAt = Date()
+                await self.store()
+                guard person == self.person else { return result }
+                if let problem = await self.files.keepToday() { self.note("no copy: \(problem)") }
+                guard person == self.person else { return result }
+                if !self.pending.isEmpty { self.schedule(self.pending.map(\.delay).min() ?? 0) }
+                self.listen()
+            case let .failure(problem):
+                if !Task.isCancelled { self.failed(problem) }
+            }
+            return result
         }
-        saving = task
-        await task.value
     }
 
-    private func round() async {
-        guard await backup.isLoaded(), Profile.shared.isLoaded, recents.isLoaded else { return }
-        let kinds = pending.union([.settings]), before = changes
-        let here = await contents(of: kinds)
-        guard !Task.isCancelled, let person = Account.shared.person else { return }
-        let (send, remove) = LibraryParts.changes(here: here.mapValues(\.hash), saved: parts, kinds: kinds)
-        let device = Account.shared.device
-        do throws(ServerProblem) {
-            var sent = 0
-            if !(send.isEmpty && remove.isEmpty) || savedAt == nil {
-                // First what goes, so that there is room.
-                let packed = remove.map { (name: $0, data: String?.none) } + (await Self.packed(send.compactMap { here[$0] }))
-                var groups = LibraryParts.groups(packed) { $0.data?.count ?? 0 }
-                if groups.isEmpty { groups = [[]] }
-                for group in groups {
-                    try await AccountServer.shared.send(.save(group, device: device))
-                    guard !Task.isCancelled, Account.shared.person?.id == person.id else { return }
-                    for part in group {
-                        parts[part.name] = part.data == nil ? nil : here[part.name]?.hash
-                        sent += part.data?.count ?? 0
-                    }
-                    savedAt = Date()
-                    store()
-                }
-            }
-            pending = pending.filter { changes[$0] != before[$0] || !kinds.contains($0) }
-            problem = nil
-            failures = 0
-            store()
-            if sent > 0 || !remove.isEmpty { note("\(send.count) parts, \(sent / 1000) kB, \(remove.count) gone") }
-            if !pending.isEmpty { schedule(pending.map(\.delay).min() ?? 0) }
-        } catch {
-            guard !Task.isCancelled else { return }
-            failed(error)
+    /// "Hi, name": the whole library comes, and is put together with what is here. It is saved after that.
+    func fetchAll(_ progress: @escaping @MainActor (Double) -> Void) async throws(ServerProblem) {
+        await loading?.value
+        while let working { _ = await working.value }
+        try await work { await self.meet(isSending: false, progress) }.get()
+    }
+
+    /// One at a time.
+    private func work(_ action: @escaping @MainActor () async -> Result<Void, ServerProblem>) async -> Result<Void, ServerProblem> {
+        let task = Task {
+            let result = await action()
+            working = nil
+            return result
         }
+        working = task
+        return await task.value
+    }
+
+    private func meet(isSending: Bool = true, _ progress: (@MainActor (Double) -> Void)? = nil) async -> Result<Void, ServerProblem> {
+        do throws(ServerProblem) {
+            try await meet(isSending, progress)
+            return .success(())
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    /// Fetches what is new on the server and saves what changed here, until both are the same.
+    private func meet(_ isSending: Bool, _ progress: (@MainActor (Double) -> Void)?) async throws(ServerProblem) {
+        let person = person
+        func isStill() -> Bool { person == self.person && !Task.isCancelled }
+        guard await lists.isLoaded() else { throw .other(status: 0, "a list can't be opened yet") }
+        for _ in 0..<8 {
+            // Also without a connection: when something was changed counts.
+            await look()
+            guard isStill() else { return }
+            // First the library's number: what comes in meanwhile is seen the next time.
+            let head = try await head()
+            guard isStill() else { return }
+            if desk.number == nil || desk.number != head {
+                let server = try await list()
+                let wanted = desk.book.wanted(server)
+                let came = try await fetch(wanted, progress)
+                guard isStill() else { return }
+                await keepFirst(came)
+                await take(server, came)
+                guard isStill() else { return }
+                // A part that didn't come is asked for the next time.
+                desk.number = came.count == wanted.count ? head : nil
+                await store()
+                guard isStill() else { return }
+                if !oldHashes.isEmpty, desk.number != nil {
+                    oldHashes = [:]
+                    Self.removeOldFile()
+                }
+                if !wanted.isEmpty { note("\(came.count) of \(wanted.count) parts came") }
+                // The plays, now that those of others are known.
+                await look()
+                guard isStill() else { return }
+            }
+            guard isSending else { return }
+            guard desk.book.hasChanges else {
+                if desk.number == nil { continue }
+                return
+            }
+            guard try await send(isStill) else { continue }
+            guard isStill() else { return }
+            if desk.number != nil, !desk.book.hasChanges { return }
+        }
+        throw .other(status: 0, "others save all the time")
+    }
+
+    // MARK: Here
+
+    /// Lists to look at. The plays only when everybody else's are known: what is in none of theirs is this iPhone's.
+    private var toLookAt: Set<LibraryKind> { desk.number == nil ? pending.subtracting([.plays]) : pending }
+
+    /// What was changed in the lists goes into the book, with the time.
+    private func look() async {
+        let kinds = toLookAt.union([.settings]), before = changes, person = person
+        let found = await lists.look(kinds, desk.book, device: Account.shared.device)
+        let old = desk
+        let (new, isChanged) = await Task.detached(priority: .utility) {
+            var desk = old
+            let isChanged = desk.look(found.parts) { name in !found.closed.contains(name) && LibraryKind.of(name).map(kinds.contains) == true }
+            return (desk, isChanged)
+        }.value
+        guard person == self.person, !Task.isCancelled else { return }
+        desk = new
+        pending = pending.filter { changes[$0] != before[$0] || !kinds.contains($0) }
+        if !found.lostPlays.isEmpty {
+            note("\(found.lostPlays.count) lines of the play log were lost, they come back")
+            await lists.backup.history.log.addMissing(found.lostPlays.joined(separator: "\n") + "\n")
+        }
+        if isChanged { await store() }
+    }
+
+    /// Before the first time anything is put together: what was here, and what was in the account.
+    private func keepFirst(_ came: [String: (data: Data, number: Int)]) async {
+        guard desk.number == nil, savedAt == nil else { return }
+        let book = desk.book
+        var here = Dictionary(uniqueKeysWithValues: book.names.compactMap { name in book[name].map { (name, $0) } })
+        here["plays:all"] = Data(await lists.backup.history.log.text().utf8)
+        for (name, contents) in [("first-iphone", here), ("first-account", came.mapValues(\.data))] {
+            if let problem = await files.keepFirst(name, contents) { note("no copy \(name): \(problem)") }
+        }
+    }
+
+    /// What came is put together with what is here, and goes into the lists.
+    private func take(_ server: [String: Int], _ came: [String: (data: Data, number: Int)]) async {
+        let person = person
+        while true {
+            // Something was changed here since it was looked at: that first, else it would be lost.
+            settingsMayHaveChanged()
+            if !toLookAt.isEmpty { await look() }
+            guard person == self.person, !Task.isCancelled else { return }
+            let old = desk, before = changes, saved = oldHashes
+            let (new, news) = await Task.detached(priority: .userInitiated) {
+                var desk = old
+                if !saved.isEmpty { desk.adopt(came, saved: saved, hash: LibraryParcel.hash) }
+                let names = desk.take(server, came)
+                return (desk, LibraryNews(names, in: desk.book))
+            }.value
+            guard person == self.person, !Task.isCancelled else { return }
+            settingsMayHaveChanged()
+            if changes != before || !toLookAt.isEmpty { continue }
+            desk = new
+            put(news)
+            await lists.takeLong(news)
+            return
+        }
+    }
+
+    /// Into the lists, without a pause: nothing can be changed in between.
+    private func put(_ news: LibraryNews) {
+        isTaking = true
+        for (name, hash) in lists.take(news) { desk.took(name, hash) }
+        isTaking = false
+        if !news.unread.isEmpty { note("not readable: \(news.unread.joined(separator: ", "))") }
+    }
+
+    // MARK: The server
+
+    /// The library's number. An account that didn't sync until now does from here on.
+    private func head() async throws(ServerProblem) -> Int {
+        func ask() async throws(ServerProblem) -> ServerLibrary? {
+            try await AccountServer.shared.send(.syncLibrary, for: [ServerLibrary].self).first
+        }
+        if let library = try await ask(), library.syncs { return library.number }
+        try await AccountServer.shared.send(.startSyncing)
+        note("the account syncs from now on")
+        guard let library = try await ask(), library.syncs else { throw .other(status: 200, "it doesn't sync") }
+        return library.number
+    }
+
+    /// The names of everything that is saved, each with its number.
+    private func list() async throws(ServerProblem) -> [String: Int] {
+        var all: [String: Int] = [:], count = 0
+        while true {
+            let rows = try await AccountServer.shared.send(.partNames(from: count), for: [ServerPartName].self)
+            // From a newer Vela: left alone.
+            for row in rows where LibraryKind.of(row.name) != nil { all[row.name] = row.number }
+            count += rows.count
+            if rows.count < ServerCall.rowsAtOnce { return all }
+        }
+    }
+
+    private func fetch(_ names: [String], _ progress: (@MainActor (Double) -> Void)?) async throws(ServerProblem) -> [String: (data: Data, number: Int)] {
+        var all: [String: (data: Data, number: Int)] = [:]
+        // Lists and pictures many at once, long histories a few.
+        let groups = LibraryParts.groups(names, size: { LibraryKind.of($0) == .imported ? 1_000_000 : LibraryKind.of($0) == .plays ? 100_000 : 30_000 })
+        var done = 0
+        for group in groups {
+            let rows = try await AccountServer.shared.send(.parts(group), for: [ServerPart].self)
+            let contents = await Task.detached(priority: .userInitiated) {
+                rows.compactMap { row in LibraryParcel.unpack(row).map { (row.name, $0, row.number) } }
+            }.value
+            for (name, data, number) in contents { all[name] = (data, number) }
+            done += group.count
+            progress?(Double(done) / Double(names.count))
+        }
+        return all
+    }
+
+    /// The name and photo, for "Hi, name".
+    func fetchProfile(_ names: [String]) async throws(ServerProblem) {
+        let came = try await fetch(names.filter { LibraryKind.of($0) == .profile }, nil)
+        guard var profile = came[LibraryKind.profile.rawValue].flatMap({ try? JSONDecoder().decode(BackupProfile.self, from: $0.data) }) else { return }
+        profile.photo = came[LibraryParts.photo]?.data
+        Profile.shared.addMissing(profile)
+    }
+
+    /// Bytes sent in one go. All parts of one go are saved, or none.
+    private static let most = 4_000_000
+
+    /// False: something is newer there.
+    private func send(_ isStill: () -> Bool) async throws(ServerProblem) -> Bool {
+        let all = desk.book.toSend
+        let packed = await Task.detached(priority: .utility) {
+            all.map { part in (name: part.name, data: part.data.map { LibraryParcel.pack(part.name, $0) }, on: part.on) }
+        }.value
+        // First what goes, so that there is room.
+        let order = packed.indices.filter { packed[$0].data == nil } + packed.indices.filter { packed[$0].data != nil }
+        for group in LibraryParts.groups(order, size: { packed[$0].data?.count ?? 0 }, most: Self.most, count: 200) {
+            guard isStill() else { return true }
+            let answer = try await AccountServer.shared.send(.sync(group.map { packed[$0] }, device: Account.shared.device), for: Int?.self)
+            guard isStill() else { return true }
+            guard let answer else {
+                note("something is newer in the account")
+                desk.number = nil
+                return false
+            }
+            desk.sent(group.map { all[$0] }, number: answer)
+            await store()
+            guard isStill() else { return true }
+            note("\(group.count) parts, \(group.reduce(0) { $0 + (packed[$1].data?.count ?? 0) } / 1000) kB saved")
+        }
+        return true
     }
 
     /// Also when the Account page couldn't ask.
@@ -237,234 +514,17 @@ final class LibraryKeeper {
                 if problem == .offline { problem = nil }
                 schedule(0)
             }
-        case .otherDevice:
-            problem = .elsewhere
-            store()
         case .tooBig:
             // Tried again after the next change.
             problem = .tooBig
         case .signedOut:
             problem = .failed
+            live.stop()
             Account.shared.sessionEnded()
         default:
             problem = .failed
             failures += 1
             schedule(Double(SavedLine.pause(after: failures)))
         }
-    }
-
-    // MARK: One iPhone at a time
-
-    /// Another iPhone may have signed in since.
-    func checkDevice() async {
-        struct Row: Decodable { let device: UUID }
-        do throws(ServerProblem) {
-            let rows = try await AccountServer.shared.send(.library, for: [Row].self)
-            guard let row = rows.first, Account.shared.person != nil else { return }
-            if row.device != Account.shared.device {
-                problem = .elsewhere
-                store()
-            } else if problem == .elsewhere || problem == .offline {
-                problem = nil
-                schedule(0)
-            }
-        } catch {
-            failed(error)
-        }
-    }
-
-    /// "Use this iPhone instead": what the other one saved comes here first; then this one saves.
-    func useHere() async {
-        guard problem == .elsewhere else { return }
-        problem = nil
-        savedAt = nil
-        do throws(ServerProblem) {
-            try await AccountServer.shared.send(.useHere(device: Account.shared.device))
-            await restore(try await fetch(try await names()))
-            note("used here again")
-            await save()
-        } catch {
-            if error == .offline || error == .signedOut {
-                failed(error)
-            } else {
-                note("not used here: \(error)")
-            }
-            // Until it worked, the other one saves.
-            problem = .elsewhere
-            store()
-        }
-    }
-
-    // MARK: The parts
-
-    nonisolated private static func encoded(_ value: some Encodable) -> Data? {
-        let encoder = JSONEncoder()
-        // The same contents always give the same hash.
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return try? encoder.encode(value)
-    }
-
-    private struct Collections: Codable, Sendable {
-        var artists: [SavedArtist]
-        var albums: [SavedAlbum]
-        var playlists: [SavedPlaylist]
-    }
-
-    private static func settingsPart() -> Part? {
-        encoded(BackupSettings.current()).map { Part(LibraryKind.settings.rawValue, $0) }
-    }
-
-    private func contents(of kinds: Set<LibraryKind>) async -> [String: Part] {
-        let profile = kinds.contains(.profile) ? BackupProfile(name: Profile.shared.name) : nil
-        let photo = kinds.contains(.profile) ? Profile.shared.photoURL : nil
-        let settings = kinds.contains(.settings) ? Self.settingsPart() : nil
-        let liked = kinds.contains(.liked) ? backup.likes.entries : nil
-        let collections = !kinds.contains(.collections) ? nil
-            : Collections(artists: backup.collections.artists, albums: backup.collections.albums, playlists: backup.collections.playlists)
-        let playlists = kinds.contains(.playlists) ? backup.playlists.all : []
-        let covers = kinds.contains(.playlists) ? backup.playlists.coverURLs : [:]
-        let history = kinds.contains(.history) ? backup.history.entries : nil
-        let plays = kinds.contains(.plays) ? await backup.history.log.text() : ""
-        let searches = kinds.contains(.searches) ? recents.entries : nil
-        let imported = kinds.contains(.imported) ? await backup.imported.contents() : nil
-        return await Task.detached(priority: .utility) {
-            var made: [Part] = []
-            func add(_ name: String, _ value: (some Encodable)?) {
-                if let data = value.flatMap({ Self.encoded($0) }) { made.append(Part(name, data)) }
-            }
-            add(LibraryKind.profile.rawValue, profile)
-            if let data = photo.flatMap({ try? Data(contentsOf: $0) }) { made.append(Part(LibraryParts.photo, data)) }
-            if let settings { made.append(settings) }
-            add(LibraryKind.liked.rawValue, liked)
-            add(LibraryKind.collections.rawValue, collections)
-            for var playlist in playlists {
-                // The name of a file on this iPhone.
-                playlist.coverFile = nil
-                add(LibraryParts.playlist(playlist.id), playlist)
-                if let data = covers[playlist.id.uuidString].flatMap({ try? Data(contentsOf: $0) }) {
-                    made.append(Part(LibraryParts.cover(playlist.id), data))
-                }
-            }
-            add(LibraryKind.history.rawValue, history)
-            add(LibraryKind.searches.rawValue, searches)
-            for piece in LibraryParts.plays(plays) { made.append(Part(piece.name, Data(piece.text.utf8))) }
-            for service in imported?.services ?? [] { add(LibraryParts.imported(service.rawValue), imported?[service]) }
-            return Dictionary(made.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
-        }.value
-    }
-
-    nonisolated private static func isPicture(_ name: String) -> Bool {
-        name == LibraryParts.photo || LibraryParts.coverID(name) != nil
-    }
-
-    /// Text gets much smaller; a JPEG wouldn't.
-    private static func packed(_ parts: [Part]) async -> [(name: String, data: String?)] {
-        await Task.detached(priority: .utility) {
-            parts.map { part in
-                let small = isPicture(part.name) ? part.contents : (try? (part.contents as NSData).compressed(using: .zlib) as Data)
-                return (name: part.name, data: (small ?? part.contents).base64EncodedString())
-            }
-        }.value
-    }
-
-    nonisolated private static func unpacked(_ part: ServerPart) -> Data? {
-        guard let data = Data(base64Encoded: part.data) else { return nil }
-        if isPicture(part.name) { return data }
-        return (try? (data as NSData).decompressed(using: .zlib) as Data) ?? data
-    }
-
-    // MARK: Reading
-
-    /// The names of everything that is saved.
-    func names() async throws(ServerProblem) -> [String] {
-        var all: [String] = []
-        while true {
-            let rows = try await AccountServer.shared.send(.partNames(from: all.count), for: [ServerPartName].self)
-            all += rows.map(\.name)
-            if rows.count < ServerCall.rowsAtOnce { return all }
-        }
-    }
-
-    func fetch(_ names: [String], progress: (@MainActor (Double) -> Void)? = nil) async throws(ServerProblem) -> [String: Data] {
-        var all: [String: Data] = [:]
-        // Lists and pictures many at once, long histories a few.
-        let groups = LibraryParts.groups(names, size: { LibraryKind.of($0) == .imported ? 1_000_000 : LibraryKind.of($0) == .plays ? 100_000 : 30_000 })
-        var done = 0
-        for group in groups {
-            let rows = try await AccountServer.shared.send(.parts(group), for: [ServerPart].self)
-            let contents = await Task.detached(priority: .userInitiated) {
-                rows.compactMap { row in Self.unpacked(row).map { (row.name, $0) } }
-            }.value
-            for (name, data) in contents { all[name] = data }
-            done += group.count
-            progress?(Double(done) / Double(names.count))
-        }
-        return all
-    }
-
-    /// The name and photo, for "Hi, name".
-    func restoreProfile(_ contents: [String: Data]) {
-        guard var profile = contents[LibraryKind.profile.rawValue].flatMap({ try? JSONDecoder().decode(BackupProfile.self, from: $0) }) else { return }
-        profile.photo = contents[LibraryParts.photo]
-        Profile.shared.addMissing(profile)
-    }
-
-    /// Adds what is missing here, as a backup does.
-    func restore(_ contents: [String: Data]) async {
-        let (file, unread, hashes) = await Task.detached(priority: .userInitiated) { Self.backupFile(contents) }.value
-        let searches = contents[LibraryKind.searches.rawValue].flatMap { try? JSONDecoder().decode([RecentSearch].self, from: $0) }
-        isRestoring = true
-        _ = await backup.restore(file)
-        if let searches { recents.addMissing(searches) }
-        isRestoring = false
-        if !unread.isEmpty { note("not readable: \(unread.joined(separator: ", "))") }
-        parts = hashes
-        // Compared once: what only this iPhone had is sent, the rest is there.
-        pending = Set(LibraryKind.allCases)
-        store()
-    }
-
-    nonisolated private static func backupFile(_ contents: [String: Data]) -> (BackupFile, unread: [String], hashes: [String: String]) {
-        var file = BackupFile(playlists: [], covers: [:], liked: [], artists: [], albums: [], savedPlaylists: [], history: [],
-                              playLog: "", settings: BackupSettings(values: [:]))
-        var unread: [String] = []
-        func read<Value: Decodable>(_ name: String, _ type: Value.Type) -> Value? {
-            guard let data = contents[name] else { return nil }
-            let value = try? JSONDecoder().decode(type, from: data)
-            if value == nil { unread.append(name) }
-            return value
-        }
-        file.profile = read(LibraryKind.profile.rawValue, BackupProfile.self)
-        file.profile?.photo = contents[LibraryParts.photo]
-        file.settings = read(LibraryKind.settings.rawValue, BackupSettings.self) ?? file.settings
-        file.liked = read(LibraryKind.liked.rawValue, [LikedSongs.Entry].self) ?? []
-        if let saved = read(LibraryKind.collections.rawValue, Collections.self) {
-            file.artists = saved.artists
-            file.albums = saved.albums
-            file.savedPlaylists = saved.playlists
-        }
-        file.history = read(LibraryKind.history.rawValue, [PlayHistory.Entry].self) ?? []
-        var plays = ImportedHistory()
-        for name in contents.keys.sorted() {
-            switch LibraryKind.of(name) {
-            case .playlists:
-                if let id = LibraryParts.coverID(name) {
-                    file.covers[id.uuidString] = contents[name]
-                } else if let playlist = read(name, Playlist.self) {
-                    file.playlists.append(playlist)
-                }
-            case .plays:
-                file.playLog += String(decoding: contents[name] ?? Data(), as: UTF8.self)
-            case .imported:
-                if let service = ImportService.allCases.first(where: { LibraryParts.imported($0.rawValue) == name }),
-                   let new = read(name, ImportedPlays.self) {
-                    plays.add(new, from: service)
-                }
-            default: break
-            }
-        }
-        if !plays.isEmpty { file.imported = plays }
-        // What can't be read here stays on the server.
-        return (file, unread, contents.filter { !unread.contains($0.key) }.mapValues { Part("", $0).hash })
     }
 }
