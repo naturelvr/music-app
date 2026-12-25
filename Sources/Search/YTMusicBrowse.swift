@@ -56,9 +56,25 @@ enum YTMusicBrowse {
         try BrowseParser.homeMore(try await post("browse", ["continuation": token], visitorData: visitorData))
     }
 
-    /// 0.53.0: the artists played most in the country of the connection (YouTube Music's charts), 40.
+    /// World-famous artists (0.55.0, Nikola): those in the US and UK charts of YouTube Music, 40 each, most
+    /// subscribers first. The chart of the connection's own country showed names nobody knew: a VPN gives another
+    /// country's, and many countries have none.
     static func popularArtists() async throws -> [BrowseArtist] {
-        try BrowseParser.artistRows(try await post("browse", ["browseId": "FEmusic_charts"]))
+        async let us = chart("US")
+        async let uk = chart("GB")
+        let charts = await [us, uk]
+        guard charts.contains(where: { (try? $0.get())?.isEmpty == false }) else { return try charts[0].get().map(\.artist) }
+        return ArtistPicking.mostFamous(charts.flatMap { (try? $0.get()) ?? [] })
+    }
+
+    private static func chart(_ country: String) async -> Result<[ChartArtist], any Error> {
+        do {
+            return .success(try BrowseParser.chartRows(try await post("browse", [
+                "browseId": "FEmusic_charts", "formData": ["selectedValues": [country]],
+            ])))
+        } catch {
+            return .failure(error)
+        }
     }
 
     // MARK: A pasted link (0.43.0)

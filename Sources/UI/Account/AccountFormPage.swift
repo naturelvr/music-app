@@ -16,7 +16,7 @@ struct AccountFormPage<Rows: View>: View {
     let onBack: () -> Void
     @ViewBuilder let rows: Rows
 
-    @State private var keyboardTop: CGFloat?
+    @State private var keyboardTop = Keyboard.top
 
     private var red: (red: String, rest: String?)? {
         if forms.needsEmailFirst { return (AccountStrings.emailFirst, nil) }
@@ -53,10 +53,7 @@ struct AccountFormPage<Rows: View>: View {
             .offset(y: lines > 1 ? 218 : 204)
             WideButton(title: button, isOn: isOn, isBusy: forms.busy == .form, action: onButton)
                 .offset(y: WideButton.top(over: keyboardTop))
-            PageBackButton {
-                Keyboard.close()
-                onBack()
-            }
+            PageBackButton(action: onBack)
         }
         .firstStartPage()
         .followsKeyboard($keyboardTop)

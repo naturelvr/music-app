@@ -342,18 +342,25 @@ Settled while building 0.54.0 (Claude; Nikola gets the list with the build and c
 
 ## 0.55.0: what Nikola found in 0.54.0 (tested 25 Dec, "it has a few bugs")
 
-Causes found, not built yet; the list waits for Nikola's go-ahead.
-1. **Flicker after "I already have an account", and a slow change to the code page.** Seen in the test recording: the keyboard slides away with the
-   old page, the new page comes in without one, then the button jumps up and the keyboard opens again. Proposal: the keyboard stays open.
-2. **The code page comes late.** About 1 s of it is the server sending the mail, before it answers. Proposal: the code page opens at once.
-3. **The code's row on the keyboard flickers.** Not proven: simulated iPhones get no codes. Most likely the same double opening as in 1.
-4. **Disconnecting Google.** An account made with Google has no password, so the row only offers another Google account. **Decided by Nikola, 25 Dec:**
-   tapping Google offers Disconnect; without a password the "New password" page comes first, and once it is saved Google is disconnected. (Not
-   chosen: a "Set a password" row of its own; disconnecting without a password.) Changes the Google row of 0.54.0.
-5. **Pick a few artists shows unknown names.** It is YouTube Music's chart for the country of the connection: a VPN gives that country's, and for
-   Macedonia the worldwide one comes, mostly Indian. **Decided by Nikola, 25 Dec:** the artists in the US and UK charts, those with the most YouTube
-   subscribers first, the same for everyone. (Not chosen: those in most countries' charts; YouTube's worldwide chart.)
-6. **Recent searches are gone after signing out.** They were never saved to the account. Proposal: saved like the rest (the syncing plan has them, too).
+Approved by Nikola on 25 Dec ("yes") and built:
+1. **Flicker after "I already have an account".** The keyboard slid away with the old page and opened again on the new one. Now it stays open
+   from page to page, only the keys change, and the button doesn't move when iOS's row over the keys ("Passwords") comes and goes.
+2. **The code page comes at once.** About 1 s of the wait was the server sending the mail, before it answers. If there is no code (the email has
+   an account already, no connection), Vela goes back to the page before, which says why.
+3. **The code's row on the keyboard flickers.** Not proven: simulated iPhones get no codes. Two likely causes are gone: the double opening
+   of 1, and after the right code the page slid back to Welcome before the name page came. Nikola's iPhone has to show it.
+4. **Disconnecting Google.** **Decided by Nikola, 25 Dec:** tapping Google offers Disconnect; without a password the "New password" page comes
+   first, and once it is saved Google is disconnected. (Not chosen: a "Set a password" row of its own; disconnecting without a password.)
+   Changes the Google row of 0.54.0: another Google account is connected after disconnecting the first. The server has a small addition for it
+   (`opens_with_password` in `Server/vela.sql`).
+5. **Pick a few artists showed unknown names.** It was YouTube Music's chart for the country of the connection: a VPN gives that country's, and
+   for Macedonia the worldwide one comes, mostly Indian. **Decided by Nikola, 25 Dec:** the artists in the US and UK charts, those with the most
+   YouTube subscribers first, the same for everyone. (Not chosen: those in most countries' charts; YouTube's worldwide chart.)
+6. **Recent searches are saved to the account** like the rest (changes point 7 of 0.54.0). Signing out also empties the Search field.
+
+Settled while building (Claude; Nikola gets the list with the build): the line on Pick a few artists says "Popular right now. Tap one to see
+similar ones."; the question before disconnecting without a password says "You pick a password first. You then sign in with your email and that
+password. Your library stays."; the page then says "You’ll sign in with it and your email." with the button "Save and disconnect".
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 

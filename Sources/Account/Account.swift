@@ -254,8 +254,7 @@ final class Account {
         note("new email")
     }
 
-    /// Google's page, then this account can also be opened with it. An account without a password changes to the
-    /// one chosen. False: closed without choosing.
+    /// Google's page, then this account can also be opened with it. False: closed without choosing.
     func connectGoogle() async throws(ServerProblem) -> Bool {
         guard let before = person, let proof = try await GooglePage.ask() else { return false }
         let server = AccountServer.shared
@@ -270,9 +269,17 @@ final class Account {
         return true
     }
 
+    /// Whether the email and a password open this account, too (0.55.0).
+    func opensWithPassword() async throws(ServerProblem) -> Bool {
+        try await AccountServer.shared.send(.opensWithPassword, for: Bool.self)
+    }
+
     func disconnectGoogle() async throws(ServerProblem) {
-        guard let person, person.hasPassword else { return }
-        for id in person.googleIDs { try await AccountServer.shared.send(.disconnect(id)) }
+        guard person != nil else { return }
+        // The one way in stays.
+        guard try await opensWithPassword() else { throw .other(status: 200, "no password") }
+        let now = try await AccountServer.shared.send(.person, for: ServerPerson.self)
+        for id in now.googleIDs { try await AccountServer.shared.send(.disconnect(id)) }
         try take(await AccountServer.shared.send(.person, for: ServerPerson.self))
         note("Google disconnected")
     }

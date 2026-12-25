@@ -50,19 +50,54 @@ struct ArtistPicking: Equatable, Sendable {
     }
 }
 
+/// An artist of a chart, and how many follow them on YouTube; 0: it doesn't say.
+struct ChartArtist: Equatable, Sendable {
+    var artist: BrowseArtist
+    var subscribers: Double
+}
+
+extension ArtistPicking {
+    /// Full rows of the page.
+    static let mostPopular = 14 * columns
+
+    /// Of several charts, each artist once, most subscribers first.
+    static func mostFamous(_ rows: [ChartArtist]) -> [BrowseArtist] {
+        var known = Set<String>()
+        let all = rows.filter { known.insert($0.artist.id).inserted }
+        // In the chart's order where the numbers are the same or missing.
+        return all.enumerated().sorted { ($1.element.subscribers, $0.offset) < ($0.element.subscribers, $1.offset) }
+            .prefix(mostPopular).map(\.element.artist)
+    }
+
+    /// "53.5M subscribers", "893K subscribers", "1,204 subscribers".
+    static func subscribers(_ text: String) -> Double {
+        guard let word = text.split(separator: " ").first else { return 0 }
+        let units: [Character: Double] = ["K": 1_000, "M": 1_000_000, "B": 1_000_000_000]
+        let unit = word.last.flatMap { units[$0] }
+        let number = (unit == nil ? word : word.dropLast()).replacingOccurrences(of: ",", with: "")
+        return (Double(number) ?? 0) * (unit ?? 1)
+    }
+}
+
 extension BrowseParser {
-    /// Artists standing in rows (0.53.0): YouTube Music's charts (`browse FEmusic_charts`) and a search for
-    /// artists only. Empty when there are none.
+    /// Artists standing in rows (0.53.0), as in a search for artists only. Empty when there are none.
     static func artistRows(_ data: Data) throws -> [BrowseArtist] {
+        try chartRows(data).map(\.artist)
+    }
+
+    /// The same with their subscribers: YouTube Music's charts (`browse FEmusic_charts`).
+    static func chartRows(_ data: Data) throws -> [ChartArtist] {
         var rows: [Object] = []
         collect("musicResponsiveListItemRenderer", in: try object(data), into: &rows)
         var seen = Set<String>()
-        return rows.compactMap { row -> BrowseArtist? in
+        return rows.compactMap { row -> ChartArtist? in
             guard pageType(row["navigationEndpoint"]) == "MUSIC_PAGE_TYPE_ARTIST", let id = browseID(row["navigationEndpoint"]),
                   let column = dict(row, "flexColumns", 0, "musicResponsiveListItemFlexColumnRenderer") else { return nil }
             let name = text(column["text"])
             guard !name.isEmpty, seen.insert(id).inserted else { return nil }
-            return BrowseArtist(id: id, name: name, photoURL: largestThumbnail(row["thumbnail"]))
+            let second = dict(row, "flexColumns", 1, "musicResponsiveListItemFlexColumnRenderer")
+            return ChartArtist(artist: BrowseArtist(id: id, name: name, photoURL: largestThumbnail(row["thumbnail"])),
+                               subscribers: ArtistPicking.subscribers(text(second?["text"])))
         }
     }
 }

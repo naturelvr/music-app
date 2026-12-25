@@ -56,6 +56,7 @@ final class AppModel {
     /// Saves the library to the account (0.54.0).
     private(set) lazy var keeper = LibraryKeeper(
         backup: Backup(playlists: playlists, likes: likes, collections: collections, history: history, imported: imports.history),
+        recents: recents,
         metrics: metrics)
     /// Scene phase from the scene delegate, handed to SwiftUI's `scenePhase` environment
     /// (that environment value only updates by itself under the SwiftUI app lifecycle).
@@ -85,6 +86,7 @@ final class AppModel {
         playlists.onChange = { AppModel.shared.keeper.changed(.playlists) }
         history.onChange = { AppModel.shared.keeper.changed(.history, .plays) }
         imports.history.onChange = { AppModel.shared.keeper.changed(.imported) }
+        recents.onChange = { AppModel.shared.keeper.changed(.searches) }
         Profile.shared.onChange = { AppModel.shared.keeper.changed(.profile) }
         player.taste = AutoplayTaste(history: history, likes: likes, imported: { AppModel.shared.imports.history })
         decideFirstStart()
@@ -118,6 +120,8 @@ final class AppModel {
         playlists.clearAll()
         collections.removeAll()
         recents.removeAll()
+        // Else the next one sees what was searched, and not their own recent searches (0.55.0).
+        search.query = ""
         await history.removeAll()
         mixes.removeAll()
         stats.removeAll()

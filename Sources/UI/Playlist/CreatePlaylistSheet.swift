@@ -109,7 +109,10 @@ struct NameField: UIViewRepresentable {
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         // Focus once the field is in the window (keyboard up on open).
-        field.focusWhenShown = true
+        field.focusWhenShown = !isPersonName
+        // After the code, the keyboard is open already.
+        field.opensKeyboard = isPersonName
+        field.opensOnce = true
         return field
     }
 
@@ -139,7 +142,7 @@ struct NameField: UIViewRepresentable {
 }
 
 /// Caret 3 x 40 (2 below the field's top). Empty: at the left edge of the centred placeholder.
-final class CaretField: UITextField {
+final class CaretField: OpeningTextField {
     private typealias V = MyPlaylistValues.Create
 
     /// Become first responder the first time the field is in a window.
