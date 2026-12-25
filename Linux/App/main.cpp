@@ -80,6 +80,8 @@ static QString font(const QString &folder, const QString &file)
 
 int main(int argc, char **argv)
 {
+    // Grey letter edges, as the desktop is set and as drawn; Qt would colour them.
+    qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName("vela");
     QGuiApplication::setApplicationDisplayName("Vela");

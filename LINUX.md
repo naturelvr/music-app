@@ -68,5 +68,38 @@ A real app needs more than an empty window with all three.
 can't be used: SwiftUI doesn't exist on Linux. Qt's own [bridge from Swift to its pages](https://github.com/qt/qtbridge-swift) supports Linux, but
 is an early preview and [on pause since the summer](https://forums.swift.org/t/qt-bridge-for-swift-looking-for-early-feedback/84415).
 
+## The trial, built and tried (25 Dec 2026)
+
+Start it: `~/music-app/build/linux/app/vela`. Build it: `Linux/build.sh`.
+
+**Do songs play?** Yes, over Mullvad's Tel Aviv server: 3 searches and 12 different songs, all started, no bot check, no refusal. In the longest
+try 9 songs played one after the other in 9 minutes; most were moved to near their end, so not all were heard whole. From the click to the sound:
+2.9 s the first time, when a visitor ID is needed, then 1.6 and 1.3 s. The next song's link takes 0.25 s and is fetched ahead.
+That is one evening and one server. Zurich was refused the same night, so it stands or falls with the VPN server.
+
+**Can it look like Vela?** Yes. The window was laid over the drawing with the drawing's own songs: only the edges of letters and icons differ, by less
+than a pixel. Only the drawn size exists.
+
+**The connection between Qt and Swift** (the main risk, decision 2) holds: 9 plain C functions in `Linux/Bridge/VelaCore.h`. 39 files from
+`Sources` are used unchanged, search and similar songs included. Swift 6.4.4 lies in `build/linux/swift` (3.6 GB) and is only needed to build.
+
+**Not tried:** listening. Every try was silent, so whether songs follow each other without an audible gap is for Nikola's ears; also hours of playing,
+other VPN servers and waking up from sleep.
+
+**How heavy:** 165 MB with an empty window, about 300 MB (PSS) after 9 songs; about 5% of one processor core while playing, nothing while idle.
+
+**Refusals** were tried against a small imitation of YouTube on the laptop, cut off from the internet, not by provoking YouTube: bot check, song not
+available, blocked audio, refused search, no connection, limited visitor IDs. After a bot check nothing is asked again until a click.
+
+**Added while building, not in the drawing:** the iPhone app's own sentences for a song that isn't available, is age-restricted, doesn't load or has no
+connection; "YouTube refused the search. Try another VPN server." with Try again in the list; Esc or Enter ends typing; dragging the cover moves the
+window; music videos among the similar songs are left out; louder songs are turned down (Even volume, on as on the iPhone).
+
+**On the disk** the app keeps only the visitor ID, in `~/.local/state/vela`. The graphics driver and Qt keep their usual shader caches, and Swift
+makes an empty folder in `~/.cache`.
+
+**Two copies to watch:** motion numbers (`NameScroll`, `ProgressGlide`, `ProgressSlide`) and the cover's colour rules (`CoverColourExtractor`,
+`CoverSoftener`) stand a second time in `Linux/`, because the first are drawn in QML and the second sit in files that need UIKit.
+
 **For later, the DJ:** the iPhone app reads a song's beats and key with Apple's MusicUnderstanding (`SongMusicReader`), which isn't on Linux. The
 mixing rules (`DJRules`) can be shared, but the beats need another source. Crossfade alone doesn't need them.

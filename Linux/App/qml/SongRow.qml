@@ -30,7 +30,7 @@ Item {
     }
     Label {
         x: 76
-        y: 4.7
+        y: 5
         width: parent.width - 76 - 96
         height: 21
         verticalAlignment: Text.AlignVCenter

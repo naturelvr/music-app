@@ -199,7 +199,7 @@ Item {
         Item {
             id: clear
             anchors.right: parent.right
-            width: 43
+            width: 45
             height: parent.height
             visible: field.text !== ""
             Accessible.role: Accessible.Button
