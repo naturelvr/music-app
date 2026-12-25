@@ -45,7 +45,7 @@ struct AccountField: UIViewRepresentable {
         field.isSecureTextEntry = isHidden
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        field.focusWhenShown = isFirst
+        field.opensKeyboard = isFirst
         context.coordinator.focus = focus
         return field
     }
@@ -80,16 +80,7 @@ struct AccountField: UIViewRepresentable {
     }
 }
 
-final class AccountTextField: UITextField {
-    var focusWhenShown = false
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        guard focusWhenShown, window != nil else { return }
-        focusWhenShown = false
-        DispatchQueue.main.async { [weak self] in _ = self?.becomeFirstResponder() }
-    }
-
+final class AccountTextField: OpeningTextField {
     override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
         if became { keepText() }

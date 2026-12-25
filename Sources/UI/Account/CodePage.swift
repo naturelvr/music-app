@@ -123,6 +123,7 @@ private struct CodeField: UIViewRepresentable {
 
     func makeUIView(context: Context) -> HiddenTextField {
         let field = HiddenTextField()
+        field.opensKeyboard = true
         field.keyboardType = .numberPad
         field.textContentType = .oneTimeCode
         field.keyboardAppearance = .dark
@@ -154,13 +155,7 @@ private struct CodeField: UIViewRepresentable {
     }
 }
 
-private final class HiddenTextField: UITextField {
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        guard window != nil else { return }
-        DispatchQueue.main.async { [weak self] in _ = self?.becomeFirstResponder() }
-    }
-
+private final class HiddenTextField: OpeningTextField {
     override func caretRect(for position: UITextPosition) -> CGRect { .zero }
     override func selectionRects(for range: UITextRange) -> [UITextSelectionRect] { [] }
 }

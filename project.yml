@@ -41,8 +41,6 @@ targets:
       path: Generated/Info.plist
       properties:
         UIBackgroundModes: [audio]
-        # iOS's question before Google's page uses this name, not the display name (0.54.0).
-        CFBundleName: Vela
         # The app's own movements (lyrics, covers) at 120 Hz; scrolling has it anyway (0.48.0).
         CADisableMinimumFrameDurationOnPhone: true
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
@@ -55,7 +53,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.naturelvr.musicapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon # the Blue ribbon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AudioRibbon # picked in Settings > Appearance
-        PRODUCT_NAME: MusicApp
+        # Becomes CFBundleName, which iOS uses in its question before Google's page (0.54.0). The files keep their names.
+        PRODUCT_NAME: Vela
+        PRODUCT_MODULE_NAME: MusicApp
+        EXECUTABLE_NAME: MusicApp
+        WRAPPER_NAME: MusicApp.app
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Vela
