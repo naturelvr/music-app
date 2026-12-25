@@ -1,0 +1,113 @@
+#include "Window.h"
+
+#include <QDir>
+#include <QFontDatabase>
+#include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QScreen>
+#include <QStandardPaths>
+#include <cstdlib>
+#include <cstring>
+
+// Four songs: the one that plays, the one before, the next one, and one to spare; each with its blurred copy.
+static constexpr int keptPictures = 8;
+
+void Pictures::keep(const QString &name, QImage image)
+{
+    QMutexLocker locker(&lock);
+    order.removeAll(name);
+    order.append(name);
+    images.insert(name, std::move(image));
+    while (order.size() > keptPictures) images.remove(order.takeFirst());
+}
+
+QImage Pictures::named(const QString &name) const
+{
+    QMutexLocker locker(&lock);
+    return images.value(name);
+}
+
+QImage PictureProvider::requestImage(const QString &id, QSize *size, const QSize &)
+{
+    const QImage image = pictures.named(id);
+    if (size) *size = image.size();
+    return image;
+}
+
+VelaHost Vela::host()
+{
+    VelaHost host{};
+    host.context = this;
+    host.message = [](void *context, const char *json) {
+        const auto vela = static_cast<Vela *>(context);
+        const QVariantMap message = QJsonDocument::fromJson(json).object().toVariantMap();
+        // From Swift's threads to the window's.
+        QMetaObject::invokeMethod(vela, [vela, message] { emit vela->message(message); }, Qt::QueuedConnection);
+    };
+    host.keepPicture = [](void *context, const char *name, const uint8_t *bytes, int64_t count) -> int32_t {
+        QImage image = QImage::fromData(bytes, int(count));
+        if (image.isNull()) return 0;
+        static_cast<Vela *>(context)->pictures.keep(QString::fromUtf8(name), image.convertToFormat(QImage::Format_RGB32));
+        return 1;
+    };
+    host.keepPixels = [](void *context, const char *name, const uint8_t *bytes, int32_t width, int32_t height) {
+        const QImage image(bytes, width, height, width * 4, QImage::Format_RGBX8888);
+        static_cast<Vela *>(context)->pictures.keep(QString::fromUtf8(name), image.convertToFormat(QImage::Format_RGB32));
+    };
+    host.sample = [](void *context, const char *name, int32_t width, int32_t height, int32_t crop, uint8_t *out) -> int32_t {
+        QImage image = static_cast<Vela *>(context)->pictures.named(QString::fromUtf8(name));
+        if (image.isNull()) return 0;
+        const QSize size(width, height);
+        image = image.scaled(size, crop ? Qt::KeepAspectRatioByExpanding : Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        if (crop) image = image.copy((image.width() - width) / 2, (image.height() - height) / 2, width, height);
+        image = image.convertToFormat(QImage::Format_RGB32);
+        for (int row = 0; row < height; ++row) std::memcpy(out + row * width * 4, image.constScanLine(row), width * 4);
+        return 1;
+    };
+    return host;
+}
+
+/// Apple's font from the folder on this laptop, else Inter, else the desktop's own.
+static QString font(const QString &folder, const QString &file)
+{
+    const int id = QFontDatabase::addApplicationFont(folder + '/' + file);
+    if (id >= 0) return QFontDatabase::applicationFontFamilies(id).value(0);
+    return QFontDatabase::hasFamily("Inter") ? QStringLiteral("Inter") : QGuiApplication::font().family();
+}
+
+int main(int argc, char **argv)
+{
+    QGuiApplication app(argc, argv);
+    QGuiApplication::setApplicationName("vela");
+    QGuiApplication::setApplicationDisplayName("Vela");
+    QGuiApplication::setDesktopFileName("vela");
+
+    const QString apple = qEnvironmentVariable("VELA_APPLE", VELA_APPLE);
+    const QString text = font(apple, "SF-Pro-Text-Regular.otf");
+    const QString title = font(apple, "SF-Pro-Display-Semibold.otf");
+    const bool hasIcons = QDir(apple + "/icons").exists("play.svg");
+
+    Pictures pictures;
+    // Never deleted: Swift's threads may still speak to it while the app closes.
+    auto *vela = new Vela(pictures);
+
+    QQmlApplicationEngine engine;
+    engine.addImageProvider("vela", new PictureProvider(pictures));
+    engine.rootContext()->setContextProperty("vela", vela);
+    engine.rootContext()->setContextProperty("look", QVariantMap{
+        {"text", text}, {"title", title},
+        {"icons", hasIcons ? "file://" + apple + "/icons/" : QStringLiteral("qrc:/qt/qml/VelaWindow/App/icons/")}});
+
+    const VelaHost host = vela->host();
+    const QString state = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/vela";
+    vela_start(&host, state.toUtf8().constData(), app.primaryScreen() ? app.primaryScreen()->devicePixelRatio() : 1);
+
+    engine.loadFromModule("VelaWindow", "Main");
+    const int answer = engine.rootObjects().isEmpty() ? 1 : app.exec();
+    vela_stop();
+    // Leaves at once: requests that are still under way have nothing to come back to.
+    std::_Exit(answer);
+}

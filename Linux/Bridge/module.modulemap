@@ -1,0 +1,8 @@
+module CVela {
+    header "VelaCore.h"
+}
+
+module CMpv {
+    header "mpv.h"
+    link "mpv"
+}
