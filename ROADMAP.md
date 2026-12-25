@@ -12,7 +12,8 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
 | 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
 | 0.52.0 | Clean-up, no new features | Built (b123), tested 25 Dec |
-| next | Sign-up, and the app feels complete for a new person, too | Its scope is being agreed with Nikola (24 Dec) |
+| 0.53.0 | The app feels complete for a new person: first start, name and photo, empty pages | Approved as drawn, being built |
+| 0.54.0 | Accounts, with email or Google | Every point and all screens approved 25 Dec |
 | later | A small Linux trial, then syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
@@ -243,8 +244,9 @@ No new features. Nikola's test of 0.49.0 to 0.51.0 found no bugs (24 Dec). **The
 6. **`Player.swift` (3,953 lines) becomes about ten files.** Code is only moved, not rewritten. Last step, so that it can be left out.
 7. **Left as they are:** the calls in `MovingCoverMaker.swift` (Apple calls them outdated from iOS 27 on, they still work, and that code
    caused the loading bug fixed in 0.49.0); `NowPlayingScreen.swift` (803 lines).
-8. **Leftovers, once 0.52.0 is tested:** about 5.8 GB of test recordings and copies in `build/`, the finished branches here and on GitHub,
-   and the unused draft of 0.30.0. IPAs and drawings stay, and one branch with the test tools, for later builds.
+8. **Leftovers, once 0.52.0 is tested:** done on 25 Dec: about 6 GB of test recordings and copies left `build/`, and the finished branches and
+   the unused draft of 0.30.0 are gone (one backup file on the laptop holds them all). IPAs, drawings and the branch `test/clean-sim` with all
+   test tools stay.
 9. **`PLAN.md`** keeps what is true now; the finished builds move to a file of their own.
 
 ## Next, after 0.52.0: sign-up, and an app that feels complete
