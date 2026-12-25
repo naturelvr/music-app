@@ -420,3 +420,11 @@ playlists, Settings, only shown. 4. Syncing.
 - After the bin, the current song plays on and Next asks once for similar songs; when there are none, it stops at the song's beginning.
 
 **Still to decide, when it is built:** whether music goes on when the window is closed.
+
+## The install package (from 25 Dec 2026)
+
+1. **One package for nearly any Linux laptop, as a Flatpak** (Nikola, 25 Dec), with the icon, a place in the app menu and updates. (Not chosen: an Arch package for this
+   laptop only; an AppImage.) For Intel and AMD; ARM would need a second build. Apple's font and icons can't be in it. The tools to build it, up to about 3 GB,
+   may be downloaded.
+
+Still to decide: the look with a free font and icons, the icon, how the details for signing in get into it, where it and its updates come from.
