@@ -37,6 +37,8 @@ jobs:
           which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
           mkdir media && bash Tools/Test/songs.sh media
           python3 Tools/Test/export.py media/spotify.zip && unzip -v media/spotify.zip
+          ffmpeg -v error -y -f lavfi -i "gradients=s=1200x900:c0=#27406b:c1=#f2b06f:x0=600:y0=0:x1=600:y1=900:d=1" -frames:v 1 media/photo.jpg
+          python3 Tools/Test/backup.py media/photo.jpg media/vela-backup.json && ls -l media
       - uses: actions/upload-artifact@v7
         with: { name: media, path: media, retention-days: 1 }
 
@@ -48,7 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: first, ref: test/first-start, tests: "FirstTests/testFirst FirstTests/testSkip StatsTests/testStats" }
+          - { name: first, ref: test/first-start, tests: "FirstTests/testFirst FirstTests/testSkip FirstTests/testBring StatsTests/testStats" }
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ matrix.ref }}" }
@@ -110,6 +112,10 @@ jobs:
             [ "$1" = testLink ] || return 0
             sqlite3 "$DB" "INSERT INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServicePasteboard', 'com.naturelvr.musicapp', 0, 2, 4, 2, 0);" && echo "pasting allowed" || true
           }
+          xcrun simctl addmedia "$D" Resources/TestMedia/photo.jpg || true
+          # Files is opened once: only then has "On My iPhone" a place on the disk.
+          xcrun simctl launch "$D" com.apple.DocumentsApp || true; sleep 10; xcrun simctl terminate "$D" com.apple.DocumentsApp || true
+          bash Tools/Test/files.sh "$D" Resources/TestMedia/vela-backup.json || true
           for T in ${{ matrix.tests }}; do
             W=${T#*/test}; O="out/$W"; mkdir -p "$O"
             case "$T" in FirstTests*) xcrun simctl uninstall "$D" com.naturelvr.musicapp || true;; esac

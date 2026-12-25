@@ -21,6 +21,27 @@ final class FirstTests: XCTestCase {
         button.tap(); sleep(wait)
         return true
     }
+    /// Vela's wide button (50 high): the keyboard's first tip has a "Continue", too.
+    @MainActor private func wide(_ app: XCUIApplication, _ word: String, wait: UInt32 = 2) {
+        let all = app.buttons.matching(NSPredicate(format: "label == %@", word)).allElementsBoundByIndex
+        guard let button = all.first(where: { abs($0.frame.height - 50) < 1 }) else { note("MISSING wide \(word), \(all.map { $0.frame })"); return }
+        note("\(word): \(button.frame) \(button.isEnabled)")
+        button.tap(); sleep(wait)
+    }
+    @MainActor private func closeTip(_ app: XCUIApplication) {
+        let tip = app.buttons.matching(NSPredicate(format: "label == 'Continue'")).allElementsBoundByIndex.first { $0.frame.minY > 600 }
+        if let tip { tip.tap(); sleep(1) }
+    }
+    /// iOS's photo picker: the first photo.
+    @MainActor private func pickPhoto(_ app: XCUIApplication, _ name: String) {
+        press(app, "Change photo", wait: 3); shot(app, name + " photo picker")
+        let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        if photo.waitForExistence(timeout: 10) { note("photo: \(photo.label) \(photo.frame)"); photo.tap() } else {
+            note("MISSING photo, \(app.images.allElementsBoundByIndex.prefix(12).map { $0.label })"); at(app, 66, 420).tap()
+        }
+        sleep(4); shot(app, name + " with a photo")
+    }
+    @MainActor private func labels(_ query: XCUIElementQuery) -> [String] { query.allElementsBoundByIndex.prefix(20).map { $0.label } }
     @MainActor private func start() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLocale", "en_GB"]
@@ -34,8 +55,9 @@ final class FirstTests: XCTestCase {
         shot(app, "01 welcome")
         press(app, "Get started", wait: 2); shot(app, "02 name, empty")
         note("keyboard \(app.keyboards.firstMatch.frame)")
-        app.typeText("mara lind"); sleep(1); shot(app, "03 name, typed")
-        press(app, "Continue", wait: 2); shot(app, "04 bring your music")
+        closeTip(app); app.typeText("mara lind"); sleep(1); shot(app, "03 name, typed")
+        pickPhoto(app, "03")
+        wide(app, "Continue"); shot(app, "04 bring your music")
 
         press(app, "Import music", wait: 2); shot(app, "05 import"); back(app)
         shot(app, "06 back again")
@@ -53,8 +75,8 @@ final class FirstTests: XCTestCase {
         // Closed on the way: from the beginning, and nothing is lost.
         app.terminate(); app = start(); shot(app, "14 opened again")
         press(app, "Get started", wait: 2); shot(app, "15 the name is still there")
-        press(app, "Continue", wait: 2)
-        press(app, "Done", wait: 0); usleep(300_000); shot(app, "16 home, coming")
+        wide(app, "Continue")
+        wide(app, "Done", wait: 0); usleep(300_000); shot(app, "16 home, coming")
         for (n, wait) in ([2, 8, 20, 20] as [UInt32]).enumerated() { sleep(wait); shot(app, "17 home \(n)") }
 
         app.buttons["Library"].firstMatch.tap(); sleep(2); shot(app, "18 library")
@@ -63,6 +85,8 @@ final class FirstTests: XCTestCase {
         let name = app.textFields.firstMatch
         name.tap(); sleep(2); shot(app, "21 card and keyboard")
         name.typeText(" two"); sleep(1); press(app, "Save", wait: 2); shot(app, "22 saved")
+        press(app, "Edit profile", wait: 2); press(app, "Remove photo"); shot(app, "22 without the photo")
+        press(app, "Save", wait: 2); shot(app, "22 saved without it")
         back(app)
         press(app, "New playlist", wait: 2); app.typeText("Road trip\n"); sleep(3); shot(app, "23 own playlist, empty")
         back(app); shot(app, "24 library with it")
@@ -90,6 +114,44 @@ final class FirstTests: XCTestCase {
         press(app, "Pick artists", wait: 6); shot(app, "11 artists from Home")
         at(app, 74, 310).tap(); sleep(1); press(app, "Continue with", wait: 3); shot(app, "12 home, mixes coming")
         sleep(25); shot(app, "13 home, a mix")
+        app.terminate()
+    }
+
+    /// An import by link and a backup, in the first start; the import is finished and opened from there.
+    @MainActor func testBring() {
+        var app = start()
+        press(app, "Get started", wait: 2); press(app, "Skip", wait: 2)
+        press(app, "Import music", wait: 2)
+        let link = app.textFields.firstMatch
+        link.tap(); sleep(1); closeTip(app); link.typeText("https://open.spotify.com/playlist/6qI2GFUaf3GCeecJ3huGxB\n")
+        sleep(6); shot(app, "01 finding"); back(app); shot(app, "02 import page"); back(app); sleep(1); shot(app, "03 bring your music, finding")
+
+        press(app, "Open a backup", wait: 4); shot(app, "04 file picker")
+        let file = app.cells.matching(NSPredicate(format: "label CONTAINS 'vela-backup'")).firstMatch
+        if !file.waitForExistence(timeout: 5) {
+            note("picker: cells \(labels(app.cells)), buttons \(labels(app.buttons))")
+            press(app, "Browse", wait: 2); shot(app, "05 browse")
+            let place = app.cells.matching(NSPredicate(format: "label CONTAINS 'On My iPhone'")).firstMatch
+            if !file.exists, place.waitForExistence(timeout: 4) { place.tap(); sleep(2) }
+            shot(app, "06 on my iphone")
+        }
+        if file.waitForExistence(timeout: 5) { file.tap(); sleep(3) } else { note("MISSING file, cells \(labels(app.cells)), buttons \(labels(app.buttons))"); press(app, "Cancel") }
+        shot(app, "07 import the backup?")
+        let yes = app.alerts.buttons["Import"].firstMatch
+        if yes.waitForExistence(timeout: 5) { yes.tap(); sleep(3) } else { note("MISSING question") }
+        shot(app, "08 bring your music, backup added")
+
+        press(app, "Import music", wait: 2); shot(app, "09 import again")
+        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add '")).firstMatch
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'to add'")).firstMatch
+        for _ in 0..<60 { if add.exists { break }; if row.exists { row.tap(); sleep(2); break }; sleep(2) }
+        note("the list came: \(add.waitForExistence(timeout: 60)) \(add.exists ? add.label : "")"); shot(app, "10 the list")
+        if add.exists { add.tap(); sleep(3) }
+        shot(app, "11 added")
+        press(app, "Open playlist", wait: 3); shot(app, "12 the playlist, first start over")
+        back(app); shot(app, "13 library")
+        app.descendants(matching: .any)["Profile"].firstMatch.tap(); sleep(2); shot(app, "14 settings with the backup's name")
+        app.terminate(); app = start(); shot(app, "15 opened again")
         app.terminate()
     }
 }
