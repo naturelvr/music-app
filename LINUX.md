@@ -247,6 +247,21 @@ Goes on beside the iPhone's builds, without waiting for syncing.
     window, playing or paused; while typing in Search they move the cursor. One press is one jump, holding a key does nothing more. Back stops at the song's
     start, on past its end goes to the next song. Before that Nikola tried 18: "it's perfect".
 
+20. **The pages of parts 2 and 3** (Nikola, 25 Dec, "Your mix" in `linux-13-yours.html`, chosen from three versions side by side; Liner's pages were looked at
+    and measured, no code of it is used). The base is Liner's layout, 1:1, with these changes:
+    - **Search:** two boxes over the dimmed page (field 660 x 54, list 660 x 500), no filters, no users. The line under a name says Artist, Album or Playlist.
+      Before typing: what was opened last from Search (artists, albums, songs, playlists), never typed words. Each has an x; Clear takes all away.
+    - **Artist:** photo with name, listeners, Play, shuffle and copy link; Popular Songs (5, Show all opens the rest in place), Albums, Singles, and the text
+      about the artist in **About** at the bottom instead of on the photo. No blue check, no playlists, no similar artists.
+    - **Album, playlist, mix:** Liner's head, buttons, search, sort (Default, title, duration) and song box, on the cover's own colour that fades down
+      (Liner's is a fixed grey). Album rows are 44 high with numbers, playlist rows 64 with covers.
+    - **A song's three dots:** Add to queue, Copy link, Go to album, Go to artist. No station, Play next or "Don't recommend".
+    - **Settings:** Liner's panel over the blurred window, with only what Vela has: Playback (Autoplay, Even volume, Sound output), Shortcuts, Appearance
+      (accent colour), Cache & Storage, About. The Play buttons take the accent colour.
+    - **With the account (part 3; changing anything comes with syncing, as in 2):** a white star on liked songs, on others only under the pointer; Liked Songs
+      built like a playlist; Follow and "You liked" on the artist page; + on albums and playlists for Your Library; Add to playlist as a second menu with
+      ticks; Edit, Name & details and Delete in an own playlist's dots. Your Library stays as approved.
+
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
 playlists, Settings, only shown. 4. Syncing.
@@ -275,7 +290,5 @@ playlists, Settings, only shown. 4. Syncing.
 - Space plays and pauses. Escape closes the menu or the big player. The wheel over the volume changes it, and the volume is remembered.
 - A click on a line of lyrics jumps there. The source is named under the last line.
 - After the bin, the current song plays on and Next asks once for similar songs; when there are none, it stops at the song's beginning.
-
-**Not drawn for the new layout yet:** Search, the artist page and Settings; they still have the iPhone's arrangement inside the new frame.
 
 **Still to decide, when it is built:** whether music goes on when the window is closed.
