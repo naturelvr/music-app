@@ -13,6 +13,8 @@ and can it look like Vela? The full Linux app comes later, page by page, each dr
 | 4 | How songs are found | Direct requests only, the iPhone app's first way with the same rules. When YouTube refuses, the window says so and offers Try again. Not chosen: yt-dlp, as a backup or alone | 25 Dec |
 | 5 | What plays the sound | mpv's engine (libmpv), without its window. Not chosen: Qt's own player (no playing without a gap), GStreamer (most code) | 25 Dec |
 | 6 | What the window shows | Search and results on the left, Vela's player always visible on the right, with the big fading cover and the moving colours. Not chosen: a bar below the list, a phone-shaped window | 25 Dec |
+| 7 | What plays next | Similar songs, YouTube Music's own list for the clicked song, as on the iPhone. It doesn't know Nikola's taste yet; that comes with syncing | 25 Dec |
+| 8 | What search shows | Songs only, because the trial has no artist, album or playlist pages. The mixed list comes with the full app | 25 Dec |
 
 ## Found out (25 Dec 2026)
 
