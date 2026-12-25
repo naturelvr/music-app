@@ -268,6 +268,18 @@ Goes on beside the iPhone's builds, without waiting for syncing.
 22. **A long album, playlist or artist name shrinks until it fits on one line** (48 down to 36 points); a very long one takes two lines (Nikola, 25 Dec, from
     `linux-14-long-names.png`). (Not chosen: always full size on two lines.)
 
+23. **The laptop looks for changes in the account's library when Vela opens and when its window is used again,** at most once a minute, and fetches only the
+    parts that changed (Nikola, 25 Dec). (Not chosen: also every 5 minutes; only when it opens.)
+24. **The laptop keeps its own copy of the library until signing out** (Nikola, 25 Dec), in Vela's private folder, so Home and Your Library are there at once and
+    without internet. Signing out deletes it. (Not chosen: fetching it at each start.)
+25. **Signing in offers everything the iPhone does** (Nikola, 25 Dec): Google, email with password, a new password, and a new account. A new account stays empty
+    on the laptop until syncing, because the laptop saves nothing (2); its start (name, music, artists) stays left out (5). (Not chosen: signing in only;
+    signing in and a new password.)
+26. **What signing in needs lies in `build/linux/server.conf`** on the laptop, never in the repository: Supabase's publishable key and the ID and secret of the
+    Desktop client in Vela's Google project. `Linux/server.sh` asks for them. [Google](https://developers.google.com/identity/protocols/oauth2/native-app)
+    calls the secret optional and doesn't treat it as confidential in desktop apps; it is asked for in case the sign-in wants it. The Desktop client's ID also goes into
+    Supabase's Google page, behind the iPhone's, with a comma.
+
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
 playlists, Settings, only shown. 4. Syncing.
