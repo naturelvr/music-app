@@ -43,6 +43,16 @@ public:
     Q_INVOKABLE void previous() { vela_previous(); }
     Q_INVOKABLE void seek(double seconds) { vela_seek(seconds); }
     Q_INVOKABLE void retry() { vela_retry(); }
+    Q_INVOKABLE void jump(const QString &entry) { vela_jump(entry.toUtf8().constData()); }
+    Q_INVOKABLE void move(const QString &entry, int place) { vela_move(entry.toUtf8().constData(), place); }
+    Q_INVOKABLE void remove(const QString &entry) { vela_remove(entry.toUtf8().constData()); }
+    Q_INVOKABLE void clear() { vela_clear(); }
+    Q_INVOKABLE void shuffle() { vela_shuffle(); }
+    Q_INVOKABLE void repeats() { vela_repeat(); }
+    Q_INVOKABLE void volume(double level) { vela_volume(level); }
+    Q_INVOKABLE void mute() { vela_mute(); }
+    Q_INVOKABLE void outputs() { vela_outputs(); }
+    Q_INVOKABLE void output(const QString &name) { vela_output(name.toUtf8().constData()); }
 
 signals:
     void message(const QVariantMap &message);

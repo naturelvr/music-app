@@ -34,6 +34,27 @@ void vela_seek(double seconds);
 /// "Try again" in the player.
 void vela_retry(void);
 
+/// The queue. `entry`: the name of a song's place in it, from the message "queue".
+void vela_jump(const char *entry);
+/// `place`: 0 is right after the song that plays.
+void vela_move(const char *entry, int32_t place);
+void vela_remove(const char *entry);
+void vela_clear(void);
+void vela_shuffle(void);
+/// Off, all, one, off.
+void vela_repeat(void);
+
+/// 0...1
+void vela_volume(double level);
+void vela_mute(void);
+/// Asks for the message "outputs".
+void vela_outputs(void);
+void vela_output(const char *name);
+
+/// From the main thread: when `vela_main_handle` can be read, `vela_main_run` runs what Swift wants done there.
+int32_t vela_main_handle(void);
+void vela_main_run(void);
+
 #ifdef __cplusplus
 }
 #endif

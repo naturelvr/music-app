@@ -27,27 +27,55 @@ struct Host: @unchecked Sendable {
     }
 }
 
-/// What the player takes from a cover, by the iPhone app's rules.
+/// What the player takes from a cover.
 enum CoverLook {
-    // MARK: The blurred copy, as `CoverSoftener` with Glass
+    // MARK: The colours of the big player
 
-    private static let size = (width: 60, height: 80)
-    private static let blur: Double = 60 * 60 / 402
-    private static let brightness: Double = 0.6
-    private static let brightest: Double = 95.0 / 255
-    private static let rows = 130
+    /// 64 x 64, strongly blurred, with stronger colours. The shader `flow` moves and darkens them.
+    private static let softSide = 64
+    private static let sigma = 5.5
+    private static let strength = 1.35
 
     static func soften(_ name: String, as soft: String, _ host: Host) {
-        guard let pixels = host.sample(name, width: size.width, height: size.height, crops: true) else { return }
-        let small = pixels.withUnsafeBytes {
-            MovingFrames.shrunk($0, width: size.width, height: size.height, bytesPerRow: size.width * 4, to: size)
+        let n = softSide
+        guard let pixels = host.sample(name, width: n, height: n, crops: true) else { return }
+        // Blue comes first; the kept picture has red first.
+        let start = (0..<(n * n)).map { SIMD3(Double(pixels[$0 * 4 + 2]), Double(pixels[$0 * 4 + 1]), Double(pixels[$0 * 4])) }
+        let reach = Int((3 * sigma).rounded(.up))
+        let raw = (-reach...reach).map { exp(-Double($0 * $0) / (2 * sigma * sigma)) }
+        let weights = raw.map { $0 / raw.reduce(0, +) }
+        // Past the edge the cover goes on mirrored.
+        func inside(_ i: Int) -> Int { i < 0 ? -1 - i : i >= n ? 2 * n - 1 - i : i }
+        func blurred(_ from: [SIMD3<Double>], step: Int, across: Int) -> [SIMD3<Double>] {
+            var out = from
+            for line in 0..<n {
+                for i in 0..<n {
+                    var sum = SIMD3<Double>.zero
+                    for k in -reach...reach { sum += from[line * across + inside(i + k) * step] * weights[k + reach] }
+                    out[line * across + i * step] = sum
+                }
+            }
+            return out
         }
-        let dark = MovingFrames.levels(MovingFrames.blurred(small, width: size.width, height: size.height, sigma: blur),
-                                       scale: brightness, lift: 0)
-        let mean = MovingFrames.mean(dark)
-        let even = mean > brightest ? MovingFrames.levels(dark, scale: brightest / mean, lift: 0) : dark
-        guard let long = MovingFrames.extended(MovingFrames.fourBytes(even), width: size.width, height: size.height, to: rows) else { return }
-        host.keep(long, width: size.width, height: rows, as: soft)
+        let smooth = blurred(blurred(start, step: 1, across: n), step: n, across: 1)
+        var bytes = [UInt8](repeating: 255, count: n * n * 4)
+        for (i, colour) in smooth.enumerated() {
+            // CSS's `saturate`, as in the drawing.
+            let grey = colour.x * 0.213 + colour.y * 0.715 + colour.z * 0.072
+            for k in 0..<3 { bytes[i * 4 + k] = UInt8(min(max(grey + (colour[k] - grey) * strength, 0), 255).rounded()) }
+        }
+        host.keep(bytes, width: n, height: n, as: soft)
+    }
+
+    /// The colour of Play and of lit buttons, and the dark one for the icons on it.
+    struct Highlight: Sendable {
+        let bright: HighlightColour.HSB
+        let ink: HighlightColour.HSB
+
+        init(hue: Double, saturation: Double) {
+            bright = HighlightColour.bright(hue: hue, saturation: saturation)
+            ink = HighlightColour.ink(hue: hue, saturation: saturation)
+        }
     }
 
     // MARK: The highlight, as `CoverColourExtractor` and `CoverHighlight`
@@ -58,7 +86,7 @@ enum CoverLook {
     private static let lowColourShare = 0.1
 
     /// Bright, with the hue of the colour that covers most of the art. Hue in degrees.
-    static func highlight(_ name: String, _ host: Host) -> HighlightColour.HSB? {
+    static func highlight(_ name: String, _ host: Host) -> Highlight? {
         guard let pixels = host.sample(name, width: side, height: side, crops: false) else { return nil }
         var count = [Int](repeating: 0, count: 512)
         var sum = [SIMD3<Double>](repeating: .zero, count: 512)
@@ -78,9 +106,9 @@ enum CoverLook {
             .map { hsb(sum[$0] / Double(count[$0])) }
         guard let main = buckets.first else { return nil }
         // Grey art keeps its own colour. In colourful art a grey main colour borrows the hue of the most saturated one.
-        if Double(colourful) / Double(total) < lowColourShare { return HighlightColour.bright(hue: main.h, saturation: main.s) }
+        if Double(colourful) / Double(total) < lowColourShare { return Highlight(hue: main.h, saturation: main.s) }
         let source = main.s < greyLimit ? buckets.filter { $0.s >= greyLimit }.max { $0.s < $1.s } : nil
-        return HighlightColour.bright(hue: (source ?? main).h, saturation: max(main.s, 0.5))
+        return Highlight(hue: (source ?? main).h, saturation: max(main.s, 0.5))
     }
 
     private static func hsb(_ c: SIMD3<Double>) -> HighlightColour.HSB {

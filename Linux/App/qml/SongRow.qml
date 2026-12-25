@@ -22,16 +22,16 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 150 } }
     }
     Picture {
-        x: 16
+        x: 24
         width: 48
         height: 48
         corners: Qt.vector4d(4, 4, 4, 4)
         addresses: root.modelData.covers
     }
     Label {
-        x: 76
+        x: 84
         y: 5
-        width: parent.width - 76 - 96
+        width: parent.width - 84 - 96
         height: 21
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -40,9 +40,9 @@ Item {
         font.pixelSize: 16
     }
     Label {
-        x: 76
+        x: 84
         y: 26.3
-        width: parent.width - 76 - 96
+        width: parent.width - 84 - 96
         height: 18
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

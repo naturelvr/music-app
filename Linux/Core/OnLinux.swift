@@ -13,6 +13,46 @@ enum Connectivity {
                 && (try? String(contentsOfFile: "\(folder)/\(name)/operstate", encoding: .utf8))?.hasPrefix("up") == true
         } ?? false
     }
+
+    static func waitUntilOnline() async {
+        while await !isOnline() { try? await Task.sleep(for: .seconds(2)) }
+    }
+}
+
+/// `LyricsService` writes into the debug screen's lyrics log.
+@MainActor
+final class Metrics {
+    func recordLyrics(_ line: String) { Log.write("lyrics: \(line)") }
+}
+
+/// On the iPhone every app has a caches folder of its own. Here Foundation's is everybody's, and `LyricsCache`
+/// deletes old folders in it, so the shared files get Vela's.
+extension URL {
+    static var cachesDirectory: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "vela", directoryHint: .isDirectory)
+    }
+}
+
+/// Small things kept between starts.
+final class Kept: @unchecked Sendable {
+    private struct Values: Codable { var volume = 1.0 }
+    private let file: URL
+    private var values: Values
+
+    init(folder: URL) {
+        file = folder.appending(path: "window.json")
+        values = (try? JSONDecoder().decode(Values.self, from: Data(contentsOf: file))) ?? Values()
+    }
+
+    /// Only used from the engine.
+    var volume: Double {
+        get { values.volume }
+        set {
+            guard newValue != values.volume else { return }
+            values.volume = newValue
+            try? JSONEncoder().encode(values).write(to: file, options: .atomic)
+        }
+    }
 }
 
 /// As in `Sources/Extraction/StreamResolver.swift`.

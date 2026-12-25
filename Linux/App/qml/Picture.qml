@@ -17,11 +17,13 @@ ShaderEffect {
         return Qt.vector2d(across / most, down / most)
     }
     property var source: image
+    /// The old picture stays until the new one is there.
+    property alias keepsOld: image.retainWhileLoading
 
     property int place: 0
     onAddressesChanged: place = 0
 
-    visible: isReady && opacity > 0
+    visible: (isReady || keepsOld && image.status === Image.Loading) && opacity > 0
     fragmentShader: "../shaders/picture.frag.qsb"
 
     Image {

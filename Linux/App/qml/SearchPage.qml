@@ -1,20 +1,23 @@
 import QtQuick
 import QtQuick.Effects
 
-/// The left side: the field and the songs.
+/// The field and the songs.
 Item {
     id: root
-    property string currentSong: ""
     property bool isSearching: false
     property bool isEmpty: true
     property string problem: ""
     readonly property bool isTyping: field.activeFocus
 
-    width: 718
-    height: 800
-
     function start() { field.forceActiveFocus() }
     function endTyping() { list.forceActiveFocus() }
+    /// Somewhere in the window.
+    function pressed(at) {
+        if (!isTyping) return
+        const place = box.mapFromItem(null, at)
+        if (!box.contains(place)) endTyping()
+    }
+    onVisibleChanged: if (!visible) endTyping()
 
     Connections {
         target: vela
@@ -35,25 +38,14 @@ Item {
                 root.problem = m.text
                 list.model = []
                 break
-            case "song":
-                root.currentSong = m.id
-                break
             }
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "black"
-        topLeftRadius: 12
-        bottomLeftRadius: 12
-    }
-    // A click next to the field ends typing, so Space plays and pauses again.
-    TapHandler { onTapped: point => { if (point.position.y > 56) root.endTyping() } }
-
     Item {
         id: page
         anchors.fill: parent
+        Rectangle { anchors.fill: parent; color: "#121416" }
 
         ListView {
             id: list
@@ -64,7 +56,7 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             cacheBuffer: 640
             delegate: SongRow {
-                isCurrent: modelData.id === root.currentSong
+                isCurrent: modelData.id === Now.song
                 onClicked: {
                     root.endTyping()
                     vela.play(modelData.id)
@@ -89,14 +81,14 @@ Item {
                     required property int index
                     required property real modelData
                     y: 80 + index * 64
-                    Rectangle { x: 16; width: 48; height: 48; radius: 4; color: "#14ffffff" }
-                    Rectangle { x: 76; y: 8; width: parent.modelData; height: 12; radius: 6; color: "#14ffffff" }
-                    Rectangle { x: 76; y: 29; width: parent.modelData * 0.63; height: 10; radius: 5; color: "#14ffffff" }
+                    Rectangle { x: 24; width: 48; height: 48; radius: 4; color: "#14ffffff" }
+                    Rectangle { x: 84; y: 8; width: parent.modelData; height: 12; radius: 6; color: "#14ffffff" }
+                    Rectangle { x: 84; y: 29; width: parent.modelData * 0.63; height: 10; radius: 5; color: "#14ffffff" }
                 }
             }
         }
         Row {
-            x: 16
+            x: 24
             y: 80
             spacing: 8
             visible: !root.isSearching && list.count === 0 && (root.problem !== "" || !root.isEmpty)
@@ -117,14 +109,14 @@ Item {
     ShaderEffectSource {
         id: strip
         sourceItem: page
-        sourceRect: Qt.rect(0, 0, 718, 104)
-        width: 718
+        sourceRect: Qt.rect(0, 0, root.width, 104)
+        width: root.width
         height: 104
         visible: false
     }
     MultiEffect {
         id: soft
-        width: 718
+        width: root.width
         height: 104
         source: strip
         autoPaddingEnabled: false
@@ -136,25 +128,24 @@ Item {
     ShaderEffectSource {
         id: softStrip
         sourceItem: soft
-        sourceRect: Qt.rect(0, 0, 718, 72)
+        sourceRect: Qt.rect(0, 0, root.width, 72)
         hideSource: true
-        width: 718
+        width: root.width
         height: 72
         visible: false
     }
     ShaderEffect {
-        width: 718
+        width: root.width
         height: 72
         property var source: softStrip
-        property real corner: 12
-        property vector2d size: Qt.vector2d(width, height)
         fragmentShader: "../shaders/veil.frag.qsb"
     }
 
     Rectangle {
+        id: box
         x: 16
         y: 16
-        width: 686
+        width: parent.width - 32
         height: 32
         radius: 16
         color: "#1affffff"
@@ -177,6 +168,7 @@ Item {
             font.hintingPreference: Font.PreferNoHinting
             Accessible.role: Accessible.EditableText
             Accessible.name: "Search"
+            HoverHandler { cursorShape: Qt.IBeamCursor }
             cursorDelegate: Rectangle {
                 id: caret
                 width: 2
@@ -213,8 +205,5 @@ Item {
                 }
             }
         }
-    }
-    HoverHandler {
-        cursorShape: point.position.y > 16 && point.position.y < 48 && point.position.x > 16 && point.position.x < 660 ? Qt.IBeamCursor : Qt.ArrowCursor
     }
 }

@@ -8,6 +8,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QScreen>
+#include <QSocketNotifier>
 #include <QStandardPaths>
 #include <cstdlib>
 #include <cstring>
@@ -90,6 +91,7 @@ int main(int argc, char **argv)
     const QString apple = qEnvironmentVariable("VELA_APPLE", VELA_APPLE);
     const QString text = font(apple, "SF-Pro-Text-Regular.otf");
     const QString title = font(apple, "SF-Pro-Display-Semibold.otf");
+    for (const char *heavier : {"SF-Pro-Text-Semibold.otf", "SF-Pro-Display-Bold.otf"}) font(apple, heavier);
     const bool hasIcons = QDir(apple + "/icons").exists("play.svg");
 
     Pictures pictures;
@@ -106,6 +108,10 @@ int main(int argc, char **argv)
     const VelaHost host = vela->host();
     const QString state = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/vela";
     vela_start(&host, state.toUtf8().constData(), app.primaryScreen() ? app.primaryScreen()->devicePixelRatio() : 1);
+
+    // What Swift wants done on the main thread.
+    QSocketNotifier main(vela_main_handle(), QSocketNotifier::Read);
+    QObject::connect(&main, &QSocketNotifier::activated, [] { vela_main_run(); });
 
     engine.loadFromModule("VelaWindow", "Main");
     const int answer = engine.rootObjects().isEmpty() ? 1 : app.exec();

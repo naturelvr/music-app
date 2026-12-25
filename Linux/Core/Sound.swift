@@ -54,10 +54,69 @@ final class Sound: @unchecked Sendable {
     /// After what plays now.
     func append(_ link: LinkSource.Link) -> Int64? { load(link, "append") }
     func next() { command("playlist-next", "force") }
+    /// The song after the one that plays goes.
+    func dropNext() { command("playlist-clear") }
     func stop() { command("stop") }
     func seek(to seconds: Double) { command("seek", String(seconds), "absolute+exact") }
     func setPaused(_ isPaused: Bool) { mpv_set_property_string(mpv, "pause", isPaused ? "yes" : "no") }
+    /// 0...1
+    func setVolume(_ level: Double) { mpv_set_property_string(mpv, "volume", String(level * 100)) }
     func quit() { command("quit") }
+
+    // MARK: Outputs
+
+    struct Output: Sendable {
+        enum Kind: String { case automatic, laptop, headphones, speaker }
+        /// mpv's name for it.
+        let name: String
+        let text: String
+        let kind: Kind
+        let isChosen: Bool
+    }
+
+    func setOutput(_ name: String) { mpv_set_property_string(mpv, "audio-device", name) }
+
+    /// The laptop's outputs, first the choice to follow the laptop's own setting.
+    func outputs() -> [Output] {
+        let chosen = mpv_get_property_string(mpv, "audio-device").map { text in
+            defer { mpv_free(text) }
+            return String(cString: text)
+        } ?? "auto"
+        var list = mpv_node()
+        guard mpv_get_property(mpv, "audio-device-list", MPV_FORMAT_NODE, &list) >= 0 else { return [] }
+        defer { mpv_free_node_contents(&list) }
+        guard list.format == MPV_FORMAT_NODE_ARRAY, let items = list.u.list?.pointee else { return [] }
+        var devices: [(name: String, text: String)] = []
+        for i in 0..<Int(items.num) {
+            guard let fields = items.values[i].u.list?.pointee else { continue }
+            var found: [String: String] = [:]
+            for j in 0..<Int(fields.num) where fields.values[j].format == MPV_FORMAT_STRING {
+                found[String(cString: fields.keys[j]!)] = String(cString: fields.values[j].u.string)
+            }
+            if let name = found["name"] { devices.append((name, found["description"] ?? name)) }
+        }
+        // The same outputs come once for every sound system; the first one that has any is mpv's own choice.
+        let own = ["pipewire/", "pulse/"].map { start in devices.filter { $0.name.hasPrefix(start) } }.first { !$0.isEmpty } ?? []
+        return [Output(name: "auto", text: "Automatic", kind: .automatic, isChosen: !own.contains { $0.name == chosen })]
+            + own.map { device in
+                let kind = Self.kind(of: device.name + device.text)
+                return Output(name: device.name, text: kind == .laptop ? "This laptop" : Self.short(device.text), kind: kind, isChosen: device.name == chosen)
+            }
+    }
+
+    private static func kind(of name: String) -> Output.Kind {
+        let name = name.lowercased()
+        if ["pods", "head", "buds", "ear"].contains(where: name.contains) { return .headphones }
+        return name.contains("output.pci-") && !name.contains("hdmi") ? .laptop : .speaker
+    }
+
+    /// "EarPods Analog Stereo" is "EarPods".
+    private static func short(_ text: String) -> String {
+        for end in [" Analog Stereo", " Digital Stereo"] {
+            if let range = text.range(of: end), range.lowerBound > text.startIndex { return String(text[..<range.lowerBound]) }
+        }
+        return text
+    }
 
     private func set(_ name: String, _ value: String) {
         let answer = mpv_set_option_string(mpv, name, value)
