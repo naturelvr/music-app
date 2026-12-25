@@ -11,8 +11,9 @@ updates install in place. GitHub: `naturelvr`.
 - **0.52.0 (b123), the clean-up, is on the phone and tested** by Nikola: "I tested 52 and everything works perfectly." No known bugs.
 - **0.53.0 (b126) is built and sent** (first start, name and photo, empty pages), waiting for Nikola's test. Checked on a simulated iPhone:
   `HISTORY.md`.
-- After that: 0.54.0 (accounts, approved as drawn). The small Linux trial runs beside it in a chat of its own; then syncing and the
-  full Linux app (order approved 24 Dec). All decisions: `ROADMAP.md`.
+- **0.54.0 (b132) is built and sent** (accounts with email or Google, the library saved to them), waiting for Nikola's test. Not tried yet:
+  a real code by mail and a real Google sign-in.
+- The small Linux trial is built, in a chat of its own, and waits for Nikola's test. Then syncing and the full Linux app (order approved 24 Dec). All decisions: `ROADMAP.md`.
 - Skipped for good, don't ask again: the 30-minute pause test and the battery test (Nikola, 23 Dec).
 
 ## Where things are
