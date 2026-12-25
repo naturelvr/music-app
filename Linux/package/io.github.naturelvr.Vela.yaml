@@ -1,7 +1,8 @@
 # Vela as a Flatpak. `make.sh` puts Vela's own files, and the ones that never go into the repository, next to this.
 id: io.github.naturelvr.Vela
 runtime: org.kde.Platform
-runtime-version: '6.12'
+# 6.12 came without Qt on 24 Dec 2026.
+runtime-version: '6.11'
 sdk: org.kde.Sdk
 command: vela
 finish-args:
