@@ -149,3 +149,6 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 14. **Safety net:** tried with a made-up account first, never with Nikola's library. Every device keeps its own copies of the library: one before its first
     sync, then one a day for the last 7 days, to put lost songs and playlists back from. Supabase Free keeps no backups. (Not chosen: old versions on the
     server; only the test account.)
+15. **Layout of the Linux window: a list at the side.** 220 points at the left with Search, Your Library (Liked Songs, playlists, +) and the account at the
+    bottom; then the page, 498 wide; then the player as approved. (Not chosen: a bar at the bottom as on the iPhone.) Drawing: `linux-2-library`, kept on
+    the laptop in `build/linux/mockups`.
