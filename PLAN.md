@@ -9,7 +9,7 @@ updates install in place. GitHub: `naturelvr`.
 ## Now (25 Dec 2026)
 
 - **0.51.0 (b120) is on the phone and tested** by Nikola: "I tested everything and it works perfectly." No known bugs.
-- **0.52.0, the clean-up, is being built.** Its approved list: `ROADMAP.md`. The playing tests passed. The speed test with a very big library
+- **0.52.0, the clean-up, is built (b123)** and sent; Nikola tests it next. Its approved list: `ROADMAP.md`. The playing tests passed. The speed test with a very big library
   got no Mac in time: Nikola decided to build first and run it afterwards; what is still slow then goes into 0.53.0.
 - After that: 0.53.0 (first start, name and photo, empty pages) and 0.54.0 (accounts), both approved as drawn; then a small Linux trial,
   syncing, and the full Linux app (order approved 24 Dec). All decisions: `ROADMAP.md`.
