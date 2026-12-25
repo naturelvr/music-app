@@ -5,7 +5,7 @@ import UIKit
 /// eye changes nothing that was typed.
 struct AccountField: UIViewRepresentable {
     enum Kind {
-        case email, password, newPassword
+        case email, password
     }
 
     @Binding var text: String
@@ -39,9 +39,8 @@ struct AccountField: UIViewRepresentable {
             field.keyboardType = .emailAddress
             field.textContentType = .username
         case .password:
+            // Also for a new one: with `.newPassword`, iOS lays "Use Strong Password?" over the keyboard.
             field.textContentType = .password
-        case .newPassword:
-            field.textContentType = .newPassword
         }
         field.isSecureTextEntry = isHidden
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
@@ -58,7 +57,7 @@ struct AccountField: UIViewRepresentable {
         if field.isSecureTextEntry != isHidden { field.hide(isHidden) }
         if context.coordinator.focus != focus {
             context.coordinator.focus = focus
-            DispatchQueue.main.async { field.becomeFirstResponder() }
+            DispatchQueue.main.async { _ = field.becomeFirstResponder() }
         }
     }
 

@@ -302,6 +302,7 @@ Added by Nikola after approving the screens ("Use google.com", demo `54-google-s
 - Google's page should say "Vela": Google shows the name of an unchecked app [only while it is set to
   "Testing"](https://support.google.com/cloud/answer/15549049), and with only name, email and photo
   [anyone can still sign in](https://support.google.com/cloud/answer/15549945). To be checked in the first build.
+  On the simulated iPhone (iOS 27, 25 Dec) iOS writes "accounts.google.com", the page's full address; Vela can't change that.
 
 Saving
 7. Saved: playlists with covers, Liked Songs, saved artists and albums, listening history, settings, name and photo. Not the queue, recent

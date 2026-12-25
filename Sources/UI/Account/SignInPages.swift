@@ -17,7 +17,7 @@ struct CreateAccountPage: View {
                         onButton: create, onBack: onBack) {
             AccountEmailRow(email: $forms.email, leadsToNext: true) { passwordFocus += 1 }
             AccountRowLine()
-            AccountPasswordRow(password: $forms.password, isNew: true, focus: passwordFocus, onReturn: create)
+            AccountPasswordRow(password: $forms.password, focus: passwordFocus, onReturn: create)
         }
         .onChange(of: forms.email) { forms.clearProblem() }
         .onChange(of: forms.password) { if !isTaken { forms.clearProblem() } }
@@ -44,7 +44,7 @@ struct SignInPage: View {
             // The address may have come along from "Create your account".
             AccountEmailRow(email: $forms.email, isFirst: AccountRules.email(forms.email) == nil, leadsToNext: true) { passwordFocus += 1 }
             AccountRowLine()
-            AccountPasswordRow(password: $forms.password, isNew: false, isFirst: AccountRules.email(forms.email) != nil,
+            AccountPasswordRow(password: $forms.password, isFirst: AccountRules.email(forms.email) != nil,
                                focus: passwordFocus, onReturn: signIn)
         }
         .onChange(of: forms.email) { forms.clearProblem() }
@@ -80,7 +80,7 @@ struct NewPasswordPage: View {
                         foot: AccountStrings.atLeast,
                         button: isChange ? AccountStrings.save : AccountStrings.saveAndSignIn,
                         isOn: AccountRules.isPassword(forms.password), forms: forms, onButton: save, onBack: onBack) {
-            AccountPasswordRow(password: $forms.password, isNew: true, isFirst: true, onReturn: save)
+            AccountPasswordRow(password: $forms.password, isFirst: true, onReturn: save)
         }
         .onChange(of: forms.password) { forms.clearProblem() }
     }
