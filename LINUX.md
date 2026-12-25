@@ -20,10 +20,10 @@ WebKitGTK, Python 3, Rust, Node, C++, the Inter font. Not installed: Swift, yt-d
 **Playing, one try with the iPhone app's own requests:**
 - Search works: HTTP 200, 31 rows, 785 ms.
 - The song link does not: "Sign in to confirm you're not a bot" on the first request. Stopped there, nothing repeated.
-- The laptop goes out through Mullvad VPN, with its Lockdown Mode on. `PLAN.md` already names VPN servers as a cause of bot checks. That the
-  VPN is the cause here too is likely, not proven: it needs one try without it.
-- Mullvad can [leave one app out of the VPN](https://mullvad.net/en/help/split-tunneling-with-the-mullvad-app) (`mullvad-exclude`, installed).
-  That app then uses the home connection and shows its address. Not checked: whether that works with Lockdown Mode on.
+- That was over Mullvad's Zurich server. Nikola then switched to Tel Aviv, and the same requests worked: YouTube gave the 128 kbps AAC link and
+  the first 200 KB came in 587 ms. So it depends on the VPN server, as `PLAN.md` says. One song each; whether it lasts is what the trial shows.
+- The visitor ID of that try was a limited one (the end of the file was refused, 403). About one in four is (`VisitorCheck`); the iPhone app
+  then asks for another ID, and the Linux app must do the same.
 
 **YouTubeKit has no way in on Linux:** it needs Apple's `os.log` and JavaScriptCore
 ([its source](https://github.com/alexeichhorn/YouTubeKit/blob/main/Sources/YouTubeKit/Cipher.swift)). The iPhone's second way to a song is therefore missing here.
