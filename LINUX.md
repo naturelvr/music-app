@@ -161,6 +161,15 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
     refuses what older versions save, also after their "Use this iPhone instead"; they still play and show the library. (Not chosen: only updating in the
     right order; the server translating old saves.)
 
+19. **Picking the device is approved as drawn** (Nikola, 25 Dec; `linux-15-devices`, kept on the laptop in `build/linux/mockups`):
+    - **Laptop:** the output menu gets a line and "iPhone" under the laptop's own outputs, only while the iPhone can be reached. While the iPhone plays, a phone icon
+      and "iPhone" stand in the song's colour left of the queue button, and in the big player where the output's name is. Its buttons and the bar control the iPhone.
+      Picking an output of the laptop brings the music back. The volume is greyed out meanwhile.
+    - **iPhone:** the middle icon opens This iPhone, Laptop, and AirPlay & Bluetooth while Vela is open on the laptop, otherwise Apple's list. While the laptop
+      plays, the icon is a lit laptop.
+    - **Vela is closed on the device that plays:** the music stops, and the other device shows the song paused. It doesn't start by itself.
+    - **To try first on the iPhone:** opening Apple's list from a line of our own menu. As far as we know there is no official way.
+
 **Built on the laptop (25 Dec 2026), the app tried only with a made-up account and an imitated server:**
 - **Shared rules:** `Sources/SyncLogic` (new files, for both apps) puts two devices' changes together. Its tests run 300 random stories with three devices.
 - **The server's change:** `Server/sync.sql`. Applied to the real server on 25 Dec 2026 with Nikola's yes (migration `sync`). The library there didn't change
