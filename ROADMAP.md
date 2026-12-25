@@ -14,7 +14,8 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.52.0 | Clean-up, no new features | Built (b123), tested 25 Dec |
 | 0.53.0 | The app feels complete for a new person: first start, name and photo, empty pages | Approved as drawn, being built |
 | 0.54.0 | Accounts, with email or Google | Every point and all screens approved 25 Dec |
-| later | A small Linux trial, then syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
+| beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
+| later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
 starts on 21 Dec 2026.
