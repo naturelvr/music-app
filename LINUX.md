@@ -9,6 +9,7 @@ and can it look like Vela? The full Linux app comes later, page by page, each dr
 |---|---|---|---|
 | 1 | How Vela reaches YouTube here | Over Mullvad: Nikola switches to a server where Vela plays. Vela stays inside the VPN and changes nothing in Mullvad | 25 Dec |
 | 2 | Built with | Qt (Qt Quick) for the window, Vela's own Swift rules behind it, shared with the iPhone app. The piece that connects the two is written by us and is the main risk; the trial tests it. Not chosen: GTK with Swift, Qt without Swift, Electron | 25 Dec |
+| 3 | Where the code lives | In this repo, in a new folder `Linux/`, using the rule files in `Sources/` directly. The iPhone build only reads `Sources` and `Resources`, so it doesn't notice the folder | 25 Dec |
 
 ## Found out (25 Dec 2026)
 
