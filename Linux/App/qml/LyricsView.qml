@@ -1,8 +1,9 @@
 import QtQuick
 import VelaWindow
 
-/// The lyrics of the big player. The line that is sung stays at 38 % of the height; the wheel moves them freely
-/// for a while, a click on a line goes there.
+/// The lyrics of the big player. The line that is sung is held at 38 % of the height. At a line change the page moves
+/// on and every row further down follows a little later (the iPhone's `LyricsGlide`). They scroll freely; 3 s after
+/// the last scroll the page moves back in one piece (`LyricsReturn`). A click on a line goes there.
 Item {
     id: root
     property real size: 30
@@ -14,21 +15,25 @@ Item {
     readonly property real middle: 6 + (height - 12) * 0.38
     /// The row that is held: the first one still being sung, else the last one that began (`LyricsTiming.anchor`).
     property int held: -1
+    /// The hand has the page.
     property bool isManual: false
-    /// Where the first row is.
-    property real first: middle + 80
-    readonly property real lowest: Math.min(middle - column.height + 60, middle)
 
     onLyricsChanged: {
         isManual = false
+        rest.stop()
+        tapped = -1
         held = -1
         look_()
-        settle(false)
+        place()
         appear.restart()
     }
-    onVisibleChanged: if (visible) { look_(); settle(false) }
-    onHeightChanged: settle(false)
-    onHeldChanged: if (!isManual) settle(true)
+    onVisibleChanged: if (visible) { isManual = false; look_(); place() }
+    onHeightChanged: place()
+    onHeldChanged: follow()
+
+    /// A row that was clicked stays held while the player goes there.
+    property int tapped: -1
+    property double tappedAt: 0
 
     function look_() {
         if (lyrics.status !== "loaded" || lyrics.still) return
@@ -39,89 +44,187 @@ Item {
             last = i
             if (time < rows[i].end) break
         }
+        if (tapped >= 0 && last !== tapped && Date.now() - tappedAt < 1500) return
+        tapped = -1
         held = last
     }
-    function goal() {
-        if (isStill) return Math.min(110, middle)
-        const row = rows.itemAt(Math.max(0, held))
-        return middle - (row ? row.y : 0) + (held < 0 ? 80 : 0)
-    }
-    function settle(moves) {
-        way.stop()
-        const to = goal()
-        if (!moves || !visible) { first = to; return }
-        way.to = to
-        way.duration = 700
-        way.easing.bezierCurve = [0.3, 0.9, 0.3, 1, 1, 1]
-        way.start()
-    }
-    /// Back after the wheel (`LyricsReturn`).
-    function comeBack() {
+    function go(index) {
+        tapped = index
+        tappedAt = Date.now()
+        Now.seek(lyrics.rows[index].start)
+        way = null
         isManual = false
-        const to = goal()
-        way.to = to
-        way.duration = Math.min(1.15, 0.55 + Math.abs(to - first) / 2600) * 1000
-        way.easing.bezierCurve = [0.45, 0, 0.15, 1, 1, 1]
-        way.start()
+        rest.stop()
+        page.cancelFlick()
+        if (held === index) follow()
+        else held = index
     }
-    NumberAnimation { id: way; target: root; property: "first"; easing.type: Easing.BezierSpline }
-    NumberAnimation { id: appear; target: root; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
 
+    // MARK: Moving
+
+    /// The page's place with the held row at `middle`.
+    function goal() { return isStill || held < 0 ? 0 : 80 + (rows.itemAt(held)?.y ?? 0) }
+
+    /// How far each row still hangs behind the page.
+    property var lags: []
+    /// A line change under way: { page, rows, to, held, passed, movesPage }.
+    property var glide: null
+    /// The way back after scrolling: { from, goal, length, passed }.
+    property var way: null
+
+    /// At once.
+    function place() {
+        if (isManual) return
+        glide = null
+        way = null
+        lags = []
+        page.contentY = goal()
+    }
+    function follow() {
+        if (isManual || way) return
+        if (!visible) return place()
+        const to = goal()
+        if (Math.abs(to - page.contentY) <= 0.5 && !glide) return
+        const at = page.contentY
+        // Also while one is still under way: every row goes on from where it is.
+        glide = { page: at, rows: Array.from({ length: rows.count + 1 }, (_, i) => at - (lags[i] ?? 0)), to: to, held: Math.max(0, held), passed: 0, movesPage: true }
+    }
+    function comeBack() {
+        if (!isManual) return
+        isManual = false
+        page.cancelFlick()
+        const to = goal()
+        way = { from: page.contentY, goal: to, length: Math.min(1.15, 0.55 + Math.abs(to - page.contentY) / 2600), passed: 0 }
+    }
+    /// CSS's cubic-bezier (`LyricsCurve`).
+    function curve(x, x1, y1, x2, y2) {
+        if (x <= 0) return 0
+        if (x >= 1) return 1
+        const at = (t, a, b) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t
+        let low = 0, high = 1, t = x
+        for (let i = 0; i < 24; i++) {
+            if (at(t, x1, x2) < x) low = t
+            else high = t
+            t = (low + high) / 2
+        }
+        return at(t, y1, y2)
+    }
+    function move(seconds) {
+        if (glide) {
+            const g = glide
+            // A frame that comes late slows it down, it doesn't jump.
+            g.passed += Math.min(seconds, 1 / 30)
+            const shares = [0, 1, 2, 3, 4, 5, 6].map(steps => curve((g.passed - steps * 0.045) / 0.5, 0.2, 0.8, 0.2, 1))
+            const at = g.page + (g.to - g.page) * shares[0]
+            const isDone = shares[6] === 1
+            lags = isDone ? [] : g.rows.map((from, i) => at - (from + (g.to - from) * shares[Math.min(6, Math.max(0, i - g.held))]))
+            if (g.movesPage) page.contentY = at
+            if (isDone) glide = null
+        }
+        if (way) {
+            const w = way, to = goal()
+            w.passed += seconds
+            w.goal += (to - w.goal) * (1 - Math.exp(-seconds * 9))
+            const share = Math.min(1, w.passed / w.length)
+            const isDone = share === 1 && Math.abs(to - w.goal) <= 0.4
+            page.contentY = isDone ? to : w.from + (w.goal - w.from) * curve(share, 0.45, 0, 0.15, 1)
+            if (isDone) way = null
+        }
+    }
+
+    FrameAnimation { running: root.visible && (root.glide !== null || root.way !== null); onTriggered: root.move(frameTime) }
     FrameAnimation { running: root.visible && root.isThere && !root.isStill && Now.runs; onTriggered: root.look_() }
+    NumberAnimation { id: appear; target: root; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
     Connections {
         target: Now
         function onToldAtChanged() { if (root.visible) root.look_() }
     }
-    Timer { id: rest; interval: 3000; onTriggered: root.comeBack() }
+    Timer { id: rest; interval: 3000; onTriggered: page.moving ? restart() : root.comeBack() }
 
     Item {
-        id: page
         anchors.fill: parent
-        clip: true
-        Column {
-            id: column
-            x: 12
-            y: root.first
-            width: parent.width - 12 - 56
-            spacing: root.size * 0.95
-            // Its place follows the rows, also when a new width breaks them differently.
-            onHeightChanged: if (!root.isManual && !way.running) root.settle(false)
-            Repeater {
-                id: rows
-                model: root.isThere ? root.lyrics.rows : []
-                LyricsRow {
-                    id: line
-                    required property int index
-                    required property var modelData
-                    row: modelData
-                    isStill: root.isStill
-                    size: root.size
-                    time: root.time
-                    isHeld: index === root.held
-                    width: column.width
-                    TapHandler { enabled: !root.isStill && !line.isGap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: { Now.seek(line.row.start); if (root.isManual) root.comeBack() } }
-                }
-            }
-            Label { visible: root.isThere; text: "Lyrics from " + (root.lyrics.credit ?? ""); color: "#80ffffff"; font.pixelSize: 14 }
-        }
         layer.enabled: true
         layer.effect: ShaderEffect {
             property vector2d size: Qt.vector2d(width, height)
             fragmentShader: "../shaders/lyrics.frag.qsb"
         }
-    }
-    WheelHandler {
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: event => {
-            if (!root.isThere) return
-            way.stop()
-            root.isManual = !root.isStill
-            const step = event.pixelDelta.y || event.angleDelta.y / 120 * 80
-            root.first = Math.max(root.lowest, Math.min(root.goalTop, root.first + step))
-            if (root.isManual) rest.restart()
+        Flickable {
+            id: page
+            anchors.fill: parent
+            contentWidth: width
+            // The last row can come up to `middle`.
+            contentHeight: root.isStill ? column.y + column.height + 130 : height + 80 + (rows.count > 0 ? rows.itemAt(rows.count - 1)?.y ?? 0 : 0)
+            // The wheel and the touchpad; a press is for the line under it.
+            acceptedButtons: Qt.NoButton
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: root.isThere
+            onMovementStarted: {
+                if (root.isStill) return
+                root.isManual = true
+                root.way = null
+                // The rows still come together.
+                if (root.glide) root.glide.movesPage = false
+                rest.restart()
+            }
+            onContentYChanged: if (root.isManual) rest.restart()
+
+            // On Linux nothing says how a swipe on the touchpad goes on after the fingers lift: it glides on from here.
+            WheelHandler {
+                property var steps: []
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                blocking: false
+                onWheel: event => {
+                    if (event.phase === Qt.ScrollBegin) {
+                        page.cancelFlick()
+                        steps = []
+                    } else if (event.phase === Qt.ScrollUpdate) {
+                        steps = [...steps.slice(-20), { at: Date.now(), way: event.pixelDelta.y }]
+                    } else if (event.phase === Qt.ScrollEnd) {
+                        const last = steps.filter(s => Date.now() - s.at < 90)
+                        steps = []
+                        if (last.length < 3) return
+                        const speed = last.slice(1).reduce((sum, s) => sum + s.way, 0) / Math.max(1, last[last.length - 1].at - last[0].at) * 1000
+                        if (Math.abs(speed) > 150) Qt.callLater(() => page.flick(0, speed))
+                    }
+                }
+            }
+
+            Column {
+                id: column
+                x: 12
+                y: root.isStill ? Math.min(110, root.middle) : root.middle + 80
+                width: page.width - 12 - 56
+                spacing: root.size * 0.95
+                // Its place follows the rows, also when a new width breaks them differently.
+                onHeightChanged: root.glide ? root.follow() : root.place()
+                Repeater {
+                    id: rows
+                    model: root.isThere ? root.lyrics.rows : []
+                    LyricsRow {
+                        id: line
+                        required property int index
+                        required property var modelData
+                        row: modelData
+                        isStill: root.isStill
+                        isByLine: root.lyrics.byLine ?? false
+                        size: root.size
+                        // Only the rows round the held one follow the clock; the rest are over or still to come.
+                        time: index < root.held - 3 ? 1e9 : index > root.held + 4 ? -1 : root.time
+                        width: column.width
+                        transform: Translate { y: root.lags[line.index] ?? 0 }
+                        TapHandler { enabled: !root.isStill && !line.isGap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.go(line.index) }
+                    }
+                }
+                Label {
+                    visible: root.isThere
+                    text: "Lyrics from " + (root.lyrics.credit ?? "")
+                    color: "#80ffffff"
+                    font.pixelSize: 14
+                    transform: Translate { y: root.lags[rows.count] ?? 0 }
+                }
+            }
         }
     }
-    readonly property real goalTop: isStill ? Math.min(110, middle) : middle + 80
 
     Label {
         x: 12

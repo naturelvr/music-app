@@ -26,6 +26,8 @@ Item {
     property bool isMuted: false
     readonly property ListModel queue: ListModel {}
     property var lyrics: ({ status: "none" })
+    /// The output that is chosen.
+    property string output: "Automatic"
 
     // MARK: The clock
 
@@ -139,6 +141,7 @@ Item {
                 root.lyrics = m
                 break
             case "outputs":
+                root.output = m.outputs.find(o => o.chosen)?.text ?? root.output
                 root.outputsCame(m.outputs)
                 break
             }

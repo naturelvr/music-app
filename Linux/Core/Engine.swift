@@ -67,7 +67,9 @@ actor Engine {
         case let .volume(level): setVolume(level)
         case .mute: toggleMute()
         case .outputs: sendOutputs()
-        case let .output(name): sound?.setOutput(name)
+        case let .output(name):
+            sound?.setOutput(name)
+            sendOutputs()
         case let .sound(event): heard(event)
         }
     }

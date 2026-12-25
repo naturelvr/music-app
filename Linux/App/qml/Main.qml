@@ -87,7 +87,7 @@ Window {
                 y: parent.height - 72
                 width: parent.width - 74
                 isQueueOpen: window.isQueueOpen
-                onOpened: pane => big.open(pane || big.pane)
+                onOpened: big.open()
                 onQueuePressed: window.isQueueOpen = !window.isQueueOpen
             }
             Side { height: parent.height; page: window.page; onChosen: page => window.show(page) }

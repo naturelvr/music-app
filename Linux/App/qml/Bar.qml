@@ -5,7 +5,7 @@ import VelaWindow
 Rectangle {
     id: root
     property bool isQueueOpen: false
-    signal opened(string pane)
+    signal opened
     signal queuePressed
     readonly property bool hasSong: Now.hasSong
 
@@ -27,8 +27,8 @@ Rectangle {
         }
         Accessible.role: Accessible.Button
         Accessible.name: "Open the player"
-        Accessible.onPressAction: root.opened("")
-        TapHandler { enabled: root.hasSong; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.opened("") }
+        Accessible.onPressAction: root.opened()
+        TapHandler { enabled: root.hasSong; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.opened() }
     }
     SongName {
         x: 70
@@ -37,7 +37,7 @@ Rectangle {
         height: 20
         text: Now.title
         font.pixelSize: 15
-        TapHandler { enabled: root.hasSong; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.opened("") }
+        TapHandler { enabled: root.hasSong; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.opened() }
     }
     Label {
         x: 70
@@ -133,7 +133,6 @@ Rectangle {
     }
 
     component Tool: IconButton { y: 17 }
-    Tool { x: root.width - 233; icon: "lyrics"; size: 18; ratio: 1.065; label: "Lyrics"; enabled: root.hasSong; opacity: enabled ? 1 : 0.4; onClicked: root.opened("lyrics") }
     Tool { id: outputs; x: root.width - 199; icon: "output"; size: 17; ratio: 1.017; label: "Outputs"; onClicked: Pop.outputs(outputs, -125) }
     Tool { x: root.width - 165; icon: "queue"; size: 17; ratio: 1.431; label: "Queue"; isLit: root.isQueueOpen; onClicked: root.queuePressed() }
     Tool {

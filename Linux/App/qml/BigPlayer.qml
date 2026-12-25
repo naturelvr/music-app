@@ -5,8 +5,8 @@ import QtQuick.Shapes
 /// The player over the whole window: the cover on the left, lyrics or the queue on the right, the cover's colours behind.
 Item {
     id: root
-    /// "lyrics", "queue" or nothing.
-    property string pane: "lyrics"
+    /// It always opens with the lyrics; the queue takes their place and gives it back.
+    property bool showsQueue: false
     property real corner: 12
     property bool isOpen: false
     /// Nothing of the window behind it shows.
@@ -17,9 +17,10 @@ Item {
     visible: false
     enabled: isOpen
 
-    function open(pane) {
-        root.pane = pane
+    function open() {
         if (isOpen) return
+        showsQueue = false
+        vela.outputs()
         leaving.stop()
         isOpen = true
         y = 0
@@ -95,7 +96,7 @@ Item {
             }
         }
 
-        // The border: the same colours, darker, with a tab round the arrow and one round the window's buttons.
+        // The border: the same colours, darker, with a tab round the arrow, one round the window's buttons and one between them.
         Shape {
             id: frame
             anchors.fill: parent
@@ -110,11 +111,12 @@ Item {
                 fillRule: ShapePath.OddEvenFill
                 PathSvg {
                     path: {
-                        const w = root.width, h = root.height, L = frame.leftTab, R = frame.rightTab, D = frame.tall, I = frame.wide
+                        const w = root.width, h = root.height, L = frame.leftTab, R = frame.rightTab, x = tab.x, z = tab.x + tab.width, D = frame.tall, I = frame.wide
                         const q = 8, T = 14, C = 12, o = root.corner
                         const outer = o > 0 ? `M${o} 0H${w - o}A${o} ${o} 0 0 1 ${w} ${o}V${h - o}A${o} ${o} 0 0 1 ${w - o} ${h}H${o}A${o} ${o} 0 0 1 0 ${h - o}V${o}A${o} ${o} 0 0 1 ${o} 0Z`
                                             : `M0 0H${w}V${h}H0Z`
-                        return outer + `M${L + q} ${I}H${w - R - q}A${q} ${q} 0 0 1 ${w - R} ${I + q}V${D - T}A${T} ${T} 0 0 0 ${w - R + T} ${D}H${w - I - q}`
+                        return outer + `M${L + q} ${I}H${x - q}A${q} ${q} 0 0 1 ${x} ${I + q}V${D - T}A${T} ${T} 0 0 0 ${x + T} ${D}H${z - T}A${T} ${T} 0 0 0 ${z} ${D - T}V${I + q}A${q} ${q} 0 0 1 ${z + q} ${I}`
+                            + `H${w - R - q}A${q} ${q} 0 0 1 ${w - R} ${I + q}V${D - T}A${T} ${T} 0 0 0 ${w - R + T} ${D}H${w - I - q}`
                             + `A${q} ${q} 0 0 1 ${w - I} ${D + q}V${h - I - C}A${C} ${C} 0 0 1 ${w - I - C} ${h - I}H${I + C}A${C} ${C} 0 0 1 ${I} ${h - I - C}`
                             + `V${D + q}A${q} ${q} 0 0 1 ${I + q} ${D}H${L - T}A${T} ${T} 0 0 0 ${L} ${D - T}V${I + q}A${q} ${q} 0 0 1 ${L + q} ${I}Z`
                     }
@@ -134,12 +136,9 @@ Item {
     Item {
         id: left
         property real rise: 0
-        readonly property real middle: root.pane ? 0.25 : 0.5
-        property real share: middle
-        Behavior on share { enabled: root.isCovering; NumberAnimation { duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0.9, 0.3, 1, 1, 1] } }
         width: root.coverSize
-        height: root.coverSize + 246
-        x: root.width * share - width / 2
+        height: root.coverSize + 196
+        x: root.width / 4 - width / 2
         y: (root.height - height) / 2 + 8 + rise
 
         Picture {
@@ -219,11 +218,6 @@ Item {
             HoverHandler { id: playHover }
         }
         Way { x: left.width / 2 + 73; label: "Next"; onClicked: vela.next(); Icon { name: "next"; size: 38; ratio: 1.652; colour: "white"; anchors.centerIn: parent } }
-
-        component Pane: IconButton { y: root.coverSize + 204; width: 40; height: 40; radius: 20; colour: "#d9f4f6f7" }
-        Pane { x: left.width / 2 - 122; icon: "lyrics"; size: 22; ratio: 1.065; label: "Lyrics"; isLit: root.pane === "lyrics"; onClicked: root.pane = isLit ? "" : "lyrics" }
-        Pane { id: outputs; x: left.width / 2 - 20; icon: "output"; size: 20.9; ratio: 1.017; label: "Outputs"; onClicked: Pop.outputs(outputs, -105) }
-        Pane { x: left.width / 2 + 82; icon: "queue"; size: 20.7; ratio: 1.431; label: "Queue"; isLit: root.pane === "queue"; onClicked: root.pane = isLit ? "" : "queue" }
     }
 
     Item {
@@ -233,11 +227,44 @@ Item {
         y: rise
         width: root.width / 2
         height: root.height
-        opacity: root.pane ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { enabled: root.isCovering; NumberAnimation { duration: 250 } }
-        LyricsView { width: parent.width; height: parent.height; size: root.width > 1400 ? 40 : 30; visible: root.pane === "lyrics" }
-        QueueList { x: -24; y: 112; width: Math.min(600, parent.width - 16); height: parent.height - 160; visible: root.pane === "queue" }
+        LyricsView { width: parent.width; height: parent.height; size: root.width > 1400 ? 40 : 30; visible: !root.showsQueue }
+        QueueList { x: -24; y: 112; width: Math.min(600, parent.width - 16); height: parent.height - 160; visible: root.showsQueue }
+    }
+
+    // In the middle of the border: where the sound goes, and the queue.
+    Row {
+        id: tab
+        x: Math.round((root.width - width) / 2)
+        height: 36
+        leftPadding: 7
+        rightPadding: 7
+        Rectangle {
+            id: outputs
+            y: 6
+            width: 15 + 7 + name.width + 16
+            height: 26
+            radius: 8
+            color: outputHover.hovered ? "#1fffffff" : "transparent"
+            Accessible.role: Accessible.Button
+            Accessible.name: "Outputs: " + Now.output
+            Accessible.onPressAction: ask()
+            function ask() { Pop.outputs(outputs, outputs.width / 2 - 125, true) }
+            Icon { name: "output"; x: 8; size: 15; ratio: 1.017; colour: outputHover.hovered ? "white" : "#b8ffffff"; anchors.verticalCenter: parent.verticalCenter }
+            Label { id: name; x: 30; width: Math.min(130, Math.ceil(implicitWidth)); height: parent.height; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.output; font.pixelSize: 13 }
+            HoverHandler { id: outputHover }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: outputs.ask() }
+        }
+        Item { width: 15; height: 36; Rectangle { x: 7; y: 12; width: 1; height: 14; color: "#2effffff" } }
+        IconButton {
+            y: 6
+            width: 30
+            height: 26
+            radius: 8
+            icon: "queue"; size: 16; ratio: 1.431; label: root.showsQueue ? "Lyrics" : "Queue"
+            colour: "#b8ffffff"; hoverColour: "white"; hoverBack: "#1fffffff"
+            isLit: root.showsQueue
+            onClicked: root.showsQueue = !root.showsQueue
+        }
     }
 
     component Corner: IconButton { y: 7; width: 26; height: 26; radius: 8; colour: "#b8ffffff"; hoverColour: "white"; hoverBack: "#1fffffff" }

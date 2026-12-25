@@ -211,9 +211,13 @@ Goes on beside the iPhone's builds, without waiting for syncing.
     It opens through dark (0.6 s in all) and closes by sliding down (0.24 s).
     No shuffle, repeat or volume in the big player (Nikola, 25 Dec).
 
-13. **Lyrics, output and queue move into a tab at the top of the big player's border** (Nikola's ask of 25 Dec), as Liner's middle tab: centred, 36 points high,
-    14 point corners, thin lines between. The row under Play goes away and the cover's side moves to the middle. The bar at the bottom keeps its buttons.
-    Drawn in `linux-9-tab.html`, **waiting for approval**; open: the output's name in the tab, or only icons.
+13. **A tab in the middle of the big player's top border** (Nikola, 25 Dec), as Liner's middle tab: centred, 36 points high, 14 point corners, a thin line
+    between. In it: the output with its name, and the queue. The row under Play is gone. (Not chosen: only icons.) Drawn in `linux-9-tab.html`.
+14. **No lyrics button anywhere** (Nikola, 25 Dec), also not in the bar. The big player always opens with the lyrics; the queue takes their place and gives it
+    back. The view with only the cover is gone.
+15. **The lyrics scroll freely and move as on the iPhone** (Nikola, 25 Dec): each row follows a little later at a line change, letters rise, grow and glow while
+    they are sung, a line that is over fades, the dots breathe. Numbers from `LyricsGlide`, `LyricsReturn`, `LyricsTiming` and `LyricsValues`. 3 seconds
+    after the last scroll the page moves back, as on the iPhone. The other lines stay sharp (12), not blurred as on the iPhone.
 
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
@@ -231,13 +235,17 @@ playlists, Settings, only shown. 4. Syncing.
 - Two real songs, silent: links, lyrics, colours and similar songs came; no bot check.
 - Not tried: choosing another output (only the list was opened), real sound in this window, hours of use.
 
+- After 13 to 15: 60 pictures a second while a line is sung at full screen (2 of 700 took 26 ms), about 25 % of one processor core. The wheel moved the lyrics
+  only 10 points a notch before, because Qt gives Wayland's own small number for a wheel; now a notch is about 60. Qt has no glide after a swipe on Linux, so
+  `LyricsView` adds it. Tried: wheel, swipe, clicking a line, choosing an output in the list, all kinds of lyrics, one real song.
+
 **Added while building, not in the drawing, for Nikola to judge**
 - The star, the big player's three dots and the artist's small picture are left out until there is an account. The account shows a person instead of a letter.
 - Home, Library, Settings and the account say "Comes with your account." or "Not built yet."
 - A song's menu in the queue has only Play and Remove from Queue. The outputs start with "Automatic".
 - The window resizes from its edges, not smaller than 1120 x 700; a double click on the top strip fills the screen.
 - Space plays and pauses. Escape closes the menu or the big player. The wheel over the volume changes it, and the volume is remembered.
-- A click on a line of lyrics jumps there; the wheel scrolls them, and they come back by themselves. The source is named under the last line.
+- A click on a line of lyrics jumps there. The source is named under the last line.
 - After the bin, the current song plays on and Next asks once for similar songs; when there are none, it stops at the song's beginning.
 
 **Not drawn for the new layout yet:** Search, the artist page and Settings; they still have the iPhone's arrangement inside the new frame.
