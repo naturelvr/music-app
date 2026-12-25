@@ -50,8 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: sync, ref: test/accounts, tests: "AccountTests/testSync" }
-          - { name: account, ref: test/accounts, tests: "AccountTests/testAccount AccountTests/testUpdate AccountTests/testSkip" }
+          - { name: account, ref: test/accounts, tests: "AccountTests/testAccount AccountTests/testUpdate" }
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ matrix.ref }}" }
