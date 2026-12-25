@@ -103,3 +103,12 @@ makes an empty folder in `~/.cache`.
 
 **For later, the DJ:** the iPhone app reads a song's beats and key with Apple's MusicUnderstanding (`SongMusicReader`), which isn't on Linux. The
 mixing rules (`DJRules`) can be shared, but the beats need another source. Crossfade alone doesn't need them.
+
+## Syncing: the plan (from 25 Dec 2026)
+
+Planned here with Nikola, one decision at a time; built only after 0.54.0 (accounts) is tested, because it stands on the account's server.
+
+**Decided**
+1. **Everything syncs** (Nikola: it "should [sync] everything"): what the account saves since 0.54.0 (playlists with covers, Liked Songs, saved artists and
+   albums, listening history, settings, name and photo), and also the queue with the current song and position, and recent searches. No music files:
+   each device fetches those itself. (Not chosen: only what the account saves; only playlists and likes.)
