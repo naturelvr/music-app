@@ -686,7 +686,15 @@ private struct LyricsTextStyle {
             glyphs += zip(indices, points).map { (index: $0, x: Double($1.x)) }
         }
         let lengths = pieces.map { $0.map { $0.utf16.count } }
-        return LyricsTiming.letterPlaces(glyphs: glyphs, lengths: lengths).map { $0.map { CGFloat($0) } }
+        let drawn = LyricsTiming.letterPlaces(glyphs: glyphs, lengths: lengths).map { $0.map { CGFloat($0) } }
+        // The other way: how far the word is with this letter, less the letter itself.
+        func width(_ s: String) -> CGFloat {
+            CGFloat(CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.font: uiFont])), nil, nil, nil))
+        }
+        var done = ""
+        let measured = pieces.map { piece in piece.map { c -> CGFloat in done.append(c); return width(done) - width(String(c)) } }
+        LyricsLab.say("places \(pieces) drawn \(drawn) measured \(measured)")
+        return LyricsLab.way == 1 ? measured : drawn
     }
 
     private static let mainFont = Font.system(size: LyricsValues.Lines.fontSize, weight: LyricsValues.Lines.fontWeight)
