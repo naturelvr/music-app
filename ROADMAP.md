@@ -362,6 +362,13 @@ Settled while building (Claude; Nikola gets the list with the build): the line o
 similar ones."; the question before disconnecting without a password says "You pick a password first. You then sign in with your email and that
 password. Your library stays."; the page then says "You’ll sign in with it and your email." with the button "Save and disconnect".
 
+## 0.56.0: the white and grey icon, and a plain profile picture (asked for by Nikola, 25 Dec)
+
+- **Profile picture:** "minimalistic and not with colors, not with Google colors". The purple letter is the picture Google makes for people without
+  a photo. Vela shows its own grey letter instead, as it does for accounts made with email.
+- **App icon:** Nikola's picture, the Blue Ribbon's shape in white and grey on black, made from the sharp drawing in `design/icons/app`.
+- Drawn (Home Screen, Settings, Appearance, Welcome). Not built; Nikola's answers come here.
+
 ## Later: a small Linux trial, syncing, then the full Linux app
 
 **Order approved by Nikola on 24 Dec** ("The roadmap, I like the 3 orders, 3 steps"): (1) one window on Linux that searches and plays a song,

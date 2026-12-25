@@ -10,8 +10,9 @@ updates install in place. GitHub: `naturelvr`.
 
 - **0.52.0 (b123), the clean-up, is on the phone and tested** by Nikola: "I tested 52 and everything works perfectly." No known bugs.
 - **0.53.0 (b126) and 0.54.0 (b132)** (first start; accounts with email or Google) are on the phone and tested by Nikola: "it has a few bugs".
-- **0.55.0 (b137) is built and sent.** It fixes the six that were found, and waits for Nikola's test: `ROADMAP.md`. To look at there: the row with the code over the
-  keys, which simulated iPhones don't have.
+- **0.55.0 (b137) is on the phone and tested** by Nikola on 25 Dec: "everything works perfectly". No known bugs.
+- **Next, small (0.56.0):** a white and grey app icon and a grey letter instead of Google's picture, both asked for by Nikola. Drawn, waiting for
+  the answers: `ROADMAP.md`.
 - The small Linux trial is built, in a chat of its own, and waits for Nikola's test. Then syncing and the full Linux app (order approved 24 Dec). All decisions: `ROADMAP.md`.
 - Skipped for good, don't ask again: the 30-minute pause test and the battery test (Nikola, 23 Dec).
 
