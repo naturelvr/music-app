@@ -11,7 +11,7 @@ struct AccountScreen: View {
     }
 
     private enum Question: Hashable {
-        case signOut, delete, disconnect
+        case signOut, delete, disconnect(hasPassword: Bool)
     }
 
     @State private var work: Work?
@@ -85,7 +85,12 @@ struct AccountScreen: View {
                 Button(AccountStrings.signOut, role: .destructive) { run(.signOut) { await account.signOut() } }
             case .delete:
                 Button(AccountStrings.deleteNow, role: .destructive) { run(.delete) { await delete() } }
-            case .disconnect:
+            case .disconnect(hasPassword: false):
+                Button(AccountStrings.disconnect, role: .destructive) {
+                    forms.password = ""
+                    services.open(.passwordForGoogle)
+                }
+            case .disconnect(hasPassword: true):
                 Button(AccountStrings.disconnect, role: .destructive) { run(.google) { await google { () async throws(ServerProblem) in try await account.disconnectGoogle() } } }
             }
             Button(AccountStrings.cancel, role: .cancel) {}
@@ -115,7 +120,7 @@ struct AccountScreen: View {
             keeper.isDone ? AccountStrings.signOutLine
                 : keeper.savedAt == nil ? AccountStrings.signOutNothing : AccountStrings.signOutUnsaved
         case .delete: AccountStrings.deleteLine
-        case .disconnect: AccountStrings.disconnectLine
+        case let .disconnect(hasPassword): hasPassword ? AccountStrings.disconnectLine : AccountStrings.disconnectNoPassword
         }
     }
 
@@ -131,11 +136,11 @@ struct AccountScreen: View {
     }
 
     private func tapGoogle() {
-        if account.person?.hasGoogle == true, account.person?.hasPassword == true {
-            googleProblem = nil
-            question = .disconnect
+        if account.person?.hasGoogle == true {
+            run(.google) {
+                await google { () async throws(ServerProblem) in question = .disconnect(hasPassword: try await account.opensWithPassword()) }
+            }
         } else {
-            // Not connected yet, or another Google account instead of this one.
             run(.google) { await google { () async throws(ServerProblem) in _ = try await account.connectGoogle() } }
         }
     }

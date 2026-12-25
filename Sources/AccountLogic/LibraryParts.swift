@@ -15,6 +15,8 @@ enum LibraryKind: String, Codable, CaseIterable, Sendable {
     case plays
     /// `imported:<service>`
     case imported
+    /// Recent searches (0.55.0).
+    case searches
 
     /// Played songs go in small groups, everything else shortly after the change.
     var delay: TimeInterval { self == .history || self == .plays ? 5 * 60 : 4 }
@@ -25,7 +27,7 @@ enum LibraryKind: String, Codable, CaseIterable, Sendable {
         case let name where name.hasPrefix("playlist:") || name.hasPrefix("cover:"): .playlists
         case let name where name.hasPrefix("plays:"): .plays
         case let name where name.hasPrefix("imported:"): .imported
-        default: [LibraryKind.profile, .settings, .liked, .collections, .history].first { $0.rawValue == part }
+        default: [LibraryKind.profile, .settings, .liked, .collections, .history, .searches].first { $0.rawValue == part }
         }
     }
 }

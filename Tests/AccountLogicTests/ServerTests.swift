@@ -47,6 +47,8 @@ struct ServerCallTests {
         // Really there and null: the server takes the part away.
         #expect(parts[1]["data"] is NSNull)
         #expect(try body(.deleteAccount).count == 0)
+        #expect(try body(.opensWithPassword).count == 0)
+        #expect(ServerCall.opensWithPassword.isSignedIn)
     }
 
     @Test func reading() {

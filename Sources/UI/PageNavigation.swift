@@ -78,6 +78,7 @@ struct PageNavigation: UIViewControllerRepresentable {
         /// After a back swipe (or any pop the path didn't ask for): write the shorter path back.
         func navigationController(_ navigationController: UINavigationController,
                                   didShow viewController: UIViewController, animated: Bool) {
+            Keyboard.pageArrived()
             let depth = navigationController.viewControllers.count - 1
             guard depth < routes.count else { return }
             routes = Array(routes.prefix(depth))

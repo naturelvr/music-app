@@ -11,7 +11,7 @@ struct LibraryPartsTests {
         #expect(LibraryKind.of("plays:0003") == .plays)
         #expect(LibraryKind.of(LibraryParts.imported("appleMusic")) == .imported)
         #expect(LibraryKind.of(LibraryParts.photo) == .profile)
-        for kind in [LibraryKind.profile, .settings, .liked, .collections, .history] { #expect(LibraryKind.of(kind.rawValue) == kind) }
+        for kind in [LibraryKind.profile, .settings, .liked, .collections, .history, .searches] { #expect(LibraryKind.of(kind.rawValue) == kind) }
         // From a newer Vela: left alone.
         #expect(LibraryKind.of("concerts") == nil)
         #expect(LibraryKind.of("plays") == nil)

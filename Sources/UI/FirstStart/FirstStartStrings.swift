@@ -31,7 +31,7 @@ enum FirstStartStrings {
 
     // MARK: Pick a few artists
 
-    static let popular = String(localized: "first.popular", defaultValue: "Popular where you are. Tap one to see similar ones.")
+    static let popular = String(localized: "first.popular", defaultValue: "Popular right now. Tap one to see similar ones.")
     static let searchArtists = String(localized: "first.searchArtists", defaultValue: "Search artists")
     static let noArtists = String(localized: "first.noArtists", defaultValue: "No artists found")
     static let artistsFailed = String(localized: "first.artistsFailed", defaultValue: "Couldn’t load artists")
