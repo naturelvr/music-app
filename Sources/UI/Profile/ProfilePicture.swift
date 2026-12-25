@@ -82,7 +82,7 @@ private struct ProfilePhotoLabel: View {
     var body: some View {
         ProfilePicture(size: ProfilePhotoButton.size, letterSize: 44, draft: draft, typed: typed)
             .overlay(alignment: .bottomTrailing) {
-                CameraBadge()
+                CameraBadge(isOnGlass: true)
             }
             .contentShape(.circle)
     }
@@ -90,9 +90,13 @@ private struct ProfilePhotoLabel: View {
 
 /// On a picture that can be changed (0.41.0).
 struct CameraBadge: View {
+    /// The own profile's: darker and with a thin ring, or it would be lost on the grey circle.
+    var isOnGlass = false
+
     var body: some View {
         ZStack {
-            Circle().fill(.black.opacity(0.45))
+            Circle().fill(isOnGlass ? Color(red: 20 / 255, green: 20 / 255, blue: 22 / 255).opacity(0.72) : .black.opacity(0.45))
+            if isOnGlass { Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1).padding(-1) }
             SymbolIcon(name: AppSymbol.camera, width: 17)
                 .foregroundStyle(.white)
         }

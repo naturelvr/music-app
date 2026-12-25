@@ -47,7 +47,7 @@ struct DetailsSheet: View {
                 .clipShape(.rect(cornerRadius: 2))
                 .offset(x: M.grabberX, y: M.grabberTop)
                 .accessibilityHidden(true)
-            CardTextButton(text: EditStrings.cancel, colour: MyPlaylistValues.Colours.text) {
+            topButton(EditStrings.cancel, colour: MyPlaylistValues.Colours.text) {
                 metrics.recordQueueEvent("Name & details: Cancel")
                 onClose()
             }
@@ -57,7 +57,7 @@ struct DetailsSheet: View {
                 .frame(width: 185, height: 22)
                 .offset(x: 100, y: 34)
                 .accessibilityAddTraits(.isHeader)
-            CardTextButton(text: EditStrings.save, colour: canSave ? AppAccent.color : AppAccent.color.opacity(0.45)) { save() }
+            topButton(EditStrings.save, colour: canSave ? AppAccent.color : AppAccent.color.opacity(0.45)) { save() }
                 .disabled(!canSave)
                 .frame(width: M.width - 15, alignment: .trailing)
                 .offset(y: 30)
@@ -105,6 +105,18 @@ struct DetailsSheet: View {
             guard let item else { return }
             Task { await load(item) }
         }
+    }
+
+    private func topButton(_ text: String, colour: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(text)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(colour)
+                .padding(.horizontal, 9)
+                .frame(height: 30)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     /// The picked photo, cut to a square and made at most 1200 px (a JPEG of about 200 KB).
