@@ -141,3 +141,5 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 11. **The live line between devices is [Supabase Realtime](https://supabase.com/docs/guides/realtime/limits)** on a channel only the account's own signed-in
     devices can join. Free plan: 200 devices connected at once, 2 million messages a month. Changes to the library are announced on it too, so they show
     within seconds while Vela is open; a sleeping iPhone catches up when it is opened. (Not chosen: directly over the Wi-Fi; asking every few seconds.)
+12. **Order:** first the library (playlists, likes, history, settings, name and photo, searches), tested alone; then the shared queue and picking the device.
+    Each is an iPhone version and a Linux build together. (Not chosen: both at once; playing first.)
