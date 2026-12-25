@@ -31,10 +31,9 @@ struct Host: @unchecked Sendable {
 enum CoverLook {
     // MARK: The colours of the big player
 
-    /// 64 x 64, strongly blurred, with stronger colours. The shader `flow` moves and darkens them.
+    /// 64 x 64, strongly blurred, the cover's own colours. The shader `flow` moves and darkens them.
     private static let softSide = 64
-    private static let sigma = 5.5
-    private static let strength = 1.35
+    private static let sigma = 5.0
 
     static func soften(_ name: String, as soft: String, _ host: Host) {
         let n = softSide
@@ -60,9 +59,7 @@ enum CoverLook {
         let smooth = blurred(blurred(start, step: 1, across: n), step: n, across: 1)
         var bytes = [UInt8](repeating: 255, count: n * n * 4)
         for (i, colour) in smooth.enumerated() {
-            // CSS's `saturate`, as in the drawing.
-            let grey = colour.x * 0.213 + colour.y * 0.715 + colour.z * 0.072
-            for k in 0..<3 { bytes[i * 4 + k] = UInt8(min(max(grey + (colour[k] - grey) * strength, 0), 255).rounded()) }
+            for k in 0..<3 { bytes[i * 4 + k] = UInt8(min(max(colour[k], 0), 255).rounded()) }
         }
         host.keep(bytes, width: n, height: n, as: soft)
     }

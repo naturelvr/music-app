@@ -234,6 +234,15 @@ Goes on beside the iPhone's builds, without waiting for syncing.
       nearer, the page glides with all rows together. Lines jumped over don't light up. It also brings the page back from scrolling.
     - The iPhone app gets the first, the jumps and Linux's line change too (Nikola); that is built in the iPhone app's own session.
 
+18. **The big player's background moves as in Liner, like a lava lamp** (Nikola, 25 Dec: "build it directly"). Measured on the screen (3 minutes, 8 songs);
+    no code of Liner's is used, the noise is our own. It replaces the slower colours of 15: they came from 12 pictures, and were wrong.
+    - The whole cover, blurred, upside down as in Liner, at 60 % of its light, in its own colours (before: a part of it, colours 35 % stronger, 55 %).
+    - Every part is pushed about on its own, about a fifth of the cover far, and flows back; before, the whole picture drifted, turned and folded.
+    - Change a second against the contrast: Liner 0.42, Vela before 0.25; now 1.7 times as much as before, by the same calculation. After 12 s the
+      picture is still like the one before (0.64; Liner 0.5 to 0.89; before 0.37).
+    - From song to song 0.8 s, evenly. It goes on while paused.
+    - Part 1 with 17 was tried by Nikola on 25 Dec: "everything is perfect".
+
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
 playlists, Settings, only shown. 4. Syncing.

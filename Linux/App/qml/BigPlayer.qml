@@ -78,7 +78,7 @@ Item {
                 after.source = next
                 if (!isFirst && root.visible) blend.restart()
             }
-            NumberAnimation { id: blend; target: flow; property: "mixed"; from: 0; to: 1; duration: 700; easing.type: Easing.BezierSpline; easing.bezierCurve: [1 / 3, 0, 2 / 3, 1, 1, 1] }
+            NumberAnimation { id: blend; target: flow; property: "mixed"; from: 0; to: 1; duration: 800 }
         }
         Component.onCompleted: flow.show(Now.cover)
         Connections { target: Now; function onCoverChanged() { flow.show(Now.cover) } }
@@ -91,7 +91,7 @@ Item {
             onRunningChanged: last = Date.now()
             onTriggered: {
                 const now = Date.now()
-                flow.time += Math.min(0.1, (now - last) / 1000) * 0.75
+                flow.time += Math.min(0.1, (now - last) / 1000)
                 last = now
             }
         }
