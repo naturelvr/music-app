@@ -15,6 +15,7 @@ and can it look like Vela? The full Linux app comes later, page by page, each dr
 | 6 | What the window shows | Search and results on the left, Vela's player always visible on the right, with the big fading cover and the moving colours. Not chosen: a bar below the list, a phone-shaped window | 25 Dec |
 | 7 | What plays next | Similar songs, YouTube Music's own list for the clicked song, as on the iPhone. It doesn't know Nikola's taste yet; that comes with syncing | 25 Dec |
 | 8 | What search shows | Songs only, because the trial has no artist, album or playlist pages. The mixed list comes with the full app | 25 Dec |
+| 9 | Font and icons | Apple's font and Apple's icons, so it looks the most like the phone. Nikola chose this knowing that Apple's licence, as Claude reads it, only covers apps for Apple's systems. The files stay on this laptop and never go into this public repo; without them the app falls back to Inter | 25 Dec |
 
 ## Found out (25 Dec 2026)
 
