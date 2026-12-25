@@ -42,6 +42,9 @@ final class Stats {
         self.imported = imported
     }
 
+    /// Signed out (0.54.0).
+    func removeAll() { edition = nil }
+
     func report(_ period: StatsPeriod) -> StatsReport? { edition?.reports[period] }
 
     /// Nothing was played in Vela.

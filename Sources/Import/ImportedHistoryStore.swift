@@ -19,6 +19,8 @@ final class ImportedHistoryStore {
     @ObservationIgnored private let file = SafeFile<ImportedHistory>(folder: .applicationSupportDirectory, name: "imported-history")
     @ObservationIgnored private var isRead = false
     @ObservationIgnored private var reading: Task<Void, Never>?
+    /// After every change: it is saved to the account (0.54.0).
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
     /// False while the file can't be opened (`SafeFile`).
     func isLoaded() async -> Bool {
@@ -77,6 +79,12 @@ final class ImportedHistoryStore {
         await take(rest, isNew: true)
     }
 
+    /// Signed out (0.54.0).
+    func removeAll() async {
+        await read()
+        await take(ImportedHistory(), isNew: true)
+    }
+
     /// Backup import. Returns how many plays were new.
     func addMissing(_ other: ImportedHistory) async -> Int {
         var count = 0
@@ -89,7 +97,10 @@ final class ImportedHistoryStore {
     /// `isNew`: not from the file as it is.
     private func take(_ all: ImportedHistory, isNew: Bool = false) async {
         history = all
-        if isNew { file.save(all) }
+        if isNew {
+            file.save(all)
+            onChange?()
+        }
         let made = await Task.detached(priority: .userInitiated) {
             all.services.compactMap { service in
                 all[service].map { Line(service: service, plays: $0.counted, span: $0.span) }

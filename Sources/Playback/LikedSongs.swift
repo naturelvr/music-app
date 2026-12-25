@@ -28,6 +28,8 @@ final class LikedSongs {
     private(set) var entries: [Entry] = []
     @ObservationIgnored private var ids: Set<String> = []
     @ObservationIgnored private let file = SafeFile<[Entry]>(folder: .applicationSupportDirectory, name: "liked-songs")
+    /// After every change: it is saved to the account (0.54.0).
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
     init() {
         load()
@@ -104,7 +106,15 @@ final class LikedSongs {
         return addMissing(fresh)
     }
 
+    /// Signed out (0.54.0).
+    func removeAll() {
+        entries = []
+        ids = []
+        save()
+    }
+
     private func save() {
         file.save(entries)
+        onChange?()
     }
 }

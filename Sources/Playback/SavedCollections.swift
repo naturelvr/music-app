@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// An artist I follow (Follow on the artist page). Kept on the phone only: no account.
+/// An artist I follow (Follow on the artist page). Kept on the phone and in the account.
 struct SavedArtist: Codable, Equatable, Identifiable, Sendable {
     let id: String
     var name: String
@@ -49,7 +49,7 @@ final class SavedCollections {
     private(set) var playlists: [SavedPlaylist] = []
     /// `collections.json` and its second copy.
     @ObservationIgnored private let file = SafeFile<File>(folder: .applicationSupportDirectory, name: "collections")
-    /// After every change (0.43.0: `BrowseStore.keepSaved`).
+    /// After every change (0.43.0: `BrowseStore.keepSaved`; 0.54.0: saved to the account).
     @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
     init() {
@@ -159,6 +159,14 @@ final class SavedCollections {
         playlists = newPlaylists.list.sorted { $0.savedAt > $1.savedAt }
         save()
         return added
+    }
+
+    /// Signed out (0.54.0).
+    func removeAll() {
+        artists = []
+        albums = []
+        playlists = []
+        save()
     }
 
     private func load() {

@@ -82,6 +82,14 @@ struct QueueStore: Sendable {
         writing.async { try? JSONEncoder().encode(position).write(to: positionURL, options: .atomic) }
     }
 
+    /// Signed out (0.54.0).
+    func remove() {
+        writing.async {
+            try? FileManager.default.removeItem(at: queueURL)
+            try? FileManager.default.removeItem(at: positionURL)
+        }
+    }
+
     /// Waits until everything asked for so far is written: iOS may stop the app soon.
     func finishWriting() {
         writing.sync {}
