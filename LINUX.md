@@ -457,7 +457,7 @@ Built and photographed in the test build: Nikola's version is the same as before
 **Built and tried on 25 Dec** (`Linux/package/`: the recipe, the menu entry, the description for app stores, and `make.sh mine | others`, which builds what is committed):
 
 - Name for Flatpak: `io.github.naturelvr.Vela`. The two packages have the same name and differ in their branch, `mine` and `others`; each has its own folder of updates in
-  `build/linux/flatpak/<which>/updates`. Others: about 60 MB of updates folder; Nikola's holds Apple's font and icons and never leaves the laptop.
+  `build/linux/flatpak/<which>/updates`. Nikola's holds Apple's font and icons and never leaves the laptop.
 - KDE's runtime 6.11. Version 6.12 came from Flathub without Qt on 24 Dec; look again later. Inside: mpv 0.42 with only its LGPL parts, libplacebo, libass, Inter.
 - Allowed: internet, sound, window, graphics card, the desktop's keyring. No access to files; a photo comes through the desktop's own window for it.
 - Vela asks the keyring itself (`Laptop.c`): in a Flatpak libsecret's short calls use a locked file instead, which is lost once the keyring is reset.
