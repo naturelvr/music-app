@@ -315,7 +315,11 @@ struct RootView: View {
             AnyView(PickArtistsPage(services: services, canSkip: cover == .newcomer,
                                     lift: cover == .newcomer ? 0 : hasSong ? WideButton.overMiniPlayer : WideButton.overBar, onBack: goBack))
         case .createAccount:
-            AnyView(CreateAccountPage(forms: forms, onCode: { open(.code) }, onSignIn: { open(.signIn) }, onBack: goBack))
+            AnyView(CreateAccountPage(forms: forms, onCode: { open(.code) }, onSignIn: {
+                // The one for a new account needn't be the old one's.
+                forms.password = ""
+                open(.signIn)
+            }, onBack: goBack))
         case .signIn:
             AnyView(SignInPage(forms: forms, onCode: { open(.code) }, onBack: goBack))
         case .code:

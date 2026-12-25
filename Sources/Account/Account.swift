@@ -183,8 +183,9 @@ final class Account {
             async let moment: Void? = try? Task.sleep(for: .seconds(1.4))
             do throws(ServerProblem) {
                 let names = try await app.keeper.names()
+                withAnimation(.easeOut(duration: 0.3)) { progress = 0.2 }
                 let parts = try await app.keeper.fetch(names) { [self] done in
-                    withAnimation(.easeOut(duration: 0.3)) { progress = done * 0.9 }
+                    withAnimation(.easeOut(duration: 0.3)) { progress = 0.2 + done * 0.7 }
                 }
                 guard needsLibrary else { return }
                 await app.keeper.restore(parts)
