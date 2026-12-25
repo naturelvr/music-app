@@ -340,6 +340,21 @@ Settled while building 0.54.0 (Claude; Nikola gets the list with the build and c
 - An account made with Google that gets another email can also set a password with "Forgot password?".
 - "Pick artists" from Home: the button stands over the tab bar (it was behind it in 0.53.0).
 
+## 0.55.0: what Nikola found in 0.54.0 (tested 25 Dec, "it has a few bugs")
+
+Causes found, not built yet; the list waits for Nikola's go-ahead.
+1. **Flicker after "I already have an account", and a slow change to the code page.** Seen in the test recording: the keyboard slides away with the
+   old page, the new page comes in without one, then the button jumps up and the keyboard opens again. Proposal: the keyboard stays open.
+2. **The code page comes late.** About 1 s of it is the server sending the mail, before it answers. Proposal: the code page opens at once.
+3. **The code's row on the keyboard flickers.** Not proven: simulated iPhones get no codes. Most likely the same double opening as in 1.
+4. **Disconnecting Google.** An account made with Google has no password, so the row only offers another Google account. **Decided by Nikola, 25 Dec:**
+   tapping Google offers Disconnect; without a password the "New password" page comes first, and once it is saved Google is disconnected. (Not
+   chosen: a "Set a password" row of its own; disconnecting without a password.) Changes the Google row of 0.54.0.
+5. **Pick a few artists shows unknown names.** It is YouTube Music's chart for the country of the connection: a VPN gives that country's, and for
+   Macedonia the worldwide one comes, mostly Indian. **Decided by Nikola, 25 Dec:** the artists in the US and UK charts, those with the most YouTube
+   subscribers first, the same for everyone. (Not chosen: those in most countries' charts; YouTube's worldwide chart.)
+6. **Recent searches are gone after signing out.** They were never saved to the account. Proposal: saved like the rest (the syncing plan has them, too).
+
 ## Later: a small Linux trial, syncing, then the full Linux app
 
 **Order approved by Nikola on 24 Dec** ("The roadmap, I like the 3 orders, 3 steps"): (1) one window on Linux that searches and plays a song,
