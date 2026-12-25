@@ -161,9 +161,12 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
     refuses what older versions save, also after their "Use this iPhone instead"; they still play and show the library. (Not chosen: only updating in the
     right order; the server translating old saves.)
 
-**Built on the laptop (25 Dec 2026), tried only with a made-up account and an imitated server:**
+**Built on the laptop (25 Dec 2026), the app tried only with a made-up account and an imitated server:**
 - **Shared rules:** `Sources/SyncLogic` (new files, for both apps) puts two devices' changes together. Its tests run 300 random stories with three devices.
-- **The server's change:** `Server/sync.sql`. Tried on a local PostgreSQL. **Not applied to the real server yet: Nikola decides when.**
+- **The server's change:** `Server/sync.sql`. Applied to the real server on 25 Dec 2026 with Nikola's yes (migration `sync`). The library there didn't change
+  and still isn't switched. A made-up account, undone afterwards, saved the old way and the new way, and was refused where it should be. Not seen yet: the
+  live line, because Supabase makes the daily table for announcements only when the first app connects
+  ([docs](https://supabase.com/docs/guides/realtime/broadcast)).
 - **The laptop:** stars, Follow, + for albums and playlists, making, editing and deleting playlists, name, description and photo, listening in Recently
   played and On repeat, settings and searches. A change is saved after about 4 seconds, when Vela closes, or as soon as there is a connection again.
 - **Copies** (decision 14): `library/copies/`, one named `first` and the last 7 days Vela was open. There is no screen to put one back yet.
