@@ -1,4 +1,4 @@
--- Vela's accounts (0.54.0). Pasted once into Supabase's SQL Editor; running it again changes nothing.
+-- Vela's accounts (0.54.0). In Supabase's project `vela` since 25 Dec 2026 (migration `vela_accounts`); running it again changes nothing.
 -- A library is kept in named parts, so one change sends one part and not everything. The app reads its own
 -- parts and writes only through the functions below.
 
