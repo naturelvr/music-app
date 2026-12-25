@@ -12,6 +12,7 @@ and can it look like Vela? The full Linux app comes later, page by page, each dr
 | 3 | Where the code lives | In this repo, in a new folder `Linux/`, using the rule files in `Sources/` directly. The iPhone build only reads `Sources` and `Resources`, so it doesn't notice the folder | 25 Dec |
 | 4 | How songs are found | Direct requests only, the iPhone app's first way with the same rules. When YouTube refuses, the window says so and offers Try again. Not chosen: yt-dlp, as a backup or alone | 25 Dec |
 | 5 | What plays the sound | mpv's engine (libmpv), without its window. Not chosen: Qt's own player (no playing without a gap), GStreamer (most code) | 25 Dec |
+| 6 | What the window shows | Search and results on the left, Vela's player always visible on the right, with the big fading cover and the moving colours. Not chosen: a bar below the list, a phone-shaped window | 25 Dec |
 
 ## Found out (25 Dec 2026)
 
