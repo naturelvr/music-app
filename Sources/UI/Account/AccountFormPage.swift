@@ -103,7 +103,6 @@ struct AccountEmailRow: View {
 /// With an eye that shows what is typed.
 struct AccountPasswordRow: View {
     @Binding var password: String
-    let isNew: Bool
     var isFirst = false
     var focus = 0
     let onReturn: () -> Void
@@ -111,7 +110,7 @@ struct AccountPasswordRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            AccountField(text: $password, kind: isNew ? .newPassword : .password, placeholder: AccountStrings.passwordField,
+            AccountField(text: $password, kind: .password, placeholder: AccountStrings.passwordField,
                          isHidden: isHidden, isFirst: isFirst, focus: focus, onReturn: onReturn)
                 .frame(maxHeight: .infinity)
             Button { isHidden.toggle() } label: {

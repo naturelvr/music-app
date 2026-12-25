@@ -7,7 +7,8 @@ struct ServerCallTests {
     private let server = URL(string: "https://abc.supabase.co")!
 
     private func body(_ call: ServerCall) throws -> NSDictionary {
-        try #require(try JSONSerialization.jsonObject(with: #require(try call.bodyData())) as? NSDictionary)
+        let data = try #require(try call.bodyData())
+        return try #require(try JSONSerialization.jsonObject(with: data) as? NSDictionary)
     }
 
     @Test func signingIn() throws {

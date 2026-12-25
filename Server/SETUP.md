@@ -40,17 +40,18 @@ It sends the codes, and people see it as the sender.
        <p>Your code to use this address for Vela:</p><h2>{{ .Token }}</h2><p>If you didn't ask for it, ignore this mail.</p>
 
    Further down on the same page, turn on the message **Email address changed**.
-3. [Sign In / Providers](https://supabase.com/dashboard/project/mlksupuenqsykblcrswh/auth/providers): turn on **Allow manual linking** and save.
-4. On the same page open **Email**: Confirm email **on**, Secure email change **off**, minimum password length **8**, OTP length **6**. Save.
+3. [Sign In / Providers](https://supabase.com/dashboard/project/mlksupuenqsykblcrswh/auth/providers): turn on **Allow manual linking** and **Confirm email**, and save.
+4. On the same page open **Email**: Secure email change **off**, minimum password length **8**, OTP length **6**. Save.
 5. On the same page open **Google**: turn it on, paste the Client ID under **Client IDs**, leave the secret empty and "Skip nonce checks"
    **off**. Save.
 
 ## 4. Tell the build where the server is
-The build reads three values from GitHub's secrets. Each command asks for its value:
+The build reads three values from GitHub's secrets. Each command asks for its value: the address
+`https://mlksupuenqsykblcrswh.supabase.co`, the publishable key, and the Client ID from step 2.5.
 
-    gh secret set VELA_SERVER_URL -R naturelvr/music-app      # https://mlksupuenqsykblcrswh.supabase.co
-    gh secret set VELA_SERVER_KEY -R naturelvr/music-app      # the publishable key
-    gh secret set VELA_GOOGLE_ID -R naturelvr/music-app       # the Client ID from step 2.5
+    gh secret set VELA_SERVER_URL -R naturelvr/music-app
+    gh secret set VELA_SERVER_KEY -R naturelvr/music-app
+    gh secret set VELA_GOOGLE_ID -R naturelvr/music-app
 
 The publishable key starts with `sb_publishable_` and stands under [API Keys](https://supabase.com/dashboard/project/mlksupuenqsykblcrswh/settings/api-keys). **Never the secret key** (`sb_secret_`).
 

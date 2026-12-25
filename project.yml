@@ -41,6 +41,8 @@ targets:
       path: Generated/Info.plist
       properties:
         UIBackgroundModes: [audio]
+        # iOS's question before Google's page uses this name, not the display name (0.54.0).
+        CFBundleName: Vela
         # The app's own movements (lyrics, covers) at 120 Hz; scrolling has it anyway (0.48.0).
         CADisableMinimumFrameDurationOnPhone: true
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }

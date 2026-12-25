@@ -13,7 +13,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
 | 0.52.0 | Clean-up, no new features | Built (b123), tested 25 Dec |
 | 0.53.0 | The app feels complete for a new person: first start, name and photo, empty pages | Built (b126), waiting for Nikola's test |
-| 0.54.0 | Accounts, with email or Google | Every point and all screens approved 25 Dec |
+| 0.54.0 | Accounts, with email or Google | Every point and all screens approved 25 Dec; Nikola's server setup is done (25 Dec) |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
@@ -302,6 +302,7 @@ Added by Nikola after approving the screens ("Use google.com", demo `54-google-s
 - Google's page should say "Vela": Google shows the name of an unchecked app [only while it is set to
   "Testing"](https://support.google.com/cloud/answer/15549049), and with only name, email and photo
   [anyone can still sign in](https://support.google.com/cloud/answer/15549945). To be checked in the first build.
+  On the simulated iPhone (iOS 27, 25 Dec) iOS writes "accounts.google.com", the page's full address; Vela can't change that.
 
 Saving
 7. Saved: playlists with covers, Liked Songs, saved artists and albums, listening history, settings, name and photo. Not the queue, recent
@@ -323,6 +324,10 @@ Server
 18. The IPA is locked before it goes to GitHub and only the laptop can open it. Sign-up can be closed at Supabase. The project stays public.
 19. Claude makes the free project "vela" in Europe and puts in the tables and rules when 0.54.0 is built. Nikola does the Gmail address,
     Google's sign-in page and Supabase's email settings, with written steps.
+    **Done by Nikola on 25 Dec**, every step of `Server/SETUP.md`: the Gmail address, Google sign-in, Supabase's settings and mails, and the
+    three secrets. Don't ask for them again. Checked from outside: the secrets `VELA_SERVER_URL`, `VELA_SERVER_KEY` and `VELA_GOOGLE_ID`
+    exist; Google and email sign-in are on, sign-up is open, new addresses must be confirmed. Not tried yet: a real code by mail and a real
+    Google sign-in; the first build of 0.54.0 shows that.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
