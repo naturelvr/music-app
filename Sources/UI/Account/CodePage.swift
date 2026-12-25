@@ -22,13 +22,12 @@ struct CodePage: View {
             under
                 .frame(width: HomeValues.canvasWidth)
                 .offset(y: 304)
-            PageBackButton {
-                Keyboard.close()
-                onBack()
-            }
+            PageBackButton(action: onBack)
         }
         .firstStartPage()
-        .onAppear { forms.pageOpened() }
+        .onAppear { forms.codePageOpened() }
+        .onDisappear { forms.codePageClosed() }
+        .onChange(of: forms.codeFailed) { _, failed in if failed { onBack() } }
         .onChange(of: code) { _, new in
             guard !new.isEmpty else { return }
             forms.clearProblem()
@@ -68,7 +67,7 @@ struct CodePage: View {
 
     private var under: some View {
         VStack(spacing: 8) {
-            if let problem = forms.problem.map(AccountStrings.problem) {
+            if !forms.codeFailed, let problem = forms.problem.map(AccountStrings.problem) {
                 Text([problem.red, problem.rest].compactMap { $0 }.joined(separator: " "))
                     .foregroundStyle(SettingsValues.Colours.destructive)
                     .multilineTextAlignment(.center)
@@ -93,9 +92,7 @@ struct CodePage: View {
         Task {
             switch await forms.check(full) {
             case .code: onNext()
-            case .done:
-                Keyboard.close()
-                onDone()
+            case .done: onDone()
             case .stay:
                 // Kept when only the connection failed: the last digit again tries again.
                 code = forms.problem == .badCode ? "" : String(full.dropLast())

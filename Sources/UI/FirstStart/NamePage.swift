@@ -10,7 +10,7 @@ struct NamePage: View {
     @State private var name = Profile.shared.name ?? ""
     @State private var draft = ProfilePicture.Draft.saved
     @State private var data: Data?
-    @State private var keyboardTop: CGFloat?
+    @State private var keyboardTop = Keyboard.top
 
     private var canGoOn: Bool {
         ProfileRules.cleaned(name) != nil || data != nil || Profile.shared.photoURL != nil

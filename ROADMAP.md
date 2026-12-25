@@ -14,6 +14,10 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.52.0 | Clean-up, no new features | Built (b123), tested 25 Dec |
 | 0.53.0 | The app feels complete for a new person: first start, name and photo, empty pages | Built (b126), waiting for Nikola's test |
 | 0.54.0 | Accounts, with email or Google | Built (b132), waiting for Nikola's test |
+| 0.55.0 | The six things from 0.54.0 | Built (b137), tested 25 Dec |
+| 0.56.0 | One app icon in white and grey, the grey letter instead of Google's picture | Built (b138), waiting for Nikola's test |
+| 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Built (b139). Nikola, 25 Dec: a line "twitches" when it changes |
+| 0.57.1 | The twitch at a line change | Being built |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
@@ -342,18 +346,70 @@ Settled while building 0.54.0 (Claude; Nikola gets the list with the build and c
 
 ## 0.55.0: what Nikola found in 0.54.0 (tested 25 Dec, "it has a few bugs")
 
-Causes found, not built yet; the list waits for Nikola's go-ahead.
-1. **Flicker after "I already have an account", and a slow change to the code page.** Seen in the test recording: the keyboard slides away with the
-   old page, the new page comes in without one, then the button jumps up and the keyboard opens again. Proposal: the keyboard stays open.
-2. **The code page comes late.** About 1 s of it is the server sending the mail, before it answers. Proposal: the code page opens at once.
-3. **The code's row on the keyboard flickers.** Not proven: simulated iPhones get no codes. Most likely the same double opening as in 1.
-4. **Disconnecting Google.** An account made with Google has no password, so the row only offers another Google account. **Decided by Nikola, 25 Dec:**
-   tapping Google offers Disconnect; without a password the "New password" page comes first, and once it is saved Google is disconnected. (Not
-   chosen: a "Set a password" row of its own; disconnecting without a password.) Changes the Google row of 0.54.0.
-5. **Pick a few artists shows unknown names.** It is YouTube Music's chart for the country of the connection: a VPN gives that country's, and for
-   Macedonia the worldwide one comes, mostly Indian. **Decided by Nikola, 25 Dec:** the artists in the US and UK charts, those with the most YouTube
-   subscribers first, the same for everyone. (Not chosen: those in most countries' charts; YouTube's worldwide chart.)
-6. **Recent searches are gone after signing out.** They were never saved to the account. Proposal: saved like the rest (the syncing plan has them, too).
+Approved by Nikola on 25 Dec ("yes") and built:
+1. **Flicker after "I already have an account".** The keyboard slid away with the old page and opened again on the new one. Now it stays open
+   from page to page, only the keys change, and the button doesn't move when iOS's row over the keys ("Passwords") comes and goes.
+2. **The code page comes at once.** About 1 s of the wait was the server sending the mail, before it answers. If there is no code (the email has
+   an account already, no connection), Vela goes back to the page before, which says why.
+3. **The code's row on the keyboard flickers.** Not proven: simulated iPhones get no codes. Two likely causes are gone: the double opening
+   of 1, and after the right code the page slid back to Welcome before the name page came. Nikola's iPhone has to show it.
+4. **Disconnecting Google.** **Decided by Nikola, 25 Dec:** tapping Google offers Disconnect; without a password the "New password" page comes
+   first, and once it is saved Google is disconnected. (Not chosen: a "Set a password" row of its own; disconnecting without a password.)
+   Changes the Google row of 0.54.0: another Google account is connected after disconnecting the first. The server has a small addition for it
+   (`opens_with_password` in `Server/vela.sql`).
+5. **Pick a few artists showed unknown names.** It was YouTube Music's chart for the country of the connection: a VPN gives that country's, and
+   for Macedonia the worldwide one comes, mostly Indian. **Decided by Nikola, 25 Dec:** the artists in the US and UK charts, those with the most
+   YouTube subscribers first, the same for everyone. (Not chosen: those in most countries' charts; YouTube's worldwide chart.)
+6. **Recent searches are saved to the account** like the rest (changes point 7 of 0.54.0). Signing out also empties the Search field.
+
+Settled while building (Claude; Nikola gets the list with the build): the line on Pick a few artists says "Popular right now. Tap one to see
+similar ones."; the question before disconnecting without a password says "You pick a password first. You then sign in with your email and that
+password. Your library stays."; the page then says "You’ll sign in with it and your email." with the button "Save and disconnect".
+
+## 0.56.0: the white and grey icon, and a plain profile picture (asked for by Nikola, 25 Dec)
+
+- **Profile picture:** "minimalistic and not with colors, not with Google colors". The purple letter is the picture Google makes for people without
+  a photo. Vela shows its own grey letter instead, as it does for accounts made with email.
+- **App icon:** Nikola's picture, the Blue Ribbon's shape in white and grey on black, made from the sharp drawing in `design/icons/app`.
+  **Decided by Nikola, 25 Dec:** it is the one icon for good; the choice in Settings > Appearance goes, with the Blue Ribbon and the Audio
+  Ribbon ("Let's remove the choosing of the app icon"). It stays the same with a light Home Screen ("do not change it for light mode").
+- **Decided by Nikola, 25 Dec ("I pick option 1"):** after signing in with Google there is always the grey letter; Google's picture isn't taken,
+  not even a real photo. An own photo can be added in Settings, in colour.
+- **Built:**
+  - `design/icons/app/AppIcon.svg` (`#EEEEEE`, `#9F9F9F`, `#656565` on `#111111`, the same shape as Nikola's picture). `light.png` and `dark.png` are
+    the same file on purpose: without a dark one iOS makes its own. The grey one for iOS's "Tinted" style stays. The older icons are in
+    `design/icons/app/until-0.55`.
+  - The choice in Appearance is gone, and "app icon" in the line under Appearance. The ribbon on Welcome has the same white and grey.
+  - New Google accounts take only the name. Pictures that 0.54.0 and 0.55.0 took go once: Vela loads Google's picture again and compares it with
+    the photo; only the same picture is removed, a photo chosen in Vela stays (`SamePicture`).
+
+## 0.57.0: lyrics (asked for by Nikola, 25 Dec: "build it and give me the demo")
+
+The three things came up while the Linux app was compared with other players.
+
+1. **Line to line as on Linux:** the page sets off 0.4 s before the next line is sung and takes 0.73 s (0.5 s before), softly off and softly in; each
+   row 0.028 s after the one above it. The sung line stays white until the next row begins (before the dots and at the end: until its own
+   end). The words rise, grow and glow as before; so do the blur and the 3 s until the page comes back after a scroll. With Reduce Motion the page doesn't set off early.
+2. **Jumps** (progress bar, a tap on a line): up to about five lines away the page moves in one piece, further away it fades to the new place in 0.22 s.
+   Before, the rows ran through each other, because each one set off a little later. Lines that were jumped over don't light up. The page also
+   follows a jump at once after a scroll by hand.
+3. **Fetched early:** the lyrics of the next two songs, one after the other, again whenever the queue changes; also on mobile data. Before, only
+   during a mix.
+
+## 0.57.1: the twitch at a line change (found by Nikola in 0.57.0, 25 Dec; both fixes approved: "yes build it")
+
+Only in songs timed word by word. Seen on a simulated iPhone, picture by picture (branch `test/lyrics`, run 51805387478).
+
+1. **Cause: two drawings of the same line.** The line being sung is drawn letter by letter, every other line as plain text. When a line began, the one
+   faded into the other for 0.35 s. Since 0.57.0 the page is already moving then, so both could be seen, one above the other, and the first
+   word lit up late. Fix: no fade between the two.
+2. **The letters stood in slightly different places** (plain text moves pairs like "AV" and "To" together, single letters don't): up to 9 pt at the end of a
+   test line, 0.55 s after the line's end. Fix: the single letters stand where they stand in the plain text.
+
+Movement, timing, blur and colours stay as in 0.57.0. Songs timed line by line never had it.
+
+Checked by recording again (runs 51811997834 and 51816234672): no second copy, the first word lights up at once, the old line fades softly also when
+the swap comes in the middle of its fade (a pause of 0.4 s), and the letters are within one screen pixel (0.33 pt) of the plain text.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 

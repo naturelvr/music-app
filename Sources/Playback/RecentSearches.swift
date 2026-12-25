@@ -20,6 +20,9 @@ final class RecentSearches {
     }
 
     var loadNote: String { file.note }
+    var isLoaded: Bool { !file.isWaiting }
+    /// For the account (0.55.0).
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
     /// The app came to the front: once more if the file couldn't be opened at launch.
     func loadIfWaiting() {
@@ -75,6 +78,14 @@ final class RecentSearches {
         save()
     }
 
+    /// From the account.
+    func addMissing(_ saved: [RecentSearch]) {
+        let all = RecentSearch.merged(entries, saved, most: Self.maxCount)
+        guard all != entries else { return }
+        entries = all
+        save()
+    }
+
     /// Signed out (0.54.0).
     func removeAll() {
         entries = []
@@ -83,6 +94,7 @@ final class RecentSearches {
 
     private func save() {
         file.save(entries)
+        onChange?()
     }
 }
 

@@ -53,6 +53,8 @@ enum AppRoute: Hashable {
     /// Settings > the name.
     case account
     case changePassword
+    /// Then Google is disconnected (0.55.0).
+    case passwordForGoogle
     case newEmail
 
     /// Opens over the first start; any other page ends it.

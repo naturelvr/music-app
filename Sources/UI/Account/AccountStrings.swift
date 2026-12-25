@@ -36,6 +36,9 @@ enum AccountStrings {
     static let saveAndSignIn = String(localized: "account.saveAndSignIn", defaultValue: "Save and sign in")
     static let changePasswordLine = String(localized: "account.changePasswordLine", defaultValue: "Other iPhones have to sign in again.")
     static let save = String(localized: "account.save", defaultValue: "Save")
+    static let passwordForGoogleLine = String(localized: "account.passwordForGoogleLine",
+                                              defaultValue: "You’ll sign in with it and your email.")
+    static let saveAndDisconnect = String(localized: "account.saveAndDisconnect", defaultValue: "Save and disconnect")
 
     static let newEmailTitle = String(localized: "account.newEmailTitle", defaultValue: "New email")
     static func newEmailLine(_ email: String) -> String {
@@ -92,6 +95,8 @@ enum AccountStrings {
     static let disconnectTitle = String(localized: "account.disconnectTitle", defaultValue: "Disconnect Google?")
     static let disconnectLine = String(localized: "account.disconnectLine",
                                        defaultValue: "You then sign in with your email and password. Your library stays.")
+    static let disconnectNoPassword = String(localized: "account.disconnectNoPassword",
+                                             defaultValue: "You pick a password first. You then sign in with your email and that password. Your library stays.")
     static let disconnect = String(localized: "account.disconnect", defaultValue: "Disconnect")
     static let notDeletedOffline = String(localized: "account.notDeletedOffline", defaultValue: "No connection. Your account wasn’t deleted.")
     static let notDeleted = String(localized: "account.notDeleted", defaultValue: "That didn’t work. Your account wasn’t deleted.")

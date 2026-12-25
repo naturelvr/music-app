@@ -31,6 +31,12 @@ struct RecentSearch: Codable, Equatable, Sendable {
         kind == .song ? SameSong.key(title: title, artist: artist, album: album) : "page\n" + id
     }
 
+    /// Those here and those of the account, each once, newest first (0.55.0). What is here counts where both have it.
+    static func merged(_ here: [RecentSearch], _ saved: [RecentSearch], most: Int) -> [RecentSearch] {
+        var known = Set<String>()
+        return Array((here + saved).filter { known.insert($0.key).inserted }.sorted { $0.playedAt > $1.playedAt }.prefix(most))
+    }
+
     /// The artist, album or playlist, as a Search row; nil for songs and videos.
     var page: SearchItem? {
         let cover = artworkURL?.absoluteString

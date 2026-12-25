@@ -41,6 +41,14 @@ final class AccountForms {
     /// The server took the password: only then may iOS offer to keep it.
     @ObservationIgnored private(set) var isPasswordRight = false
 
+    /// The mail with the code is asked for while its page opens already (0.55.0): the server answers only once the
+    /// mail is sent, a second later.
+    @ObservationIgnored private var asking: Task<Void, Never>?
+    /// There is no code: back to the page before, which says why. Until `problem` is gone.
+    private(set) var codeFailed = false
+    @ObservationIgnored private var isGoingBack = false
+    @ObservationIgnored private var isCodeShown = false
+
     private var server: AccountServer { .shared }
 
     var codeEmail: String { purpose == .newEmail ? AccountRules.email(newEmail) ?? newEmail : AccountRules.email(email) ?? email }
@@ -52,17 +60,29 @@ final class AccountForms {
     }
 
     func pageOpened() {
-        clearProblem()
+        // Back from the code page: why stays.
+        if isGoingBack { isGoingBack = false } else { clearProblem() }
         isPasswordRight = false
     }
+
+    func codePageOpened() {
+        isCodeShown = true
+        clearProblem()
+    }
+
+    func codePageClosed() { isCodeShown = false }
 
     func clearProblem() {
         problem = nil
         needsEmailFirst = false
+        codeFailed = false
     }
 
     /// Signed in or out.
     func clear() {
+        asking?.cancel()
+        asking = nil
+        isGoingBack = false
         clearProblem()
         email = ""
         password = ""
@@ -100,9 +120,11 @@ final class AccountForms {
         }
     }
 
-    func createAccount() async -> Next {
-        guard canSubmit, let email = AccountRules.email(email) else { return .stay }
-        return await run(.form) { () async throws(ServerProblem) in
+    /// True: on to the code page.
+    func createAccount() -> Bool {
+        guard canSubmit, let email = AccountRules.email(email) else { return false }
+        let password = password
+        return askForCode(.signUp) { [self] () async throws(ServerProblem) in
             do throws(ServerProblem) {
                 let person = try await server.send(.signUp(email: email, password: password), for: ServerPerson.self)
                 if person.isTaken { throw .emailTaken }
@@ -114,7 +136,6 @@ final class AccountForms {
                 setsPassword = true
                 sent(.signUp, wait: seconds)
             }
-            return .code
         }
     }
 
@@ -136,19 +157,45 @@ final class AccountForms {
         }
     }
 
-    func forgotPassword() async -> Next {
+    /// True: on to the code page.
+    func forgotPassword() -> Bool {
         guard let email = AccountRules.email(email) else {
             clearProblem()
             needsEmailFirst = true
-            return .stay
+            return false
         }
-        return await run(.form) { () async throws(ServerProblem) in
-            try await send(.forgotPassword, to: email)
-            return .code
-        }
+        return askForCode(.forgotPassword) { [self] () async throws(ServerProblem) in try await send(.forgotPassword, to: email) }
     }
 
     // MARK: Codes
+
+    private func askForCode(_ purpose: Purpose, _ ask: @escaping @MainActor () async throws(ServerProblem) -> Void) -> Bool {
+        guard busy == nil else { return false }
+        clearProblem()
+        isPasswordRight = false
+        asking?.cancel()
+        self.purpose = purpose
+        // Counts from the full minute once the mail is sent.
+        codeSent = Date().addingTimeInterval(20)
+        codeWait = AccountRules.codeWait
+        let started = Date()
+        asking = Task {
+            do throws(ServerProblem) {
+                try await ask()
+            } catch {
+                guard !Task.isCancelled else { return }
+                AppModel.shared.metrics.recordQueueEvent("Account: no code: \(error)")
+                // Not while the page still comes in.
+                try? await Task.sleep(for: .seconds(max(0.8 - Date().timeIntervalSince(started), 0)))
+                guard !Task.isCancelled else { return }
+                problem = error
+                codeFailed = isCodeShown
+                isGoingBack = isCodeShown
+            }
+            if !Task.isCancelled { asking = nil }
+        }
+        return true
+    }
 
     private func sent(_ purpose: Purpose, wait: Int = AccountRules.codeWait) {
         self.purpose = purpose
@@ -175,7 +222,9 @@ final class AccountForms {
 
     /// `.done`: signed in, or the address is changed. `.code`: the code was right and the new password is next.
     func check(_ code: String) async -> Next {
-        await run(.code) { () async throws(ServerProblem) in
+        await asking?.value
+        guard !codeFailed else { return .stay }
+        return await run(.code) { () async throws(ServerProblem) in
             let session = try await server.send(.check(code, for: purpose.code, email: codeEmail), for: ServerSession.self)
             switch purpose {
             case .signUp:
@@ -218,12 +267,21 @@ final class AccountForms {
         } == .done
     }
 
-    func changeEmail() async -> Bool {
-        guard canChangeEmail, let email = AccountRules.email(newEmail) else { return false }
+    /// After its password was set here: this account had none (0.55.0).
+    func disconnectGoogle() async -> Bool {
+        guard AccountRules.isPassword(password) else { return false }
         return await run(.form) { () async throws(ServerProblem) in
-            try await askForNewEmail(email)
+            try await Account.shared.changePassword(password)
+            try await Account.shared.disconnectGoogle()
+            isPasswordRight = true
             return .done
         } == .done
+    }
+
+    /// True: on to the code page.
+    func changeEmail() -> Bool {
+        guard canChangeEmail, let email = AccountRules.email(newEmail) else { return false }
+        return askForCode(.newEmail) { [self] () async throws(ServerProblem) in try await askForNewEmail(email) }
     }
 
     private func askForNewEmail(_ email: String) async throws(ServerProblem) {

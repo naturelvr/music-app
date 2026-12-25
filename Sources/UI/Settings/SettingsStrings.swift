@@ -59,10 +59,7 @@ enum SettingsStrings {
 
     static let accentFoot = String(localized: "settings.accentFoot",
                                    defaultValue: "Selected tab, shuffle and repeat, checks, the playing song.")
-    static let appearanceSub = String(localized: "settings.appearanceSub", defaultValue: "Accent colour, app icon, covers")
-    static let appIcon = String(localized: "settings.appIcon", defaultValue: "App icon")
-    static let appIconBlue = String(localized: "settings.appIcon.blue", defaultValue: "Blue Ribbon")
-    static let appIconAudio = String(localized: "settings.appIcon.audio", defaultValue: "Audio Ribbon")
+    static let appearanceSub = String(localized: "settings.appearanceSub", defaultValue: "Accent colour, covers")
     static let customColour = String(localized: "settings.customColour", defaultValue: "Custom colour")
 
     static let movingCovers = String(localized: "settings.movingCovers", defaultValue: "Moving covers")
