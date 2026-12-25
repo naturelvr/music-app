@@ -95,6 +95,25 @@ final class Profile {
         onChange?()
     }
 
+    // MARK: Syncing (0.58.0)
+
+    func written() async { await file.written() }
+
+    /// From another device.
+    func take(name new: String?) {
+        name = new.flatMap(ProfileRules.cleaned)
+        save()
+    }
+
+    /// Nil: it was removed. False: it can't be written here.
+    @discardableResult
+    func take(photo: Data?) -> Bool {
+        let old = photoURL
+        set(photo.map(PhotoChange.new) ?? .remove)
+        save()
+        return photo == nil ? photoURL == nil : photoURL != old
+    }
+
     // MARK: File
 
     private func set(_ photo: PhotoChange) {

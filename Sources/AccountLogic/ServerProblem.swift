@@ -25,9 +25,9 @@ enum ServerProblem: Error, Equatable, Sendable {
     case googleConnected
     /// The person's key is too old: a new one, then once more.
     case keyExpired
-    /// The account is gone, or its password was changed on another iPhone.
+    /// The account is gone, or its password was changed on another device.
     case signedOut
-    /// Another iPhone saves.
+    /// The account syncs, and this was asked the way of versions before 0.58.0.
     case otherDevice
     /// Over 40 MB.
     case tooBig
@@ -75,7 +75,7 @@ enum ServerProblem: Error, Equatable, Sendable {
             return .signedOut
         default: break
         }
-        // From the functions in `Server/vela.sql`.
+        // From the functions in `Server/vela.sql` and `sync.sql`.
         switch message {
         case "signed_out": return .keyExpired
         case "other_device": return .otherDevice

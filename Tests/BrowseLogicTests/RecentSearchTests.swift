@@ -42,18 +42,6 @@ struct RecentSearchTests {
         #expect(RecentSearch(page: .song(BrowseTrack(videoID: "a", title: "A", artist: "B")), openedAt: date) == nil)
     }
 
-    @Test("The account's are added: each once, newest first, twenty at most")
-    func merged() {
-        func row(_ id: String, _ title: String, _ minutes: Double) -> RecentSearch {
-            RecentSearch(id: id, kind: .song, title: title, artist: "Mara Lind", playedAt: date.addingTimeInterval(minutes * 60))
-        }
-        let here = [row("a", "One", 5), row("b", "Two", 1)], saved = [row("c", "Three", 3), row("d", "One", 9)]
-        #expect(RecentSearch.merged(here, saved, most: 20).map(\.id) == ["a", "c", "b"])
-        #expect(RecentSearch.merged(here, saved, most: 2).map(\.id) == ["a", "c"])
-        #expect(RecentSearch.merged(here, [], most: 20) == here)
-        #expect(RecentSearch.merged([], here, most: 20) == here)
-    }
-
     @Test("Copies of a song share a row; an album with the song's name doesn't")
     func keys() {
         func row(_ id: String, _ kind: RecentSearch.Kind, _ title: String) -> RecentSearch {

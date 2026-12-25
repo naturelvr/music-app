@@ -496,6 +496,8 @@ struct RootView: View {
                     .ignoresSafeArea()
                     .ignoresSafeArea(.keyboard)
                     .transition(.identity)
+            } else {
+                deletedElsewhere
             }
         case .profile:
             CardSheetHost(height: ProfileSheet.height, restTop: ProfileSheet.restTop, sheets: sheets,
@@ -532,8 +534,17 @@ struct RootView: View {
                     .ignoresSafeArea()
                     .ignoresSafeArea(.keyboard)
                     .transition(.identity)
+            } else {
+                deletedElsewhere
             }
         }
+    }
+
+    /// The sheet's playlist was deleted on another device (0.58.0).
+    private var deletedElsewhere: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .onAppear { sheets.dismissNow() }
     }
 
     private func pickerSheet(songs: [Song], source: String) -> some View {

@@ -106,6 +106,21 @@ actor AccountServer {
         }
     }
 
+    // MARK: The live line (0.58.0)
+
+    nonisolated var lineAddress: URL? {
+        guard let address, var parts = URLComponents(url: address, resolvingAgainstBaseURL: false) else { return nil }
+        parts.scheme = parts.scheme == "http" ? "ws" : "wss"
+        parts.path = "/realtime/v1/websocket"
+        parts.queryItems = [URLQueryItem(name: "apikey", value: appKey), URLQueryItem(name: "vsn", value: "1.0.0")]
+        return parts.url
+    }
+
+    /// Nil: there is none now.
+    func lineKey() async -> (access: String, expires: Date)? {
+        (try? await freshKeys()).map { (access: $0.access, expires: $0.expires) }
+    }
+
     // MARK: Asking
 
     @discardableResult

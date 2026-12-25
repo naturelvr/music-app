@@ -6,19 +6,17 @@ enum SavedLine: Equatable, Sendable {
     case saving
     case at(Date)
     case waiting
-    case elsewhere
     case tooBig
     /// The server doesn't answer as it should.
     case failed
 
     enum Stop: Equatable, Sendable {
-        case offline, elsewhere, tooBig, failed
+        case offline, tooBig, failed
     }
 
     static func of(stop: Stop?, last: Date?) -> SavedLine {
         switch stop {
         case .offline: .waiting
-        case .elsewhere: .elsewhere
         case .tooBig: .tooBig
         case .failed: .failed
         case nil: last.map(SavedLine.at) ?? .saving

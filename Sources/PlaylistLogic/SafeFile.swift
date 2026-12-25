@@ -12,6 +12,8 @@ final class SafeFile<Value: Codable & Sendable> {
     private(set) var note = "not loaded"
     /// It can't be read yet; `save` does nothing until a `load` succeeds.
     private(set) var isWaiting = false
+    /// Nothing was saved yet, or it is lost.
+    private(set) var isNew = false
 
     private let url: URL
     private let copyURL: URL
@@ -43,6 +45,7 @@ final class SafeFile<Value: Codable & Sendable> {
 
     private func take(_ main: Read, _ copy: Read) -> Value? {
         isWaiting = false
+        isNew = false
         if case let .value(value, data) = main {
             note = "loaded"
             // The first start with copies, or a copy that is damaged or behind.
@@ -64,6 +67,7 @@ final class SafeFile<Value: Codable & Sendable> {
             note = "can't be read yet: \(main.words); second copy: \(copy.words)"
             return nil
         }
+        isNew = true
         if case .missing = main, case .missing = copy {
             note = "no file yet"
             return nil
@@ -78,6 +82,13 @@ final class SafeFile<Value: Codable & Sendable> {
         queue.async {
             guard let data = try? JSONEncoder().encode(value) else { return }
             for target in targets { try? data.write(to: target, options: .atomic) }
+        }
+    }
+
+    /// Everything asked for so far is written.
+    func written() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queue.async { continuation.resume() }
         }
     }
 

@@ -169,6 +169,11 @@ struct ImportedHistory: Codable, Equatable, Sendable {
         return all.count - before.count
     }
 
+    /// From another device (0.58.0): exactly these.
+    mutating func set(_ new: ImportedPlays, for service: ImportService) {
+        plays[service.rawValue] = new
+    }
+
     mutating func remove(_ service: ImportService) {
         plays[service.rawValue] = nil
     }

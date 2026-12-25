@@ -19,7 +19,7 @@ enum AccountStrings {
 
     static let createTitle = String(localized: "account.createTitle", defaultValue: "Create your account")
     static let createLine = String(localized: "account.createLine",
-                                   defaultValue: "Your library is saved to it and comes back when you sign in on another iPhone.")
+                                   defaultValue: "Your library is saved to it and comes back when you sign in on another device.")
     static let create = String(localized: "account.create", defaultValue: "Create account")
     static let atLeast = String(localized: "account.atLeast", defaultValue: "At least 8 characters.")
     static let haveOne = String(localized: "account.haveOne", defaultValue: "I already have an account")
@@ -34,7 +34,7 @@ enum AccountStrings {
     static let newPasswordTitle = String(localized: "account.newPasswordTitle", defaultValue: "New password")
     static let newPasswordLine = String(localized: "account.newPasswordLine", defaultValue: "Pick a new password and you’re signed in.")
     static let saveAndSignIn = String(localized: "account.saveAndSignIn", defaultValue: "Save and sign in")
-    static let changePasswordLine = String(localized: "account.changePasswordLine", defaultValue: "Other iPhones have to sign in again.")
+    static let changePasswordLine = String(localized: "account.changePasswordLine", defaultValue: "Other devices have to sign in again.")
     static let save = String(localized: "account.save", defaultValue: "Save")
     static let passwordForGoogleLine = String(localized: "account.passwordForGoogleLine",
                                               defaultValue: "You’ll sign in with it and your email.")
@@ -76,7 +76,6 @@ enum AccountStrings {
     static let connected = String(localized: "account.connected", defaultValue: "Connected")
     static let changePassword = String(localized: "account.changePassword", defaultValue: "Change password")
     static let saved = String(localized: "account.saved", defaultValue: "Saved")
-    static let useHere = String(localized: "account.useHere", defaultValue: "Use this iPhone instead")
     static let signOut = String(localized: "account.signOut", defaultValue: "Sign out")
     static let delete = String(localized: "account.delete", defaultValue: "Delete account")
     static let cancel = SettingsStrings.cancel
@@ -106,7 +105,6 @@ enum AccountStrings {
         switch line {
         case .saving: String(localized: "account.savedSaving", defaultValue: "Saving…")
         case .waiting: String(localized: "account.savedWaiting", defaultValue: "Waiting for a connection")
-        case .elsewhere: String(localized: "account.savedElsewhere", defaultValue: "From another iPhone")
         case .tooBig: String(localized: "account.savedTooBig", defaultValue: "Full, over 40 MB")
         case .failed: String(localized: "account.savedFailed", defaultValue: "Not yet, tries again")
         case let .at(date): moment(date)
