@@ -192,6 +192,12 @@ enum LyricsTiming {
         return (texts, texts.indices.map { [$0] })
     }
 
+    /// Where a word's letters begin, from the edges between them (0.57.1). In text that runs from right to left the
+    /// edges go down.
+    static func letterPlaces(edges: [Double]) -> [Double] {
+        zip(edges, edges.dropFirst()).map { min($0, $1) }
+    }
+
     /// Start and end of piece `k` of a line. Real times when the line has them (a piece ends
     /// where the next begins; the last one at the line's end); otherwise split by length.
     static func wordSpan(_ lyrics: Lyrics, line index: Int, word k: Int, count: Int) -> (start: Double, end: Double) {
