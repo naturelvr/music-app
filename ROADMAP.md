@@ -11,8 +11,9 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | Done (b117), tested by Nikola 24 Dec |
 | 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
 | 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
-| 0.52.0 | Clean-up, no new features | Approved 24 Dec, being built |
-| next | Sign-up, and the app feels complete for a new person, too | Its scope is being agreed with Nikola (24 Dec) |
+| 0.52.0 | Clean-up, no new features | Built (b123), tested 25 Dec |
+| 0.53.0 | The app feels complete for a new person: first start, name and photo, empty pages | Approved as drawn, being built |
+| 0.54.0 | Accounts, with email or Google | Every point and all screens approved 25 Dec |
 | later | A small Linux trial, then syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
@@ -243,8 +244,9 @@ No new features. Nikola's test of 0.49.0 to 0.51.0 found no bugs (24 Dec). **The
 6. **`Player.swift` (3,953 lines) becomes about ten files.** Code is only moved, not rewritten. Last step, so that it can be left out.
 7. **Left as they are:** the calls in `MovingCoverMaker.swift` (Apple calls them outdated from iOS 27 on, they still work, and that code
    caused the loading bug fixed in 0.49.0); `NowPlayingScreen.swift` (803 lines).
-8. **Leftovers, once 0.52.0 is tested:** about 5.8 GB of test recordings and copies in `build/`, the finished branches here and on GitHub,
-   and the unused draft of 0.30.0. IPAs and drawings stay, and one branch with the test tools, for later builds.
+8. **Leftovers, once 0.52.0 is tested:** done on 25 Dec: about 6 GB of test recordings and copies left `build/`, and the finished branches and
+   the unused draft of 0.30.0 are gone (one backup file on the laptop holds them all). IPAs, drawings and the branch `test/clean-sim` with all
+   test tools stay.
 9. **`PLAN.md`** keeps what is true now; the finished builds move to a file of their own.
 
 ## Next, after 0.52.0: sign-up, and an app that feels complete
@@ -269,8 +271,57 @@ Proposal: the IPA is encrypted before it is uploaded, and the server's address a
 3. **Empty pages** with a title, a line and one button: Home (Pick artists), Library (Import music), Your listening (Import your history);
    Search has only the text.
 
-**0.54.0: proposal, not agreed yet:** accounts: sign up, sign in, sign out, reset the password, delete the account; the library is saved to
-the account and comes back after signing in; Vela still works without one. Drawn first.
+**0.54.0: accounts.** All points decided by Nikola on 25 Dec, one by one, each with options, and the screens approved ("I approve of everything": boards `54-final-1`, `54-final-2`, `54-change-1`, and the messages of `54-3-problems`). After 0.53.0. The rule over all of
+them: Vela stays premium, clean and minimal, without bloat.
+
+Decided before that: Vela can't be used without an account; anyone with the IPA can sign up, no invite codes; Google **and** email. Sign in
+with Apple isn't possible with a free Apple account
+([Apple's table](https://developer.apple.com/help/account/reference/supported-capabilities-ios)). Google needs
+[no check by Google](https://support.google.com/cloud/answer/15549945) as long as Vela asks only for name, email and photo.
+
+Screens
+1. Email: a password, and a 6-digit code for a new account or a forgotten password. (Not chosen: code only, no password.)
+2. After signing up with Google the name page is skipped; name and photo come from Google and can be changed in Settings.
+3. After signing in: photo, "Hi, name" and a thin bar while the library loads, no counts.
+4. In Settings the email stands under the name instead of "Edit profile" and opens the Account page. No new row.
+5. Account page: short rows: Name and photo, Email, Google, Change password (email accounts only), Saved; below them Sign out, Delete account.
+6. An iPhone that already has music sees once on Welcome: "Vela now needs an account. Your library stays and is saved to it."
+
+Added by Nikola after the final boards ("You need to be able to change your email", and Google sign-in for an account):
+- **Changing the email:** the Email row opens "New email". One code to the new address, then it counts; the old address gets a message.
+  (Not chosen: codes to both addresses.)
+- **Google row:** connects any Google account, also one with a different address. Tapping it again disconnects it, with a question, if there
+  is a password. An account made with Google can switch to another Google account. The same address on both is
+  [connected by itself](https://supabase.com/docs/guides/auth/identities).
+
+Added by Nikola after approving the screens ("Use google.com", demo `54-google-sign-in`):
+- **The pop-up after "Continue with Google"** is iOS's own and says: "Vela" Wants to Use "google.com" to Sign In. So Vela opens Google's page
+  itself and gives the answer to the server, with no new library. (Not chosen: through the server, which says "supabase.co"; no pop-up, where
+  the Google email and password are typed every time.)
+- Google's page should say "Vela": Google shows the name of an unchecked app [only while it is set to
+  "Testing"](https://support.google.com/cloud/answer/15549049), and with only name, email and photo
+  [anyone can still sign in](https://support.google.com/cloud/answer/15549945). To be checked in the first build.
+
+Saving
+7. Saved: playlists with covers, Liked Songs, saved artists and albums, listening history, settings, name and photo. Not the queue, recent
+   searches or the songs.
+8. By itself shortly after a change, only the part that changed, played songs in small groups; on Wi-Fi and mobile data.
+9. One iPhone saves at a time, the newest. The older one says "From another iPhone" with "Use this iPhone instead" on the Account page. Real
+   syncing stays after the Linux trial.
+10. Signing in on an iPhone with music puts both libraries together: only what's missing is added.
+11. Signing out saves first, then the library leaves the iPhone. If something can't be saved, Vela says so before the confirmation.
+12. Deleting the account asks once; then the account and the library are gone at once, also on the iPhone.
+13. Signed in until signing out. Vela opens and plays without asking the server.
+
+Server
+14. Supabase Free. It [pauses after a quiet week and has no backups](https://supabase.com/pricing); Pro is possible later without changing the app.
+15. A Gmail address just for Vela sends the codes ([Supabase's own mail](https://supabase.com/docs/guides/auth/auth-smtp) only reaches the
+    project's team).
+16. Users never see each other's library. Nikola, as the owner, technically could.
+17. 40 MB per account; the Saved line says so if someone reaches it.
+18. The IPA is locked before it goes to GitHub and only the laptop can open it. Sign-up can be closed at Supabase. The project stays public.
+19. Claude makes the free project "vela" in Europe and puts in the tables and rules when 0.54.0 is built. Nikola does the Gmail address,
+    Google's sign-in page and Supabase's email settings, with written steps.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
