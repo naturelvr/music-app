@@ -419,7 +419,7 @@ playlists, Settings, only shown. 4. Syncing.
 - A click on a line of lyrics jumps there. The source is named under the last line.
 - After the bin, the current song plays on and Next asks once for similar songs; when there are none, it stops at the song's beginning.
 
-**Still to decide, when it is built:** whether music goes on when the window is closed.
+Closing the window: decided in "The install package", 7.
 
 ## The install package (from 25 Dec 2026)
 
@@ -449,6 +449,9 @@ playlists, Settings, only shown. 4. Syncing.
    secret of Google's desktop client, which Google and Supabase both allow in a desktop app. They go in while the package is made, never into this repository; the
    server's secret key never does. Look at it again if many strangers use it. (Not chosen: no signing in for others.)
 
+7. **Closing the window stops the music and quits Vela** (Nikola, 25 Dec), as it does now; minimising keeps it playing. The keyboard's media keys and the desktop's own music
+   controls don't work with Vela yet; they are proposed as the first update after the packages, and "keep playing" can be looked at again then. (Not chosen: playing on.)
+
 Built and photographed in the test build: Nikola's version is the same as before to the pixel on the playlist and settings pages.
 
-Still to decide: whether music goes on when the window is closed.
+Nothing about the package is left to decide before it's built.
