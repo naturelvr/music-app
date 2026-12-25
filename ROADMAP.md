@@ -292,6 +292,14 @@ Added by Nikola after the final boards ("You need to be able to change your emai
   is a password. An account made with Google can switch to another Google account. The same address on both is
   [connected by itself](https://supabase.com/docs/guides/auth/identities).
 
+Added by Nikola after approving the screens ("Use google.com", demo `54-google-sign-in`):
+- **The pop-up after "Continue with Google"** is iOS's own and says: "Vela" Wants to Use "google.com" to Sign In. So Vela opens Google's page
+  itself and gives the answer to the server, with no new library. (Not chosen: through the server, which says "supabase.co"; no pop-up, where
+  the Google email and password are typed every time.)
+- Google's page should say "Vela": Google shows the name of an unchecked app [only while it is set to
+  "Testing"](https://support.google.com/cloud/answer/15549049), and with only name, email and photo
+  [anyone can still sign in](https://support.google.com/cloud/answer/15549945). To be checked in the first build.
+
 Saving
 7. Saved: playlists with covers, Liked Songs, saved artists and albums, listening history, settings, name and photo. Not the queue, recent
    searches or the songs.
