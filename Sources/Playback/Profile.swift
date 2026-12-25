@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The own name and photo (0.53.0), and whether the first start is over: `profile.json` and its second
-/// copy, the photo beside them. On this phone only.
+/// copy, the photo beside them.
 @MainActor
 @Observable
 final class Profile {
@@ -26,6 +26,8 @@ final class Profile {
     /// The first start covers the app.
     private(set) var isFirstStart = false
 
+    /// After every change: it is saved to the account (0.54.0).
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
     @ObservationIgnored private var photoFile: String?
     @ObservationIgnored private var stage: FirstStartRules.Stage?
     @ObservationIgnored private let file = SafeFile<File>(folder: .applicationSupportDirectory, name: "profile")
@@ -46,6 +48,16 @@ final class Profile {
     func update(name typed: String, photo: PhotoChange) {
         name = ProfileRules.cleaned(typed)
         set(photo)
+        save()
+        onChange?()
+    }
+
+    /// Signed out (0.54.0): the next one begins anew.
+    func removeAll() {
+        name = nil
+        set(.remove)
+        isFirstStart = true
+        stage = .started
         save()
     }
 
@@ -80,6 +92,7 @@ final class Profile {
         if name == nil { name = other.name.flatMap(ProfileRules.cleaned) }
         if photoURL == nil, let photo = other.photo { set(.new(photo)) }
         save()
+        onChange?()
     }
 
     // MARK: File

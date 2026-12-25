@@ -302,6 +302,7 @@ Added by Nikola after approving the screens ("Use google.com", demo `54-google-s
 - Google's page should say "Vela": Google shows the name of an unchecked app [only while it is set to
   "Testing"](https://support.google.com/cloud/answer/15549049), and with only name, email and photo
   [anyone can still sign in](https://support.google.com/cloud/answer/15549945). To be checked in the first build.
+  On the simulated iPhone (iOS 27, 25 Dec) iOS writes "accounts.google.com", the page's full address; Vela can't change that.
 
 Saving
 7. Saved: playlists with covers, Liked Songs, saved artists and albums, listening history, settings, name and photo. Not the queue, recent
@@ -327,6 +328,17 @@ Server
     three secrets. Don't ask for them again. Checked from outside: the secrets `VELA_SERVER_URL`, `VELA_SERVER_KEY` and `VELA_GOOGLE_ID`
     exist; Google and email sign-in are on, sign-up is open, new addresses must be confirmed. Not tried yet: a real code by mail and a real
     Google sign-in; the first build of 0.54.0 shows that.
+
+Settled while building 0.54.0 (Claude; Nikola gets the list with the build and can change any of it)
+- A small wheel in the button or row while something is on its way.
+- iOS offers to keep a password only after signing in with it or changing it, never a wrong one or one that still waits for its code. Its
+  "Use Strong Password?" sheet stays away: it covered the drawn keyboard.
+- A new account made with email goes on to the name page; on an iPhone that already has music, straight to Home.
+- "Sign in instead" keeps the email and empties the password.
+- The Saved line also says "Saving…", "Waiting for a connection", "Not yet, tries again" and "Full, over 40 MB".
+- Without a connection an account can't be deleted; a line under the button says so.
+- An account made with Google that gets another email can also set a password with "Forgot password?".
+- "Pick artists" from Home: the button stands over the tab bar (it was behind it in 0.53.0).
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 

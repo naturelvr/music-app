@@ -85,6 +85,17 @@ struct BackupSettings: Codable, Sendable {
                               values: stored.filter { isKnown($0.key) }.compactMapValues { $0 as? String })
     }
 
+    /// Signed out (0.54.0): as on a new phone.
+    @MainActor
+    static func removeAll() {
+        let defaults = UserDefaults.standard
+        let known = [PlaybackSettings.autoplayKey, PlaybackSettings.crossfadeKey, PlaybackSettings.crossfadeLengthKey,
+                     PlaybackSettings.evenVolumeKey, PlaybackSettings.djKey, MovingCoverSettings.isOnKey,
+                     MovingCoverSettings.styleKey, PlayerLook.key]
+        for key in known + defaults.dictionaryRepresentation().keys.filter(isKnown) { defaults.removeObject(forKey: key) }
+        AppAccent.shared.reset()
+    }
+
     /// Only settings that were never changed on this phone.
     @MainActor
     func addMissing() {

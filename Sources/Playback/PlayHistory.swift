@@ -31,6 +31,8 @@ final class PlayHistory {
     let log = PlayLog()
     /// Your listening's numbers (0.44.0).
     let listening = Listening()
+    /// After every change: it is saved to the account (0.54.0).
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
     init() {
         load()
@@ -90,7 +92,16 @@ final class PlayHistory {
         return list.filter { !before.contains($0.videoID) }.count
     }
 
+    /// Signed out (0.54.0): also every play.
+    func removeAll() async {
+        entries = []
+        await log.removeAll()
+        listening.removeAll()
+        save()
+    }
+
     private func save() {
         file.save(entries)
+        onChange?()
     }
 }

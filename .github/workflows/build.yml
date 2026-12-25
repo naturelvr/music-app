@@ -34,6 +34,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Server/SETUP.md, step 4. Without them nobody could sign in.
+      - name: Check the server's values
+        env:
+          VELA_SERVER_URL: ${{ secrets.VELA_SERVER_URL }}
+          VELA_SERVER_KEY: ${{ secrets.VELA_SERVER_KEY }}
+          VELA_GOOGLE_ID: ${{ secrets.VELA_GOOGLE_ID }}
+        run: |
+          case "$VELA_SERVER_URL" in https://*.supabase.co) ;; *) echo "::error::VELA_SERVER_URL is missing or not https://….supabase.co"; exit 1;; esac
+          case "$VELA_SERVER_KEY" in sb_publishable_*) ;; *) echo "::error::VELA_SERVER_KEY is missing or not the publishable key"; exit 1;; esac
+          case "$VELA_GOOGLE_ID" in *.apps.googleusercontent.com) ;; *) echo "::error::VELA_GOOGLE_ID is missing or not a client ID"; exit 1;; esac
+
       - name: Select Xcode
         run: |
           echo "Installed Xcodes:"
@@ -72,6 +83,10 @@ jobs:
         run: xcodegen generate
 
       - name: Build
+        env:
+          VELA_SERVER_URL: ${{ secrets.VELA_SERVER_URL }}
+          VELA_SERVER_KEY: ${{ secrets.VELA_SERVER_KEY }}
+          VELA_GOOGLE_ID: ${{ secrets.VELA_GOOGLE_ID }}
         run: |
           xcodebuild build \
             -project "$APP_NAME.xcodeproj" \
@@ -81,6 +96,9 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            VELA_SERVER_URL="$VELA_SERVER_URL" \
+            VELA_SERVER_KEY="$VELA_SERVER_KEY" \
+            VELA_GOOGLE_ID="$VELA_GOOGLE_ID" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
@@ -96,6 +114,8 @@ jobs:
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry "$IPA_NAME.ipa" Payload
+          # The project is public: only the laptop can open the file (scripts/open-ipa.sh).
+          openssl smime -encrypt -aes256 -binary -outform DER -in "$IPA_NAME.ipa" -out "$IPA_NAME.ipa.locked" scripts/ipa-lock.pem
           SDK=$(/usr/libexec/PlistBuddy -c "Print DTSDKName" "$APP/Info.plist" 2>/dev/null || echo "?")
           XCODE_BUILD=$(/usr/libexec/PlistBuddy -c "Print DTXcodeBuild" "$APP/Info.plist" 2>/dev/null || echo "?")
           {
@@ -108,7 +128,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.IPA_NAME }}
-          path: ${{ env.IPA_NAME }}.ipa
+          path: ${{ env.IPA_NAME }}.ipa.locked
           if-no-files-found: error
           retention-days: 14
 

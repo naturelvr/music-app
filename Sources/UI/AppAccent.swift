@@ -56,6 +56,14 @@ final class AppAccent {
         return true
     }
 
+    /// Signed out (0.54.0): the blue it began with.
+    func reset() {
+        set(hex: AccentHex.defaultHex)
+        ownHex = nil
+        UserDefaults.standard.removeObject(forKey: Self.defaultsKey)
+        UserDefaults.standard.removeObject(forKey: Self.ownKey)
+    }
+
     /// The accent becomes this own colour, made readable if it is very dark or very light.
     func setOwn(_ colour: UIColor) {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0

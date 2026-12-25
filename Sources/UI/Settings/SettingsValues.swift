@@ -40,8 +40,8 @@ enum SettingsValues {
         static let side: CGFloat = 70
     }
 
-    /// The own photo or letter in a circle of 72 (letter 30 semibold); the name 20 semibold, 9 below; "Edit
-    /// profile" 13 pt, 2 below (0.53.0, `build/mock53`).
+    /// The own photo or letter in a circle of 72 (letter 30 semibold); the name 20 semibold, 9 below; the
+    /// email 13 pt, 2 below (0.54.0, `build/mock54`).
     enum Avatar {
         static let size: CGFloat = 72
         static let letterSize: CGFloat = 30

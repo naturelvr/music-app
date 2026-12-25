@@ -24,6 +24,8 @@ updates install in place. GitHub: `naturelvr`.
 | `Sources/Search`, `Sources/BrowseLogic` | YouTube Music's search, artist, album and playlist pages |
 | `Sources/Playback` | The player, the queue, autoplay, crossfade and DJ, saved songs, moving covers, and everything kept on the phone |
 | `Sources/Import`, `Sources/StatsLogic` | Import music; Your listening |
+| `Sources/Account`, `Sources/AccountLogic` | Signing in (email, Google), the keys (Keychain), saving the library to the account, deleting (0.54.0) |
+| `Server` | What runs at Supabase (`vela.sql`) and how it was set up (`SETUP.md`) |
 | `Sources/UI` | The pages. Numbers from the drawings stand in the `...Values.swift` files |
 | `Sources/Debug` | The hidden Debug page and its report (hold the profile button in Library) |
 | `design/player-0.35/SPEC.md`, `ICONS.md`, `CROSSFADE.md` | The player: every position and movement; all icons; crossfade |
@@ -41,10 +43,16 @@ searches, the own name and photo (`profile.json`, from 0.53.0). The queue has a 
    number is the number of the run. Pushes never start a build.
 4. **One run at a time. While one is queued: no push and no other build.** If GitHub cancels it because no Mac is free, the same run is
    started again until it runs.
-5. The IPA goes to `build/ipa/MusicApp-<version>-b<number>.ipa` (on the laptop only) and to Nikola, with a list of what to test.
+5. On GitHub the IPA is locked, because the project is public (from 0.54.0). `scripts/open-ipa.sh` opens it with the key in
+   `~/.config/vela/ipa.key`, which is only on the laptop. If the key is lost: make a new pair (`scripts/ipa-lock.pem`) and build again.
+   It goes to `build/ipa/MusicApp-<version>-b<number>.ipa` (on the laptop only) and to Nikola, with a list of what to test.
 6. Results go into `HISTORY.md`, `ROADMAP.md` and "Now" above.
 
 Good to know:
+- The logic tests also run on the laptop in a minute, with the Swift from the Linux trial (6.4.4): `build/linux/swift/usr/bin/swift test
+  --scratch-path build/swift-tests` (whole paths). The run on Ubuntu still decides.
+- The build needs three GitHub secrets, `VELA_SERVER_URL`, `VELA_SERVER_KEY` (the publishable key) and `VELA_GOOGLE_ID`, and stops at once
+  without them. The simulator test uses a stand-in server (`Tools/Test/server.py`, on the test branch), never the real one.
 - Xcode 27.2, iOS 27.2 SDK, target iOS 26.0, Swift 6. The tests on Ubuntu use Swift 6.2.1. Changing calls inside `#expect` don't compile.
 - Code that waits (`copyNextSampleBuffer`) never runs on the threads async work shares: it stopped all loading once (0.49.0).
 - Never touch `RootHostingController` (build 31): it keeps the keyboard from moving the pages.

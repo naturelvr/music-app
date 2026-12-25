@@ -44,6 +44,16 @@ enum AppRoute: Hashable {
     case firstName
     case firstMusic
     case pickArtists
+    /// 0.54.0: signing in, over the Welcome page.
+    case createAccount
+    case signIn
+    case newPassword
+    /// Also after a new email.
+    case code
+    /// Settings > the name.
+    case account
+    case changePassword
+    case newEmail
 
     /// Opens over the first start; any other page ends it.
     var isInFirstStart: Bool {

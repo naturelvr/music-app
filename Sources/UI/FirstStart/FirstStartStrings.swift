@@ -3,7 +3,6 @@ import Foundation
 /// The first start (0.53.0, `build/mock53`). English only.
 enum FirstStartStrings {
     static let slogan = String(localized: "first.slogan", defaultValue: "Your music, and nothing in the way.")
-    static let getStarted = String(localized: "first.getStarted", defaultValue: "Get started")
     static let skip = String(localized: "first.skip", defaultValue: "Skip")
 
     static let nameTitle = String(localized: "first.nameTitle", defaultValue: "What’s your name?")
