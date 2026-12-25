@@ -11,7 +11,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.49.0 | Import from Spotify, Apple Music and YouTube Music: playlists, liked songs, listening history. Also two fixes from 0.48.0: smooth line changes, mixing look on every DJ transition | Done (b117), tested by Nikola 24 Dec |
 | 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
 | 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
-| 0.52.0 | Clean-up, no new features | Approved 24 Dec, being built |
+| 0.52.0 | Clean-up, no new features | Built (b123), tested 25 Dec |
 | next | Sign-up, and the app feels complete for a new person, too | Its scope is being agreed with Nikola (24 Dec) |
 | later | A small Linux trial, then syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
