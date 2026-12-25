@@ -427,6 +427,16 @@ The iPhone's part of library syncing. The decisions were made in the Linux chat 
   signs in with the own account when happy with it. Only then does it switch. (Not chosen: switching at the first start after the update; a
   "Turn on syncing" button.)
 - Tried on the simulated iPhone with a made-up account and a stand-in server first, never with Nikola's library.
+- **App icon on pure black (Nikola, 25 Dec: "Yes, add icon D"):** the same flat ribbon, `#000000` behind it instead of `#111111`, the same in light and
+  dark mode. The tinted version was on black already. (Not chosen, in the Linux chat: B, smooth shading and a smaller ribbon.)
+
+How it is made (`Sources/Account`): `LibraryKeeper` runs one round at a time (look what changed in the lists, fetch what is new, put both
+together, save) until both are the same. `LibraryNews` reads and writes the app's lists, `SyncFiles` keeps on the disk what both sides had last
+(`library-sync` in Application Support, with the copies in `copies`), `LiveLine` hears within a moment that another device saved, while Vela is on
+the screen.
+- A part that can't be read stays in the account and is never taken for deleted. A list whose file is lost comes back from what was synced.
+- After a session that the server ended (a new password), the same person goes on where they were; what others deleted in the meantime stays
+  deleted. If someone else signs in then, the library of the one before leaves the iPhone first, as after signing out.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
