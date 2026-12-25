@@ -454,4 +454,15 @@ Closing the window: decided in "The install package", 7.
 
 Built and photographed in the test build: Nikola's version is the same as before to the pixel on the playlist and settings pages.
 
-Nothing about the package is left to decide before it's built.
+**Built and tried on 25 Dec** (`Linux/package/`: the recipe, the menu entry, the description for app stores, and `make.sh mine | others`, which builds what is committed):
+
+- Name for Flatpak: `io.github.naturelvr.Vela`. The two packages have the same name and differ in their branch, `mine` and `others`; each has its own folder of updates in
+  `build/linux/flatpak/<which>/updates`. Others: about 60 MB of updates folder; Nikola's holds Apple's font and icons and never leaves the laptop.
+- KDE's runtime 6.11. Version 6.12 came from Flathub without Qt on 24 Dec; look again later. Inside: mpv 0.42 with only its LGPL parts, libplacebo, libass, Inter.
+- Allowed: internet, sound, window, graphics card, the desktop's keyring. No access to files; a photo comes through the desktop's own window for it.
+- Vela asks the keyring itself (`Laptop.c`): in a Flatpak libsecret's short calls use a locked file instead, which is lost once the keyring is reset.
+- Tried with the made-up account and the imitation, on the hidden screen, both packages: signing in, Home, search, playlist, queue, a song that plays, lyrics, settings. The public
+  one also: staying signed in after a new start, real sound output (AAC and Opus, silent), and an update from one build to the next. Not tried: picking a photo, the real server and
+  YouTube from inside the package, another laptop or desktop.
+
+Still to do: Nikola installs and tries their own; the page on GitHub, signed, only when Nikola says so.
