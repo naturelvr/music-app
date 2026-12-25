@@ -120,6 +120,8 @@ final class AppModel {
         playlists.clearAll()
         collections.removeAll()
         recents.removeAll()
+        // Else the next one sees what was searched, and not their own recent searches (0.55.0).
+        search.query = ""
         await history.removeAll()
         mixes.removeAll()
         stats.removeAll()
