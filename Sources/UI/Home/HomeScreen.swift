@@ -396,6 +396,8 @@ struct ProfileButton: View {
             .contentShape(.circle)
             .onTapGesture(perform: onTap)
             .onLongPressGesture(perform: onLongPress)
+            // Its own element: a photo and the person icon have none.
+            .accessibilityElement(children: .ignore)
             .accessibilityAction(.default, onTap)
             .accessibilityLabel(LibraryStrings.profileLabel)
             .accessibilityAddTraits(.isButton)

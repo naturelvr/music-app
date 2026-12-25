@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings > the own name and photo (0.53.0): a card like a playlist's Name & details. An empty name is
-/// allowed: playlists then say only "Playlist".
+/// Settings > the own name and photo (0.53.0, `build/mock53`): a card in the place of a playlist's Name &
+/// details. An empty name is allowed: playlists then say only "Playlist".
 struct ProfileSheet: View {
     let metrics: Metrics
     let onClose: () -> Void
@@ -35,20 +35,19 @@ struct ProfileSheet: View {
                 .clipShape(.rect(cornerRadius: 2))
                 .offset(x: M.grabberX, y: M.grabberTop)
                 .accessibilityHidden(true)
-            CardTextButton(text: EditStrings.cancel, colour: MyPlaylistValues.Colours.text, action: onClose)
+            CardPill(text: EditStrings.cancel, width: 75, colour: MyPlaylistValues.Colours.text, action: onClose)
                 .offset(x: 15, y: 30)
             Text(ProfileStrings.title)
                 .font(.system(size: 17, weight: .bold))
-                .frame(width: 185, height: 22)
+                .frame(width: 185, height: 36)
                 .offset(x: 100, y: 34)
                 .accessibilityAddTraits(.isHeader)
-            CardTextButton(text: EditStrings.save, colour: AppAccent.color.opacity(canSave ? 1 : 0.45), action: save)
+            CardPill(text: EditStrings.save, width: 62, colour: AppAccent.color.opacity(canSave ? 1 : 0.45), action: save)
                 .disabled(!canSave)
-                .frame(width: M.width - 15, alignment: .trailing)
-                .offset(y: 30)
+                .offset(x: 308, y: 30)
 
             ProfilePhotoButton(draft: $draft, data: $data, typed: name)
-                .offset(x: 15, y: 84)
+                .offset(x: 15, y: 92)
 
             TextField(ProfileStrings.name, text: $name)
                 .font(.system(size: 17))
@@ -57,10 +56,10 @@ struct ProfileSheet: View {
                 .autocorrectionDisabled()
                 .focused($isTyping)
                 .submitLabel(.done)
-                .padding(.horizontal, 8)
-                .frame(width: 232, height: 30)
-                .background(Color.white.opacity(0.12), in: .rect(cornerRadius: 4))
-                .offset(x: 138, y: hasPhoto ? 107 : 123)
+                .padding(.horizontal, 12)
+                .frame(width: 228, height: 40)
+                .background(Color.white.opacity(0.12), in: .rect(cornerRadius: 12))
+                .offset(x: 142, y: hasPhoto ? 107 : 126)
                 .onChange(of: name) { _, new in
                     if new.count > ProfileRules.maxNameLength { name = String(new.prefix(ProfileRules.maxNameLength)) }
                 }
@@ -72,12 +71,12 @@ struct ProfileSheet: View {
                     Text(ProfileStrings.removePhoto)
                         .font(.system(size: 15))
                         .foregroundStyle(SettingsValues.Colours.destructive)
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, 12)
                         .frame(height: 34)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .offset(x: 138, y: 142)
+                .offset(x: 142, y: 150)
             }
         }
         .frame(width: M.width, height: Self.height, alignment: .topLeading)
@@ -96,9 +95,10 @@ struct ProfileSheet: View {
     }
 }
 
-/// Cancel and Save on a card.
-struct CardTextButton: View {
+/// Cancel and Save: a pill on the card's glass (glass on glass would stay flat).
+private struct CardPill: View {
     let text: String
+    let width: CGFloat
     let colour: Color
     let action: () -> Void
 
@@ -107,10 +107,11 @@ struct CardTextButton: View {
             Text(text)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(colour)
-                .padding(.horizontal, 9)
-                .frame(height: 30)
-                .contentShape(.rect)
+                .frame(width: width, height: 44)
+                .background(.white.opacity(0.12), in: .capsule)
+                .overlay { Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.7) }
+                .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleStyle())
     }
 }
