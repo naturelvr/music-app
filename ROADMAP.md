@@ -14,6 +14,9 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.52.0 | Clean-up, no new features | Built (b123), tested 25 Dec |
 | 0.53.0 | The app feels complete for a new person: first start, name and photo, empty pages | Built (b126), waiting for Nikola's test |
 | 0.54.0 | Accounts, with email or Google | Built (b132), waiting for Nikola's test |
+| 0.55.0 | The six things from 0.54.0 | Built (b137), tested 25 Dec |
+| 0.56.0 | One app icon in white and grey, the grey letter instead of Google's picture | Built (b138), waiting for Nikola's test |
+| 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Being built |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
@@ -378,6 +381,19 @@ password. Your library stays."; the page then says "You’ll sign in with it and
   - The choice in Appearance is gone, and "app icon" in the line under Appearance. The ribbon on Welcome has the same white and grey.
   - New Google accounts take only the name. Pictures that 0.54.0 and 0.55.0 took go once: Vela loads Google's picture again and compares it with
     the photo; only the same picture is removed, a photo chosen in Vela stays (`SamePicture`).
+
+## 0.57.0: lyrics (asked for by Nikola, 25 Dec: "build it and give me the demo")
+
+The three things came up while the Linux app was compared with other players.
+
+1. **Line to line as on Linux:** the page sets off 0.4 s before the next line is sung and takes 0.73 s (0.5 s before), softly off and softly in; each
+   row 0.028 s after the one above it. The sung line stays white until the next row begins (before the dots and at the end: until its own
+   end). The words rise, grow and glow as before; so do the blur and the 3 s until the page comes back after a scroll. With Reduce Motion the page doesn't set off early.
+2. **Jumps** (progress bar, a tap on a line): up to about five lines away the page moves in one piece, further away it fades to the new place in 0.22 s.
+   Before, the rows ran through each other, because each one set off a little later. Lines that were jumped over don't light up. The page also
+   follows a jump at once after a scroll by hand.
+3. **Fetched early:** the lyrics of the next two songs, one after the other, again whenever the queue changes; also on mobile data. Before, only
+   during a mix.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
