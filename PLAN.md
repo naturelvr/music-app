@@ -9,8 +9,8 @@ updates install in place. GitHub: `naturelvr`.
 ## Now (25 Dec 2026)
 
 - **0.52.0 (b123), the clean-up, is on the phone and tested** by Nikola: "I tested 52 and everything works perfectly." No known bugs.
-- **0.53.0 is next** (first start, name and photo, empty pages): approved as drawn, the code is written on the branch `complete`, not compiled yet.
-  If the speed test with a very big library still finds something slow, its fix goes in there too.
+- **0.53.0 is next** (first start, name and photo, empty pages): approved as drawn, the code is written on the branch `complete`; its first
+  test runs on `test/first-start`. The speed test with a very big library found nothing to fix (`HISTORY.md`, 0.52.0).
 - After that: 0.54.0 (accounts, approved as drawn); then a small Linux trial,
   syncing, and the full Linux app (order approved 24 Dec). All decisions: `ROADMAP.md`.
 - Skipped for good, don't ask again: the 30-minute pause test and the battery test (Nikola, 23 Dec).
