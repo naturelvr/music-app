@@ -217,9 +217,9 @@ final class AccountTests: XCTestCase {
         app.buttons["Search"].firstMatch.tap(); sleep(2); at(app, 200, 92).tap(); sleep(2); app.typeText("radiohead\n"); sleep(5); shot(app, "06 found")
         at(app, 150, 230).tap(); sleep(4); shot(app, "07 opened"); back(app)
         app.buttons["Home"].firstMatch.tap(); sleep(1); app.buttons["Search"].firstMatch.tap(); sleep(2); shot(app, "08 recent searches")
-        sleep(5); server("state"); openAccount(app); press(app, "skip@example.com", wait: 3); press(app, "Sign out", wait: 3); alert(app, "Sign out", wait: 4)
+        sleep(5); server("state"); app.buttons["Library"].firstMatch.tap(); sleep(2); app.buttons["Search"].firstMatch.tap(); sleep(2); shot(app, "08b left Search and back"); openAccount(app); press(app, "skip@example.com", wait: 3); press(app, "Sign out", wait: 3); alert(app, "Sign out", wait: 4)
         press(app, "Continue with email", wait: 2); press(app, "I already have an account", wait: 3); shot(app, "09 sign in")
         app.typeText("skip@example.com\n"); sleep(1); app.typeText("password66"); sleep(1); press(app, "Sign in", wait: 5); notNow(app); shot(app, "10 home again")
-        app.buttons["Search"].firstMatch.tap(); sleep(2); shot(app, "11 recent searches are back"); app.terminate()
+        app.buttons["Search"].firstMatch.tap(); sleep(2); shot(app, "11 recent searches are back"); note("\(texts(app))"); sleep(8); server("state"); app.terminate()
     }
 }
