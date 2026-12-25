@@ -479,6 +479,8 @@ The page on GitHub for other people waits until then. Compared on 25 Dec with th
 - **Settings:** an own accent colour, backup (save, open, every week), Your listening with its pages.
 - **Account:** name and photo, change email and password, connect and disconnect Google, delete the account, when the library was last saved.
 - **Bringing music:** import from Spotify, Apple Music and YouTube Music, the first start (name, music, artists), "Pick artists" on an empty Home.
+- **Found later (26 Dec):** played songs kept on the computer and playable without internet (5 GB at most, 60 days), a YouTube link pasted into Search, videos that
+  only repeat a song left out, autoplay that follows the person's taste. Not found in `Linux/Core` by name.
 - **Only on Linux, still missing:** the keyboard's media keys and the desktop's music controls, instead of the iPhone's lock screen.
 
 Not for Linux: AirPlay, vibration, "Use this iPhone instead", moving covers on the lock screen.
@@ -505,3 +507,5 @@ non-negotiable. And okay, let's start with everything"). An account is the same 
 - **Only an account that an iPhone up to 0.57.1 saves to** is shown read-only, until 0.58.0 switches it. That is a one-time change, not how Vela is meant to be.
 - **Vela opens where it was closed** (`Core/Resume.swift`): queue, song and second, paused as on the iPhone, for every account, also after a crash and without a
   connection. The place is written about every 5 seconds and on closing. A newer queue from another device wins. It goes when the person signs out.
+- **The drawing** of every missing screen: `build/linux/mockups/linux-27-complete.html`, clickable, sent to Nikola on 26 Dec, **not approved yet**. Planned order:
+  1 first start, 2 import, 3 account and backup, 4 Your listening, 5 playlists and look, 6 crossfade, DJ and offline songs. Moving covers get a moving demo first.
