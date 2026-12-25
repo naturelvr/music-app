@@ -215,9 +215,15 @@ Goes on beside the iPhone's builds, without waiting for syncing.
     between. In it: the output with its name, and the queue. The row under Play is gone. (Not chosen: only icons.) Drawn in `linux-9-tab.html`.
 14. **No lyrics button anywhere** (Nikola, 25 Dec), also not in the bar. The big player always opens with the lyrics; the queue takes their place and gives it
     back. The view with only the cover is gone.
-15. **The lyrics scroll freely and move as on the iPhone** (Nikola, 25 Dec): each row follows a little later at a line change, letters rise, grow and glow while
-    they are sung, a line that is over fades, the dots breathe. Numbers from `LyricsGlide`, `LyricsReturn`, `LyricsTiming` and `LyricsValues`. 3 seconds
-    after the last scroll the page moves back, as on the iPhone. The other lines stay sharp (12), not blurred as on the iPhone.
+15. **The lyrics scroll freely; the words move as on the iPhone, the page as in Liner** (Nikola, 25 Dec, after a comparison of both on the screen with the
+    same song; measured by looking, no code of Liner's is used). First the page moved as on the iPhone too; Liner's way reads calmer on a big screen.
+    - The words: letters rise, grow and glow while they are sung, the dots breathe (`LyricsTiming`, `LyricsValues`). Liner's only fill with white.
+    - Line to line: the page sets off 0.4 s before the next line is sung, soft at both ends (0.73 s, bezier .64 .09 .12 1, fitted to Liner's within about 2 points),
+      each row further down 0.028 s later. The old line stays lit until the next begins, then fades.
+    - A notch of the wheel is 120 points. The page moves back about 6 seconds after the last scroll (the iPhone: 3).
+    - The other lines stay sharp; only the upper and lower edges blur, as in Liner. The space between lines stays as drawn (Liner's is wider).
+    - The moving colours go a quarter slower than first built.
+16. **The window opens at 1200 x 780 points, Liner's size** (Nikola, 25 Dec), instead of 1120 x 800. Not smaller than 1120 x 700, as before.
 
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
@@ -235,9 +241,9 @@ playlists, Settings, only shown. 4. Syncing.
 - Two real songs, silent: links, lyrics, colours and similar songs came; no bot check.
 - Not tried: choosing another output (only the list was opened), real sound in this window, hours of use.
 
-- After 13 to 15: 60 pictures a second while a line is sung at full screen (2 of 700 took 26 ms), about 25 % of one processor core. The wheel moved the lyrics
-  only 10 points a notch before, because Qt gives Wayland's own small number for a wheel; now a notch is about 60. Qt has no glide after a swipe on Linux, so
-  `LyricsView` adds it. Tried: wheel, swipe, clicking a line, choosing an output in the list, all kinds of lyrics, one real song.
+- After 13 to 16: 60 pictures a second while a line is sung at full screen (8 of 700 took over 20 ms, the slowest 38), about 27 % of one processor core.
+  Qt has no glide after a swipe on Linux, so `LyricsView` adds it, and the wheel's steps too. While paused, mpv says up to 0.2 s less than where a click on
+  a line jumped to (its buffer). Tried: wheel, swipe, clicking a line, also while paused, choosing an output, all kinds of lyrics, one real song.
 
 **Added while building, not in the drawing, for Nikola to judge**
 - The star, the big player's three dots and the artist's small picture are left out until there is an account. The account shows a person instead of a letter.

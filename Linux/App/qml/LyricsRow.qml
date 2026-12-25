@@ -1,13 +1,15 @@
 import QtQuick
 
-/// One line of the lyrics with its background voices, or the three dots of a long gap. It moves as on the iPhone
-/// (`LyricsPanel`, `LyricsValues`): the word that is sung fills from left to right, and its letters rise, grow and
-/// glow one after another; a line that is over fades. The times come from the iPhone app's `LyricsTiming`.
+/// One line of the lyrics with its background voices, or the three dots of a long gap. The word that is sung fills from
+/// left to right, and its letters rise, grow and glow one after another, as on the iPhone (`LyricsPanel`,
+/// `LyricsValues`). A line that is over stays lit until the next one begins, then it fades. The times come from the iPhone app's `LyricsTiming`.
 Column {
     id: root
     /// { start, end, lines: [{ small, start, end, words: [[[text, start, end, letters]]] }] }
     required property var row
     required property bool isStill
+    /// When the next row begins.
+    property real until: 0
     /// Only the lines have times.
     required property bool isByLine
     required property real size
@@ -30,7 +32,7 @@ Column {
                                          : !root.isByLine && root.time < modelData.end + root.settle + 0.1 ? 2 : 3
             width: root.width
             spacing: space.advanceWidth + 0.22
-            opacity: root.isStill ? 0.85 : phase > 1 ? root.dim : 1
+            opacity: root.isStill ? 0.85 : phase > 1 && root.time >= root.until ? root.dim : 1
             Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
 
             TextMetrics { id: space; text: " "; font.family: look.title; font.weight: Font.Bold; font.pixelSize: line.size }

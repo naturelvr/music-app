@@ -91,7 +91,7 @@ Item {
             onRunningChanged: last = Date.now()
             onTriggered: {
                 const now = Date.now()
-                flow.time += Math.min(0.1, (now - last) / 1000)
+                flow.time += Math.min(0.1, (now - last) / 1000) * 0.75
                 last = now
             }
         }

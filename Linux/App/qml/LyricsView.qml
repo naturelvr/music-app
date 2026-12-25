@@ -1,9 +1,10 @@
 import QtQuick
 import VelaWindow
 
-/// The lyrics of the big player. The line that is sung is held at 38 % of the height. At a line change the page moves
-/// on and every row further down follows a little later (the iPhone's `LyricsGlide`). They scroll freely; 3 s after
-/// the last scroll the page moves back in one piece (`LyricsReturn`). A click on a line goes there.
+/// The lyrics of the big player. The line that is sung is held at 38 % of the height. The page moves on a little before
+/// the next line is sung, so that line is in place in time, and every row further down follows a little later. They
+/// scroll freely; a few seconds after the last scroll the page moves back in one piece (the iPhone's `LyricsReturn`).
+/// A click on a line goes there.
 Item {
     id: root
     property real size: 30
@@ -15,6 +16,8 @@ Item {
     readonly property real middle: 6 + (height - 12) * 0.38
     /// The row that is held: the first one still being sung, else the last one that began (`LyricsTiming.anchor`).
     property int held: -1
+    /// How long before its first word a line is brought into place, in seconds.
+    readonly property real lead: 0.4
     /// The hand has the page.
     property bool isManual: false
 
@@ -40,9 +43,9 @@ Item {
         time = Now.place()
         const rows = lyrics.rows
         let last = -1
-        for (let i = 0; i < rows.length && time >= rows[i].start; i++) {
+        for (let i = 0; i < rows.length && time + lead >= rows[i].start; i++) {
             last = i
-            if (time < rows[i].end) break
+            if (time + lead < rows[i].end) break
         }
         if (tapped >= 0 && last !== tapped && Date.now() - tappedAt < 1500) return
         tapped = -1
@@ -53,6 +56,7 @@ Item {
         tappedAt = Date.now()
         Now.seek(lyrics.rows[index].start)
         way = null
+        aim = -1
         isManual = false
         rest.stop()
         page.cancelFlick()
@@ -71,12 +75,30 @@ Item {
     property var glide: null
     /// The way back after scrolling: { from, goal, length, passed }.
     property var way: null
+    /// Where the wheel sends the page, -1 without it.
+    property real aim: -1
+
+    /// The hand takes the page.
+    function take() {
+        if (isStill) return
+        isManual = true
+        way = null
+        // The rows still come together.
+        if (glide) glide.movesPage = false
+        rest.restart()
+    }
+    function wheel(notches) {
+        take()
+        page.cancelFlick()
+        aim = Math.min(Math.max(0, page.contentHeight - page.height), Math.max(0, (aim < 0 ? page.contentY : aim) - notches * 120))
+    }
 
     /// At once.
     function place() {
         if (isManual) return
         glide = null
         way = null
+        aim = -1
         lags = []
         page.contentY = goal()
     }
@@ -92,6 +114,7 @@ Item {
     function comeBack() {
         if (!isManual) return
         isManual = false
+        aim = -1
         page.cancelFlick()
         const to = goal()
         way = { from: page.contentY, goal: to, length: Math.min(1.15, 0.55 + Math.abs(to - page.contentY) / 2600), passed: 0 }
@@ -114,10 +137,10 @@ Item {
             const g = glide
             // A frame that comes late slows it down, it doesn't jump.
             g.passed += Math.min(seconds, 1 / 30)
-            const shares = [0, 1, 2, 3, 4, 5, 6].map(steps => curve((g.passed - steps * 0.045) / 0.5, 0.2, 0.8, 0.2, 1))
+            const shares = [0, 1, 2, 3, 4, 5, 6, 7].map(steps => curve((g.passed - steps * 0.028) / 0.73, 0.64, 0.09, 0.12, 1))
             const at = g.page + (g.to - g.page) * shares[0]
-            const isDone = shares[6] === 1
-            lags = isDone ? [] : g.rows.map((from, i) => at - (from + (g.to - from) * shares[Math.min(6, Math.max(0, i - g.held))]))
+            const isDone = shares[7] === 1
+            lags = isDone ? [] : g.rows.map((from, i) => at - (from + (g.to - from) * shares[Math.min(7, Math.max(0, i - g.held + 1))]))
             if (g.movesPage) page.contentY = at
             if (isDone) glide = null
         }
@@ -130,16 +153,21 @@ Item {
             page.contentY = isDone ? to : w.from + (w.goal - w.from) * curve(share, 0.45, 0, 0.15, 1)
             if (isDone) way = null
         }
+        if (aim >= 0) {
+            const rest = aim - page.contentY
+            page.contentY = Math.abs(rest) < 0.5 ? aim : page.contentY + rest * (1 - Math.exp(-seconds / 0.06))
+            if (page.contentY === aim) aim = -1
+        }
     }
 
-    FrameAnimation { running: root.visible && (root.glide !== null || root.way !== null); onTriggered: root.move(frameTime) }
+    FrameAnimation { running: root.visible && (root.glide !== null || root.way !== null || root.aim >= 0); onTriggered: root.move(frameTime) }
     FrameAnimation { running: root.visible && root.isThere && !root.isStill && Now.runs; onTriggered: root.look_() }
     NumberAnimation { id: appear; target: root; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
     Connections {
         target: Now
         function onToldAtChanged() { if (root.visible) root.look_() }
     }
-    Timer { id: rest; interval: 3000; onTriggered: page.moving ? restart() : root.comeBack() }
+    Timer { id: rest; interval: 5500; onTriggered: page.moving ? restart() : root.comeBack() }
 
     Item {
         anchors.fill: parent
@@ -158,23 +186,19 @@ Item {
             acceptedButtons: Qt.NoButton
             boundsBehavior: Flickable.StopAtBounds
             interactive: root.isThere
-            onMovementStarted: {
-                if (root.isStill) return
-                root.isManual = true
-                root.way = null
-                // The rows still come together.
-                if (root.glide) root.glide.movesPage = false
-                rest.restart()
-            }
+            onMovementStarted: { root.aim = -1; root.take() }
             onContentYChanged: if (root.isManual) rest.restart()
 
-            // On Linux nothing says how a swipe on the touchpad goes on after the fingers lift: it glides on from here.
+            // The mouse's wheel: 120 points a notch, soft at the end. On Linux nothing says how a swipe on the touchpad
+            // goes on after the fingers lift: it glides on from here.
             WheelHandler {
                 property var steps: []
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                blocking: false
                 onWheel: event => {
-                    if (event.phase === Qt.ScrollBegin) {
+                    event.accepted = event.phase === Qt.NoScrollPhase
+                    if (event.accepted) {
+                        root.wheel(event.angleDelta.y / 120)
+                    } else if (event.phase === Qt.ScrollBegin) {
                         page.cancelFlick()
                         steps = []
                     } else if (event.phase === Qt.ScrollUpdate) {
@@ -206,6 +230,8 @@ Item {
                         required property var modelData
                         row: modelData
                         isStill: root.isStill
+                        // After a jump while paused mpv says up to 0.2 s less, its buffer.
+                        until: (root.lyrics.rows[index + 1]?.start ?? 0) - (Now.runs ? 0 : 0.3)
                         isByLine: root.lyrics.byLine ?? false
                         size: root.size
                         // Only the rows round the held one follow the clock; the rest are over or still to come.

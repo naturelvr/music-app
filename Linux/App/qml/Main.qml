@@ -3,8 +3,8 @@ import VelaWindow
 
 Window {
     id: window
-    width: 1120
-    height: 800
+    width: 1200
+    height: 780
     minimumWidth: 1120
     minimumHeight: 700
     visible: true
