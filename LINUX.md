@@ -130,3 +130,5 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 7. **Signing in on Linux: email with password, and Google**, as on the iPhone. Google opens in the normal browser and comes back to Vela through
    [an address on the laptop itself](https://developers.google.com/identity/protocols/oauth2/native-app), Google's way for desktop apps. Needs a "Desktop app"
    client in Vela's Google project and its ID in Supabase: one step for Nikola, written out when it is time. (Not chosen: email only; a code from the iPhone.)
+8. **The key that keeps you signed in lies in GNOME's keyring** (the Secret Service). Without a keyring Vela asks at each start and writes no key in a plain
+   file. (Not chosen: a private file; signing in every time.)
