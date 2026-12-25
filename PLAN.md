@@ -15,6 +15,7 @@ updates install in place. GitHub: `naturelvr`.
 - **0.57.0**, the lyrics (line to line as on Linux, calm jumps, fetched early), is built (b139). Nikola found a twitch at line changes; **0.57.1** with the fix is built (b144) and waits for Nikola's test: `ROADMAP.md`.
 - **0.58.0**, library syncing, is being built (branch `sync-58`). Nikola tries it with the test account first: `ROADMAP.md`.
 - The Linux app is built in a chat of its own (`LINUX.md` on `claude/linux-trial-8bd062`). After 0.58.0: the shared queue, then the full Linux app.
+- **The final part is named version 1** (Nikola, 26 Dec: "I think that the final part should be named version 1."). Still open: whether that is the shared queue's build itself, or the build after it, once it is tested and fixed (Claude's recommendation).
 - Skipped for good, don't ask again: the 30-minute pause test and the battery test (Nikola, 23 Dec).
 
 ## Where things are
