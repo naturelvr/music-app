@@ -38,6 +38,8 @@ final class AccountForms {
     @ObservationIgnored private var askedEmail: String?
     /// After "Forgot password?": counts once the new password is there.
     @ObservationIgnored private var recovered: ServerSession?
+    /// The server took the password: only then may iOS offer to keep it.
+    @ObservationIgnored private(set) var isPasswordRight = false
 
     private var server: AccountServer { .shared }
 
@@ -49,7 +51,11 @@ final class AccountForms {
         AccountRules.email(newEmail).map { $0 != Account.shared.person?.email.lowercased() } ?? false
     }
 
-    /// Another page.
+    func pageOpened() {
+        clearProblem()
+        isPasswordRight = false
+    }
+
     func clearProblem() {
         problem = nil
         needsEmailFirst = false
@@ -70,6 +76,7 @@ final class AccountForms {
     private func run(_ kind: Busy, _ work: @MainActor () async throws(ServerProblem) -> Next) async -> Next {
         guard busy == nil else { return .stay }
         busy = kind
+        isPasswordRight = false
         clearProblem()
         defer { busy = nil }
         do throws(ServerProblem) {
@@ -117,6 +124,7 @@ final class AccountForms {
             do throws(ServerProblem) {
                 let session = try await server.send(.signIn(email: email, password: password), for: ServerSession.self)
                 try await Account.shared.signIn(session)
+                isPasswordRight = true
                 return .done
             } catch {
                 guard error == .notConfirmed else { throw error }
@@ -194,6 +202,7 @@ final class AccountForms {
             await server.take(recovered, isKept: false)
             try await Account.shared.changePassword(password)
             try await Account.shared.signIn(recovered)
+            isPasswordRight = true
             return .done
         } == .done
     }
@@ -204,6 +213,7 @@ final class AccountForms {
         guard AccountRules.isPassword(password) else { return false }
         return await run(.form) { () async throws(ServerProblem) in
             try await Account.shared.changePassword(password)
+            isPasswordRight = true
             return .done
         } == .done
     }

@@ -92,6 +92,7 @@ final class Profile {
         if name == nil { name = other.name.flatMap(ProfileRules.cleaned) }
         if photoURL == nil, let photo = other.photo { set(.new(photo)) }
         save()
+        onChange?()
     }
 
     // MARK: File

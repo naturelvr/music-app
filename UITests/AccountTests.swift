@@ -133,7 +133,7 @@ final class AccountTests: XCTestCase {
         press(app, "Continue with email", wait: 2); press(app, "I already have an account", wait: 2); shot(app, "35 sign in")
         press(app, "Forgot password?"); shot(app, "36 email first")
         app.typeText("new@example.com\n"); sleep(1); app.typeText("wrong password"); sleep(1); press(app, "Sign in", wait: 2); shot(app, "37 wrong")
-        press(app, "Forgot password?", wait: 3); shot(app, "38 code for a new password"); app.typeText("481923"); sleep(3); shot(app, "39 new password")
+        press(app, "Forgot password?", wait: 3); notNow(app); shot(app, "38 code for a new password"); app.typeText("481923"); sleep(3); shot(app, "39 new password")
         server("slow?s=0.6")
         app.typeText("thirdone333"); sleep(1); press(app, "Save and sign in", wait: 0)
         for n in 0..<14 { usleep(350_000); shot(app, "40 hi \(n)") }

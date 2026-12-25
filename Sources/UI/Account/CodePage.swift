@@ -28,7 +28,7 @@ struct CodePage: View {
             }
         }
         .firstStartPage()
-        .onAppear { forms.clearProblem() }
+        .onAppear { forms.pageOpened() }
         .onChange(of: code) { _, new in
             guard !new.isEmpty else { return }
             forms.clearProblem()
