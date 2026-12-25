@@ -143,7 +143,7 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
     within seconds while Vela is open; a sleeping iPhone catches up when it is opened. (Not chosen: directly over the Wi-Fi; asking every few seconds.)
 12. **Order:** first the library (playlists, likes, history, settings, name and photo, searches), tested alone; then the shared queue and picking the device.
     Each is an iPhone version and a Linux build together. (Not chosen: both at once; playing first.)
-13. **The Linux window for the library step:** sign in; a Library list next to Search; Liked Songs and own playlists with their songs; a heart to like;
+13. **The Linux window for the library step:** sign in; a Library list next to Search; Liked Songs and own playlists with their songs; a star to like, as on the iPhone since 0.35.0;
     making and deleting playlists, adding and removing songs. History, settings, artists, albums and the photo sync without a page yet. To be drawn.
     (Not chosen: only looking; the whole Library page.)
 14. **Safety net:** tried with a made-up account first, never with Nikola's library. Every device keeps its own copies of the library: one before its first
