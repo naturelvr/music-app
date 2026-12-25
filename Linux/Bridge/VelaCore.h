@@ -84,6 +84,8 @@ void vela_volume(double level);
 void vela_mute(void);
 /// Asks for the message "outputs".
 void vela_outputs(void);
+/// The list of devices opens.
+void vela_prepare(void);
 void vela_output(const char *name);
 
 /// "autoplay", "evenVolume", "libraryIsGrid" and "libraryByTitle": "true" or "false"; "accent": "#0091ff". The message "settings" follows.

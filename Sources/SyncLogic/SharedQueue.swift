@@ -71,7 +71,13 @@ enum DeviceTalk {
         var data: String
     }
 
-    /// Go on here with the queue that was just sent.
+    /// The list of devices is open somewhere: whoever doesn't play loads the song silently (26).
+    struct Prepare: Codable, Sendable {
+        static let event = "prepare"
+        var device: String
+    }
+
+    /// Go on here with the queue that was just sent. A song that plays goes on there until this device has sound; its `State` ends it there (26).
     struct Take: Codable, Sendable {
         static let event = "take"
         var to: String
@@ -79,6 +85,13 @@ enum DeviceTalk {
         var version: UUID
         var place: QueuePlace
         var plays: Bool
+    }
+
+    /// The music stays where it is: the one that sent it changed their mind, or it has no sound where it should go.
+    struct Stay: Codable, Sendable {
+        static let event = "stay"
+        var to: String
+        var device: String
     }
 
     /// A button, pressed on another device.

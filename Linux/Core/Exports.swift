@@ -280,6 +280,9 @@ public func mute() { tell(.mute) }
 @_cdecl("vela_outputs")
 public func outputs() { tell(.outputs) }
 
+@_cdecl("vela_prepare")
+public func prepare() { tell(.prepare) }
+
 @_cdecl("vela_output")
 public func output(_ name: UnsafePointer<CChar>) { tell(.output(String(cString: name))) }
 

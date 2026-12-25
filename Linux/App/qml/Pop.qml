@@ -87,6 +87,7 @@ QtObject {
         waiting = Qt.point(at.x + shift, isBelow ? at.y + 12 : at.y - 50)
         waitsBelow = isBelow ?? false
         vela.outputs()
+        vela.prepare()
     }
     property Connections answer: Connections {
         target: Now

@@ -24,6 +24,17 @@ extension Engine {
         var passed: (number: Int, above: Int)?
         var passes = 0
 
+        /// The song, loaded here silently in case the music comes here (26).
+        var prepared: (entry: UUID, video: String, link: LinkSource.Link, number: Int64, isReady: Bool)?
+        var preparing: Task<Void, Never>?
+        /// The entry its link is asked for.
+        var prepares: UUID?
+        /// The music comes here as soon as there is sound; until then it goes on there.
+        var isComing = false
+        /// It was sent there; until that device has sound it goes on where it is.
+        var goesTo: String?
+        var moves = 0
+
         var telling: Task<Void, Never>?
         var toldAt = ContinuousClock.now
         var toldVersion: UUID?
@@ -37,6 +48,12 @@ extension Engine {
     /// A device that can't be reached for so long doesn't play any more. A short break of its connection isn't shown.
     private static let grace = Duration.seconds(10)
     private static let saveEvery = 30.0
+    /// So long the other device may take until it has sound.
+    private static let moveIn = Duration.seconds(10)
+    /// What was prepared and not used goes.
+    private static let keep = Duration.seconds(60)
+    /// The way of a message and the start of the sound.
+    private static let lag = 0.1
 
     // MARK: Who plays
 
@@ -48,11 +65,14 @@ extension Engine {
         return min(told.position + (ContinuousClock.now - told.at).milliseconds / 1000, max(length, told.position))
     }
 
-    private func sendDevice() { host.send(["type": "device", "name": other?.name ?? "", "kind": other?.kind.rawValue ?? ""]) }
+    /// The one the window names: from the click on, not only once the music is there.
+    var shownDevice: OtherDevice? { line.goesTo.flatMap { line.names[$0] } ?? (line.isComing ? nil : other) }
+
+    private func sendDevice() { host.send(["type": "device", "name": shownDevice?.name ?? "", "kind": shownDevice?.kind.rawValue ?? ""]) }
 
     func otherDevices() -> [[String: Any]] {
         line.devices.values.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
-            .map { ["name": "device:" + $0.id, "text": $0.name, "kind": $0.kind.rawValue, "chosen": $0.id == rules?.other] }
+            .map { ["name": "device:" + $0.id, "text": $0.name, "kind": $0.kind.rawValue, "chosen": $0.id == shownDevice?.id] }
     }
 
     /// An output of the laptop, or another device.
@@ -61,14 +81,20 @@ extension Engine {
             handOver(to: String(name.dropFirst(7)))
         } else {
             sound?.setOutput(name)
-            if rules?.other != nil { takeHere() }
+            if rules?.other != nil { come() } else if line.goesTo != nil { stayHere() }
             sendOutputs()
         }
     }
 
     /// The music goes on there; here it stops as soon as that device says so.
     private func handOver(to device: String) {
-        guard let rules, rules.other != device, line.devices[device] != nil, let place = place() else { return }
+        guard let rules, rules.other != device, line.goesTo != device, line.devices[device] != nil, let place = place() else { return }
+        line.isComing = false
+        if isPlaying {
+            line.goesTo = device
+            giveUpLater()
+            sendDevice()
+        }
         send(to: device, DeviceTalk.Take(to: device, started: rules.started, version: named(), place: place, plays: isPlaying))
     }
 
@@ -80,12 +106,140 @@ extension Engine {
         }
     }
 
+    // MARK: Moving without silence (26)
+
+    /// The list of devices opened here.
+    func prepareAll() {
+        guard let rules, !line.devices.isEmpty, isPlaying else { return }
+        Task { await Voice.shared.say(DeviceTalk.Prepare.event, DeviceTalk.Prepare(device: rules.me)) }
+        prepare()
+    }
+
+    /// Loads the song that plays on the other device, silently.
+    private func prepare() {
+        guard rules?.other != nil, let state = line.state?.words, state.isPlaying, state.problem == nil else { return }
+        let entry = state.place.entry, video = state.song.videoID
+        guard line.prepared?.entry != entry, line.prepares != entry else { return }
+        forgetSounds()
+        sound?.stop()
+        line.prepares = entry
+        line.preparing = Task {
+            let link = await links.linkAhead(for: video)
+            guard !Task.isCancelled else { return }
+            line.prepares = nil
+            guard rules?.other != nil, line.state?.words.place.entry == entry else { return }
+            guard let link else { return endMove() }
+            sound?.setPaused(true)
+            guard let number = sound?.play(link, at: second) else { return endMove() }
+            line.prepared = (entry, video, link, number, false)
+            try? await Task.sleep(for: Self.keep)
+            if !Task.isCancelled, line.prepared?.number == number { unprepare() }
+        }
+    }
+
+    private func unprepare() {
+        guard line.prepared != nil || line.preparing != nil else { return }
+        forgetSounds()
+        line.preparing = nil
+        sound?.stop()
+    }
+
+    func isPrepared() {
+        guard line.prepared?.isReady == false else { return }
+        line.prepared?.isReady = true
+        Log.write("devices: prepared")
+        goOnComing()
+    }
+
+    func prepareFailed(refused: Bool) {
+        guard let video = line.prepared?.video else { return }
+        unprepare()
+        endMove()
+        Task { await links.drop(video, refused: refused) }
+    }
+
     /// From the other device to this one.
-    private func takeHere() {
-        let seconds = second, plays = isPlaying
+    private func come() {
+        guard !line.isComing, let state = line.state?.words else { return }
+        line.goesTo = nil
+        guard state.isPlaying else { return takeHere() }
+        line.isComing = true
+        giveUpLater()
+        sendDevice()
+        goOnComing()
+    }
+
+    /// What is missing until the music can be here: the song's sound and the queue.
+    private func goOnComing() {
+        guard line.isComing, let state = line.state?.words, rules?.other != nil else { return }
+        guard state.isPlaying else { return takeHere() }
+        guard let prepared = line.prepared, prepared.entry == state.place.entry else { return prepare() }
+        guard prepared.isReady, version == state.version, current?.id == prepared.entry else { return }
+        let seconds = min(second + Self.lag, max(length, 0))
         rules?.start(now: .now)
+        (line.isComing, line.prepared, line.passed) = (false, nil, nil)
+        line.preparing?.cancel()
+        line.resting?.cancel()
+        // The others have this queue: they needn't wait for it.
+        line.toldVersion = version
+        goOn(with: placeNow())
+        (playing, link, ready, isRelinked) = (prepared.number, prepared.link, nil, false)
+        (position, startAt, isLoading, problem) = (seconds, 0, false, nil)
+        turn += 1
+        sound?.seek(to: seconds)
+        setPlaying(true)
+        Log.write("devices: the sound is here")
+        sendDevice()
+    }
+
+    /// What the other device said last, counted on until now.
+    private func placeNow() -> QueuePlace? {
+        guard let (state, at) = line.state else { return nil }
+        var place = state.place
+        place.position = second
+        if state.isPlaying, !state.isLoading { place.heard = place.heard.map { $0 + (ContinuousClock.now - at).milliseconds / 1000 } }
+        return place
+    }
+
+    /// The music was sent away and isn't there yet.
+    private func stayHere() {
+        guard let device = line.goesTo, let rules else { return }
+        line.goesTo = nil
+        self.rules?.start(now: .now)
+        Task { await Voice.shared.say(DeviceTalk.Stay.event, DeviceTalk.Stay(to: device, device: rules.me)) }
+        changed()
+        sendDevice()
+    }
+
+    private func giveUpLater() {
+        line.moves += 1
+        let move = line.moves
+        Task {
+            try? await Task.sleep(for: Self.moveIn)
+            if line.moves == move { endMove() }
+        }
+    }
+
+    /// It didn't come about: the music is where it was.
+    private func endMove(tells: Bool = true) {
+        guard line.isComing || line.goesTo != nil else { return }
+        // It may have been sent from there.
+        if tells, line.isComing, let rules, let other = rules.other {
+            Task { await Voice.shared.say(DeviceTalk.Stay.event, DeviceTalk.Stay(to: other, device: rules.me)) }
+        }
+        Log.write("devices: not moved")
+        (line.isComing, line.goesTo) = (false, nil)
+        sendDevice()
+    }
+
+    /// Paused there, paused here.
+    private func takeHere() {
+        let seconds = second
+        rules?.start(now: .now)
+        line.isComing = false
         goOn(with: line.state?.words.place)
-        if plays { start(at: seconds) } else { rest(at: seconds) }
+        unprepare()
+        rest(at: seconds)
         sendDevice()
     }
 
@@ -105,16 +259,17 @@ extension Engine {
     private func leaveOther() {
         guard rules?.other != nil else { return }
         let seconds = second
+        goOn(with: placeNow())
         rules?.leave()
-        line.passed = nil
+        unprepare()
+        (line.passed, line.isComing, line.goesTo) = (nil, false, nil)
         line.resting?.cancel()
-        goOn(with: line.state?.words.place)
         rest(at: seconds)
         sendDevice()
     }
 
     func forgetDevices() {
-        [line.telling, line.saving, line.resting].forEach { $0?.cancel() }
+        [line.telling, line.saving, line.resting, line.preparing].forEach { $0?.cancel() }
         rules = nil
         line = Line()
         sendDevice()
@@ -280,6 +435,9 @@ extension Engine {
         case DeviceTalk.Queue.event: words(DeviceTalk.Queue.self).map(heard)
         case DeviceTalk.Take.event: words(DeviceTalk.Take.self).map(take)
         case Press.event: words(Press.self).map(pressed)
+        case DeviceTalk.Prepare.event: prepare()
+        case DeviceTalk.Stay.event:
+            if words(DeviceTalk.Stay.self)?.to == rules?.me { endMove(tells: false) }
         case DeviceTalk.Ask.event:
             line.toldVersion = nil
             tellOthers(anyway: true)
@@ -304,6 +462,7 @@ extension Engine {
             if rules.other == nil { quiet() }
             line.state = (state, .now)
             line.passed = nil
+            if line.goesTo == state.device { line.goesTo = nil }
             showState()
             if self.rules?.other == nil { rest(at: position) }
             if self.rules?.other != rules.other {
@@ -367,6 +526,8 @@ extension Engine {
         (position, length, problem) = (state.length > 0 ? min(seconds, state.length) : seconds, state.length, state.problem)
         (isPlaying, isLoading) = (state.isPlaying, state.isLoading)
         sendState()
+        if let prepared = line.prepared, prepared.entry != state.place.entry, !line.isComing { unprepare() }
+        goOnComing()
     }
 
     private func adopt(_ shared: Shared, _ version: UUID?) {
@@ -397,8 +558,14 @@ extension Engine {
     /// The music goes on here.
     private func take(_ take: DeviceTalk.Take) {
         guard take.to == rules?.me else { return }
+        // The song plays on elsewhere until it has sound here.
+        if take.plays, rules?.other != nil, let state = line.state?.words, state.isPlaying, state.place.entry == take.place.entry {
+            line.take = nil
+            return come()
+        }
         guard let queue = line.queue, queue.version == take.version else { return line.take = take }
         line.take = nil
+        line.isComing = false
         quiet()
         adopt(queue.queue, queue.version)
         index = self.queue.firstIndex { $0.id == take.place.entry } ?? 0

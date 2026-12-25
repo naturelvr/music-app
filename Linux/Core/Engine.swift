@@ -15,7 +15,7 @@ actor Engine {
         case jump(UUID), move(UUID, to: Int), remove(UUID), clear
         case shuffle, repeats
         case volume(Double), mute
-        case outputs, output(String)
+        case outputs, prepare, output(String)
         case autoplay(Bool), evenVolume(Bool), accent(String), libraryIsGrid(Bool), libraryByTitle(Bool)
         /// Chosen on another device.
         case synced(Kept.Values)
@@ -29,7 +29,7 @@ actor Engine {
     nonisolated let inputs: AsyncStream<Input>.Continuation
     private let stream: AsyncStream<Input>
     let host: Host
-    private let links: LinkSource
+    let links: LinkSource
     private let radio = YTMusicRadio()
     private let book: SongBook
     var sound: Sound?
@@ -95,6 +95,7 @@ actor Engine {
         case let .volume(level): setVolume(level)
         case .mute: toggleMute()
         case .outputs: sendOutputs()
+        case .prepare: prepareAll()
         case let .output(name): choose(name)
         case let .autoplay(isOn): setAutoplay(isOn)
         case let .evenVolume(isOn): setEvenVolume(isOn)
@@ -144,15 +145,15 @@ actor Engine {
     var repeats = Repeat.off { didSet { version = nil } }
     /// mpv's number for the song that plays, and for the one it has ready after it.
     var playing: Int64?
-    private var ready: (number: Int64, id: UUID, link: LinkSource.Link)?
+    var ready: (number: Int64, id: UUID, link: LinkSource.Link)?
     /// The link that plays.
-    private var link: LinkSource.Link?
+    var link: LinkSource.Link?
     /// Counts the songs that were started; an answer for an earlier one is left aside.
     var turn = 0
     var loading: Task<Void, Never>?
     var ahead: Task<Void, Never>?
     /// A second link was asked for already, because the first didn't play.
-    private var isRelinked = false
+    var isRelinked = false
     /// The song the similar ones belong to. Empty: the last of the list, once few are left.
     var seed = ""
     private var radioPage: String?
@@ -247,6 +248,9 @@ actor Engine {
     }
 
     func forgetSounds() {
+        line.prepared = nil
+        line.preparing?.cancel()
+        line.prepares = nil
         playing = nil
         ready = nil
         link = nil
@@ -606,6 +610,7 @@ actor Engine {
             isRelinked = false
             begin(queue[place])
         case .plays:
+            if line.prepared != nil { return isPrepared() }
             guard let current, problem == nil, playing != nil else { return }
             if isLoading {
                 Log.write("\"\(current.song.title)\": plays")
@@ -636,6 +641,7 @@ actor Engine {
         case let .failed(number, refused, reason):
             Log.write("song \(number) didn't play: \(reason)")
             if number == ready?.number { ready = nil }
+            if number == line.prepared?.number { return prepareFailed(refused: refused) }
             guard number == playing, let current else { return }
             relink(current.song, refused: refused)
         }
@@ -750,7 +756,7 @@ actor Engine {
     func sendOutputs() {
         guard let sound else { return }
         host.send(["type": "outputs", "output": sound.outputs().first { $0.isChosen }?.text ?? "", "devices": otherDevices(), "outputs": sound.outputs().map {
-            ["name": $0.name, "text": $0.text, "kind": $0.kind.rawValue, "chosen": $0.isChosen && rules?.other == nil] as [String: Any]
+            ["name": $0.name, "text": $0.text, "kind": $0.kind.rawValue, "chosen": $0.isChosen && shownDevice == nil] as [String: Any]
         }])
     }
 

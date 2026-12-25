@@ -82,6 +82,7 @@ public:
     Q_INVOKABLE void volume(double level) { vela_volume(level); }
     Q_INVOKABLE void mute() { vela_mute(); }
     Q_INVOKABLE void outputs() { vela_outputs(); }
+    Q_INVOKABLE void prepare() { vela_prepare(); }
     Q_INVOKABLE void output(const QString &name) { vela_output(name.toUtf8().constData()); }
 
 signals:

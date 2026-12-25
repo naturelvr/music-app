@@ -206,11 +206,15 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 **The playing step, built on the laptop (25 Dec 2026), tried only with an imitated server and iPhone:**
 - **The server's change:** `Server/queue.sql`, applied to the real server on 25 Dec 2026 with Nikola's yes (migration `queue`). One table for the queue, and
   permission for the person's own devices to see each other and talk on the live line. Made-up accounts, undone afterwards, got every answer as planned and were
-  refused where they should be; the library's parts didn't change. **Tested by Nikola on 25 Dec with Vela Test 1 and 2 on the real server: everything works.** Moving the music leaves a split second of silence.
+  refused where they should be; the library's parts didn't change. **Tested by Nikola on 25 Dec with Vela Test 1 and 2 on the real server: everything works.** Moving the music left a split second of silence, hence decision 26.
 - **Shared rules:** `Sources/SyncLogic/SharedQueue.swift`: the queue, the messages (`DeviceTalk`) and who plays (`PlayingDevice`), with tests.
 - **How it runs:** presence says who is there (`kind`, `name`). The device that plays sends `state` and, when it is another one, `queue` in pieces; it alone saves,
   with `save_queue`. The others send `press`; `take` moves the music; `ask` makes the one that plays say everything; `bye` when Vela closes. Each message is
   packed like the library's parts and travels as `{"data": …}`.
+- **Moving without silence** (26): `prepare` goes out when the output menu opens; whoever doesn't play loads the song, paused, and keeps it for a minute. After `take` the
+  music goes on where it is until the new device's `state` says that it has sound. `stay` calls the move off: chosen back, or the song didn't load there; after 10 seconds
+  it is off anyway. The window names the new device from the click on. The old device used to stop as soon as the new one began to load. Measured with the
+  imitated server and 0.1 s per message: no silence, both sound for 0.13 s, less than 0.1 s apart in the song. Not heard yet over the real server.
 - **Times:** a press without an answer is taken back after 4 seconds. A device that can't be reached counts as gone after 10 seconds.
 - **A song that moves counts once:** its line in the play log keeps its ID and the seconds heard.
 - **Found out:** Foundation on Linux gives a long message of the live line in slices of 16 KB, each as if it were whole, so a queue of about 100 songs or more never
