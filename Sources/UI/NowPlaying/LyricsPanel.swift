@@ -612,14 +612,18 @@ private struct LyricsRow: View, Equatable {
         } else {
             let isDark = state.isDark
             let seek: () -> Void = { onSeek(index, seekTo) }
-            Group {
+            // The two ways of drawing take each other's place at once: a fade shows both, one above the other while
+            // the page moves (0.57.1). One container, so that the fade to dim goes on over the change.
+            ZStack(alignment: .topLeading) {
                 if lyrics.sync == .word, isMoving(state) {
                     SungLine(player: player, lyrics: lyrics, lineIndex: lineIndex, style: style, running: running,
                              reduceMotion: reduceMotion, onWord: seek)
+                        .transition(.identity)
                 } else {
                     StillLine(line: line, style: style,
                               colour: state == .upcoming ? L.Lines.dim : L.Lines.sung, fades: lyrics.sync == .line && !isPassed,
                               onWord: seek)
+                        .transition(.identity)
                 }
             }
             .frame(width: L.Lines.width, alignment: .leading)
@@ -659,6 +663,24 @@ private struct LyricsTextStyle {
             lineHeight = LyricsValues.Lines.lineHeight
             spaceWidth = Self.mainSpace
         }
+    }
+
+    /// Where each letter of a word's pieces stands in the word: plain text moves pairs like "AV" together (0.57.1).
+    /// From where the letters are drawn; the line's own offsets are for a cursor and lie between them.
+    func letterPlaces(_ pieces: [String]) -> [[CGFloat]] {
+        let word = NSAttributedString(string: pieces.joined(), attributes: [.font: uiFont])
+        let line = CTLineCreateWithAttributedString(word)
+        var glyphs: [(index: Int, x: Double)] = []
+        for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
+            let count = CTRunGetGlyphCount(run)
+            var indices = [CFIndex](repeating: 0, count: count)
+            var points = [CGPoint](repeating: .zero, count: count)
+            CTRunGetStringIndices(run, CFRange(location: 0, length: 0), &indices)
+            CTRunGetPositions(run, CFRange(location: 0, length: 0), &points)
+            glyphs += zip(indices, points).map { (index: $0, x: Double($1.x)) }
+        }
+        let lengths = pieces.map { $0.map { $0.utf16.count } }
+        return LyricsTiming.letterPlaces(glyphs: glyphs, lengths: lengths).map { $0.map { CGFloat($0) } }
     }
 
     private static let mainFont = Font.system(size: LyricsValues.Lines.fontSize, weight: LyricsValues.Lines.fontWeight)
@@ -709,30 +731,43 @@ private struct SungLine: View {
 
     var body: some View {
         let pieces = LyricsTiming.pieces(lyrics.lines[lineIndex])
+        let words: [[String]] = pieces.groups.map { group in group.map { pieces.texts[$0] } }
+        // Per word, per piece, per letter.
+        let places: [[[CGFloat]]] = words.map { style.letterPlaces($0) }
         TimelineView(.animation(paused: !running)) { _ in
             let time: Double = player.shownElapsed
             WordFlow(spacing: style.spaceWidth, rowHeight: style.lineHeight) {
                 ForEach(pieces.groups.indices, id: \.self) { (g: Int) in
-                    HStack(spacing: 0) {
-                        ForEach(pieces.groups[g], id: \.self) { (k: Int) in
-                            letters(pieces.texts[k],
-                                    span: LyricsTiming.wordSpan(lyrics, line: lineIndex, word: k, count: pieces.texts.count),
-                                    time: time)
+                    // The word as in `StillLine`, unseen, keeps the place; the letters stand on it.
+                    Text(words[g].joined())
+                        .font(style.font)
+                        .foregroundStyle(.clear)
+                        .overlay(alignment: .leadingFirstTextBaseline) {
+                            ZStack(alignment: .leadingFirstTextBaseline) {
+                                ForEach(pieces.groups[g].indices, id: \.self) { (p: Int) in
+                                    let k = pieces.groups[g][p]
+                                    letters(words[g][p], places: places[g][p],
+                                            span: LyricsTiming.wordSpan(lyrics, line: lineIndex, word: k, count: pieces.texts.count),
+                                            time: time)
+                                }
+                            }
+                            .accessibilityHidden(true)
                         }
-                    }
-                    .contentShape(.rect)
-                    .onTapGesture { onWord() }
+                        .contentShape(.rect)
+                        .onTapGesture { onWord() }
                 }
             }
         }
     }
 
-    private func letters(_ text: String, span: (start: Double, end: Double), time: Double) -> some View {
+    private func letters(_ text: String, places: [CGFloat], span: (start: Double, end: Double), time: Double) -> some View {
         let characters: [Character] = Array(text)
         let front: Double = LyricsTiming.fillFront(span: span, time: time)
-        return HStack(spacing: 0) {
+        return ZStack(alignment: .leadingFirstTextBaseline) {
             ForEach(characters.indices, id: \.self) { (i: Int) in
                 letter(characters[i], index: i, count: characters.count, front: front, span: span, time: time)
+                    .fixedSize()
+                    .offset(x: places[i])
             }
         }
     }

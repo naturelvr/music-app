@@ -62,4 +62,16 @@ struct LyricsSnapshotTests {
         #expect(on.passed.isEmpty && on.lines[1].isDark)
         #expect(at(4).following(at(3.9), isJump: false).passed.isEmpty)
     }
+
+    @Test("Letters stand where they are drawn, also two drawn as one and from right to left")
+    func letterPlaces() {
+        // "Yell|ow": two pieces of one word.
+        let word = [(0, 0.0), (1, 14.5), (2, 30.0), (3, 37.0), (4, 44.0), (5, 60.0)].map { (index: $0.0, x: $0.1) }
+        #expect(LyricsTiming.letterPlaces(glyphs: word, lengths: [[1, 1, 1, 1], [1, 1]]) == [[0, 14.5, 30, 37], [44, 60]])
+        // An emoji of two units; two letters drawn as one.
+        let joined = [(0, 0.0), (2, 20.0), (4, 34.0)].map { (index: $0.0, x: $0.1) }
+        #expect(LyricsTiming.letterPlaces(glyphs: joined, lengths: [[2, 1, 1, 1]]) == [[0, 20, 20, 34]])
+        let leftwards = [(1, 0.0), (0, 16.0)].map { (index: $0.0, x: $0.1) }
+        #expect(LyricsTiming.letterPlaces(glyphs: leftwards, lengths: [[1, 1]]) == [[16, 0]])
+    }
 }
