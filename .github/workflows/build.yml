@@ -124,7 +124,7 @@ jobs:
             C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data 2>/dev/null || true)
             case "$W" in
               # The library of the test before, as if it came from 0.53.0.
-              Update) xcrun simctl terminate "$D" com.naturelvr.musicapp || true; ls "$C/Library/Application Support"; rm -f "$C/Library/Application Support"/account*;;
+              Update) xcrun simctl terminate "$D" com.naturelvr.musicapp || true; ls "$C/Library/Application Support"; rm -f "$C/Library/Application Support"/account*; rm -rf "$C/Library/Application Support/library-sync";;
               *) xcrun simctl uninstall "$D" com.naturelvr.musicapp || true;;
             esac
             pkill -f server.py || true; python3 -u Tools/Test/server.py 8787 > "$O/server.log" 2>&1 &
