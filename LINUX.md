@@ -112,3 +112,11 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 1. **Everything syncs** (Nikola: it "should [sync] everything"): what the account saves since 0.54.0 (playlists with covers, Liked Songs, saved artists and
    albums, listening history, settings, name and photo), and also the queue with the current song and position, and recent searches. No music files:
    each device fetches those itself. (Not chosen: only what the account saves; only playlists and likes.)
+2. **One queue, one device plays, and you pick which** (like Spotify). While the iPhone plays, Vela on the laptop shows the same song running and says that it
+   plays on the iPhone. An icon like the middle one in Now Playing picks iPhone or laptop; the music goes on there from the same second. Nikola: "it should be
+   playing, but it should be playing on iPhone. And I will have like a button, an icon just like I have on the iPhone, where I can pick where it plays."
+   (Not chosen: opening it paused on the laptop; both playing with a queue each.)
+3. **The laptop's buttons control the iPhone while it plays there:** pause, next, the bar, picking another song. (Not chosen: only showing it.)
+   Known limit: iOS puts Vela to sleep some time after it is paused in the background, and only Apple's push messages could wake it, which
+   [a free Apple account doesn't have](https://developer.apple.com/help/account/reference/supported-capabilities-ios/). A sleeping iPhone can't be
+   picked on the laptop until Vela is opened there; play then plays on the laptop.
