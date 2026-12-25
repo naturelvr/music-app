@@ -442,6 +442,9 @@ playlists, Settings, only shown. 4. Syncing.
    corners, no edge. In both packages: `App/vela.svg` for the app menu, and the ribbon alone on the sign-in page. Passed on to the iPhone's chat.
    (Not chosen: dark grey, an edge, only the ribbon, and a ribbon with smooth shading, which was B and chosen for a moment.)
 
+5. **Other people get Vela from a page on GitHub** (Nikola, 25 Dec): installed from there once, updates then come through their app store or Flatpak itself. Anyone who finds
+   the page can install it. Nikola's own package and its updates stay on this laptop. Nothing goes online before Nikola says so. (Not chosen: a file sent by hand, Flathub.)
+
 Built and photographed in the test build: Nikola's version is the same as before to the pixel on the playlist and settings pages.
 
-Still to decide: how the details for signing in get into it, where it and its updates come from.
+Still to decide: how the details for signing in get into it.
