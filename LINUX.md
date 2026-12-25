@@ -202,7 +202,7 @@ Goes on beside the iPhone's builds, without waiting for syncing.
 10. **The bar at the bottom has Liner's layout and sizes,** also the length and thickness of the time line. No button to open the big player: a click on the
     cover or the song's name does that.
 11. **The queue's buttons are as in Liner:** small shuffle, repeat and a bin at the top, in place of the four pills and the word Clear.
-12. **The bar and the big player move as in Liner** (Nikola's ask of 25 Dec, drawn in `linux-8-layout.html`, still to be approved; 6 and 7 showed false colours in LibreWolf). Measured by looking at Liner; no code of it is used.
+12. **The bar and the big player move as in Liner** (Nikola's ask of 25 Dec, drawn in `linux-8-layout.html`; **approved** on 25 Dec: "it looks perfect"; 6 and 7 showed false colours in LibreWolf). Measured by looking at Liner; no code of it is used.
     The time line: 4 points thick, 6 while the pointer is on it or drags it, with a lighter track; a click jumps to that place and a drag follows the pointer.
     Play: a 34 point circle that grows by 6 % under the pointer, rounded shapes inside, and the triangle turns into the two bars (0.17 s).
     The big player, measured a second time because the first drawing was off: the background is the cover's own colours, strongly blurred and at 55 % of their brightness, in large patches that fold slowly, also while paused, and blend to the next song's in 0.7 s.
@@ -210,5 +210,7 @@ Goes on beside the iPhone's builds, without waiting for syncing.
     The lyrics are sharp and only blur and fade at the top and bottom edge. (On the iPhone every line but the current one is blurred; that stays.) Time line and times are white there.
     It opens through dark (0.6 s in all) and closes by sliding down (0.24 s).
     No shuffle, repeat or volume in the big player (Nikola, 25 Dec).
+
+**Not drawn for the new layout yet:** Search, the artist page and Settings; they still have the iPhone's arrangement inside the new frame.
 
 **Still to decide, when it is built:** whether music goes on when the window is closed.
