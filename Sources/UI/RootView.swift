@@ -35,6 +35,9 @@ struct RootView: View {
     @State private var libraryPath: [AppRoute] = []
     /// The first start's (0.53.0), instead of the tabs.
     @State private var firstPath: [AppRoute] = []
+    /// Signing in (0.54.0), over the Welcome page.
+    @State private var welcomePath: [AppRoute] = []
+    @State private var forms = AccountForms()
     @State private var showPlayer = false
     @State private var showDebug = false
     /// "Give your playlist a name" sheet (0.15.0).
@@ -85,6 +88,7 @@ struct RootView: View {
         .onChange(of: player.mixing != nil) { _, isMixing in
             if isMixing { lyrics.prepare(for: player.nowPlaying) }
         }
+        .onChange(of: cover) { _, new in coverChanged(to: new) }
         .modifier(MovingCoverScout(player: player, metrics: metrics))
         .sheet(isPresented: $showDebug) {
             DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations,
@@ -116,24 +120,67 @@ struct RootView: View {
         }
     }
 
-    /// The tabs, or on a new phone the first start (0.53.0).
+    private var cover: Account.Cover { Account.shared.cover }
+
+    /// The tabs, or what comes before them: signing in (0.54.0) and a new account's first start (0.53.0).
     @ViewBuilder
     private var base: some View {
-        if Profile.shared.isFirstStart {
-            PageNavigation(path: $firstPath, root: AnyView(WelcomePage(onNext: { open(.firstName) })), page: { page($0) })
-                .ignoresSafeArea()
-                .transition(.opacity)
-        } else {
+        switch cover {
+        case .none:
             nativeTabs
                 .transition(.opacity)
+        case .welcome:
+            PageNavigation(path: $welcomePath, root: AnyView(WelcomePage(forms: forms, onEmail: { open(.createAccount) })),
+                           page: { page($0) })
+                .ignoresSafeArea()
+                .transition(.opacity)
+        case .greeting:
+            GreetingPage()
+                .transition(.opacity)
+        case .newcomer:
+            NewcomerStart { hasName in
+                PageNavigation(path: $firstPath, root: hasName ? AnyView(bringMusicPage(onBack: nil))
+                    : AnyView(NamePage(onNext: { open(.firstMusic) })), page: { page($0) })
+            }
+            .ignoresSafeArea()
+            .transition(.opacity)
         }
+    }
+
+    /// Signed in or out: the pages left behind aren't there the next time.
+    private func coverChanged(to new: Account.Cover) {
+        Keyboard.close()
+        if new == .welcome {
+            showPlayer = false
+            showCreate = false
+            sheets.dismissNow()
+        }
+        Task {
+            // Not while they fade.
+            try? await Task.sleep(for: .milliseconds(500))
+            if cover != .welcome {
+                welcomePath = []
+                forms.clear()
+            }
+            if cover != .newcomer { firstPath = [] }
+            if cover == .welcome || cover == .greeting {
+                homePath = []
+                searchPath = []
+                libraryPath = []
+                tab = .home
+            }
+        }
+    }
+
+    private func bringMusicPage(onBack: (() -> Void)?) -> BringMusicPage {
+        BringMusicPage(services: services, backup: backup, onFinish: { finishFirstStart() }, onBack: onBack)
     }
 
     /// Over for good: Home, or the Library with what was just added.
     private func finishFirstStart(in tab: AppTab = .home) {
         metrics.recordQueueEvent("First start: done, \(tab)")
         self.tab = tab
-        withAnimation(.easeOut(duration: 0.35)) { Profile.shared.finishFirstStart() }
+        withAnimation(Account.fade) { Profile.shared.finishFirstStart() }
         mixes.refreshIfDue()
     }
 
@@ -254,7 +301,7 @@ struct RootView: View {
         case let .importJob(id):
             AnyView(ImportJobScreen(id: id, imports: imports, sheets: sheets, onOpen: { open($0) },
                                     onLibrary: {
-                                        if Profile.shared.isFirstStart { finishFirstStart(in: .library) }
+                                        if cover == .newcomer { finishFirstStart(in: .library) }
                                         tab = .library
                                         libraryPath.removeAll()
                                     }, onBack: goBack))
@@ -263,9 +310,26 @@ struct RootView: View {
         case .firstName:
             AnyView(NamePage(onNext: { open(.firstMusic) }, onBack: goBack))
         case .firstMusic:
-            AnyView(BringMusicPage(services: services, backup: backup, onFinish: { finishFirstStart() }, onBack: goBack))
+            AnyView(bringMusicPage(onBack: goBack))
         case .pickArtists:
-            AnyView(PickArtistsPage(services: services, canSkip: Profile.shared.isFirstStart, onBack: goBack))
+            AnyView(PickArtistsPage(services: services, canSkip: cover == .newcomer, onBack: goBack))
+        case .createAccount:
+            AnyView(CreateAccountPage(forms: forms, onCode: { open(.code) }, onSignIn: { open(.signIn) }, onBack: goBack))
+        case .signIn:
+            AnyView(SignInPage(forms: forms, onCode: { open(.code) }, onBack: goBack))
+        case .code:
+            AnyView(CodePage(forms: forms, onNext: { replaceLast(with: .newPassword) }, onDone: {
+                // A new address: back to the account, which shows it.
+                if cover == .none { goBack(2) }
+            }, onBack: goBack))
+        case .newPassword:
+            AnyView(NewPasswordPage(forms: forms, isChange: false, onDone: {}, onBack: goBack))
+        case .account:
+            AnyView(AccountScreen(services: services, forms: forms, onBack: goBack))
+        case .changePassword:
+            AnyView(NewPasswordPage(forms: forms, isChange: true, onDone: goBack, onBack: goBack))
+        case .newEmail:
+            AnyView(NewEmailPage(forms: forms, onCode: { open(.code) }, onBack: goBack))
         }
     }
 
@@ -283,7 +347,11 @@ struct RootView: View {
 
     /// Pushes a page on the tab in front.
     private func open(_ route: AppRoute) {
-        if Profile.shared.isFirstStart {
+        if cover == .welcome {
+            if welcomePath.last != route { welcomePath.append(route) }
+            return
+        }
+        if cover == .newcomer {
             guard !route.isInFirstStart else {
                 firstPath.append(route)
                 return
@@ -300,16 +368,28 @@ struct RootView: View {
     }
 
     /// Back button of a pushed page (and a playlist page whose playlist is gone).
-    private func goBack() {
-        guard !Profile.shared.isFirstStart else {
-            if !firstPath.isEmpty { firstPath.removeLast() }
-            return
+    private func goBack() { goBack(1) }
+
+    /// All at once, so that it is one movement.
+    private func goBack(_ pages: Int) {
+        func shorten(_ path: inout [AppRoute]) { path.removeLast(min(pages, path.count)) }
+        switch cover {
+        case .welcome: shorten(&welcomePath)
+        case .newcomer: shorten(&firstPath)
+        case .greeting: break
+        case .none:
+            switch tab {
+            case .home: shorten(&homePath)
+            case .search: shorten(&searchPath)
+            case .library: shorten(&libraryPath)
+            }
         }
-        switch tab {
-        case .home: if !homePath.isEmpty { homePath.removeLast() }
-        case .search: if !searchPath.isEmpty { searchPath.removeLast() }
-        case .library: if !libraryPath.isEmpty { libraryPath.removeLast() }
-        }
+    }
+
+    /// The code is used up: back leads to the page before it.
+    private func replaceLast(with route: AppRoute) {
+        guard cover == .welcome, !welcomePath.isEmpty else { return }
+        welcomePath[welcomePath.count - 1] = route
     }
 
     // MARK: Create sheet
@@ -533,4 +613,13 @@ private struct EditSheetHost: View {
             withAnimation(.spring(duration: 0.38, bounce: 0)) { shown = false } completion: { onClosed() }
         }
     }
+}
+
+/// A new account's first page: the name, or the music when Google gave the name. Decided once: the name that is
+/// typed there changes nothing.
+private struct NewcomerStart<Pages: View>: View {
+    @State private var hasName = Profile.shared.name != nil
+    @ViewBuilder let pages: (Bool) -> Pages
+
+    var body: some View { pages(hasName) }
 }

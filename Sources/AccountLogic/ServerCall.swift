@@ -1,0 +1,147 @@
+import Foundation
+
+/// One request to Vela's server: Supabase's sign-in (`/auth/v1`) and the library's tables (`/rest/v1`).
+struct ServerCall: Equatable, Sendable {
+    enum Code: String, Sendable {
+        /// A new account, a forgotten password, a new address.
+        case signup, recovery
+        case newEmail = "email_change"
+    }
+
+    var method = "POST"
+    var path: String
+    var query: [URLQueryItem] = []
+    var body: [String: Value]?
+    /// With the person's own key.
+    var isSignedIn = false
+
+    enum Value: Equatable, Sendable, Encodable {
+        case text(String)
+        case yes
+        case null
+        case list([[String: Value]])
+
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.singleValueContainer()
+            switch self {
+            case let .text(text): try container.encode(text)
+            case .yes: try container.encode(true)
+            case .null: try container.encodeNil()
+            case let .list(list): try container.encode(list)
+            }
+        }
+    }
+
+    func bodyData() throws -> Data? {
+        guard let body else { return nil }
+        return try JSONEncoder().encode(body)
+    }
+
+    func url(on server: URL) -> URL? {
+        var parts = URLComponents(url: server.appendingPathComponent(path), resolvingAgainstBaseURL: false)
+        if !query.isEmpty {
+            parts?.queryItems = query
+            // A plus would be read as a space.
+            parts?.percentEncodedQuery = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        }
+        return parts?.url
+    }
+
+    // MARK: Signing in
+
+    static func signUp(email: String, password: String) -> ServerCall {
+        ServerCall(path: "auth/v1/signup", body: ["email": .text(email), "password": .text(password)])
+    }
+
+    static func signIn(email: String, password: String) -> ServerCall {
+        token("password", ["email": .text(email), "password": .text(password)])
+    }
+
+    static func refresh(_ token: String) -> ServerCall {
+        self.token("refresh_token", ["refresh_token": .text(token)])
+    }
+
+    /// `connecting`: to the account that is signed in.
+    static func google(idToken: String, accessToken: String?, nonce: String, connecting: Bool) -> ServerCall {
+        var body: [String: Value] = ["provider": .text("google"), "id_token": .text(idToken), "nonce": .text(nonce)]
+        if let accessToken { body["access_token"] = .text(accessToken) }
+        if connecting { body["link_identity"] = .yes }
+        var call = token("id_token", body)
+        call.isSignedIn = connecting
+        return call
+    }
+
+    private static func token(_ grant: String, _ body: [String: Value]) -> ServerCall {
+        ServerCall(path: "auth/v1/token", query: [URLQueryItem(name: "grant_type", value: grant)], body: body)
+    }
+
+    static func check(_ code: String, for kind: Code, email: String) -> ServerCall {
+        ServerCall(path: "auth/v1/verify", body: ["type": .text(kind.rawValue), "email": .text(email), "token": .text(code)])
+    }
+
+    static func forgotPassword(email: String) -> ServerCall {
+        ServerCall(path: "auth/v1/recover", body: ["email": .text(email)])
+    }
+
+    /// Not for a new address: that is asked for again.
+    static func sendAgain(_ kind: Code, email: String) -> ServerCall {
+        kind == .recovery ? forgotPassword(email: email)
+            : ServerCall(path: "auth/v1/resend", body: ["type": .text(kind.rawValue), "email": .text(email)])
+    }
+
+    // MARK: The account
+
+    static let person = ServerCall(method: "GET", path: "auth/v1/user", isSignedIn: true)
+
+    static func newPassword(_ password: String) -> ServerCall {
+        ServerCall(method: "PUT", path: "auth/v1/user", body: ["password": .text(password)], isSignedIn: true)
+    }
+
+    static func newEmail(_ email: String) -> ServerCall {
+        ServerCall(method: "PUT", path: "auth/v1/user", body: ["email": .text(email)], isSignedIn: true)
+    }
+
+    static func disconnect(_ identity: String) -> ServerCall {
+        ServerCall(method: "DELETE", path: "auth/v1/user/identities/\(identity)", isSignedIn: true)
+    }
+
+    /// This iPhone only.
+    static let signOut = ServerCall(path: "auth/v1/logout", query: [URLQueryItem(name: "scope", value: "local")], isSignedIn: true)
+
+    static let deleteAccount = ServerCall(path: "rest/v1/rpc/delete_account", body: [:], isSignedIn: true)
+
+    // MARK: The library
+
+    static func useHere(device: UUID) -> ServerCall {
+        ServerCall(path: "rest/v1/rpc/use_here", body: ["device": .text(device.uuidString.lowercased())], isSignedIn: true)
+    }
+
+    /// nil as data: the part is taken away.
+    static func save(_ parts: [(name: String, data: String?)], device: UUID) -> ServerCall {
+        ServerCall(path: "rest/v1/rpc/save_parts", body: [
+            "device": .text(device.uuidString.lowercased()),
+            "parts": .list(parts.map { ["name": .text($0.name), "data": $0.data.map(Value.text) ?? Value.null] }),
+        ], isSignedIn: true)
+    }
+
+    /// The server gives at most this many rows at once.
+    static let rowsAtOnce = 1000
+
+    static func partNames(from start: Int) -> ServerCall {
+        ServerCall(method: "GET", path: "rest/v1/library_parts",
+                   query: [URLQueryItem(name: "select", value: "name"), URLQueryItem(name: "order", value: "name"),
+                           URLQueryItem(name: "limit", value: String(rowsAtOnce)), URLQueryItem(name: "offset", value: String(start))],
+                   isSignedIn: true)
+    }
+
+    static func parts(_ names: [String]) -> ServerCall {
+        let list = names.map { "\"\($0)\"" }.joined(separator: ",")
+        return ServerCall(method: "GET", path: "rest/v1/library_parts",
+                          query: [URLQueryItem(name: "select", value: "name,data"), URLQueryItem(name: "name", value: "in.(\(list))")],
+                          isSignedIn: true)
+    }
+
+    /// Which iPhone saves, and when it last did.
+    static let library = ServerCall(method: "GET", path: "rest/v1/libraries",
+                                    query: [URLQueryItem(name: "select", value: "device,saved_at")], isSignedIn: true)
+}

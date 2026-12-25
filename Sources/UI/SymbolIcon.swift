@@ -45,6 +45,9 @@ enum AppSymbol {
     // The own profile and the first start (0.53.0).
     static let person = "person.fill"
     static let backup = "clock.arrow.circlepath"
+    // The account (0.54.0).
+    static let show = "eye"
+    static let hide = "eye.slash"
 }
 
 /// A system icon whose DRAWN part is exactly `width` wide and sits in the middle of the view

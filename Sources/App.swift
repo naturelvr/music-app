@@ -54,6 +54,10 @@ final class AppModel {
     private(set) lazy var lyrics = LyricsService(metrics: metrics)
     private(set) lazy var recommendations = PlaylistRecommendations(
         radio: YTMusicRadio(), history: history, likes: likes, playlists: playlists, metrics: metrics)
+    /// Saves the library to the account (0.54.0).
+    private(set) lazy var keeper = LibraryKeeper(
+        backup: Backup(playlists: playlists, likes: likes, collections: collections, history: history, imported: imports.history),
+        metrics: metrics)
     /// Scene phase from the scene delegate, handed to SwiftUI's `scenePhase` environment
     /// (that environment value only updates by itself under the SwiftUI app lifecycle).
     let phase = ScenePhaseBox()
@@ -74,7 +78,15 @@ final class AppModel {
         self.player = player
         self.history = history
         search = SearchModel(catalog: YTMusicSearch(), metrics: metrics)
-        collections.onChange = { AppModel.shared.browse.keepSaved() }
+        collections.onChange = {
+            AppModel.shared.browse.keepSaved()
+            AppModel.shared.keeper.changed(.collections)
+        }
+        likes.onChange = { AppModel.shared.keeper.changed(.liked) }
+        playlists.onChange = { AppModel.shared.keeper.changed(.playlists) }
+        history.onChange = { AppModel.shared.keeper.changed(.history, .plays) }
+        imports.history.onChange = { AppModel.shared.keeper.changed(.imported) }
+        Profile.shared.onChange = { AppModel.shared.keeper.changed(.profile) }
         player.taste = AutoplayTaste(history: history, likes: likes, imported: { AppModel.shared.imports.history })
         decideFirstStart()
     }
@@ -99,6 +111,25 @@ final class AppModel {
         decideFirstStart()
     }
 
+    /// Signed out (0.54.0): everything of this person's leaves the phone. Songs kept in the cache are nobody's.
+    func removeEverything() async {
+        player.removeEverything()
+        await imports.removeAll()
+        likes.removeAll()
+        playlists.clearAll()
+        collections.removeAll()
+        recents.removeAll()
+        await history.removeAll()
+        mixes.removeAll()
+        stats.removeAll()
+        Profile.shared.removeAll()
+        BackupSettings.removeAll()
+        WeeklyBackup.shared.turnOff()
+        UserDefaults.standard.removeObject(forKey: Backup.lastExportKey)
+        await SavedPages.shared.removeAll(except: [])
+        metrics.recordQueueEvent("Signed out: the library left the phone")
+    }
+
     /// The weekly backup (0.44.0), a little after the app was opened, when the start is done.
     func backUpLater() {
         guard WeeklyBackup.shared.isOn else { return }
@@ -113,7 +144,7 @@ final class AppModel {
     /// Debug report: what each file did at launch.
     var filesLine: String {
         "Files at launch: liked \(likes.loadNote); history \(history.loadNote); playlists \(playlists.loadNote); "
-            + "Library \(collections.loadNote); recent searches \(recents.loadNote); profile \(Profile.shared.loadNote); weekly backup \(WeeklyBackup.shared.isOn ? WeeklyBackup.shared.note : "off")"
+            + "Library \(collections.loadNote); recent searches \(recents.loadNote); profile \(Profile.shared.loadNote); account \(Account.shared.loadNote), saved \(keeper.loadNote); weekly backup \(WeeklyBackup.shared.isOn ? WeeklyBackup.shared.note : "off")"
     }
 }
 
@@ -139,6 +170,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         AppModel.shared.phase.value = .active
         AppModel.shared.loadWaitingFiles()
+        Account.shared.appBecameActive()
+        AppModel.shared.keeper.appBecameActive()
         AppModel.shared.browse.keepSaved()
         AppModel.shared.backUpLater()
         AppModel.shared.player.appBecameActive()
@@ -156,6 +189,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         AppModel.shared.phase.value = .background
         AppModel.shared.player.appMovedToBackground()
         AppModel.shared.imports.appMovedToBackground()
+        AppModel.shared.keeper.appMovedToBackground()
     }
 }
 

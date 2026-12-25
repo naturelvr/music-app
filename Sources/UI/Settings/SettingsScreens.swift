@@ -91,10 +91,10 @@ struct SettingsScreen: View {
         .task { await services.stats.refresh() }
     }
 
-    /// The own name and photo (0.53.0): a tap opens their card.
+    /// The own name and photo (0.53.0) and the email (0.54.0): a tap opens the account.
     private var profile: some View {
         let name = Profile.shared.name
-        return Button { services.sheets.openProfile() } label: {
+        return Button { onOpen(.account) } label: {
             VStack(spacing: 0) {
                 ProfilePicture(size: S.Avatar.size, letterSize: S.Avatar.letterSize)
                     .accessibilityHidden(true)
@@ -104,9 +104,11 @@ struct SettingsScreen: View {
                     .lineLimit(1)
                     .frame(height: S.Avatar.nameLineHeight)
                     .padding(.top, S.Avatar.nameGap)
-                Text(name == nil ? ProfileStrings.addNameSub : ProfileStrings.edit)
+                Text(Account.shared.person?.email ?? "")
                     .font(.system(size: S.Avatar.captionSize))
                     .foregroundStyle(C.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                     .padding(.top, S.Avatar.captionGap)
             }
             .contentShape(.rect)

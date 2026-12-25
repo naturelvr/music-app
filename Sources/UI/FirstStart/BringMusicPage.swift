@@ -6,7 +6,8 @@ struct BringMusicPage: View {
     let services: PageServices
     let backup: Backup
     let onFinish: () -> Void
-    let onBack: () -> Void
+    /// nil: Google gave the name, so this is the first page.
+    var onBack: (() -> Void)?
 
     @State private var isPicking = false
     @State private var isBusy = false
@@ -49,7 +50,7 @@ struct BringMusicPage: View {
             WideButton(title: hasMusic ? FirstStartStrings.done : FirstStartStrings.empty, isQuiet: !hasMusic, action: onFinish)
                 .disabled(isBusy)
                 .offset(y: WideButton.top)
-            PageBackButton(action: onBack)
+            if let onBack { PageBackButton(action: onBack) }
         }
         .firstStartPage()
     }

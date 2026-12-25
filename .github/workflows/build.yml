@@ -50,7 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: first, ref: test/first-start, tests: "FirstTests/testFirst FirstTests/testSkip FirstTests/testBring StatsTests/testStats" }
+          - { name: account, ref: test/accounts, tests: "AccountTests/testAccount AccountTests/testUpdate AccountTests/testGoogle AccountTests/testSkip" }
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ matrix.ref }}" }
@@ -86,7 +86,8 @@ jobs:
           echo "D=$D" >> "$GITHUB_ENV"
           xcrun simctl boot "$D" &
           xcodebuild build-for-testing -project MusicApp.xcodeproj -scheme QueueTest -sdk iphonesimulator \
-            -destination "id=$D" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES > out/build.log 2>&1 || { grep -E "error:" out/build.log | sort -u | head -60; exit 1; }
+            -destination "id=$D" -derivedDataPath build CODE_SIGN_IDENTITY="-" ONLY_ACTIVE_ARCH=YES \
+            VELA_SERVER_URL=http://127.0.0.1:8787 VELA_SERVER_KEY=sb_publishable_test VELA_GOOGLE_ID=123-test.apps.googleusercontent.com > out/build.log 2>&1 || { grep -E "error:" out/build.log | sort -u | head -60; exit 1; }
           grep -E "warning:" out/build.log | sort -u | head -30 || true
           xcrun simctl bootstatus "$D" > /dev/null
 
@@ -118,7 +119,13 @@ jobs:
           bash Tools/Test/files.sh "$D" Resources/TestMedia/vela-backup.json || true
           for T in ${{ matrix.tests }}; do
             W=${T#*/test}; O="out/$W"; mkdir -p "$O"
-            case "$T" in FirstTests*) xcrun simctl uninstall "$D" com.naturelvr.musicapp || true;; esac
+            C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data 2>/dev/null || true)
+            case "$W" in
+              # The library of the test before, as if it came from 0.53.0.
+              Update) xcrun simctl terminate "$D" com.naturelvr.musicapp || true; ls "$C/Library/Application Support"; rm -f "$C/Library/Application Support"/account*;;
+              *) xcrun simctl uninstall "$D" com.naturelvr.musicapp || true;;
+            esac
+            pkill -f server.py || true; python3 -u Tools/Test/server.py 8787 > "$O/server.log" 2>&1 &
             printf %s "https://open.spotify.com/playlist/6qI2GFUaf3GCeecJ3huGxB" | xcrun simctl pbcopy "$D" || true
             echo "copied: $(xcrun simctl pbpaste "$D" || true)"
             net
@@ -126,10 +133,11 @@ jobs:
             xcrun simctl io "$D" recordVideo --codec h264 --force "$O/video.mov" > /dev/null 2>&1 & V=$!
             watch "$O" & L=$!
             xcodebuild test-without-building -project MusicApp.xcodeproj -scheme QueueTest -destination "id=$D" -derivedDataPath build \
-              -only-testing:"QueueUITests/$T" -resultBundlePath "$RUNNER_TEMP/$W.xcresult" CODE_SIGNING_ALLOWED=NO > "$O/test.log" 2>&1 || true
+              -only-testing:"QueueUITests/$T" -resultBundlePath "$RUNNER_TEMP/$W.xcresult" > "$O/test.log" 2>&1 || true
             kill -INT $V || true; wait $V || true; kill $L $A 2>/dev/null || true
             echo "=== $W"; grep -a -E "Test Case|error:|RESULT" "$O/test.log" | cut -c1-260 || true
             C=$(xcrun simctl get_app_container "$D" com.naturelvr.musicapp data || true)
+            ls -l "$C/Library/Application Support" > "$O/files.txt" || true; cat "$O/server.log" | cut -c1-220 | tail -150 || true
             mv "$C"/Documents/*.png "$O/" 2>/dev/null || true
             mv "$C/Documents/queuetest.txt" "$O/" && cut -c1-400 "$O/queuetest.txt" | grep -v "MAIN stood" || true
             xcrun swift-demangle --compact < "$O/queuetest.txt" > "$O/named.txt" || true

@@ -101,6 +101,17 @@ final class PlayLog: Sendable {
         }
     }
 
+    /// Signed out (0.54.0).
+    func removeAll() async {
+        let url = fileURL
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queue.async {
+                try? FileManager.default.removeItem(at: url)
+                continuation.resume()
+            }
+        }
+    }
+
     /// Debug screen: how many plays are logged (read off the main thread).
     func count() async -> Int {
         let url = fileURL

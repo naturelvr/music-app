@@ -22,7 +22,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.53.0"
+    MARKETING_VERSION: "0.54.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -43,6 +43,11 @@ targets:
         UIBackgroundModes: [audio]
         # The app's own movements (lyrics, covers) at 120 Hz; scrolling has it anyway (0.48.0).
         CADisableMinimumFrameDurationOnPhone: true
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        # The account's server and Google sign-in (0.54.0, Server/SETUP.md): filled in by the build.
+        VelaServerURL: $(VELA_SERVER_URL)
+        VelaServerKey: $(VELA_SERVER_KEY)
+        VelaGoogleID: $(VELA_GOOGLE_ID)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.naturelvr.musicapp
@@ -57,6 +62,9 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        VELA_SERVER_URL: ""
+        VELA_SERVER_KEY: ""
+        VELA_GOOGLE_ID: ""
         DEAD_CODE_STRIPPING: YES
 
   QueueUITests:

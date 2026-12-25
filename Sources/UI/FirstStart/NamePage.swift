@@ -4,7 +4,8 @@ import UIKit
 /// "What's your name?": the name and photo, both can be skipped (0.53.0).
 struct NamePage: View {
     let onNext: () -> Void
-    let onBack: () -> Void
+    /// nil: the first page of a new account.
+    var onBack: (() -> Void)?
 
     @State private var name = Profile.shared.name ?? ""
     @State private var draft = ProfilePicture.Draft.saved
@@ -16,7 +17,7 @@ struct NamePage: View {
     }
 
     private var buttonTop: CGFloat {
-        keyboardTop.map { $0 - WideButton.keyboardGap - WideButton.height } ?? WideButton.top
+        WideButton.top(over: keyboardTop)
     }
 
     var body: some View {
@@ -49,37 +50,28 @@ struct NamePage: View {
                 .offset(y: 367)
             WideButton(title: FirstStartStrings.next, isOn: canGoOn, action: goOn)
                 .offset(y: buttonTop)
-            PageBackButton {
-                Self.closeKeyboard()
-                onBack()
+            if let onBack {
+                PageBackButton {
+                    Keyboard.close()
+                    onBack()
+                }
             }
             SkipButton {
-                Self.closeKeyboard()
+                Keyboard.close()
                 onNext()
             }
         }
         .firstStartPage()
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-            let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25
-            withAnimation(.easeOut(duration: duration)) {
-                keyboardTop = frame.minY < HomeValues.canvasHeight ? frame.minY : nil
-            }
-        }
+        .followsKeyboard($keyboardTop)
     }
 
     private func goOn() {
         guard canGoOn else { return }
-        Self.closeKeyboard()
+        Keyboard.close()
         Profile.shared.update(name: name, photo: data.map(Profile.PhotoChange.new) ?? .keep)
         // Saved: a second time Continue keeps the photo.
         data = nil
         draft = .saved
         onNext()
-    }
-
-    /// It would stay over the next page.
-    private static func closeKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
