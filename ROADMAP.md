@@ -269,7 +269,7 @@ Proposal: the IPA is encrypted before it is uploaded, and the server's address a
 3. **Empty pages** with a title, a line and one button: Home (Pick artists), Library (Import music), Your listening (Import your history);
    Search has only the text.
 
-**0.54.0: accounts.** All 19 points decided by Nikola on 25 Dec, one by one, each with options. After 0.53.0. The rule over all of
+**0.54.0: accounts.** All points decided by Nikola on 25 Dec, one by one, each with options. After 0.53.0. The rule over all of
 them: Vela stays premium, clean and minimal, without bloat.
 
 Decided before that: Vela can't be used without an account; anyone with the IPA can sign up, no invite codes; Google **and** email. Sign in
@@ -282,8 +282,15 @@ Screens
 2. After signing up with Google the name page is skipped; name and photo come from Google and can be changed in Settings.
 3. After signing in: photo, "Hi, name" and a thin bar while the library loads, no counts.
 4. In Settings the email stands under the name instead of "Edit profile" and opens the Account page. No new row.
-5. Account page: short rows: Name and photo, Email, Change password (email accounts only), Saved; below them Sign out, Delete account.
+5. Account page: short rows: Name and photo, Email, Google, Change password (email accounts only), Saved; below them Sign out, Delete account.
 6. An iPhone that already has music sees once on Welcome: "Vela now needs an account. Your library stays and is saved to it."
+
+Added by Nikola after the final boards ("You need to be able to change your email", and Google sign-in for an account):
+- **Changing the email:** the Email row opens "New email". One code to the new address, then it counts; the old address gets a message.
+  (Not chosen: codes to both addresses.)
+- **Google row:** connects any Google account, also one with a different address. Tapping it again disconnects it, with a question, if there
+  is a password. An account made with Google can switch to another Google account. The same address on both is
+  [connected by itself](https://supabase.com/docs/guides/auth/identities).
 
 Saving
 7. Saved: playlists with covers, Liked Songs, saved artists and albums, listening history, settings, name and photo. Not the queue, recent
