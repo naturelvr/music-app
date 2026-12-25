@@ -1,25 +1,27 @@
 # Setting up Vela's server (0.54.0)
 
-Done once, by Nikola. About four websites, no payment card needed for what Vela uses. Passwords and the two secrets below go only into
-these websites and a password manager: never into the chat, a file or GitHub, except where a step says GitHub.
+Done once, when 0.54.0 is built. No payment card needed for what Vela uses. Passwords go only into these websites and a password manager:
+never into the chat, a file or GitHub.
 
 ## 1. The server (Supabase)
-1. Make an account on [supabase.com](https://supabase.com/dashboard) and a new project: name `vela`, a region in Europe, plan Free. It asks
-   for a database password: save it in the password manager, Vela doesn't need it.
-2. **SQL Editor** > new query > paste all of [vela.sql](vela.sql) > Run. It should say it succeeded.
-3. **Authentication > URL Configuration:** Site URL `vela://signed-in`, and add the same address under Redirect URLs.
-4. **Authentication > Sign In / Providers > Email:** on, Confirm email on, at least 8 characters for a password, a code of 6 digits,
+Claude does this through the Supabase connection: the free project `vela` in Europe, and [vela.sql](vela.sql) in it. Then Nikola, on
+[supabase.com](https://supabase.com/dashboard):
+1. **Authentication > Sign In / Providers > Email:** on, Confirm email on, at least 8 characters for a password, a code of 6 digits,
    **Secure email change off** (one code, to the new address).
-5. On the same page turn on **manual linking**, so an account can connect Google later.
+2. On the same page turn on **manual linking**, so an account can connect Google later.
+
+No redirect addresses are needed: the mails carry codes, and Google answers the app itself.
 
 ## 2. Google sign-in
+Vela opens Google's page itself, so the pop-up says "google.com". There is no client secret.
 1. Make a project named `Vela` on [Google Cloud](https://console.cloud.google.com), then open
    [Google Auth Platform](https://console.cloud.google.com/auth/overview): app name `Vela`, audience **External**.
 2. **Data Access:** only `openid`, `userinfo.email` and `userinfo.profile`. Anything more and Google wants to check the app.
-3. **Audience > Publish app.** If the button is greyed out, leave it: with only those three, everybody can sign in anyway.
-4. **Clients > Create client > Web application.** Under Authorized redirect URIs paste the callback address that Supabase shows on
-   **Authentication > Sign In / Providers > Google**.
-5. Copy the Client ID and Client Secret into that same Supabase page and turn Google on.
+3. **Audience:** leave it on **Testing**, don't publish. Then Google's page can say "Vela" without a check, and with only those three
+   everybody can sign in, without a warning and without being on a list.
+4. **Clients > Create client > iOS**, Bundle ID `com.naturelvr.musicapp`. Copy the Client ID.
+5. Supabase, **Authentication > Sign In / Providers > Google:** on, and paste it under **Client IDs**. Leave "Skip nonce check" off: Vela sends
+   one.
 
 ## 3. The mail address that sends the codes
 1. Make a new Gmail address just for Vela and turn on 2-Step Verification for it.
@@ -32,10 +34,11 @@ these websites and a password manager: never into the chat, a file or GitHub, ex
 
 ## 4. Tell the build where the server is
 From Supabase's **Project Settings**, the project's address and the **publishable** key (`sb_publishable_…`, never the secret one). In a
-terminal, each command asks for its value:
+terminal, each command asks for its value (the last one is the Client ID from step 2.4):
 
     gh secret set VELA_SERVER_URL -R naturelvr/music-app
     gh secret set VELA_SERVER_KEY -R naturelvr/music-app
+    gh secret set VELA_GOOGLE_ID -R naturelvr/music-app
 
 ## Later
 - **Close sign-up:** Supabase, Authentication, "Allow new users to sign up" off. Who has an account can still sign in.
