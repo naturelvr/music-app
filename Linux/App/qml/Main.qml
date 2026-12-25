@@ -1,5 +1,6 @@
 import QtQuick
 import VelaWindow
+import QtQuick.Effects
 
 Window {
     id: window
@@ -18,15 +19,36 @@ Window {
 
     // MARK: The pages, as steps to go back and forward on
 
-    property var steps: ["search"]
     property int step: 0
-    readonly property string page: steps[step]
-    function show(page) {
+    property string page: "home"
+    function show(page, id, known) {
         big.close()
-        if (page === window.page) return
-        steps = [...steps.slice(0, step + 1), page]
-        step += 1
+        closePanels()
+        const now = steps.get(step)
+        if (now.page === page && now.key === id) return
+        if (steps.count > step + 1) steps.remove(step + 1, steps.count - step - 1)
+        steps.append({ page: page, key: id, title: known.title ?? "", covers: (known.covers ?? []).join("\n") })
+        go(step + 1)
     }
+    function go(to) {
+        closePanels()
+        step = to
+        page = steps.get(to).page
+    }
+    function closePanels() {
+        search.close()
+        settings.close()
+    }
+    /// One of the places at the side. Search and Settings lie over the page.
+    function choose(place) {
+        if (place !== "search" && place !== "settings") return show(place, "", {})
+        const panel = place === "search" ? search : settings, wasOpen = panel.isOpen
+        closePanels()
+        if (!wasOpen) panel.open()
+    }
+    ListModel { id: steps; ListElement { page: "home"; key: ""; title: ""; covers: "" } }
+    Connections { target: Pop; function onWent(kind, id, known) { window.show(kind, id, known) } }
+    Connections { target: vela; function onMessage(m) { if (m.type === "copy") vela.copy(m.text) } }
     function grow() { isFull ? showNormal() : showMaximized() }
 
     property bool isQueueOpen: false
@@ -35,10 +57,14 @@ Window {
         id: stage
         anchors.fill: parent
 
+        // Stays sharp at the edge while the rest is blurred.
+        Rectangle { anchors.fill: parent; radius: window.corner; color: "black"; visible: frame.visible }
         Item {
             id: frame
             anchors.fill: parent
             visible: !big.isCovering
+            layer.enabled: settings.visible
+            layer.effect: MultiEffect { autoPaddingEnabled: false; blurEnabled: true; blur: 0.5 * settings.opacity; blurMax: 24 }
             Rectangle { anchors.fill: parent; radius: window.corner; color: "black" }
 
             // No title bar: the strip at the top moves the window.
@@ -60,8 +86,27 @@ Window {
                 Behavior on space { enabled: frame.visible; NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0.9, 0.3, 1, 1, 1] } }
                 clip: true
                 Rectangle { anchors.fill: parent; color: "#121416" }
-                SearchPage { id: search; anchors.fill: parent; visible: window.page === "search" }
-                LaterPage { anchors.fill: parent; page: window.page; visible: window.page !== "search" }
+                // The pages near this one stay as they were left.
+                Repeater {
+                    model: steps
+                    Loader {
+                        id: place
+                        required property int index
+                        required property string page
+                        required property string key
+                        required property string title
+                        required property string covers
+                        readonly property var known: ({ title: title, covers: covers ? covers.split("\n") : [] })
+                        anchors.fill: parent
+                        visible: index === window.step
+                        active: Math.abs(index - window.step) <= 5
+                        Component.onCompleted: {
+                            if (page === "artist") setSource("ArtistPage.qml", { page: key, known: known })
+                            else if (page === "album" || page === "playlist") setSource("ListPage.qml", { kind: page, page: key, known: known })
+                            else setSource("LaterPage.qml", { page: page })
+                        }
+                    }
+                }
                 // The frame's black over the corners.
                 Rectangle { anchors.fill: parent; anchors.margins: -20; radius: 34; color: "transparent"; border.width: 20; border.color: "black" }
             }
@@ -76,8 +121,8 @@ Window {
             }
 
             component Arrow: IconButton { y: 5; width: 28; height: 28; size: 8.7; ratio: 0.563; colour: "#f4f6f7"; hoverBack: "#1affffff" }
-            Arrow { x: 75; icon: "back"; label: "Back"; enabled: window.step > 0; opacity: enabled ? 1 : 0.28; onClicked: window.step -= 1 }
-            Arrow { x: 103; icon: "forward"; label: "Forward"; enabled: window.step < window.steps.length - 1; opacity: enabled ? 1 : 0.28; onClicked: window.step += 1 }
+            Arrow { x: 75; icon: "back"; label: "Back"; enabled: window.step > 0; opacity: enabled ? 1 : 0.28; onClicked: window.go(window.step - 1) }
+            Arrow { x: 103; icon: "forward"; label: "Forward"; enabled: window.step < steps.count - 1; opacity: enabled ? 1 : 0.28; onClicked: window.go(window.step + 1) }
             component Frame: IconButton { y: 5; width: 28; height: 28; colour: "#f4f6f7"; hoverBack: "#1affffff" }
             Frame { x: parent.width - 74; icon: "line"; size: 12; label: "Minimise"; onClicked: window.showMinimized() }
             Frame { x: parent.width - 38; icon: "cross"; size: 11; label: "Close"; onClicked: window.close() }
@@ -87,20 +132,37 @@ Window {
                 y: parent.height - 72
                 width: parent.width - 74
                 isQueueOpen: window.isQueueOpen
-                onOpened: big.open()
+                onOpened: {
+                    window.closePanels()
+                    big.open()
+                }
                 onQueuePressed: window.isQueueOpen = !window.isQueueOpen
             }
-            Side { height: parent.height; page: window.page; onChosen: page => window.show(page) }
+            Side {
+                height: parent.height
+                page: settings.isOpen ? "settings" : search.isOpen ? "search" : ["artist", "album", "playlist"].includes(window.page) ? "" : window.page
+                onChosen: page => window.choose(page)
+            }
         }
+        SearchBox { id: search; anchors.fill: parent }
+        SettingsPanel { id: settings; anchors.fill: parent }
 
         BigPlayer { id: big; width: parent.width; height: parent.height; corner: window.corner }
     }
     PopMenu { id: menu; anchors.fill: parent; behind: stage }
+    SmallMenu { id: small; anchors.fill: parent }
 
-    // Lies over everything and only watches: a press next to the search field ends typing.
+    // Lies over everything and only watches: a press next to the field ends typing.
+    readonly property bool isTyping: activeFocusItem instanceof TextInput
     Item {
         anchors.fill: parent
-        PointHandler { onActiveChanged: if (active) search.pressed(point.scenePosition) }
+        PointHandler {
+            onActiveChanged: {
+                if (!active || !window.isTyping) return
+                const field = window.activeFocusItem
+                if (!field.contains(field.mapFromItem(null, point.scenePosition))) field.focus = false
+            }
+        }
     }
 
     // The edges make the window bigger and smaller.
@@ -123,10 +185,20 @@ Window {
         }
     }
 
-    Shortcut { sequence: "Space"; enabled: !search.isTyping || big.isOpen; onActivated: Now.toggle() }
+    Shortcut { sequence: "Space"; enabled: !window.isTyping; onActivated: Now.toggle() }
     // One press, one jump: held down it would run through the song in a second.
-    Shortcut { sequence: "Left"; autoRepeat: false; enabled: !search.isTyping || big.isOpen; onActivated: Now.jump(-5) }
-    Shortcut { sequence: "Right"; autoRepeat: false; enabled: !search.isTyping || big.isOpen; onActivated: Now.jump(5) }
-    Shortcut { sequence: "Escape"; enabled: menu.isOpen || big.isOpen; onActivated: menu.isOpen ? menu.close() : big.close() }
-    Component.onCompleted: search.start()
+    Shortcut { sequence: "Left"; autoRepeat: false; enabled: !window.isTyping; onActivated: Now.jump(-5) }
+    Shortcut { sequence: "Right"; autoRepeat: false; enabled: !window.isTyping; onActivated: Now.jump(5) }
+    Shortcut {
+        sequence: "Escape"
+        enabled: menu.isOpen || small.isOpen || big.isOpen || search.isOpen || settings.isOpen
+        onActivated: {
+            if (menu.isOpen) menu.close()
+            else if (small.isOpen) small.close()
+            else if (big.isOpen) big.close()
+            else window.closePanels()
+        }
+    }
+    // Without an account everything begins with the search.
+    Component.onCompleted: search.open()
 }

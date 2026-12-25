@@ -25,8 +25,28 @@ void vela_start(const VelaHost *host, const char *folder, double scale);
 void vela_stop(void);
 
 void vela_search(const char *text);
-/// A song from the list.
+/// Something was opened from Search: it goes to the top of what was opened last. `kind`: song, artist, album, playlist.
+void vela_opened(const char *kind, const char *id);
+/// Out of what was opened last; empty: all of it.
+void vela_forget(const char *id);
+
+/// Asks for the message "page", or "pageFailed", with the name "<kind>:<id>". `id` can be "song:" and a song's:
+/// its artist or album.
+void vela_open(const char *kind, const char *id);
+/// The rest of an artist's "albums" or "singles": the message "pageReleases".
+void vela_more(const char *artist, const char *group);
+/// Asks for the message "copy" with the address.
+void vela_copy_link(const char *kind, const char *id);
+
+// Songs are named by their video IDs; the window has shown them all before. Several: one a line.
+
+/// One song; similar ones follow.
 void vela_play(const char *videoID);
+/// `place`: the song to begin with, -1: any. `shuffles`: 1, 0, or -1 for as it was.
+void vela_play_list(const char *videoIDs, int32_t place, int32_t shuffles);
+/// Add to Queue.
+void vela_add(const char *videoIDs);
+void vela_add_page(const char *kind, const char *id);
 void vela_toggle(void);
 void vela_next(void);
 void vela_previous(void);
@@ -50,6 +70,11 @@ void vela_mute(void);
 /// Asks for the message "outputs".
 void vela_outputs(void);
 void vela_output(const char *name);
+
+/// "autoplay" and "evenVolume": "true" or "false"; "accent": "#0091ff". The message "settings" follows.
+void vela_set(const char *name, const char *value);
+/// Asks for the message "storage"; 1 empties it first.
+void vela_storage(int32_t clears);
 
 /// From the main thread: when `vela_main_handle` can be read, `vela_main_run` runs what Swift wants done there.
 int32_t vela_main_handle(void);

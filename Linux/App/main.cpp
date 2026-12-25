@@ -5,6 +5,7 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkDiskCache>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QScreen>
@@ -14,7 +15,19 @@
 #include <cstring>
 
 // Four songs: the one that plays, the one before, the next one, and one to spare; each with its blurred copy.
-static constexpr int keptPictures = 8;
+// And the cover of the last page, for its colour.
+static constexpr int keptPictures = 9;
+static constexpr qint64 keptCovers = 200'000'000;
+
+QNetworkAccessManager *Covers::create(QObject *parent)
+{
+    auto *manager = new QNetworkAccessManager(parent);
+    auto *cache = new QNetworkDiskCache(manager);
+    cache->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/vela/covers");
+    cache->setMaximumCacheSize(keptCovers);
+    manager->setCache(cache);
+    return manager;
+}
 
 void Pictures::keep(const QString &name, QImage image)
 {
@@ -92,17 +105,22 @@ int main(int argc, char **argv)
     const QString text = font(apple, "SF-Pro-Text-Regular.otf");
     const QString title = font(apple, "SF-Pro-Display-Semibold.otf");
     for (const char *heavier : {"SF-Pro-Text-Semibold.otf", "SF-Pro-Display-Bold.otf"}) font(apple, heavier);
+    // The pages use the font whose weight and shape can be set freely.
+    const QString page = font(apple, "SF-Pro.ttf");
     const bool hasIcons = QDir(apple + "/icons").exists("play.svg");
 
     Pictures pictures;
     // Never deleted: Swift's threads may still speak to it while the app closes.
     auto *vela = new Vela(pictures);
 
+    // Outlives the engine that uses it.
+    Covers covers;
     QQmlApplicationEngine engine;
+    engine.setNetworkAccessManagerFactory(&covers);
     engine.addImageProvider("vela", new PictureProvider(pictures));
     engine.rootContext()->setContextProperty("vela", vela);
     engine.rootContext()->setContextProperty("look", QVariantMap{
-        {"text", text}, {"title", title},
+        {"text", text}, {"title", title}, {"page", page}, {"varies", page == "SF Pro"}, {"version", VELA_VERSION},
         {"icons", hasIcons ? "file://" + apple + "/icons/" : QStringLiteral("qrc:/qt/qml/VelaWindow/App/icons/")}});
 
     const VelaHost host = vela->host();

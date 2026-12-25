@@ -33,25 +33,24 @@ extension URL {
     }
 }
 
-/// Small things kept between starts.
+/// Small things kept between starts. Only used from the engine.
 final class Kept: @unchecked Sendable {
-    private struct Values: Codable { var volume = 1.0 }
+    /// What is missing was never changed.
+    struct Values: Codable, Equatable {
+        var volume: Double?
+        var autoplay: Bool?
+        var evenVolume: Bool?
+        /// "#0091ff"
+        var accent: String?
+    }
     private let file: URL
-    private var values: Values
+    var values: Values {
+        didSet { if values != oldValue { try? JSONEncoder().encode(values).write(to: file, options: .atomic) } }
+    }
 
     init(folder: URL) {
         file = folder.appending(path: "window.json")
         values = (try? JSONDecoder().decode(Values.self, from: Data(contentsOf: file))) ?? Values()
-    }
-
-    /// Only used from the engine.
-    var volume: Double {
-        get { values.volume }
-        set {
-            guard newValue != values.volume else { return }
-            values.volume = newValue
-            try? JSONEncoder().encode(values).write(to: file, options: .atomic)
-        }
     }
 }
 
@@ -74,9 +73,10 @@ enum Log {
     }
 }
 
-/// The two texts `YTMusicBrowse` asks for (`Sources/UI/ArtistStrings.swift`). No artist pages in the trial, so they
-/// are never shown.
+/// The texts of pages that don't open (`Sources/UI/ArtistStrings.swift`).
 enum ArtistStrings {
     static let offline = "No internet connection."
     static let loadFailed = "Couldn’t load this page."
+    static let noAlbum = "This song has no album on YouTube Music."
+    static let noArtist = "This song has no artist page on YouTube Music."
 }

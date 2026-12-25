@@ -1,8 +1,12 @@
 #pragma once
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QHash>
 #include <QImage>
 #include <QMutex>
+#include <QNetworkAccessManager>
 #include <QObject>
+#include <QQmlNetworkAccessManagerFactory>
 #include <QQuickImageProvider>
 #include <QStringList>
 #include <QVariantMap>
@@ -29,6 +33,12 @@ private:
     Pictures &pictures;
 };
 
+/// Covers from the internet are kept on the disk, in `~/.cache/vela/covers` (`Storage` in Swift sizes and empties it).
+class Covers : public QQmlNetworkAccessManagerFactory {
+public:
+    QNetworkAccessManager *create(QObject *parent) override;
+};
+
 /// Carries what the window does to Swift, and what Swift says to the window.
 class Vela : public QObject {
     Q_OBJECT
@@ -37,7 +47,18 @@ public:
     VelaHost host();
 
     Q_INVOKABLE void search(const QString &text) { vela_search(text.toUtf8().constData()); }
+    Q_INVOKABLE void opened(const QString &kind, const QString &id) { vela_opened(kind.toUtf8().constData(), id.toUtf8().constData()); }
+    Q_INVOKABLE void forget(const QString &id) { vela_forget(id.toUtf8().constData()); }
+    Q_INVOKABLE void open(const QString &kind, const QString &id) { vela_open(kind.toUtf8().constData(), id.toUtf8().constData()); }
+    Q_INVOKABLE void more(const QString &artist, const QString &group) { vela_more(artist.toUtf8().constData(), group.toUtf8().constData()); }
+    Q_INVOKABLE void copyLink(const QString &kind, const QString &id) { vela_copy_link(kind.toUtf8().constData(), id.toUtf8().constData()); }
+    Q_INVOKABLE void copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
     Q_INVOKABLE void play(const QString &id) { vela_play(id.toUtf8().constData()); }
+    Q_INVOKABLE void playList(const QStringList &ids, int place, int shuffles) { vela_play_list(ids.join('\n').toUtf8().constData(), place, shuffles); }
+    Q_INVOKABLE void add(const QStringList &ids) { vela_add(ids.join('\n').toUtf8().constData()); }
+    Q_INVOKABLE void addPage(const QString &kind, const QString &id) { vela_add_page(kind.toUtf8().constData(), id.toUtf8().constData()); }
+    Q_INVOKABLE void set(const QString &name, const QString &value) { vela_set(name.toUtf8().constData(), value.toUtf8().constData()); }
+    Q_INVOKABLE void storage(bool clears) { vela_storage(clears); }
     Q_INVOKABLE void toggle() { vela_toggle(); }
     Q_INVOKABLE void next() { vela_next(); }
     Q_INVOKABLE void previous() { vela_previous(); }

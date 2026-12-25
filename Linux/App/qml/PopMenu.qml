@@ -109,7 +109,7 @@ Item {
                         name: "check"
                         ratio: 1.008
                         size: 13
-                        colour: "#0091ff"
+                        colour: Chosen.accent
                         visible: row.modelData.isChecked ?? false
                         anchors.right: parent.right
                         anchors.rightMargin: 10

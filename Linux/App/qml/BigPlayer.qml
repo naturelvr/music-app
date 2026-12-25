@@ -67,15 +67,20 @@ Item {
             property real mixed: 1
             property real corner: root.corner
             property vector2d size: Qt.vector2d(width, height)
-            property Image before: Image { cache: false }
-            property Image after: Image { cache: false }
+            // The two take turns: the picture that fades out is still there and isn't asked for again. Vela keeps only a few.
+            property Image one: Image { cache: false }
+            property Image two: Image { cache: false }
+            property bool isTwo: false
+            property Image before: isTwo ? one : two
+            property Image after: isTwo ? two : one
             fragmentShader: "../shaders/flow.frag.qsb"
             function show(song) {
                 const next = song ? "image://vela/soft-" + song : ""
                 if (String(after.source) === next) return
                 const isFirst = after.status !== Image.Ready
-                before.source = isFirst ? next : after.source
-                after.source = next
+                if (isFirst) after.source = next
+                before.source = next
+                isTwo = !isTwo
                 if (!isFirst && root.visible) blend.restart()
             }
             NumberAnimation { id: blend; target: flow; property: "mixed"; from: 0; to: 1; duration: 800 }

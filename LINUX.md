@@ -282,9 +282,28 @@ playlists, Settings, only shown. 4. Syncing.
   Qt has no glide after a swipe on Linux, so `LyricsView` adds it, and the wheel's steps too. While paused, mpv says up to 0.2 s less than where a click on
   a line jumped to (its buffer). Tried: wheel, swipe, clicking a line, also while paused, choosing an output, all kinds of lyrics, one real song.
 
+**Part 2, built on 25 Dec 2026; not tried by Nikola yet**
+- As in "Your mix" without the account: Search, artist, album and playlist pages, Settings. Laid next to the drawing at 1200 x 780. The iPhone's own reading of
+  YouTube's answers is used, unchanged. Home and Library still say "Comes with your account."; mixes and playlists are reached through Search.
+- Chosen while building, for Nikola to judge:
+  - A song's menu leaves out Go to album on an album's page and Go to artist on an artist's page.
+  - Playing starts in the order shown: sorted by title, the queue is too. What the page's search hides still plays.
+  - Opening something from Recent puts it first again. At most 20 are kept. Search always opens empty.
+  - A playlist's line shows its owner instead of a year, YouTube gives none. Over an hour it says "8 hr 2 min".
+  - Grey rows while a page loads; "Couldn't load this page. Try again" when it fails, and by itself once the internet is back.
+  - Pages gone back to are as they were left, with their place, up to five steps away.
+  - Covers are kept on the laptop too, at most 200 MB, so "Covers and lyrics" says something true. The version is 0.2.
+- Autoplay off takes similar songs that wait out of the queue. Even volume works on the song that plays, too.
+- The queue's list changes in one go when it is long: playlists can have 2,000 songs (before, every song was compared with every other).
+- Corrected: the warning about a picture that is gone ("soft-...") when the song changes with the big player open.
+- Tried in the hidden screen, imitation of YouTube: all pages and menus, sorting, searching in an album, a playlist of 250 songs that comes in parts, back and
+  forward, dragging a row of albums, copy link, slow and failing pages, every page of Settings, full screen, seven songs one after another in the big player.
+  The queue's rule: 20,000 random changes. Real YouTube, silent: one artist, one album played; no bot check.
+- Not tried: a real playlist, Even volume by ear, coming back online by itself, hours of use.
+
 **Added while building, not in the drawing, for Nikola to judge**
 - The star, the big player's three dots and the artist's small picture are left out until there is an account. The account shows a person instead of a letter.
-- Home, Library, Settings and the account say "Comes with your account." or "Not built yet."
+- Home, Library and the account say "Comes with your account."
 - A song's menu in the queue has only Play and Remove from Queue. The outputs start with "Automatic".
 - The window resizes from its edges, not smaller than 1120 x 700; a double click on the top strip fills the screen.
 - Space plays and pauses. Escape closes the menu or the big player. The wheel over the volume changes it, and the volume is remembered.

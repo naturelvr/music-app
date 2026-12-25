@@ -90,17 +90,36 @@ Item {
     signal outputsCame(var outputs)
 
     /// Changes only the rows that differ, so the list keeps its place and the rest can move.
+    /// What is the same at the start and at the end stays untouched; a long stretch in between is replaced at once.
     function showQueue(songs) {
-        for (let i = 0; i < songs.length; i++) {
-            if (i < queue.count && queue.get(i).entry === songs[i].entry) continue
-            let from = -1
-            for (let j = i + 1; j < queue.count; j++) if (queue.get(j).entry === songs[i].entry) { from = j; break }
-            const s = songs[i]
-            if (from < 0) queue.insert(i, { entry: s.entry, title: s.title, artist: s.artist, cover: s.covers[0] ?? "", spare: s.covers[1] ?? "" })
-            else if (!songs.some(z => z.entry === queue.get(i).entry)) { queue.remove(i, 1); i -= 1 }
-            else queue.move(from, i, 1)
+        const row = s => ({ entry: s.entry, title: s.title, artist: s.artist, cover: s.covers[0] ?? "", spare: s.covers[1] ?? "" })
+        const old = []
+        for (let i = 0; i < queue.count; i++) old.push(queue.get(i).entry)
+        let start = 0, end = 0
+        while (start < old.length && start < songs.length && old[start] === songs[start].entry) start += 1
+        while (end < old.length - start && end < songs.length - start && old[old.length - 1 - end] === songs[songs.length - 1 - end].entry) end += 1
+        const middle = songs.slice(start, songs.length - end), was = old.slice(start, old.length - end)
+        const stays = new Set(middle.map(s => s.entry)), here = new Set(was)
+        // Songs that only left, only came, or a short stretch that changed places.
+        if (middle.length === 0) { if (was.length) queue.remove(start, was.length); return }
+        if (was.length === 0) { queue.insert(start, middle.map(row)); return }
+        // One song that moved keeps every other row where it is.
+        const n = was.length
+        if (n === middle.length && was.every((e, i) => e === middle[(i + n - 1) % n].entry)) return queue.move(start, start + n - 1, 1)
+        if (n === middle.length && was.every((e, i) => e === middle[(i + 1) % n].entry)) return queue.move(start + n - 1, start, 1)
+        if (Math.max(was.length, middle.length) > 60) {
+            queue.remove(start, was.length)
+            queue.insert(start, middle.map(row))
+            return
         }
-        if (queue.count > songs.length) queue.remove(songs.length, queue.count - songs.length)
+        for (let i = was.length - 1; i >= 0; i--) if (!stays.has(was[i])) queue.remove(start + i, 1)
+        for (let i = 0; i < middle.length; i++) {
+            const at = start + i
+            if (!here.has(middle[i].entry)) { queue.insert(at, row(middle[i])); continue }
+            let from = at
+            while (queue.get(from).entry !== middle[i].entry) from += 1
+            if (from !== at) queue.move(from, at, 1)
+        }
     }
 
     Connections {

@@ -7,6 +7,8 @@ ShaderEffect {
     property list<string> addresses
     property real fadeStart: 1
     property vector4d corners: Qt.vector4d(0, 0, 0, 0)
+    /// What stays in view when it is cropped, across and down.
+    property vector2d anchor: Qt.vector2d(0.5, 0.5)
     readonly property bool isReady: image.status === Image.Ready
 
     readonly property vector2d size: Qt.vector2d(width, height)

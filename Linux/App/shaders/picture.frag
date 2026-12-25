@@ -8,6 +8,7 @@ layout(std140, binding = 0) uniform buf {
     float fadeStart; // share of the height; 1: no soft edge
     vec2 size;
     vec2 part;       // share of the picture that shows, across and down
+    vec2 anchor;     // what stays in view when it is cropped, 0.5: the middle
     vec4 corners;    // top left, top right, bottom right, bottom left
 };
 layout(binding = 1) uniform sampler2D source;
@@ -22,7 +23,7 @@ float inside(vec2 p) {
 }
 
 void main() {
-    vec4 colour = texture(source, (qt_TexCoord0 - 0.5) * part + 0.5);
+    vec4 colour = texture(source, qt_TexCoord0 * part + (1.0 - part) * anchor);
     float fade = fadeStart < 1.0 ? 1.0 - clamp((qt_TexCoord0.y - fadeStart) / (1.0 - fadeStart), 0.0, 1.0) : 1.0;
     fragColor = colour * (fade * inside(qt_TexCoord0 * size) * qt_Opacity);
 }

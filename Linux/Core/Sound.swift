@@ -59,6 +59,13 @@ final class Sound: @unchecked Sendable {
     func stop() { command("stop") }
     func seek(to seconds: Double) { command("seek", String(seconds), "absolute+exact") }
     func setPaused(_ isPaused: Bool) { mpv_set_property_string(mpv, "pause", isPaused ? "yes" : "no") }
+    /// Even volume: louder songs are turned down, by the iPhone app's rule. Counts for the songs that are loaded from now on.
+    var isEven = true
+    private func gain(_ link: LinkSource.Link) -> String {
+        String(format: "%.2f", isEven ? 20 * log10(Double(EvenVolume.level(loudness: link.loudness))) : 0)
+    }
+    /// For the song that plays.
+    func evenOut(_ link: LinkSource.Link) { mpv_set_property_string(mpv, "volume-gain", gain(link)) }
     /// 0...1
     func setVolume(_ level: Double) { mpv_set_property_string(mpv, "volume", String(level * 100)) }
     func quit() { command("quit") }
@@ -124,10 +131,8 @@ final class Sound: @unchecked Sendable {
     }
 
     private func load(_ link: LinkSource.Link, _ how: String) -> Int64? {
-        // Even volume, on as on the iPhone: louder songs are turned down.
-        let gain = 20 * log10(Double(EvenVolume.level(loudness: link.loudness)))
         var result = mpv_node()
-        guard command("loadfile", link.url.absoluteString, how, "-1", String(format: "volume-gain=%.2f", gain), into: &result) else { return nil }
+        guard command("loadfile", link.url.absoluteString, how, "-1", "volume-gain=" + gain(link), into: &result) else { return nil }
         defer { mpv_free_node_contents(&result) }
         guard result.format == MPV_FORMAT_NODE_MAP, let list = result.u.list?.pointee else { return nil }
         for i in 0..<Int(list.num) where String(cString: list.keys[i]!) == "playlist_entry_id" { return list.values[i].u.int64 }

@@ -82,8 +82,28 @@ enum CoverLook {
     private static let minShare = 0.01
     private static let lowColourShare = 0.1
 
-    /// Bright, with the hue of the colour that covers most of the art. Hue in degrees.
+    /// Bright, with the hue of the colour that covers most of the art.
     static func highlight(_ name: String, _ host: Host) -> Highlight? {
+        main(name, host).map { Highlight(hue: $0.h, saturation: $0.s) }
+    }
+
+    /// The colour at the top of an album's page, red, green and blue: the cover's own, as strong as drawn.
+    static func wash(_ name: String, _ host: Host) -> SIMD3<Double>? {
+        guard let colour = main(name, host) else { return nil }
+        let paper = SIMD3(18.0, 20, 22) / 255, share = 0.72
+        return paper + (rgb(h: colour.h, s: colour.s, v: min(max(colour.v, 0.45), 0.9)) * 0.62 - paper) * share
+    }
+
+    private static func rgb(h: Double, s: Double, v: Double) -> SIMD3<Double> {
+        func part(_ n: Double) -> Double {
+            let k = (n + h / 60).truncatingRemainder(dividingBy: 6)
+            return v - v * s * max(0, min(k, 4 - k, 1))
+        }
+        return SIMD3(part(5), part(3), part(1))
+    }
+
+    /// The colour that covers most of the art. Hue in degrees.
+    private static func main(_ name: String, _ host: Host) -> HighlightColour.HSB? {
         guard let pixels = host.sample(name, width: side, height: side, crops: false) else { return nil }
         var count = [Int](repeating: 0, count: 512)
         var sum = [SIMD3<Double>](repeating: .zero, count: 512)
@@ -103,9 +123,9 @@ enum CoverLook {
             .map { hsb(sum[$0] / Double(count[$0])) }
         guard let main = buckets.first else { return nil }
         // Grey art keeps its own colour. In colourful art a grey main colour borrows the hue of the most saturated one.
-        if Double(colourful) / Double(total) < lowColourShare { return Highlight(hue: main.h, saturation: main.s) }
+        if Double(colourful) / Double(total) < lowColourShare { return main }
         let source = main.s < greyLimit ? buckets.filter { $0.s >= greyLimit }.max { $0.s < $1.s } : nil
-        return Highlight(hue: (source ?? main).h, saturation: max(main.s, 0.5))
+        return HighlightColour.HSB(h: (source ?? main).h, s: max(main.s, 0.5), v: (source ?? main).v)
     }
 
     private static func hsb(_ c: SIMD3<Double>) -> HighlightColour.HSB {

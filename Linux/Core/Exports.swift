@@ -2,28 +2,127 @@ import CVela
 import Foundation
 
 // The functions of `VelaCore.h`. `vela_start` comes first and from the main thread, so nothing races for `engine`.
-nonisolated(unsafe) private var engine: Engine?
+nonisolated(unsafe) private var vela: (engine: Engine, desk: Desk, pages: Pages, book: SongBook, host: Host)?
 
-private func tell(_ input: Engine.Input) { engine?.inputs.yield(input) }
+private func tell(_ input: Engine.Input) { vela?.engine.inputs.yield(input) }
+
+/// Search and the pages live on the main thread; what comes first is done first.
+private func onMain(_ work: @escaping @MainActor (Desk, Pages) -> Void) {
+    guard let vela else { return }
+    Task { @MainActor in work(vela.desk, vela.pages) }
+}
 
 @_cdecl("vela_start")
 public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar>, _ scale: Double) {
     // Search uses the shared session: no cookies, and nothing on the disk.
     URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0, diskPath: nil)
     HTTPCookieStorage.shared.cookieAcceptPolicy = .never
-    let new = Engine(host: Host(host: host.pointee), folder: URL(filePath: String(cString: folder)), scale: scale)
-    engine = new
-    Task.detached { await new.run() }
+    let host = Host(host: host.pointee), book = SongBook(scale: scale), folder = URL(filePath: String(cString: folder))
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let engine = Engine(host: host, book: book, folder: folder)
+    vela = (engine, Desk(host: host, book: book, folder: folder), Pages(host: host, book: book), book, host)
+    Task.detached { await engine.run() }
+    onMain { desk, _ in desk.start() }
 }
 
 @_cdecl("vela_stop")
-public func stop() { engine?.quit() }
+public func stop() { vela?.engine.quit() }
 
 @_cdecl("vela_search")
-public func search(_ text: UnsafePointer<CChar>) { tell(.search(String(cString: text))) }
+public func search(_ text: UnsafePointer<CChar>) {
+    let text = String(cString: text)
+    onMain { desk, _ in desk.search(text) }
+}
+
+@_cdecl("vela_opened")
+public func opened(_ kind: UnsafePointer<CChar>, _ id: UnsafePointer<CChar>) {
+    let kind = String(cString: kind), id = String(cString: id)
+    onMain { desk, _ in desk.opened(kind, id) }
+}
+
+@_cdecl("vela_forget")
+public func forget(_ id: UnsafePointer<CChar>) {
+    let id = String(cString: id)
+    onMain { desk, _ in id.isEmpty ? desk.forgetAll() : desk.forget(id) }
+}
+
+@_cdecl("vela_open")
+public func open(_ kind: UnsafePointer<CChar>, _ id: UnsafePointer<CChar>) {
+    guard let kind = Pages.Kind(rawValue: String(cString: kind)) else { return }
+    let id = String(cString: id)
+    onMain { _, pages in pages.open(kind, id) }
+}
+
+@_cdecl("vela_more")
+public func more(_ artist: UnsafePointer<CChar>, _ group: UnsafePointer<CChar>) {
+    guard let group = Pages.Group(rawValue: String(cString: group)) else { return }
+    let artist = String(cString: artist)
+    onMain { _, pages in pages.more(group, of: artist) }
+}
+
+@_cdecl("vela_copy_link")
+public func copyLink(_ kind: UnsafePointer<CChar>, _ id: UnsafePointer<CChar>) {
+    let id = String(cString: id)
+    let link = switch String(cString: kind) {
+    case "artist": ShareLinks.artist(id)
+    case "album": ShareLinks.album(id)
+    case "playlist": ShareLinks.playlist(id)
+    default: ShareLinks.song(id)
+    }
+    vela?.host.send(["type": "copy", "text": link])
+}
 
 @_cdecl("vela_play")
-public func play(_ videoID: UnsafePointer<CChar>) { tell(.play(String(cString: videoID))) }
+public func play(_ videoID: UnsafePointer<CChar>) {
+    if let song = vela?.book[String(cString: videoID)] { tell(.play(song)) }
+}
+
+private func songs(_ videoIDs: UnsafePointer<CChar>) -> [Song] {
+    String(cString: videoIDs).split(separator: "\n").compactMap { vela?.book[String($0)] }
+}
+
+@_cdecl("vela_play_list")
+public func playList(_ videoIDs: UnsafePointer<CChar>, _ place: Int32, _ shuffles: Int32) {
+    tell(.playList(songs(videoIDs), place: place < 0 ? nil : Int(place), shuffles: shuffles < 0 ? nil : shuffles == 1))
+}
+
+@_cdecl("vela_add")
+public func add(_ videoIDs: UnsafePointer<CChar>) {
+    let songs = songs(videoIDs)
+    if !songs.isEmpty { tell(.add(songs)) }
+}
+
+@_cdecl("vela_add_page")
+public func addPage(_ kind: UnsafePointer<CChar>, _ id: UnsafePointer<CChar>) {
+    guard let kind = Pages.Kind(rawValue: String(cString: kind)) else { return }
+    let id = String(cString: id)
+    onMain { _, pages in
+        Task {
+            let songs = await pages.songs(kind, id)
+            if !songs.isEmpty { tell(.add(songs)) }
+        }
+    }
+}
+
+@_cdecl("vela_set")
+public func set(_ name: UnsafePointer<CChar>, _ value: UnsafePointer<CChar>) {
+    let value = String(cString: value)
+    switch String(cString: name) {
+    case "autoplay": tell(.autoplay(value == "true"))
+    case "evenVolume": tell(.evenVolume(value == "true"))
+    case "accent": tell(.accent(value))
+    default: break
+    }
+}
+
+@_cdecl("vela_storage")
+public func storage(_ clears: Int32) {
+    guard let host = vela?.host else { return }
+    Task.detached {
+        if clears == 1 { Storage.clear() }
+        host.send(["type": "storage", "size": Storage.text(Storage.size())])
+    }
+}
 
 @_cdecl("vela_toggle")
 public func toggle() { tell(.toggle) }
