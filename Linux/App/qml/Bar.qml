@@ -143,7 +143,32 @@ Rectangle {
     }
 
     component Tool: IconButton { y: 17 }
-    Tool { id: outputs; x: root.width - 199; icon: "output"; size: 17; ratio: 1.017; label: "Outputs"; onClicked: Pop.outputs(outputs, -125) }
+    // Another device plays.
+    Label {
+        anchors.right: parent.right
+        anchors.rightMargin: 201
+        y: 23
+        width: Math.min(implicitWidth, root.width - 209 - middle.x - middle.width)
+        height: 20
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+        visible: Now.isAway
+        text: Now.device
+        color: Now.highlight
+        font.pixelSize: 13
+        TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Pop.outputs(outputs, -125) }
+    }
+    Tool {
+        id: outputs
+        x: root.width - 199
+        icon: Now.isAway ? Now.deviceKind : "output"
+        size: icon === "phone" ? 10.5 : icon === "laptop" ? 20 : 17
+        ratio: icon === "phone" ? 0.6 : icon === "laptop" ? 1.773 : 1.017
+        colour: Now.isAway ? Now.highlight : "#b3f4f6f7"
+        hoverColour: Now.isAway ? Now.highlight : "#f4f6f7"
+        label: Now.isAway ? "Outputs: " + Now.device : "Outputs"
+        onClicked: Pop.outputs(outputs, -125)
+    }
     Tool { x: root.width - 165; icon: "queue"; size: 17; ratio: 1.431; label: "Queue"; isLit: root.isQueueOpen; onClicked: root.queuePressed() }
     Tool {
         readonly property bool isSilent: Now.isMuted || Now.volume === 0
@@ -152,6 +177,9 @@ Rectangle {
         size: isSilent ? 16 : 21
         ratio: isSilent ? 0.987 : 1.382
         label: isSilent ? "Sound on" : "Mute"
+        // The laptop's volume isn't the other device's.
+        enabled: !Now.isAway
+        opacity: enabled ? 1 : 0.35
         onClicked: vela.mute()
     }
     TimeLine {
@@ -159,6 +187,8 @@ Rectangle {
         y: 24
         width: 80
         value: Now.isMuted ? 0 : Now.volume
+        enabled: !Now.isAway
+        opacity: enabled ? 1 : 0.35
         onMoved: part => vela.volume(part)
         WheelHandler { onWheel: event => vela.volume(Math.min(1, Math.max(0, Now.volume + event.angleDelta.y / 120 * 0.05))) }
     }

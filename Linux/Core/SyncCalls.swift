@@ -26,6 +26,28 @@ extension ServerCall {
     }
 }
 
+/// The queue on the server (`Server/queue.sql`).
+struct SavedQueue: Decodable, Sendable {
+    let device: String
+    let started: Int
+    let version: UUID
+    let data: String
+    let place: String
+}
+
+extension ServerCall {
+    static let queue = ServerCall(method: "GET", path: "rest/v1/queues",
+                                  query: [URLQueryItem(name: "select", value: "device,started,version,data,place")], isSignedIn: true)
+
+    /// `data` nil: only the place is another.
+    static func saveQueue(device: String, started: Int, version: UUID, data: String?, place: String) -> ServerCall {
+        ServerCall(path: "rest/v1/rpc/save_queue", body: [
+            "device": .text(device), "started": .text(String(started)), "version": .text(version.uuidString.lowercased()),
+            "data": data.map(Value.text) ?? .null, "place": .text(place),
+        ], isSignedIn: true)
+    }
+}
+
 /// As on the iPhone (`LibraryKeeper`): text packed, pictures as they are, both as base64.
 enum Packing {
     static func isPicture(_ name: String) -> Bool { name == LibraryParts.photo || LibraryParts.coverID(name) != nil }

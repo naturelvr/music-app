@@ -260,11 +260,18 @@ Item {
             radius: 8
             color: outputHover.hovered ? "#1fffffff" : "transparent"
             Accessible.role: Accessible.Button
-            Accessible.name: "Outputs: " + Now.output
+            Accessible.name: "Outputs: " + (Now.device || Now.output)
             Accessible.onPressAction: ask()
             function ask() { Pop.outputs(outputs, outputs.width / 2 - 125, true) }
-            Icon { name: "output"; x: 8; size: 15; ratio: 1.017; colour: outputHover.hovered ? "white" : "#b8ffffff"; anchors.verticalCenter: parent.verticalCenter }
-            Label { id: name; x: 30; width: Math.min(130, Math.ceil(implicitWidth)); height: parent.height; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.output; font.pixelSize: 13 }
+            Icon {
+                name: Now.isAway ? Now.deviceKind : "output"
+                size: Now.deviceKind === "phone" ? 9.5 : Now.deviceKind === "laptop" ? 17 : 15
+                ratio: Now.deviceKind === "phone" ? 0.6 : Now.deviceKind === "laptop" ? 1.773 : 1.017
+                x: 8 + (15 - width) / 2
+                colour: Now.isAway ? Now.highlight : outputHover.hovered ? "white" : "#b8ffffff"
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label { id: name; x: 30; width: Math.min(130, Math.ceil(implicitWidth)); height: parent.height; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.device || Now.output; color: Now.isAway ? Now.highlight : "#f4f6f7"; font.pixelSize: 13 }
             HoverHandler { id: outputHover }
             TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: outputs.ask() }
         }

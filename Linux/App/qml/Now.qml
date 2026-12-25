@@ -28,6 +28,10 @@ Item {
     property var lyrics: ({ status: "none" })
     /// The output that is chosen.
     property string output: "Automatic"
+    /// The other device that plays, or "". Its kind: phone, laptop.
+    property string device: ""
+    property string deviceKind: ""
+    readonly property bool isAway: device !== ""
 
     // MARK: The clock
 
@@ -87,7 +91,7 @@ Item {
 
     // MARK: Messages
 
-    signal outputsCame(var outputs)
+    signal outputsCame(var outputs, var devices)
 
     /// Changes only the rows that differ, so the list keeps its place and the rest can move.
     /// What is the same at the start and at the end stays untouched; a long stretch in between is replaced at once.
@@ -163,8 +167,12 @@ Item {
                 root.lyrics = m
                 break
             case "outputs":
-                root.output = m.outputs.find(o => o.chosen)?.text ?? root.output
-                root.outputsCame(m.outputs)
+                root.output = m.output || root.output
+                root.outputsCame(m.outputs, m.devices)
+                break
+            case "device":
+                root.device = m.name
+                root.deviceKind = m.kind
                 break
             }
         }

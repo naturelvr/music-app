@@ -22,15 +22,17 @@ actor Engine {
         case sound(Sound.Event)
         /// Signed out: nothing of the person's music stays.
         case leave
+        /// On the live line under this name; the line broke; who else is there; what they say.
+        case joined(String), lineBroken, devices([String: OtherDevice]), talk(String, Data)
     }
 
     nonisolated let inputs: AsyncStream<Input>.Continuation
     private let stream: AsyncStream<Input>
-    private let host: Host
+    let host: Host
     private let links: LinkSource
     private let radio = YTMusicRadio()
     private let book: SongBook
-    private var sound: Sound?
+    var sound: Sound?
     private let kept: Kept
     private let library: Library
     private var volume: Double
@@ -58,13 +60,21 @@ actor Engine {
         for await input in stream { handle(input) }
     }
 
-    func quit() {
+    func quit() async {
         stopHearing()
         writeHeard()
         sound?.quit()
+        await sayGoodbye()
     }
 
     private func handle(_ input: Input) {
+        guard !passOn(input) else { return }
+        let wasPlaying = isPlaying
+        act(on: input)
+        claim(input, wasPlaying)
+    }
+
+    func act(on input: Input) {
         switch input {
         case let .play(song): play(song)
         case let .playList(songs, place, shuffles): play(songs, from: place, shuffles: shuffles)
@@ -85,9 +95,7 @@ actor Engine {
         case let .volume(level): setVolume(level)
         case .mute: toggleMute()
         case .outputs: sendOutputs()
-        case let .output(name):
-            sound?.setOutput(name)
-            sendOutputs()
+        case let .output(name): choose(name)
         case let .autoplay(isOn): setAutoplay(isOn)
         case let .evenVolume(isOn): setEvenVolume(isOn)
         case let .accent(colour):
@@ -102,6 +110,10 @@ actor Engine {
         case let .synced(values): take(values)
         case let .sound(event): heard(event)
         case .leave: leave()
+        case let .joined(me): joined(as: me)
+        case .lineBroken: lineBroke()
+        case let .devices(devices): see(devices)
+        case let .talk(event, data): hear(event, data)
         }
     }
 
@@ -110,39 +122,39 @@ actor Engine {
     // MARK: The songs
 
     /// A song's place in the queue: the same song can be there twice.
-    private struct Entry {
+    struct Entry {
         enum Source { case own, added, similar }
-        let id = UUID()
+        var id = UUID()
         let song: Song
         var source = Source.own
         /// Autoplay brought it, but it was clicked.
         var isPicked = false
     }
 
-    private enum Repeat: String { case off, all, one }
+    typealias Repeat = SharedQueue<Song>.Repeat
 
     /// In the order they play.
-    private var queue: [Entry] = []
+    var queue: [Entry] = [] { didSet { version = nil } }
     /// The order without shuffle.
-    private var original: [UUID] = []
-    private var index = 0
-    private var isShuffled = false
+    var original: [UUID] = [] { didSet { version = nil } }
+    var index = 0
+    var isShuffled = false { didSet { version = nil } }
     /// The queue began as a list, not with one song.
-    private var isList = false
-    private var repeats = Repeat.off
+    var isList = false { didSet { version = nil } }
+    var repeats = Repeat.off { didSet { version = nil } }
     /// mpv's number for the song that plays, and for the one it has ready after it.
-    private var playing: Int64?
+    var playing: Int64?
     private var ready: (number: Int64, id: UUID, link: LinkSource.Link)?
     /// The link that plays.
     private var link: LinkSource.Link?
     /// Counts the songs that were started; an answer for an earlier one is left aside.
-    private var turn = 0
-    private var loading: Task<Void, Never>?
-    private var ahead: Task<Void, Never>?
+    var turn = 0
+    var loading: Task<Void, Never>?
+    var ahead: Task<Void, Never>?
     /// A second link was asked for already, because the first didn't play.
     private var isRelinked = false
     /// The song the similar ones belong to. Empty: the last of the list, once few are left.
-    private var seed = ""
+    var seed = ""
     private var radioPage: String?
     private var isRadioAsked = false
     /// There is no more for `seed`.
@@ -150,20 +162,33 @@ actor Engine {
     /// Songs the similar ones leave out: everything that was in the queue since it began.
     private var known: Set<String> = []
     /// Next was pressed before the similar songs were there.
-    private var waitsForRadio = false
+    var waitsForRadio = false
+    /// Where the song begins when it is loaded: it was heard up to there before.
+    var startAt: Double = 0
+    /// The song the window shows.
+    var shown: UUID?
 
-    private var current: Entry? { queue.indices.contains(index) ? queue[index] : nil }
+    var current: Entry? { queue.indices.contains(index) ? queue[index] : nil }
     private var wraps: Bool { repeats == .all }
 
     private func play(_ song: Song) {
-        fill([song], from: 0)
-        isList = false
-        seed = song.videoID
+        lineUp(song)
         start()
     }
 
     private func play(_ songs: [Song], from place: Int?, shuffles: Bool?) {
-        guard let place = place ?? songs.indices.randomElement(), songs.indices.contains(place) else { return }
+        if lineUp(songs, from: place, shuffles: shuffles) { start() }
+    }
+
+    func lineUp(_ song: Song) {
+        fill([song], from: 0)
+        isList = false
+        seed = song.videoID
+    }
+
+    /// False: there is nothing to play.
+    func lineUp(_ songs: [Song], from place: Int?, shuffles: Bool?) -> Bool {
+        guard let place = place ?? songs.indices.randomElement(), songs.indices.contains(place) else { return false }
         fill(songs, from: place)
         isList = true
         if let shuffles { isShuffled = shuffles }
@@ -172,17 +197,22 @@ actor Engine {
             index = 0
         }
         sendModes()
-        start()
+        return true
     }
 
     /// A new queue.
     private func fill(_ songs: [Song], from place: Int) {
-        ahead?.cancel()
         queue = songs.map { Entry(song: $0) }
         original = queue.map(\.id)
         index = place
         seed = ""
-        known = Set(songs.map(Self.key))
+        filled()
+    }
+
+    /// `queue` is another one: the similar songs begin anew.
+    func filled() {
+        ahead?.cancel()
+        known = Set(queue.map { Self.key($0.song) })
         radioPage = nil
         isRadioAsked = false
         isRadioOver = false
@@ -190,7 +220,8 @@ actor Engine {
     }
 
     private func leave() {
-        (logged, hearsSince) = (nil, nil)
+        forgetDevices()
+        (logged, hearsSince, startAt, shown) = (nil, nil, 0, nil)
         turn += 1
         loading?.cancel()
         forgetSounds()
@@ -203,9 +234,10 @@ actor Engine {
         host.send(["type": "queue", "songs": [Any]()])
     }
 
-    /// The song at `index`, from its beginning.
-    private func start() {
+    /// The song at `index`, from its beginning or from where it was heard before.
+    func start(at seconds: Double = 0) {
         guard let entry = current else { return }
+        startAt = seconds
         isRelinked = false
         forgetSounds()
         sound?.stop()
@@ -214,7 +246,7 @@ actor Engine {
         load(entry.song)
     }
 
-    private func forgetSounds() {
+    func forgetSounds() {
         playing = nil
         ready = nil
         link = nil
@@ -222,17 +254,23 @@ actor Engine {
 
     /// Shows the song.
     private func begin(_ entry: Entry) {
-        let song = entry.song
         turn += 1
-        position = 0
-        length = song.durationSeconds ?? 0
+        position = startAt
+        length = entry.song.durationSeconds ?? 0
         problem = nil
         isLoading = true
+        // A song that goes on here is there already.
+        if startAt == 0 || shown != entry.id { show(entry) }
+        sendState()
+        sendQueue()
+    }
+
+    func show(_ entry: Entry) {
+        let song = entry.song
+        shown = entry.id
         host.send(["type": "song", "id": song.videoID, "title": song.title, "artist": song.artist,
                    "covers": covers(of: song, points: 50)])
         Task { @MainActor [lyrics] in lyrics.show(song) }
-        sendState()
-        sendQueue()
         showCover(of: song)
     }
 
@@ -245,7 +283,7 @@ actor Engine {
                 let link = try await links.link(for: song.videoID)
                 guard turn == self.turn, !Task.isCancelled else { return }
                 Log.write(String(format: "\"%@\": link after %.0f ms", song.title, (ContinuousClock.now - start).milliseconds))
-                playing = sound?.play(link)
+                playing = sound?.play(link, at: startAt)
                 self.link = link
                 ready = nil
             } catch {
@@ -277,6 +315,7 @@ actor Engine {
 
     private func go(to place: Int) {
         index = place
+        startAt = 0
         if let ready, ready.id == queue[place].id {
             // mpv has it already.
             playing = ready.number
@@ -308,7 +347,7 @@ actor Engine {
         Task {
             await links.freshConnection()
             guard problem != nil else { return }
-            start()
+            start(at: startAt)
         }
     }
 
@@ -317,7 +356,7 @@ actor Engine {
     private func ids(_ source: Entry.Source) -> Set<UUID> { Set(queue.filter { $0.source == source }.map(\.id)) }
 
     /// Right after the song that plays, behind those added before.
-    private func add(_ songs: [Song]) {
+    func add(_ songs: [Song]) {
         guard let current else { return play(songs, from: 0, shuffles: false) }
         let new = songs.map { Entry(song: $0, source: .added) }, added = ids(.added), order = queue.map(\.id)
         queue += new
@@ -399,7 +438,8 @@ actor Engine {
         prepareNext()
     }
 
-    private func sendQueue() {
+    func sendQueue() {
+        changed()
         let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0.song) })
         let shown = QueueOrdering.shown(order: queue.map(\.id), current: index, wrap: wraps)
         host.send(["type": "queue", "songs": shown.compactMap { id in
@@ -409,7 +449,10 @@ actor Engine {
         Task { @MainActor [lyrics] in lyrics.prepare(next) }
     }
 
-    private func sendModes() { host.send(["type": "modes", "shuffle": isShuffled, "repeat": repeats.rawValue]) }
+    func sendModes() {
+        changed()
+        host.send(["type": "modes", "shuffle": isShuffled, "repeat": repeats.rawValue])
+    }
 
     // MARK: Similar songs
 
@@ -418,7 +461,7 @@ actor Engine {
     private func setAutoplay(_ isOn: Bool) {
         kept.values.autoplay = isOn
         sendSettings()
-        guard current != nil else { return }
+        guard current != nil, rules?.other == nil else { return }
         if isOn { prepareNext() } else { withdrawSimilar() }
     }
 
@@ -426,7 +469,7 @@ actor Engine {
     private static let fewestLeft = 3
 
     private func askRadio() {
-        guard let current, let last = queue.last, !isRadioAsked, isAutoplaying else { return }
+        guard let current, let last = queue.last, !isRadioAsked, isAutoplaying, rules?.other == nil else { return }
         if seed.isEmpty { seed = last.song.videoID }
         if isRadioOver {
             // Similar to the song that plays now, once.
@@ -445,7 +488,8 @@ actor Engine {
             do {
                 let answer = if let page { try await radio.more(for: seed, continuation: page) }
                     else { try await radio.radio(for: seed) }
-                guard self.seed == seed else { return }
+                // Another device plays by now: the queue is that one's.
+                guard self.seed == seed, rules?.other == nil else { return }
                 Log.write("radio: \(answer.detail)")
                 radioPage = answer.continuation
                 songs = answer.songs
@@ -506,7 +550,7 @@ actor Engine {
             sound?.dropNext()
         }
         ahead?.cancel()
-        guard let next, !isLoading, problem == nil else { return }
+        guard let next, playing != nil, !isLoading, problem == nil else { return }
         let turn = turn
         ahead = Task {
             try? await Task.sleep(for: .seconds(3))
@@ -519,24 +563,25 @@ actor Engine {
 
     // MARK: Playing
 
-    private var position: Double = 0
-    private var length: Double = 0
-    private var isPlaying = false
-    private var isLoading = false
-    private var problem: String?
+    var position: Double = 0
+    var length: Double = 0
+    var isPlaying = false { didSet { if oldValue, !isPlaying { pausedAt = .now } } }
+    var pausedAt = ContinuousClock.now
+    var isLoading = false
+    var problem: String?
 
-    private func toggle() {
+    func toggle() {
         guard current != nil else { return }
         if problem != nil {
             retry()
         } else if playing == nil, !isLoading {
-            start()
+            start(at: startAt)
         } else {
             setPlaying(!isPlaying)
         }
     }
 
-    private func setPlaying(_ plays: Bool) {
+    func setPlaying(_ plays: Bool) {
         isPlaying = plays
         sound?.setPaused(!plays)
         sendState()
@@ -545,7 +590,7 @@ actor Engine {
     private func seek(to seconds: Double) {
         guard current != nil, problem == nil else { return }
         position = min(max(seconds, 0), max(length, 0))
-        if !isLoading { sound?.seek(to: position) }
+        if playing == nil { startAt = position } else if !isLoading { sound?.seek(to: position) }
         sendClock()
     }
 
@@ -567,15 +612,17 @@ actor Engine {
                 Task { await links.played() }
             }
             isLoading = false
+            startAt = 0
             if logged?.entry != current.id { startPlay(current) }
             sendState()
             prepareNext()
         case let .position(seconds):
-            guard !isLoading else { return }
+            guard !isLoading, playing != nil else { return }
             position = seconds
             sendClockIfNeeded()
+            savePlaceIfDue()
         case let .length(seconds):
-            guard seconds > 0 else { return }
+            guard seconds > 0, playing != nil else { return }
             length = seconds
             sendClock()
         case let .waits(waits):
@@ -616,14 +663,14 @@ actor Engine {
 
     // MARK: The person's history, as `Sources/Playback/Player/PlayerEvents.swift`
 
-    private struct Logged {
-        let id = UUID()
+    struct Logged {
+        var id = UUID()
         let entry: UUID
         var seconds = 0.0
         var written = 0.0
     }
-    private var logged: Logged?
-    private var hearsSince: ContinuousClock.Instant?
+    var logged: Logged?
+    var hearsSince: ContinuousClock.Instant?
 
     /// A song's first sound. The same place in the queue counts once.
     private func startPlay(_ entry: Entry) {
@@ -634,13 +681,13 @@ actor Engine {
         library.played(entry.song, play.id, byAutoplay: entry.source == .similar && !entry.isPicked, at: .now)
     }
 
-    private func stopHearing() {
+    func stopHearing() {
         if let since = hearsSince { logged?.seconds += (ContinuousClock.now - since).milliseconds / 1000 }
         hearsSince = nil
     }
 
     /// Pauses say it again; a total is written once.
-    private func writeHeard(endedByNext: Bool = false) {
+    func writeHeard(endedByNext: Bool = false) {
         // Next before the song's first sound: the play logged last is another one.
         if endedByNext, logged?.entry != current?.id { return }
         guard var play = logged else { return }
@@ -700,9 +747,11 @@ actor Engine {
                    "libraryIsGrid": values.libraryIsGrid ?? true, "libraryByTitle": values.libraryByTitle ?? false])
     }
 
-    private func sendOutputs() {
+    func sendOutputs() {
         guard let sound else { return }
-        host.send(["type": "outputs", "outputs": sound.outputs().map { ["name": $0.name, "text": $0.text, "kind": $0.kind.rawValue, "chosen": $0.isChosen] as [String: Any] }])
+        host.send(["type": "outputs", "output": sound.outputs().first { $0.isChosen }?.text ?? "", "devices": otherDevices(), "outputs": sound.outputs().map {
+            ["name": $0.name, "text": $0.text, "kind": $0.kind.rawValue, "chosen": $0.isChosen && rules?.other == nil] as [String: Any]
+        }])
     }
 
     // MARK: Problems, in the iPhone app's words
@@ -734,9 +783,9 @@ actor Engine {
     // MARK: What the window shows
 
     /// The place the window counts on from by itself, and since when.
-    private var told: (position: Double, at: ContinuousClock.Instant) = (0, .now)
+    var told: (position: Double, at: ContinuousClock.Instant) = (0, .now)
 
-    private func sendState() {
+    func sendState() {
         if isPlaying, !isLoading, problem == nil, playing != nil {
             if hearsSince == nil { hearsSince = .now }
         } else {
@@ -747,7 +796,8 @@ actor Engine {
         sendClock()
     }
 
-    private func sendClock() {
+    func sendClock() {
+        changed()
         told = (position, .now)
         host.send(["type": "clock", "position": position, "length": length, "runs": isPlaying && !isLoading && problem == nil])
     }
@@ -757,6 +807,14 @@ actor Engine {
         let counted = told.position + (isPlaying ? (ContinuousClock.now - told.at).milliseconds / 1000 : 0)
         if abs(counted - position) > 0.15 { sendClock() }
     }
+
+    // MARK: The person's other devices (`Devices.swift`)
+
+    /// Who plays. Nil without an account that syncs.
+    var rules: PlayingDevice?
+    var line = Line()
+    /// Names the queue as it is now for the others; nil: it changed since.
+    var version: UUID?
 
     // MARK: Lyrics
 

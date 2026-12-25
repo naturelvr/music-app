@@ -50,7 +50,7 @@ final class Sound: @unchecked Sendable {
     }
 
     /// Instead of what plays now. Nil if mpv didn't take it.
-    func play(_ link: LinkSource.Link) -> Int64? { load(link, "replace") }
+    func play(_ link: LinkSource.Link, at seconds: Double = 0) -> Int64? { load(link, "replace", at: seconds) }
     /// After what plays now.
     func append(_ link: LinkSource.Link) -> Int64? { load(link, "append") }
     func next() { command("playlist-next", "force") }
@@ -130,9 +130,10 @@ final class Sound: @unchecked Sendable {
         if answer < 0 { Log.write("mpv: \(name)=\(value): \(String(cString: mpv_error_string(answer)))") }
     }
 
-    private func load(_ link: LinkSource.Link, _ how: String) -> Int64? {
+    private func load(_ link: LinkSource.Link, _ how: String, at seconds: Double = 0) -> Int64? {
         var result = mpv_node()
-        guard command("loadfile", link.url.absoluteString, how, "-1", "volume-gain=" + gain(link), into: &result) else { return nil }
+        let start = seconds > 0 ? String(format: ",start=%.2f", seconds) : ""
+        guard command("loadfile", link.url.absoluteString, how, "-1", "volume-gain=" + gain(link) + start, into: &result) else { return nil }
         defer { mpv_free_node_contents(&result) }
         guard result.format == MPV_FORMAT_NODE_MAP, let list = result.u.list?.pointee else { return nil }
         for i in 0..<Int(list.num) where String(cString: list.keys[i]!) == "playlist_entry_id" { return list.values[i].u.int64 }

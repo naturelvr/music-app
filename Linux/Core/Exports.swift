@@ -37,6 +37,8 @@ public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar
             if names.contains(LibraryKind.settings.rawValue), let settings = library.contents.settings { tell(.synced(Kept.Values(settings))) }
         }
         desk.onEdit = { library.save($0) }
+        account.onLine = tell
+        account.onAsk = { await engine.saveQueue() }
         account.onLeave = {
             tell(.leave)
             desk.clear()
@@ -53,7 +55,9 @@ public func stop() {
     Task.detached {
         await vela.engine.quit()
         await vela.library.shelf.settled()
+        async let queue: Void = vela.engine.saveQueue()
         if await vela.library.shelf.hasChanges { try? await vela.library.shelf.sync() }
+        await queue
         isDone.signal()
     }
     // What isn't saved by then is saved at the next start.

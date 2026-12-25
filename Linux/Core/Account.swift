@@ -31,6 +31,10 @@ final class Account {
     private(set) var person: Person?
     /// Signed out: the music stops and leaves.
     var onLeave: () -> Void = {}
+    /// Signing out was pressed: the queue is saved.
+    var onAsk: () async -> Void = {}
+    /// The person's other devices, for `Engine`.
+    var onLine: (Engine.Input) -> Void = { _ in }
     private var needsLibrary = false
     private var isOver = false
     private var progress = 0.0
@@ -45,7 +49,7 @@ final class Account {
     private var failures = 0
     private var isAsking = false
     /// Hears from the server when another device saved.
-    private(set) lazy var line = LiveLine { [weak self] in self?.look(.zero) }
+    private(set) lazy var line = LiveLine { [weak self] in self?.look(.zero) } tell: { [weak self] in self?.onLine($0) }
 
     nonisolated init(host: Host, library: Library, home: Home, folder: URL) {
         self.host = host
@@ -255,6 +259,7 @@ final class Account {
     private func askToSignOut() {
         guard person != nil, !isAsking else { return }
         isAsking = true
+        Task { await onAsk() }
         Task {
             await library.shelf.settled()
             if await library.shelf.hasChanges {

@@ -200,6 +200,22 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 `VELA_COPY=vela-test-1` gives a copy its own files, key in the keyring and name. Built into `build/linux/test-app`; the launchers are only on the laptop.
 **Tested by Nikola on 25 Dec with two copies and a test account on the real server: everything works.** Next: the iPhone version, then the playing step.
 
+**The playing step, built on the laptop (25 Dec 2026), tried only with an imitated server and iPhone:**
+- **The server's change:** `Server/queue.sql`, not applied yet and not run on any Postgres yet; needs Nikola's yes. One table for the queue, and permission for
+  the person's own devices to see each other and talk on the live line. Without it the library syncs as before and there are no other devices.
+- **Shared rules:** `Sources/SyncLogic/SharedQueue.swift`: the queue, the messages (`DeviceTalk`) and who plays (`PlayingDevice`), with tests.
+- **How it runs:** presence says who is there (`kind`, `name`). The device that plays sends `state` and, when it is another one, `queue` in pieces; it alone saves,
+  with `save_queue`. The others send `press`; `take` moves the music; `ask` makes the one that plays say everything; `bye` when Vela closes. Each message is
+  packed like the library's parts and travels as `{"data": …}`.
+- **Times:** a press without an answer is taken back after 4 seconds. A device that can't be reached counts as gone after 10 seconds.
+- **A song that moves counts once:** its line in the play log keeps its ID and the seconds heard.
+- **Found out:** Foundation on Linux gives a long message of the live line in slices of 16 KB, each as if it were whole, so a queue of about 100 songs or more never
+  arrived. `LiveLine.swift` puts them together. Also, waiting for a message doesn't end when its task is cancelled: the line is closed by hand on signing out.
+- **Tried:** two real copies of Vela on one imitated server; moving there and back, playing and paused; every button; 3000 songs; both playing at once; broken line;
+  the other one closed, vanished or silent; ten minutes' pause; signing out; restart; an account that doesn't sync; a server without the change.
+- **Known limits:** changes to the queue while the line is broken are saved once there is a connection, but the queue isn't kept on the laptop itself. An account that
+  doesn't sync yet shares no queue.
+
 **Changes what `ROADMAP.md` says for 0.54.0**, once syncing is built: the queue and recent searches are saved too (point 7 there), "one iPhone saves at a time"
 goes away (point 9), and texts with "another iPhone" become "another device".
 
