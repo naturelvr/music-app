@@ -16,6 +16,26 @@ and can it look like Vela? The full Linux app comes later, page by page, each dr
 | 7 | What plays next | Similar songs, YouTube Music's own list for the clicked song, as on the iPhone. It doesn't know Nikola's taste yet; that comes with syncing | 25 Dec |
 | 8 | What search shows | Songs only, because the trial has no artist, album or playlist pages. The mixed list comes with the full app | 25 Dec |
 | 9 | Font and icons | Apple's font and Apple's icons, so it looks the most like the phone. Nikola chose this knowing that Apple's licence, as Claude reads it, only covers apps for Apple's systems. The files stay on this laptop and never go into this public repo; without them the app falls back to Inter | 25 Dec |
+| 10 | The drawing | Approved as drawn, with Glass (the iPhone app's standard player look) | 25 Dec |
+
+## The trial window, as approved
+
+The reference for look and motion is `build/linux/mockups/linux-1-trial-window.html` (on the laptop only: it holds Apple's font). If it is
+missing, these numbers are complete. Points = pixels at 100%.
+
+- Window 1120 x 800, no title bar. List on the left (718, black), player on the right (402, base #121416), a hard edge between them.
+- Field: 16 from the left, right and top, 32 high, round; white 10%, 1 px border white 18%, text 17. The cross only with text in it.
+- Rows: first cover at y 80, step 64, cover 48 with radius 4 at x 16; title 16 and artist 14 (70%) at x 76; length 14 (60%), 24 from the right
+  edge. The playing song's title is #0091FF. Under the mouse: white 7%, radius 8, 8 from the sides. The list melts into a blur under the field.
+- Player: the iPhone's numbers (`NowPlayingValues`): cover 402 x 540, fading from 74%; the blurred cover behind everything (`CoverSoftener`);
+  name at y 576, artist 612, bar 654, times 670, buttons 738. Name and artist are 352 wide, because star and dots are missing. A long name
+  runs past (`NameScroll`). Colours from the cover (`CoverPalette`, `HighlightColour`).
+- Minimise and close: circles 28, black 30%, 12 from the top; close 12 and minimise 48 from the right edge.
+- Motion as on the iPhone: cover blends 0.6 s; name out 0.18, in 0.32; the bar glides 0.45 to the new song; Play and Pause swap with a spring;
+  a soft circle flashes behind a pressed button; the bar thickens to 12 while it is dragged.
+- Just opened: only "Search" on the left; bar and buttons at 30% on the right. Searching: grey pulsing rows. Loading: a light runs along the bar.
+- YouTube refuses: "YouTube refused this song. Try another VPN server." in place of the times, and Try again in place of Play.
+- Space plays and pauses while the field isn't in use.
 
 ## Found out (25 Dec 2026)
 
