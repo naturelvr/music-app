@@ -8,7 +8,9 @@ these websites and a password manager: never into the chat, a file or GitHub, ex
    for a database password: save it in the password manager, Vela doesn't need it.
 2. **SQL Editor** > new query > paste all of [vela.sql](vela.sql) > Run. It should say it succeeded.
 3. **Authentication > URL Configuration:** Site URL `vela://signed-in`, and add the same address under Redirect URLs.
-4. **Authentication > Sign In / Providers > Email:** on, Confirm email on, at least 8 characters for a password, a code of 6 digits.
+4. **Authentication > Sign In / Providers > Email:** on, Confirm email on, at least 8 characters for a password, a code of 6 digits,
+   **Secure email change off** (one code, to the new address).
+5. On the same page turn on **manual linking**, so an account can connect Google later.
 
 ## 2. Google sign-in
 1. Make a project named `Vela` on [Google Cloud](https://console.cloud.google.com), then open
@@ -24,7 +26,8 @@ these websites and a password manager: never into the chat, a file or GitHub, ex
 2. Make an [app password](https://myaccount.google.com/apppasswords) named `Vela`.
 3. Supabase, **Authentication > Emails > SMTP Settings:** host `smtp.gmail.com`, port `465`, user and sender = the new address, sender name
    `Vela`, password = the app password.
-4. **Authentication > Emails > Templates:** in "Confirm sign up" and "Reset password" replace the link with the code:
+4. **Authentication > Emails > Templates:** in "Confirm sign up", "Reset password" and "Change email address" replace the
+   link with the code, and turn on the message that an email address was changed:
    `<p>Your code for Vela: <b>{{ .Token }}</b></p>`
 
 ## 4. Tell the build where the server is
