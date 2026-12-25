@@ -44,8 +44,9 @@ final class AccountForms {
     /// The mail with the code is asked for while its page opens already (0.55.0): the server answers only once the
     /// mail is sent, a second later.
     @ObservationIgnored private var asking: Task<Void, Never>?
-    /// There is no code: back to the page before, which says why.
+    /// There is no code: back to the page before, which says why. Until `problem` is gone.
     private(set) var codeFailed = false
+    @ObservationIgnored private var isGoingBack = false
     @ObservationIgnored private var isCodeShown = false
 
     private var server: AccountServer { .shared }
@@ -60,7 +61,7 @@ final class AccountForms {
 
     func pageOpened() {
         // Back from the code page: why stays.
-        if codeFailed { codeFailed = false } else { clearProblem() }
+        if isGoingBack { isGoingBack = false } else { clearProblem() }
         isPasswordRight = false
     }
 
@@ -74,13 +75,14 @@ final class AccountForms {
     func clearProblem() {
         problem = nil
         needsEmailFirst = false
+        codeFailed = false
     }
 
     /// Signed in or out.
     func clear() {
         asking?.cancel()
         asking = nil
-        codeFailed = false
+        isGoingBack = false
         clearProblem()
         email = ""
         password = ""
@@ -188,6 +190,7 @@ final class AccountForms {
                 guard !Task.isCancelled else { return }
                 problem = error
                 codeFailed = isCodeShown
+                isGoingBack = isCodeShown
             }
             if !Task.isCancelled { asking = nil }
         }
