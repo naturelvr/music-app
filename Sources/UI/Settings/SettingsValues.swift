@@ -155,17 +155,6 @@ enum SettingsValues {
         static let countSize: CGFloat = 13
     }
 
-    /// App icon picker (0.28.0, `design/phase5/AppIconDemo.html`): icons 44, gap 18, padding 14 / 18;
-    /// the same ring as the accent swatches. 24 above the label.
-    enum IconPicker {
-        static let gapAbove: CGFloat = 24
-        static let size: CGFloat = 44
-        static let radius: CGFloat = 10
-        static let gap: CGFloat = 18
-        static let vertical: CGFloat = 14
-        static let horizontal: CGFloat = 18
-    }
-
     /// Accent swatches: 30 round, gap 12, padding 12 / 14 / 16; selected ring 2 pt, 5 outside.
     enum Swatch {
         static let size: CGFloat = 30

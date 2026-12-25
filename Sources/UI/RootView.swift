@@ -84,10 +84,8 @@ struct RootView: View {
         }
         // Lyrics are fetched when a song starts, so the lyrics view opens with them ready.
         .onChange(of: player.shownSong?.videoID, initial: true) { _, _ in lyrics.load(for: player.shownSong) }
-        // While a mix still shows the old song, the new one's are fetched (0.48.0).
-        .onChange(of: player.mixing != nil) { _, isMixing in
-            if isMixing { lyrics.prepare(for: player.nowPlaying) }
-        }
+        // Those of the next two songs, too (0.57.0); during a mix the new song is still to be shown.
+        .onChange(of: songsAhead.map(\.videoID), initial: true) { _, _ in lyrics.comingUp(songsAhead) }
         .onChange(of: cover) { _, new in coverChanged(to: new) }
         .modifier(MovingCoverScout(player: player, metrics: metrics))
         .sheet(isPresented: $showDebug) {
@@ -122,6 +120,11 @@ struct RootView: View {
     }
 
     private var cover: Account.Cover { Account.shared.cover }
+
+    /// Whose lyrics are fetched early.
+    private var songsAhead: [Song] {
+        (player.mixing == nil ? [] : [player.nowPlaying].compactMap(\.self)) + player.nextSongs(2)
+    }
 
     /// The tabs, or what comes before them: signing in (0.54.0) and a new account's first start (0.53.0).
     @ViewBuilder
