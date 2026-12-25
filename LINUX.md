@@ -132,3 +132,5 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
    client in Vela's Google project and its ID in Supabase: one step for Nikola, written out when it is time. (Not chosen: email only; a code from the iPhone.)
 8. **The key that keeps you signed in lies in GNOME's keyring** (the Secret Service). Without a keyring Vela asks at each start and writes no key in a plain
    file. (Not chosen: a private file; signing in every time.)
+9. **Any number of devices per account** sync. The rule "one iPhone saves at a time" and "Use this iPhone instead" of 0.54.0 go away with the syncing
+   build. Still only one device plays at a time. (Not chosen: one iPhone and one computer.)
