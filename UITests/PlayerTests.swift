@@ -91,6 +91,19 @@ final class PlayerTests: XCTestCase {
         note("old song again: \(app.staticTexts["Kill Bill"].firstMatch.exists)"); app.terminate()
     }
 
+    /// 0.57.0's twitch at a line change: the same song drawn in four ways.
+    @MainActor private func watch(_ lyrics: String, _ way: Int) {
+        let app = start("lyrics\(way)", look: "glass", moving: false, env: ["LYRICS": lyrics, "WAY": "\(way)"])
+        openPlayer(app, play: false); app.buttons["Lyrics"].firstMatch.tap(); sleep(2)
+        app.buttons["Play"].firstMatch.tap(); sleep(3); shot(app, "0 lyrics"); sleep(78)
+        app.terminate()
+    }
+    @MainActor func testWord0() { watch("word", 0) }
+    @MainActor func testWord1() { watch("word", 1) }
+    @MainActor func testWord2() { watch("word", 2) }
+    @MainActor func testWord3() { watch("word", 3) }
+    @MainActor func testLine0() { watch("line", 0) }
+
     @MainActor func testSources() {
         let app = start("sources", env: ["SOURCES": "1"])
         XCTAssert(app.buttons["Play"].firstMatch.waitForExistence(timeout: 30)); sleep(45)

@@ -63,7 +63,7 @@ enum QueueTest {
             if !FileManager.default.fileExists(atPath: file.path), let source = Bundle.main.url(forResource: "tune\(i % 4 + 1)", withExtension: "m4a") {
                 do { try FileManager.default.copyItem(at: source, to: file) } catch { log("copy \(error)") }
             }
-            LyricsCache.write(id, Lyrics(sync: .line, source: .lrclibLine, lines: (0..<24).map {
+            LyricsCache.write(id, LyricsLab.isOn ? LyricsLab.lyrics() : Lyrics(sync: .line, source: .lrclibLine, lines: (0..<24).map {
                 LyricLine(text: "\(song.title), line number \($0 + 1)", start: Double($0) * 4, end: Double($0 + 1) * 4, words: [])
             }), isFinal: true)
             let made = Song(videoID: id, title: song.title, artist: song.artist, album: song.album, duration: "1:40", artworkURL: address)

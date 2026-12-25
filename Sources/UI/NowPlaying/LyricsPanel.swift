@@ -26,6 +26,7 @@ struct LyricsPanel: View {
             .frame(width: NowPlayingValues.canvasWidth, height: NowPlayingValues.canvasHeight, alignment: .topLeading)
             .mask { mask }
             .animation(.easeInOut(duration: L.Timing.controlsFade), value: controlsShown)
+            .overlay(alignment: .topLeading) { LyricsLabTime(player: player) }
     }
 
     @ViewBuilder
@@ -323,6 +324,7 @@ private struct LyricsLines: View {
 
     private func show(_ moment: Moment) {
         let before = offset.time ?? moment.time
+        if moment.time < before { LyricsLab.say("back from \(before) to \(moment.time)") }
         offset.time = moment.time
         // The song goes on somewhere else: the page follows, also after a scroll by hand.
         let isJump = moment.time > before + L.Timing.jumpAhead || moment.time < before - L.Timing.jumpBack
@@ -332,6 +334,10 @@ private struct LyricsLines: View {
         }
         let now = moment.snapshot.following(snapshot, isJump: isJump)
         guard snapshot != now else { return }
+        for i in now.lines.indices where now.lines[i] != snapshot.lines[i] {
+            LyricsLab.say("\(moment.time) line \(i + 1): \(snapshot.lines[i]) -> \(now.lines[i])")
+        }
+        if now.anchor != snapshot.anchor { LyricsLab.say("\(moment.time) held \((now.anchor ?? -1) + 1)") }
         snapshot = now
         if let tapped, Date().timeIntervalSince(tappedAt) < L.Scroll.tapHold, now.anchor != tapped { return }
         tapped = nil
@@ -616,10 +622,12 @@ private struct LyricsRow: View, Equatable {
                 if lyrics.sync == .word, isMoving(state) {
                     SungLine(player: player, lyrics: lyrics, lineIndex: lineIndex, style: style, running: running,
                              reduceMotion: reduceMotion, onWord: seek)
+                        .transition(LyricsLab.way & 1 == 1 ? .identity : .opacity)
                 } else {
                     StillLine(line: line, style: style,
                               colour: state == .upcoming ? L.Lines.dim : L.Lines.sung, fades: lyrics.sync == .line && !isPassed,
                               onWord: seek)
+                        .transition(LyricsLab.way & 1 == 1 ? .identity : .opacity)
                 }
             }
             .frame(width: L.Lines.width, alignment: .leading)
@@ -633,7 +641,8 @@ private struct LyricsRow: View, Equatable {
     private func isMoving(_ state: LyricsSnapshot.LineState) -> Bool {
         switch state {
         case .active, .settling: true
-        case .upcoming, .done: false
+        case let .done(isLit): LyricsLab.way & 2 == 2 && isLit
+        case .upcoming: false
         }
     }
 }
