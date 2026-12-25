@@ -321,7 +321,7 @@ playlists, Settings, only shown. 4. Syncing.
   The queue's rule: 20,000 random changes. Real YouTube, silent: one artist, one album played; no bot check.
 - Not tried: a real playlist, Even volume by ear, coming back online by itself, hours of use.
 
-**Part 3, built on 25 Dec 2026; not tried by Nikola yet**
+**Part 3, built on 25 Dec 2026; tried by Nikola the same day:** "everything looks good"
 - As in "Your mix" with the account: signing in, Home, Your Library, Liked Songs, own playlists, "You liked" on artists, stars, the account in Settings and
   signing out. Laid next to the drawing at 1200 x 780. Only shown: the laptop never calls `use_here` or `save_parts`.
 - The key to the account is in GNOME's keyring. The copy of the library and who is signed in are in Vela's folder, readable only by this user of the laptop.
@@ -339,7 +339,7 @@ playlists, Settings, only shown. 4. Syncing.
   wrong password, new password, wrong code; a library that breaks off and is tried again; an empty account; 600 liked songs; a change made elsewhere; a server
   that fails; a session that ended; signing out, after which the key and the copy were gone.
 - Corrected: Qt gives "%20" in an address to the browser as a plain space, so Google's page is asked for with "+".
-- Not tried: the real server and Google, a real library, a new account from start to end, a locked keyring, mixes from real listening.
+- Signing in with the real Google and server worked at the first try. Not tried: a new account from start to end, a locked keyring, mixes from real listening.
 
 **Added while building, not in the drawing, for Nikola to judge**
 - The star, the big player's three dots and the artist's small picture are left out until there is an account. The account shows a person instead of a letter.
