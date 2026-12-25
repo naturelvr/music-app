@@ -31,7 +31,7 @@ final class AccountTests: XCTestCase {
     /// The first keyboard comes seconds late on GitHub's Macs, and what is typed before it is lost.
     @MainActor private func closeTip(_ app: XCUIApplication) {
         let keyboard = app.keyboards.firstMatch
-        if keyboard.waitForExistence(timeout: 20) { note("keyboard \(keyboard.frame)") } else { note("MISSING keyboard") }
+        if keyboard.waitForExistence(timeout: 20) { note("keyboard \(keyboard.frame)") } else { note("MISSING keyboard"); field(app, "Email").tap(); _ = keyboard.waitForExistence(timeout: 30) }
         sleep(1)
         let tip = app.buttons.matching(NSPredicate(format: "label == 'Continue'")).allElementsBoundByIndex.first { $0.frame.minY > 600 }
         if let tip { tip.tap(); sleep(1) }
