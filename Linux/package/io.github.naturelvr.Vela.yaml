@@ -37,7 +37,7 @@ modules:
   # Only the parts under the LGPL.
   - name: mpv
     buildsystem: meson
-    config-opts: [-Dauto_features=disabled, -Dgpl=false, -Dcplayer=false, -Dlibmpv=true, -Dbuild-date=false,
+    config-opts: [-Dauto_features=disabled, -Dgpl=false, -Dcplayer=false, -Dlibmpv=true, -Dbuild-date=false, -Dgl=disabled,
                   -Dlibcurl=enabled, -Dpulse=enabled, -Dpipewire=enabled, -Dzlib=enabled, -Diconv=enabled]
     sources:
       - type: git
