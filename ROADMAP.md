@@ -408,6 +408,9 @@ Only in songs timed word by word. Seen on a simulated iPhone, picture by picture
 
 Movement, timing, blur and colours stay as in 0.57.0. Songs timed line by line never had it.
 
+Checked by recording again (runs 51811997834 and 51816234672): no second copy, the first word lights up at once, the old line fades softly also when
+the swap comes in the middle of its fade (a pause of 0.4 s), and the letters are within one screen pixel (0.33 pt) of the plain text.
+
 ## Later: a small Linux trial, syncing, then the full Linux app
 
 **Order approved by Nikola on 24 Dec** ("The roadmap, I like the 3 orders, 3 steps"): (1) one window on Linux that searches and plays a song,
