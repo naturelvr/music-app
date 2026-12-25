@@ -25,5 +25,7 @@ let package = Package(
         .testTarget(name: "StatsLogicTests", dependencies: ["StatsLogic"], path: "Tests/StatsLogicTests"),
         .target(name: "AccountLogic", path: "Sources/AccountLogic"),
         .testTarget(name: "AccountLogicTests", dependencies: ["AccountLogic"], path: "Tests/AccountLogicTests"),
+        .target(name: "SyncLogic", path: "Sources/SyncLogic"),
+        .testTarget(name: "SyncLogicTests", dependencies: ["SyncLogic"], path: "Tests/SyncLogicTests"),
     ]
 )
