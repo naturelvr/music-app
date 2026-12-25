@@ -10,6 +10,7 @@
 #include <QNetworkDiskCache>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QRegularExpression>
 #include <QScreen>
 #include <QSocketNotifier>
 #include <QStandardPaths>
@@ -25,7 +26,7 @@ QNetworkAccessManager *Covers::create(QObject *parent)
 {
     auto *manager = new QNetworkAccessManager(parent);
     auto *cache = new QNetworkDiskCache(manager);
-    cache->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/vela/covers");
+    cache->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/" + QGuiApplication::applicationName() + "/covers");
     cache->setMaximumCacheSize(keptCovers);
     manager->setCache(cache);
     return manager;
@@ -119,9 +120,15 @@ int main(int argc, char **argv)
     // Picking a photo opens the desktop's own window for it, outside Vela, and not an old one inside it.
     if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME")) qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
     QGuiApplication app(argc, argv);
-    QGuiApplication::setApplicationName("vela");
-    QGuiApplication::setApplicationDisplayName("Vela");
-    QGuiApplication::setDesktopFileName("vela");
+    // Another copy beside the normal Vela, to try things with: its own files, key and name. `VELA_COPY=vela-test-1`
+    QString copy = qEnvironmentVariable("VELA_COPY");
+    if (copy.isEmpty()) copy = "vela";
+    if (!QRegularExpression("^vela[a-z0-9-]*$").match(copy).hasMatch()) qFatal("VELA_COPY: only vela, a-z, 0-9 and -");
+    QString shown = "Vela";
+    for (const QString &word : copy.split('-').mid(1)) shown += " " + word.left(1).toUpper() + word.mid(1);
+    QGuiApplication::setApplicationName(copy);
+    QGuiApplication::setApplicationDisplayName(shown);
+    QGuiApplication::setDesktopFileName(copy);
 
     const QString apple = qEnvironmentVariable("VELA_APPLE", VELA_APPLE);
     const QString text = font(apple, "SF-Pro-Text-Regular.otf");
@@ -142,11 +149,11 @@ int main(int argc, char **argv)
     engine.addImageProvider("vela", new PictureProvider(pictures));
     engine.rootContext()->setContextProperty("vela", vela);
     engine.rootContext()->setContextProperty("look", QVariantMap{
-        {"text", text}, {"title", title}, {"page", page}, {"varies", page == "SF Pro"}, {"version", VELA_VERSION},
+        {"text", text}, {"title", title}, {"page", page}, {"varies", page == "SF Pro"}, {"version", VELA_VERSION}, {"name", shown},
         {"icons", hasIcons ? "file://" + apple + "/icons/" : QStringLiteral("qrc:/qt/qml/VelaWindow/App/icons/")}});
 
     const VelaHost host = vela->host();
-    const QString state = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/vela";
+    const QString state = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/" + copy;
     vela_start(&host, state.toUtf8().constData(), qEnvironmentVariable("VELA_SERVER", VELA_SERVER).toUtf8().constData(), app.primaryScreen() ? app.primaryScreen()->devicePixelRatio() : 1);
 
     // What Swift wants done on the main thread.

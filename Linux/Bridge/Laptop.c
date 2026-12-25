@@ -3,6 +3,13 @@
 #include <stdlib.h>
 #include <zlib.h>
 
+/* Another copy of Vela beside the normal one has its own key, as it has its own files (main.cpp). */
+static const char *account_name(void)
+{
+    const char *copy = getenv("VELA_COPY");
+    return copy && *copy ? copy : "vela";
+}
+
 static const SecretSchema *schema(void)
 {
     static const SecretSchema account = {"com.naturelvr.vela.account", SECRET_SCHEMA_NONE, {{"account", SECRET_SCHEMA_ATTRIBUTE_STRING}, {NULL, 0}}};
@@ -12,7 +19,7 @@ static const SecretSchema *schema(void)
 int32_t laptop_keyring_read(char **secret)
 {
     GError *error = NULL;
-    *secret = secret_password_lookup_sync(schema(), NULL, &error, "account", "vela", NULL);
+    *secret = secret_password_lookup_sync(schema(), NULL, &error, "account", account_name(), NULL);
     if (error) {
         g_error_free(error);
         return 2;
@@ -23,7 +30,7 @@ int32_t laptop_keyring_read(char **secret)
 int32_t laptop_keyring_save(const char *secret)
 {
     GError *error = NULL;
-    secret_password_store_sync(schema(), SECRET_COLLECTION_DEFAULT, "Vela account", secret, NULL, &error, "account", "vela", NULL);
+    secret_password_store_sync(schema(), SECRET_COLLECTION_DEFAULT, "Vela account", secret, NULL, &error, "account", account_name(), NULL);
     if (!error) return 0;
     g_error_free(error);
     return 2;
@@ -32,7 +39,7 @@ int32_t laptop_keyring_save(const char *secret)
 int32_t laptop_keyring_remove(void)
 {
     GError *error = NULL;
-    const gboolean removed = secret_password_clear_sync(schema(), NULL, &error, "account", "vela", NULL);
+    const gboolean removed = secret_password_clear_sync(schema(), NULL, &error, "account", account_name(), NULL);
     if (!error) return removed ? 0 : 1;
     g_error_free(error);
     return 2;

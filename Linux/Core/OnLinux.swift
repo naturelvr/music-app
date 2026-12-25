@@ -36,8 +36,11 @@ final class Metrics {
 /// deletes old folders in it, so the shared files get Vela's.
 extension URL {
     static var cachesDirectory: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "vela", directoryHint: .isDirectory)
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: copyName, directoryHint: .isDirectory)
     }
+
+    /// "vela", or the name of another copy beside it (`main.cpp`).
+    private static let copyName = ProcessInfo.processInfo.environment["VELA_COPY"].flatMap { $0.isEmpty ? nil : $0 } ?? "vela"
 }
 
 /// Small things kept between starts. Only used from the engine.

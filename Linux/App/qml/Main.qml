@@ -9,7 +9,7 @@ Window {
     minimumWidth: 1120
     minimumHeight: 700
     visible: true
-    title: "Vela"
+    title: look.name
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
 
