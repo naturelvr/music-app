@@ -18,6 +18,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.56.0 | One app icon in white and grey, the grey letter instead of Google's picture | Built (b138), waiting for Nikola's test |
 | 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Built (b139). Nikola, 25 Dec: a line "twitches" when it changes |
 | 0.57.1 | The twitch at a line change | Built (b144), waiting for Nikola's test |
+| 0.58.0 | Library syncing with other devices | Being built (Nikola, 25 Dec: "Build, test account first") |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
@@ -410,6 +411,22 @@ Movement, timing, blur and colours stay as in 0.57.0. Songs timed line by line n
 
 Checked by recording again (runs 51811997834 and 51816234672): no second copy, the first word lights up at once, the old line fades softly also when
 the swap comes in the middle of its fade (a pause of 0.4 s), and the letters are within one screen pixel (0.33 pt) of the plain text.
+
+## 0.58.0: the library syncs (Nikola, 25 Dec: "Build, test account first")
+
+The iPhone's part of library syncing. The decisions were made in the Linux chat and stand in `LINUX.md` on the branch `claude/linux-trial-8bd062`
+("Syncing", 1 to 18); the laptop's part is built and tested by Nikola there. The shared queue comes after this is tested.
+
+- **What syncs, both ways:** playlists with photos, Liked Songs, saved artists and albums, history and every play, imported plays, settings, name and
+  photo, recent searches. Within seconds while Vela is open, otherwise when it is opened. Wi-Fi and mobile data.
+- **Changed on both:** both changes count; where there is only one answer the newest wins; deleted stays deleted (`Sources/SyncLogic`).
+- **"Use this iPhone instead" goes away**, "another iPhone" becomes "another device". No new screens.
+- **Copies on the iPhone:** one from before the first sync, then one a day for the last 7 days. No screen to put one back.
+- **An account switches to syncing for good** the first time 0.58.0 opens it. Older versions still play and show the library, but can't save to it.
+- **How Nikola's own account switches (chosen from three ways):** Nikola signs out in 0.57.1, updates, tries syncing with the test account, and
+  signs in with the own account when happy with it. Only then does it switch. (Not chosen: switching at the first start after the update; a
+  "Turn on syncing" button.)
+- Tried on the simulated iPhone with a made-up account and a stand-in server first, never with Nikola's library.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
