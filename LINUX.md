@@ -181,6 +181,9 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 24. **Presses go straight over the live line** to the person's own devices; only the queue is saved on the server. A press without a connection is lost, and
     Vela shows after a moment that nothing changed. (Not chosen: through the server.)
 25. **The laptop's part is built before the iPhone's library step is done** (Nikola, 25 Dec), tried with Vela Test 1 and 2.
+26. **Opening the output menu prepares the other open devices** (Nikola, 25 Dec): they load the current song silently, and the device that plays goes on until the
+    new one has sound, so moving the music leaves no silence. Two devices can't meet exactly: about a tenth of a second may overlap. The iPhone does the same.
+    (Not chosen: only going on until the new one has sound; keeping every song loaded everywhere.)
 
 **Built on the laptop (25 Dec 2026), the app tried only with a made-up account and an imitated server:**
 - **Shared rules:** `Sources/SyncLogic` (new files, for both apps) puts two devices' changes together. Its tests run 300 random stories with three devices.
