@@ -177,6 +177,7 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 
 **Vela Test 1 and 2** (Nikola's yes, 25 Dec): two copies beside the normal Vela, to try syncing between two devices with a test account on the real server.
 `VELA_COPY=vela-test-1` gives a copy its own files, key in the keyring and name. Built into `build/linux/test-app`; the launchers are only on the laptop.
+**Tested by Nikola on 25 Dec with two copies and a test account on the real server: everything works.** Next: the iPhone version, then the playing step.
 
 **Changes what `ROADMAP.md` says for 0.54.0**, once syncing is built: the queue and recent searches are saved too (point 7 there), "one iPhone saves at a time"
 goes away (point 9), and texts with "another iPhone" become "another device".
