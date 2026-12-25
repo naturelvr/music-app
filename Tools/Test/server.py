@@ -71,7 +71,7 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(self.raw) if self.raw else {}
         route = self.command + " " + path
         if route == "POST /auth/v1/signup":
-            p = by_email(b["email"])
+            time.sleep(1); p = by_email(b["email"])
             if p and p["ok"]: return self.out(200, {**person(p), "id": str(uuid.uuid4()), "identities": []})
             p = p or new(b["email"], "email", password=b["password"]); code_to(p, "signup", p["email"]); p["sent"] = now()
             return self.out(200, person(p))
@@ -130,6 +130,10 @@ class H(BaseHTTPRequestHandler):
         if route == "POST /auth/v1/logout": self.me(); return self.out(204, b"")
         me = self.me()["id"]
         if path.endswith("/use_here"): libraries[me] = {"device": b["device"], "saved_at": libraries.get(me, {}).get("saved_at", now())}; return self.out(204, b"")
+        if path.endswith("/opens_with_password"):
+            p = self.me(); has = bool(p.get("password")) and p["ok"]
+            if has and not any(i["provider"] == "email" for i in p["ids"]): p["ids"].append({"id": str(uuid.uuid4()), "provider": "email"})
+            return self.out(200, json.dumps(has).encode())
         if path.endswith("/delete_account"):
             people.pop(me); libraries.pop(me, None)
             for k in [k for k in parts if k[0] == me]: del parts[k]

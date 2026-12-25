@@ -172,7 +172,7 @@ final class AccountTests: XCTestCase {
         let ios = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         var app = start()
         app.buttons["Continue with Google"].firstMatch.tap(); sleep(2)
-        shot(ios, "01 iOS asks"); note("asks \(ios.alerts.firstMatch.staticTexts.allElementsBoundByIndex.map { $0.label })")
+        _ = ios.alerts.firstMatch.waitForExistence(timeout: 20); shot(ios, "01 iOS asks"); note("asks \(ios.alerts.firstMatch.staticTexts.allElementsBoundByIndex.map { $0.label })")
         ios.alerts.buttons["Cancel"].firstMatch.tap(); sleep(2); shot(app, "02 cancelled"); app.terminate()
 
         app = start(["-GOOGLE_STAND_IN", "YES"])
@@ -185,9 +185,10 @@ final class AccountTests: XCTestCase {
         app.buttons["Continue with Google"].firstMatch.tap(); choose("Mara Lind", shots: "03 the page"); sleep(3); shot(app, "04 bring your music, no name page")
         press(app, "Start with an empty library", wait: 4); openAccount(app); shot(app, "05 settings")
         press(app, "mara@example.com", wait: 3); shot(app, "06 account, Google only")
-        // Another Google account instead.
-        press(app, "Google"); choose("Noa Berg", shots: "07 the page"); sleep(4); shot(app, "08 the other one"); server("state")
-        press(app, "Google"); choose("Noa Berg", shots: "09 the page"); sleep(4); shot(app, "10 the same again")
+        // Google goes, a password first; then another Google account.
+        press(app, "Google", wait: 2); shot(app, "07 disconnect, no password"); alert(app, "Disconnect", wait: 2); shot(app, "08 a password first")
+        app.typeText("password77"); sleep(1); shot(app, "08b typed"); press(app, "Save and disconnect", wait: 3); notNow(app); shot(app, "09 disconnected"); server("state")
+        press(app, "Google"); choose("Noa Berg", shots: "10 the page"); sleep(4); shot(app, "10b another one"); server("state")
         press(app, "Sign out", wait: 2); alert(app, "Sign out", wait: 3)
 
         // An account with a password gets Google and lets it go.
@@ -211,6 +212,14 @@ final class AccountTests: XCTestCase {
         at(app, 74, 310).tap(); sleep(1); press(app, "Continue with", wait: 3); sleep(25); shot(app, "03 home, a mix"); server("state")
         // Deleted on another iPhone, or a new password there: the next time it is opened.
         openAccount(app); press(app, "skip@example.com", wait: 3); shot(app, "04 account")
-        app.terminate(); app = start(); shot(app, "05 opened again"); app.terminate()
+        app.terminate(); app = start(); shot(app, "05 opened again")
+        // Recent searches come back.
+        app.buttons["Search"].firstMatch.tap(); sleep(2); at(app, 200, 150).tap(); sleep(2); app.typeText("radiohead\n"); sleep(5); shot(app, "06 found")
+        at(app, 150, 230).tap(); sleep(4); shot(app, "07 opened"); back(app)
+        app.buttons["Home"].firstMatch.tap(); sleep(1); app.buttons["Search"].firstMatch.tap(); sleep(2); shot(app, "08 recent searches")
+        sleep(5); server("state"); openAccount(app); press(app, "skip@example.com", wait: 3); press(app, "Sign out", wait: 3); alert(app, "Sign out", wait: 4)
+        press(app, "Continue with email", wait: 2); press(app, "I already have an account", wait: 3); shot(app, "09 sign in")
+        app.typeText("skip@example.com\n"); sleep(1); app.typeText("password66"); sleep(1); press(app, "Sign in", wait: 5); notNow(app); shot(app, "10 home again")
+        app.buttons["Search"].firstMatch.tap(); sleep(2); shot(app, "11 recent searches are back"); app.terminate()
     }
 }
