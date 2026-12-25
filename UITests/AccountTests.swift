@@ -28,7 +28,11 @@ final class AccountTests: XCTestCase {
         note("alert: \(app.alerts.firstMatch.staticTexts.allElementsBoundByIndex.map { $0.label })")
         button.tap(); sleep(wait)
     }
+    /// The first keyboard comes seconds late on GitHub's Macs, and what is typed before it is lost.
     @MainActor private func closeTip(_ app: XCUIApplication) {
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.waitForExistence(timeout: 20) { note("keyboard \(keyboard.frame)") } else { note("MISSING keyboard") }
+        sleep(1)
         let tip = app.buttons.matching(NSPredicate(format: "label == 'Continue'")).allElementsBoundByIndex.first { $0.frame.minY > 600 }
         if let tip { tip.tap(); sleep(1) }
     }
@@ -66,8 +70,7 @@ final class AccountTests: XCTestCase {
     @MainActor func testAccount() {
         var app = start()
         shot(app, "01 welcome")
-        press(app, "Continue with email", wait: 2); shot(app, "02 create, empty"); closeTip(app)
-        note("keyboard \(app.keyboards.firstMatch.frame)")
+        press(app, "Continue with email", wait: 2); closeTip(app); shot(app, "02 create, empty")
         app.typeText("mara@example.com\n"); sleep(1); app.typeText("short"); sleep(1); shot(app, "03 create, too short")
         press(app, "Show password"); app.typeText("er but now long"); sleep(1); shot(app, "04 create, shown")
         press(app, "Hide password"); app.typeText("1"); sleep(1); shot(app, "05 create, hidden again"); note("password \(field(app, "Password").value ?? "")")

@@ -157,4 +157,7 @@ class H(BaseHTTPRequestHandler):
         except Exception as e: print("BROKEN", self.path, repr(e), flush=True); self.out(500, {"code": "broken", "message": repr(e)})
     do_GET = do_POST = do_PUT = do_DELETE = do
 
-if __name__ == "__main__": ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+class Quiet(ThreadingHTTPServer):
+    def handle_error(self, *a): pass  # the app closed a connection
+
+if __name__ == "__main__": Quiet(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
