@@ -438,9 +438,9 @@ playlists, Settings, only shown. 4. Syncing.
    - Unchanged: the person, Minus, Minimise and the pages' other icons.
    - The big play button keeps its shape that turns into the pause bars: a plain triangle.
    - Each is as large as the icon it replaces. The Google logo in Settings has Google's colours in both packages; Google doesn't allow it in one colour.
-4. **Vela's icon** (Nikola, 25 Dec, `linux-22-icon-deep.html`, B): the ribbon keeps its shape, with smooth shading instead of flat grey, at 86 % of its size on pure black,
-   round corners, no edge. In both packages: `App/vela.svg` for the app menu, and the ribbon alone at its old size on the sign-in page. Passed on to the iPhone's chat.
-   (Not chosen: the flat icon of 0.56.0, an edge, only the ribbon, a black that gets deeper, dark grey with silver.)
+4. **Vela's icon** (Nikola, 25 Dec, `linux-23-icon-black.html`, D): the ribbon exactly as in 0.56.0, same shape, size and colours, on pure black instead of dark grey; round
+   corners, no edge. In both packages: `App/vela.svg` for the app menu, and the ribbon alone on the sign-in page. Passed on to the iPhone's chat.
+   (Not chosen: dark grey, an edge, only the ribbon, and a ribbon with smooth shading, which was B and chosen for a moment.)
 
 Built and photographed in the test build: Nikola's version is the same as before to the pixel on the playlist and settings pages.
 
