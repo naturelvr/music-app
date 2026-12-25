@@ -190,4 +190,11 @@ Goes on beside the iPhone's builds, without waiting for syncing.
 7. **The player's middle icon** lists the laptop's outputs (speakers, headphones, Bluetooth) until syncing; then the iPhone comes on top of the same list.
    (Not chosen: leaving the icon out until then.)
 
+8. **A new layout, chosen from two drawings shown side by side** (`linux-4-layout.html`, a first version that is still to be polished). It replaces 3, 6 and
+   the place of 7. A black frame with the page as one rounded panel in it; the player is a bar along the bottom; the queue opens beside the page; the big
+   player fills the window, cover on the left and lyrics or queue on the right; albums, playlists, mixes and Liked Songs have their cover on the left; the
+   side list keeps its names and can shrink to icons. The laptop's outputs open from the bar and from the big player. In a bigger window the page grows.
+   Vela's own font, icons, colours, star and Home stay. The layout follows Liner's look only, none of its code. (Not chosen: keeping the player always on the
+   right.)
+
 **Still to decide, when it is built:** whether music goes on when the window is closed.
