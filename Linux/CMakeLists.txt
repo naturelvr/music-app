@@ -46,3 +46,8 @@ qt_add_shaders(vela "shaders" PREFIX "/qt/qml/VelaWindow" FILES ${SHADERS})
 set(VELA_APPLE "" CACHE PATH "Folder with Apple's font and icons")
 target_compile_definitions(vela PRIVATE VELA_APPLE="${VELA_APPLE}" VELA_VERSION="${PROJECT_VERSION}" VELA_SERVER="${VELA_SERVER}")
 target_link_libraries(vela PRIVATE Qt6::Network Qt6::Quick VelaCore)
+
+# For the install package (package/make.sh).
+include(GNUInstallDirs)
+set_target_properties(vela PROPERTIES INSTALL_RPATH "${CMAKE_INSTALL_FULL_LIBDIR}")
+install(TARGETS vela VelaCore)

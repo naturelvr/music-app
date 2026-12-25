@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.naturelvr.Vela</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>Vela</name>
+  <summary>Your music, and nothing in the way</summary>
+  <developer id="io.github.naturelvr"><name>naturelvr</name></developer>
+  <description><p>Search and play music, read along with the lyrics, and keep your songs and playlists in sync between your devices.</p></description>
+  <launchable type="desktop-id">io.github.naturelvr.Vela.desktop</launchable>
+  <url type="homepage">https://github.com/naturelvr/music-app</url>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.2" date="2026-12-25"/></releases>
+</component>

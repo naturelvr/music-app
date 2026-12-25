@@ -1,0 +1,73 @@
+# Vela as a Flatpak. `make.sh` puts Vela's own files, and the ones that never go into the repository, next to this.
+id: io.github.naturelvr.Vela
+runtime: org.kde.Platform
+runtime-version: '6.12'
+sdk: org.kde.Sdk
+command: vela
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+  # The key of the account lies in the desktop's keyring.
+  - --talk-name=org.freedesktop.secrets
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - '*.a'
+  - '*.la'
+modules:
+  # mpv plays the sound. It can't be built without these two, though Vela shows no picture with it.
+  - name: libass
+    config-opts: [--disable-static]
+    sources:
+      - type: archive
+        url: https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.xz
+        sha256: 2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc
+  - name: libplacebo
+    buildsystem: meson
+    config-opts: [-Dvulkan=disabled, -Dopengl=disabled, -Dglslang=disabled, -Dshaderc=disabled, -Dlcms=disabled, -Ddemos=false, -Dtests=false]
+    sources:
+      - type: git
+        url: https://github.com/haasn/libplacebo.git
+        tag: v7.387.0
+        commit: 275f7dea27924cdd34ab2e6c20e448b6bc4fab65
+  # Only the parts under the LGPL.
+  - name: mpv
+    buildsystem: meson
+    config-opts: [-Dauto_features=disabled, -Dgpl=false, -Dcplayer=false, -Dlibmpv=true, -Dbuild-date=false,
+                  -Dlibcurl=enabled, -Dpulse=enabled, -Dpipewire=enabled, -Dzlib=enabled, -Diconv=enabled]
+    sources:
+      - type: git
+        url: https://github.com/mpv-player/mpv.git
+        tag: v0.42.0
+        commit: b0841e8c4d156b8403dc1876c4cbd9011eb583f3
+  - name: inter
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 Inter.ttc /app/share/fonts/Inter.ttc
+      - install -Dm644 LICENSE.txt /app/share/licenses/io.github.naturelvr.Vela/Inter.txt
+    sources:
+      - type: archive
+        url: https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+        sha256: 9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e
+        strip-components: 0
+  - name: vela
+    buildsystem: simple
+    build-options:
+      # Swift from the laptop, so it needn't be downloaded a second time.
+      build-args: [--filesystem=@SWIFT@:ro]
+    build-commands:
+      - cmake -S Linux -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/app -DCMAKE_Swift_COMPILER=@SWIFT@/usr/bin/swiftc
+        -DVELA_APPLE=/app/share/vela/apple -DVELA_SERVER=/app/share/vela/server.conf
+      - cmake --build out
+      - cmake --install out
+      - mkdir -p /app/share/vela && cp -r own/. /app/share/vela/
+      - install -Dm644 Linux/App/vela.svg /app/share/icons/hicolor/scalable/apps/io.github.naturelvr.Vela.svg
+      - install -Dm644 -t /app/share/applications Linux/package/io.github.naturelvr.Vela.desktop
+      - install -Dm644 -t /app/share/metainfo Linux/package/io.github.naturelvr.Vela.metainfo.xml
+    sources:
+      - type: dir
+        path: source

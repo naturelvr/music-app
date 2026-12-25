@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Vela
+GenericName=Music Player
+Comment=Your music, and nothing in the way.
+Exec=vela
+Icon=io.github.naturelvr.Vela
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;songs;lyrics;playlist;
+StartupWMClass=io.github.naturelvr.Vela

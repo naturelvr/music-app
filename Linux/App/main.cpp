@@ -128,7 +128,8 @@ int main(int argc, char **argv)
     for (const QString &word : copy.split('-').mid(1)) shown += " " + word.left(1).toUpper() + word.mid(1);
     QGuiApplication::setApplicationName(copy);
     QGuiApplication::setApplicationDisplayName(shown);
-    QGuiApplication::setDesktopFileName(copy);
+    // In the install package the desktop knows Vela by the package's name.
+    QGuiApplication::setDesktopFileName(qEnvironmentVariable("FLATPAK_ID", copy));
 
     const QString apple = qEnvironmentVariable("VELA_APPLE", VELA_APPLE);
     const QString text = font(apple, "SF-Pro-Text-Regular.otf");
