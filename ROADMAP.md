@@ -19,6 +19,8 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Built (b139). Nikola, 25 Dec: a line "twitches" when it changes |
 | 0.57.1 | The twitch at a line change | Built (b144), waiting for Nikola's test |
 | 0.58.0 | Library syncing with other devices | Being built (Nikola, 25 Dec: "Build, test account first") |
+| 0.59.0 | The shared queue, and switching which device plays | Next; to be drawn and approved first |
+| 1.0.0 | The final version: 0.59.x once it is tested and works, no new features | Decided (Nikola, 26 Dec: "Yes, after testing") |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
