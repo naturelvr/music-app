@@ -49,6 +49,8 @@ searches, the own name and photo (`profile.json`, from 0.53.0). The queue has a 
 6. Results go into `HISTORY.md`, `ROADMAP.md` and "Now" above.
 
 Good to know:
+- The logic tests also run on the laptop in a minute, with the Swift from the Linux trial (6.4.4): `build/linux/swift/usr/bin/swift test
+  --scratch-path build/swift-tests` (whole paths). The run on Ubuntu still decides.
 - The build needs three GitHub secrets, `VELA_SERVER_URL`, `VELA_SERVER_KEY` (the publishable key) and `VELA_GOOGLE_ID`, and stops at once
   without them. The simulator test uses a stand-in server (`Tools/Test/server.py`, on the test branch), never the real one.
 - Xcode 27.2, iOS 27.2 SDK, target iOS 26.0, Swift 6. The tests on Ubuntu use Swift 6.2.1. Changing calls inside `#expect` don't compile.
