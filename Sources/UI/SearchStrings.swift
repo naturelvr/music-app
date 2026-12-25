@@ -11,6 +11,10 @@ enum SearchStrings {
     static let noResultsAll = String(localized: "search.noResultsAll", defaultValue: "No results found")
     static let retry = String(localized: "search.retry", defaultValue: "Try again")
     static let like = String(localized: "search.like", defaultValue: "Add to Liked Songs")
+    /// No recent searches yet (0.53.0).
+    static let emptyTitle = String(localized: "search.emptyTitle", defaultValue: "Find something to play")
+    static let emptyText = String(localized: "search.emptyText",
+                                  defaultValue: "Songs, artists, albums and playlists. What you open from here is kept as a recent search.")
     static let recentTitle = String(localized: "search.recentTitle", defaultValue: "Recent searches")
     static let removeRecent = String(localized: "search.removeRecent", defaultValue: "Remove from recent searches")
     static let unlike = String(localized: "search.unlike", defaultValue: "Remove from Liked Songs")

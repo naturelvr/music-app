@@ -21,6 +21,8 @@ struct BackupFile: Codable, Sendable {
     var playLog: String
     /// 0.49.0: what was played on other services.
     var imported: ImportedHistory?
+    /// 0.53.0.
+    var profile: BackupProfile?
     var settings: BackupSettings
 
     /// Read first, so a file from a newer app says so instead of "not a backup".
@@ -39,6 +41,12 @@ struct BackupFile: Codable, Sendable {
         guard let file = try? JSONDecoder().decode(BackupFile.self, from: data) else { throw ReadError.notABackup }
         return file
     }
+}
+
+/// The own name and photo (JPEG).
+struct BackupProfile: Codable, Sendable {
+    var name: String?
+    var photo: Data?
 }
 
 /// The settings a person chose; nil or missing: still the default.
@@ -75,6 +83,17 @@ struct BackupSettings: Codable, Sendable {
                               dj: stored[PlaybackSettings.djKey] as? Bool,
                               playerLook: stored[PlayerLook.key] as? String,
                               values: stored.filter { isKnown($0.key) }.compactMapValues { $0 as? String })
+    }
+
+    /// Signed out (0.54.0): as on a new phone.
+    @MainActor
+    static func removeAll() {
+        let defaults = UserDefaults.standard
+        let known = [PlaybackSettings.autoplayKey, PlaybackSettings.crossfadeKey, PlaybackSettings.crossfadeLengthKey,
+                     PlaybackSettings.evenVolumeKey, PlaybackSettings.djKey, MovingCoverSettings.isOnKey,
+                     MovingCoverSettings.styleKey, PlayerLook.key]
+        for key in known + defaults.dictionaryRepresentation().keys.filter(isKnown) { defaults.removeObject(forKey: key) }
+        AppAccent.shared.reset()
     }
 
     /// Only settings that were never changed on this phone.

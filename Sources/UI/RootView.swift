@@ -33,6 +33,11 @@ struct RootView: View {
     @State private var homePath: [AppRoute] = []
     @State private var searchPath: [AppRoute] = []
     @State private var libraryPath: [AppRoute] = []
+    /// The first start's (0.53.0), instead of the tabs.
+    @State private var firstPath: [AppRoute] = []
+    /// Signing in (0.54.0), over the Welcome page.
+    @State private var welcomePath: [AppRoute] = []
+    @State private var forms = AccountForms()
     @State private var showPlayer = false
     @State private var showDebug = false
     /// "Give your playlist a name" sheet (0.15.0).
@@ -54,7 +59,7 @@ struct RootView: View {
     }
 
     var body: some View {
-        nativeTabs
+        base
         // Over everything, the dock included (Create sheet board: black above the sheet).
         .overlay(alignment: .topLeading) {
             if showCreate { createSheet }
@@ -83,6 +88,7 @@ struct RootView: View {
         .onChange(of: player.mixing != nil) { _, isMixing in
             if isMixing { lyrics.prepare(for: player.nowPlaying) }
         }
+        .onChange(of: cover) { _, new in coverChanged(to: new) }
         .modifier(MovingCoverScout(player: player, metrics: metrics))
         .sheet(isPresented: $showDebug) {
             DebugView(metrics: metrics, player: player, playlists: playlists, recommendations: recommendations,
@@ -112,6 +118,70 @@ struct RootView: View {
                 metrics.recordLaunch()
             }
         }
+    }
+
+    private var cover: Account.Cover { Account.shared.cover }
+
+    /// The tabs, or what comes before them: signing in (0.54.0) and a new account's first start (0.53.0).
+    @ViewBuilder
+    private var base: some View {
+        switch cover {
+        case .none:
+            nativeTabs
+                .transition(.opacity)
+        case .welcome:
+            PageNavigation(path: $welcomePath, root: AnyView(WelcomePage(forms: forms, onEmail: { open(.createAccount) })),
+                           page: { page($0) })
+                .ignoresSafeArea()
+                .transition(.opacity)
+        case .greeting:
+            GreetingPage()
+                .transition(.opacity)
+        case .newcomer:
+            NewcomerStart { hasName in
+                PageNavigation(path: $firstPath, root: hasName ? AnyView(bringMusicPage(onBack: nil))
+                    : AnyView(NamePage(onNext: { open(.firstMusic) })), page: { page($0) })
+            }
+            .ignoresSafeArea()
+            .transition(.opacity)
+        }
+    }
+
+    /// Signed in or out: the pages left behind aren't there the next time.
+    private func coverChanged(to new: Account.Cover) {
+        Keyboard.close()
+        if new == .welcome {
+            showPlayer = false
+            showCreate = false
+            sheets.dismissNow()
+        }
+        Task {
+            // Not while they fade.
+            try? await Task.sleep(for: .milliseconds(500))
+            if cover != .welcome {
+                welcomePath = []
+                forms.clear()
+            }
+            if cover != .newcomer { firstPath = [] }
+            if cover == .welcome || cover == .greeting {
+                homePath = []
+                searchPath = []
+                libraryPath = []
+                tab = .home
+            }
+        }
+    }
+
+    private func bringMusicPage(onBack: (() -> Void)?) -> BringMusicPage {
+        BringMusicPage(services: services, backup: backup, onFinish: { finishFirstStart() }, onBack: onBack)
+    }
+
+    /// Over for good: Home, or the Library with what was just added.
+    private func finishFirstStart(in tab: AppTab = .home) {
+        metrics.recordQueueEvent("First start: done, \(tab)")
+        self.tab = tab
+        withAnimation(Account.fade) { Profile.shared.finishFirstStart() }
+        mixes.refreshIfDue()
     }
 
     // MARK: Tabs
@@ -214,9 +284,7 @@ struct RootView: View {
         case .settingsAppearance:
             AnyView(AppearanceSettingsScreen(onBack: goBack))
         case .settingsStorage:
-            AnyView(StorageSettingsScreen(backup: Backup(playlists: playlists, likes: likes, collections: collections, history: history,
-                                                         imported: imports.history),
-                                          onBack: goBack))
+            AnyView(StorageSettingsScreen(backup: backup, onBack: goBack))
         case .importMusic:
             AnyView(ImportScreen(imports: imports, onOpen: { open($0) }, onBack: goBack))
         case let .importGuide(service):
@@ -233,12 +301,45 @@ struct RootView: View {
         case let .importJob(id):
             AnyView(ImportJobScreen(id: id, imports: imports, sheets: sheets, onOpen: { open($0) },
                                     onLibrary: {
+                                        if cover == .newcomer { finishFirstStart(in: .library) }
                                         tab = .library
                                         libraryPath.removeAll()
                                     }, onBack: goBack))
         case let .importSongs(id, part):
             AnyView(ImportSongsScreen(id: id, part: part, imports: imports, sheets: sheets, onBack: goBack))
+        case .firstName:
+            AnyView(NamePage(onNext: { open(.firstMusic) }, onBack: goBack))
+        case .firstMusic:
+            AnyView(bringMusicPage(onBack: goBack))
+        case .pickArtists:
+            AnyView(PickArtistsPage(services: services, canSkip: cover == .newcomer,
+                                    lift: cover == .newcomer ? 0 : hasSong ? WideButton.overMiniPlayer : WideButton.overBar, onBack: goBack))
+        case .createAccount:
+            AnyView(CreateAccountPage(forms: forms, onCode: { open(.code) }, onSignIn: {
+                // The one for a new account needn't be the old one's.
+                forms.password = ""
+                open(.signIn)
+            }, onBack: goBack))
+        case .signIn:
+            AnyView(SignInPage(forms: forms, onCode: { open(.code) }, onBack: goBack))
+        case .code:
+            AnyView(CodePage(forms: forms, onNext: { replaceLast(with: .newPassword) }, onDone: {
+                // A new address: back to the account, which shows it.
+                if cover == .none { goBack(2) }
+            }, onBack: goBack))
+        case .newPassword:
+            AnyView(NewPasswordPage(forms: forms, isChange: false, onDone: {}, onBack: goBack))
+        case .account:
+            AnyView(AccountScreen(services: services, forms: forms, onBack: goBack))
+        case .changePassword:
+            AnyView(NewPasswordPage(forms: forms, isChange: true, onDone: goBack, onBack: goBack))
+        case .newEmail:
+            AnyView(NewEmailPage(forms: forms, onCode: { open(.code) }, onBack: goBack))
         }
+    }
+
+    private var backup: Backup {
+        Backup(playlists: playlists, likes: likes, collections: collections, history: history, imported: imports.history)
     }
 
     private var services: PageServices { makeServices(open: { open($0) }) }
@@ -251,6 +352,19 @@ struct RootView: View {
 
     /// Pushes a page on the tab in front.
     private func open(_ route: AppRoute) {
+        if cover == .welcome {
+            if welcomePath.last != route { welcomePath.append(route) }
+            return
+        }
+        if cover == .newcomer {
+            guard !route.isInFirstStart else {
+                firstPath.append(route)
+                return
+            }
+            finishFirstStart(in: .library)
+            libraryPath.append(route)
+            return
+        }
         switch tab {
         case .home: homePath.append(route)
         case .search: searchPath.append(route)
@@ -259,12 +373,28 @@ struct RootView: View {
     }
 
     /// Back button of a pushed page (and a playlist page whose playlist is gone).
-    private func goBack() {
-        switch tab {
-        case .home: if !homePath.isEmpty { homePath.removeLast() }
-        case .search: if !searchPath.isEmpty { searchPath.removeLast() }
-        case .library: if !libraryPath.isEmpty { libraryPath.removeLast() }
+    private func goBack() { goBack(1) }
+
+    /// All at once, so that it is one movement.
+    private func goBack(_ pages: Int) {
+        func shorten(_ path: inout [AppRoute]) { path.removeLast(min(pages, path.count)) }
+        switch cover {
+        case .welcome: shorten(&welcomePath)
+        case .newcomer: shorten(&firstPath)
+        case .greeting: break
+        case .none:
+            switch tab {
+            case .home: shorten(&homePath)
+            case .search: shorten(&searchPath)
+            case .library: shorten(&libraryPath)
+            }
         }
+    }
+
+    /// The code is used up: back leads to the page before it.
+    private func replaceLast(with route: AppRoute) {
+        guard cover == .welcome, !welcomePath.isEmpty else { return }
+        welcomePath[welcomePath.count - 1] = route
     }
 
     // MARK: Create sheet
@@ -320,12 +450,21 @@ struct RootView: View {
             pickerSheet(songs: songs, source: source)
         case let .details(id):
             if let playlist = playlists.playlist(id) {
-                DetailsSheetHost(playlist: playlist, playlists: playlists, metrics: metrics, sheets: sheets)
+                CardSheetHost(height: DetailsSheet.height, restTop: DetailsSheet.restTop, sheets: sheets,
+                              content: AnyView(DetailsSheet(playlist: playlist, playlists: playlists, metrics: metrics,
+                                                            onClose: { sheets.requestClose() })))
                     .frame(width: V.canvasWidth, height: V.canvasHeight)
                     .ignoresSafeArea()
                     .ignoresSafeArea(.keyboard)
                     .transition(.identity)
             }
+        case .profile:
+            CardSheetHost(height: ProfileSheet.height, restTop: ProfileSheet.restTop, sheets: sheets,
+                          content: AnyView(ProfileSheet(metrics: metrics, onClose: { sheets.requestClose() })))
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .ignoresSafeArea()
+                .ignoresSafeArea(.keyboard)
+                .transition(.identity)
         case let .create(songs, source):
             NewPlaylistForSongsSheet(songs: songs, source: source, playlists: playlists, metrics: metrics, sheets: sheets)
                 .frame(width: V.canvasWidth, height: V.canvasHeight)
@@ -418,31 +557,31 @@ struct RootView: View {
     }
 }
 
-/// Name & details in its card; with the keyboard up the card sits on the keyboard (Nikola's
-/// screenshot), sliding there with it.
-private struct DetailsSheetHost: View {
-    let playlist: Playlist
-    let playlists: Playlists
-    let metrics: Metrics
+/// A card with a text field (Name & details, the own profile); with the keyboard up it sits on the
+/// keyboard (Nikola's screenshot), sliding there with it.
+private struct CardSheetHost: View {
+    let height: CGFloat
+    /// Its top without the keyboard.
+    let restTop: CGFloat
     let sheets: PlaylistSheets
+    let content: AnyView
     @State private var keyboardTop: CGFloat?
     private typealias M = MyPlaylistValues.SongMenu
 
     var body: some View {
-        let top = keyboardTop.map { $0 - DetailsSheet.height } ?? DetailsSheet.restTop
+        let top = keyboardTop.map { $0 - height } ?? restTop
         DragSheet(
-            frame: CGRect(x: M.x, y: top, width: M.width, height: DetailsSheet.height),
+            frame: CGRect(x: M.x, y: top, width: M.width, height: height),
             scrim: M.scrim,
             closeRequest: sheets.closeRequest,
             excluded: { _ in false },
             onClosed: { sheets.closed() },
-            content: AnyView(DetailsSheet(playlist: playlist, playlists: playlists, metrics: metrics,
-                                          onClose: { sheets.requestClose() })),
+            content: content,
             animatesFrame: true)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                 guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-                let height = LayoutProbe.windowHeight > 0 ? LayoutProbe.windowHeight : HomeValues.canvasHeight
-                keyboardTop = frame.minY < height ? frame.minY : nil
+                let screen = LayoutProbe.windowHeight > 0 ? LayoutProbe.windowHeight : HomeValues.canvasHeight
+                keyboardTop = frame.minY < screen ? frame.minY : nil
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 keyboardTop = nil
@@ -479,4 +618,13 @@ private struct EditSheetHost: View {
             withAnimation(.spring(duration: 0.38, bounce: 0)) { shown = false } completion: { onClosed() }
         }
     }
+}
+
+/// A new account's first page: the name, or the music when Google gave the name. Decided once: the name that is
+/// typed there changes nothing.
+private struct NewcomerStart<Pages: View>: View {
+    @State private var hasName = Profile.shared.name != nil
+    @ViewBuilder let pages: (Bool) -> Pages
+
+    var body: some View { pages(hasName) }
 }

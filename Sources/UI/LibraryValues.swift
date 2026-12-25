@@ -82,14 +82,6 @@ enum LibraryValues {
         static let collageCount = 4
     }
 
-    /// One quiet line under the header when the library is empty.
-    enum Empty {
-        static let fontSize: CGFloat = 15
-        /// Claude's proposal: same spacing as the list's margin-top.
-        static let marginTop: CGFloat = 14
-        static let paddingLeft: CGFloat = 16
-    }
-
     /// `@AppStorage` key for list / grid.
     static let layoutKey = "library.layout"
 }

@@ -10,6 +10,8 @@ struct YTMusicSearch: SongSearch, CatalogSearch {
     private static let songsFilter = "EgWKAQIIAWoMEA4QChADEAQQCRAF"
     /// Filter for "Videos" results.
     private static let videosFilter = "EgWKAQIQAWoMEA4QChADEAQQCRAF"
+    /// Filter for "Artists" results.
+    private static let artistsFilter = "EgWKAQIgAWoMEA4QChADEAQQCRAF"
     private static let endpoint = URL(string: "https://music.youtube.com/youtubei/v1/search?prettyPrint=false")!
 
     func search(_ query: String) async throws -> SearchResult {
@@ -59,6 +61,16 @@ struct YTMusicSearch: SongSearch, CatalogSearch {
         let answer = try await fetch(["query": query, "params": inVideos ? Self.videosFilter : Self.songsFilter])
         do {
             return try BrowseParser.filteredSearch(answer.data, isVideos: inVideos)
+        } catch {
+            throw SearchError.refused(detail: answer.detail + ", not a search answer, " + Self.preview(answer.data))
+        }
+    }
+
+    /// Only artists ("Pick a few artists", 0.53.0).
+    func artists(_ query: String) async throws -> [BrowseArtist] {
+        let answer = try await fetch(["query": query, "params": Self.artistsFilter])
+        do {
+            return try BrowseParser.artistRows(answer.data)
         } catch {
             throw SearchError.refused(detail: answer.detail + ", not a search answer, " + Self.preview(answer.data))
         }

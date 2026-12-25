@@ -50,17 +50,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         SettingsPage(title: SettingsStrings.title, onBack: onBack) {
-            Text(LibraryStrings.profileInitial)
-                .font(.system(size: S.Avatar.letterSize, weight: .semibold))
-                .frame(width: S.Avatar.size, height: S.Avatar.size)
-                .glassEffect(.regular, in: .circle)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-            Text(SettingsStrings.onThisPhone)
-                .font(.system(size: S.Avatar.captionSize))
-                .foregroundStyle(C.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.top, S.Avatar.captionGap)
+            profile
 
             listeningCard
                 .padding(.top, S.Card.gapAbove)
@@ -99,6 +89,33 @@ struct SettingsScreen: View {
         .task { await cache.refresh() }
         // Your listening opens with its numbers.
         .task { await services.stats.refresh() }
+    }
+
+    /// The own name and photo (0.53.0) and the email (0.54.0): a tap opens the account.
+    private var profile: some View {
+        let name = Profile.shared.name
+        return Button { onOpen(.account) } label: {
+            VStack(spacing: 0) {
+                ProfilePicture(size: S.Avatar.size, letterSize: S.Avatar.letterSize)
+                    .accessibilityHidden(true)
+                Text(name ?? ProfileStrings.addName)
+                    .font(.system(size: S.Avatar.nameSize, weight: .semibold))
+                    .tracking(-0.2)
+                    .lineLimit(1)
+                    .frame(height: S.Avatar.nameLineHeight)
+                    .padding(.top, S.Avatar.nameGap)
+                Text(Account.shared.person?.email ?? "")
+                    .font(.system(size: S.Avatar.captionSize))
+                    .foregroundStyle(C.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .padding(.top, S.Avatar.captionGap)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, S.Group.side)
+        .frame(maxWidth: .infinity)
     }
 
     private var importLine: String {

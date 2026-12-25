@@ -36,6 +36,7 @@ extension Player {
         guard var play = loggedPlay, play.entry == currentEntry?.id, let log = history?.log else { return }
         let seconds = play.seconds + (heardSince.map { Self.seconds(ContinuousClock.now - $0) } ?? 0)
         log.heard(play.id, seconds: seconds, endedByNext: true)
+        history?.onChange?()
         play.written = seconds
         play.endedByNext = true
         loggedPlay = play
@@ -64,6 +65,7 @@ extension Player {
         if let since = heardSince { seconds += Self.seconds(ContinuousClock.now - since) }
         guard seconds.rounded() != play.written.rounded() else { return }
         log.heard(play.id, seconds: seconds)
+        history?.onChange?()
         play.written = seconds
         loggedPlay = play
     }

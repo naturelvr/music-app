@@ -12,9 +12,10 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.50.0 | Autoplay that learns | Done (b118), tested by Nikola 24 Dec |
 | 0.51.0 | Your listening becomes full stats | Done (b120), tested by Nikola 24 Dec |
 | 0.52.0 | Clean-up, no new features | Built (b123), tested 25 Dec |
-| 0.53.0 | The app feels complete for a new person: first start, name and photo, empty pages | Approved as drawn, being built |
-| 0.54.0 | Accounts, with email or Google | Every point and all screens approved 25 Dec |
-| later | A small Linux trial, then syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
+| 0.53.0 | The app feels complete for a new person: first start, name and photo, empty pages | Built (b126), waiting for Nikola's test |
+| 0.54.0 | Accounts, with email or Google | Built (b132), waiting for Nikola's test |
+| beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
+| later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
 Import comes before autoplay and stats because both get better with years of listening. Vela's own log of every play only
 starts on 21 Dec 2026.
@@ -301,6 +302,7 @@ Added by Nikola after approving the screens ("Use google.com", demo `54-google-s
 - Google's page should say "Vela": Google shows the name of an unchecked app [only while it is set to
   "Testing"](https://support.google.com/cloud/answer/15549049), and with only name, email and photo
   [anyone can still sign in](https://support.google.com/cloud/answer/15549945). To be checked in the first build.
+  On the simulated iPhone (iOS 27, 25 Dec) iOS writes "accounts.google.com", the page's full address; Vela can't change that.
 
 Saving
 7. Saved: playlists with covers, Liked Songs, saved artists and albums, listening history, settings, name and photo. Not the queue, recent
@@ -322,6 +324,36 @@ Server
 18. The IPA is locked before it goes to GitHub and only the laptop can open it. Sign-up can be closed at Supabase. The project stays public.
 19. Claude makes the free project "vela" in Europe and puts in the tables and rules when 0.54.0 is built. Nikola does the Gmail address,
     Google's sign-in page and Supabase's email settings, with written steps.
+    **Done by Nikola on 25 Dec**, every step of `Server/SETUP.md`: the Gmail address, Google sign-in, Supabase's settings and mails, and the
+    three secrets. Don't ask for them again. Checked from outside: the secrets `VELA_SERVER_URL`, `VELA_SERVER_KEY` and `VELA_GOOGLE_ID`
+    exist; Google and email sign-in are on, sign-up is open, new addresses must be confirmed. Not tried yet: a real code by mail and a real
+    Google sign-in; the first build of 0.54.0 shows that.
+
+Settled while building 0.54.0 (Claude; Nikola gets the list with the build and can change any of it)
+- A small wheel in the button or row while something is on its way.
+- iOS offers to keep a password only after signing in with it or changing it, never a wrong one or one that still waits for its code. Its
+  "Use Strong Password?" sheet stays away: it covered the drawn keyboard.
+- A new account made with email goes on to the name page; on an iPhone that already has music, straight to Home.
+- "Sign in instead" keeps the email and empties the password.
+- The Saved line also says "Saving…", "Waiting for a connection", "Not yet, tries again" and "Full, over 40 MB".
+- Without a connection an account can't be deleted; a line under the button says so.
+- An account made with Google that gets another email can also set a password with "Forgot password?".
+- "Pick artists" from Home: the button stands over the tab bar (it was behind it in 0.53.0).
+
+## 0.55.0: what Nikola found in 0.54.0 (tested 25 Dec, "it has a few bugs")
+
+Causes found, not built yet; the list waits for Nikola's go-ahead.
+1. **Flicker after "I already have an account", and a slow change to the code page.** Seen in the test recording: the keyboard slides away with the
+   old page, the new page comes in without one, then the button jumps up and the keyboard opens again. Proposal: the keyboard stays open.
+2. **The code page comes late.** About 1 s of it is the server sending the mail, before it answers. Proposal: the code page opens at once.
+3. **The code's row on the keyboard flickers.** Not proven: simulated iPhones get no codes. Most likely the same double opening as in 1.
+4. **Disconnecting Google.** An account made with Google has no password, so the row only offers another Google account. **Decided by Nikola, 25 Dec:**
+   tapping Google offers Disconnect; without a password the "New password" page comes first, and once it is saved Google is disconnected. (Not
+   chosen: a "Set a password" row of its own; disconnecting without a password.) Changes the Google row of 0.54.0.
+5. **Pick a few artists shows unknown names.** It is YouTube Music's chart for the country of the connection: a VPN gives that country's, and for
+   Macedonia the worldwide one comes, mostly Indian. **Decided by Nikola, 25 Dec:** the artists in the US and UK charts, those with the most YouTube
+   subscribers first, the same for everyone. (Not chosen: those in most countries' charts; YouTube's worldwide chart.)
+6. **Recent searches are gone after signing out.** They were never saved to the account. Proposal: saved like the rest (the syncing plan has them, too).
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 

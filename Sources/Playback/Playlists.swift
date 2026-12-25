@@ -52,6 +52,8 @@ final class Playlists {
     @ObservationIgnored private let coversFolder = URL.applicationSupportDirectory.appending(path: "PlaylistCovers")
     /// Picked covers that are there. `CoverArt` reads each one when it is seen, in the size it is seen in (0.52.0).
     private var covers: [UUID: URL] = [:]
+    /// After every change: it is saved to the account (0.54.0).
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
     init() {
         load()
@@ -276,7 +278,7 @@ final class Playlists {
     /// The picked photo, if the playlist has one.
     func coverURL(_ id: UUID) -> URL? { covers[id] }
 
-    /// Debug "Clear all playlists" (after a confirm).
+    /// Signed out (0.54.0), and debug "Clear all playlists" (after a confirm).
     func clearAll() {
         all = []
         covers = [:]
@@ -303,5 +305,6 @@ final class Playlists {
 
     private func save() {
         listFile.save(all)
+        onChange?()
     }
 }

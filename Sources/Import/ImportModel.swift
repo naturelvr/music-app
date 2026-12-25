@@ -218,6 +218,18 @@ final class ImportModel {
         goOn()
     }
 
+    /// Signed out (0.54.0): the open imports and everything they brought.
+    func removeAll() async {
+        stop()
+        if !isLoaded { load() }
+        jobs = []
+        waitingPlays = [:]
+        playsFile.save(waitingPlays)
+        file = nil
+        save()
+        await history.removeAll()
+    }
+
     // MARK: Finding
 
     private func goOn() {

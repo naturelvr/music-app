@@ -3,7 +3,7 @@ import UIKit
 
 /// The Search tab, built 1:1 from `design/Search.dc.html` (results) and `design/Search2.dc.html` /
 /// `design/Search-opening.png` (recent searches). The glass field is pinned at y 70; the list
-/// scrolls underneath it. Empty field: what was played and opened from Search (`RecentSearches`), or nothing.
+/// scrolls underneath it. Empty field: what was played and opened from Search (`RecentSearches`), or a line about it (0.53.0).
 /// Search itself is the phase 1 `SearchModel` (debounce, cancel, cache), unchanged.
 struct SearchScreen: View {
     let player: Player
@@ -64,6 +64,11 @@ struct SearchScreen: View {
             } action: { old, new in
                 listGeometry = new
                 if old.offset != new.offset { note("scroll offset change") }
+            }
+
+            if search.query.isEmpty, recents.entries.isEmpty {
+                EmptyBlock(title: SearchStrings.emptyTitle, text: SearchStrings.emptyText, width: 300)
+                    .offset(y: EmptyBlock.top)
             }
 
             field

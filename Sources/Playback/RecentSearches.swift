@@ -75,6 +75,12 @@ final class RecentSearches {
         save()
     }
 
+    /// Signed out (0.54.0).
+    func removeAll() {
+        entries = []
+        save()
+    }
+
     private func save() {
         file.save(entries)
     }

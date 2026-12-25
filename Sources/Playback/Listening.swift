@@ -23,6 +23,8 @@ final class Listening {
         if made != reports { reports = made }
     }
 
+    func removeAll() { reports = [:] }
+
     /// Until the log is read: from the history alone.
     func report(_ period: ListeningPeriod, _ history: PlayHistory, likes: LikedSongs) -> Report {
         if let report = reports[period] { return report }

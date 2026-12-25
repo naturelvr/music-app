@@ -40,6 +40,29 @@ enum AppRoute: Hashable {
     case importFilePlaylists
     case importJob(UUID)
     case importSongs(UUID, ImportPart)
+    /// 0.53.0: the first start's pages after the welcome; the artists also from an empty Home.
+    case firstName
+    case firstMusic
+    case pickArtists
+    /// 0.54.0: signing in, over the Welcome page.
+    case createAccount
+    case signIn
+    case newPassword
+    /// Also after a new email.
+    case code
+    /// Settings > the name.
+    case account
+    case changePassword
+    case newEmail
+
+    /// Opens over the first start; any other page ends it.
+    var isInFirstStart: Bool {
+        switch self {
+        case .firstName, .firstMusic, .pickArtists, .importMusic, .importGuide, .importFile, .importFilePlaylists,
+             .importJob, .importSongs: true
+        default: false
+        }
+    }
 }
 
 /// A section of an import's list.

@@ -22,6 +22,12 @@ final class PlaylistSheets {
         case importPick(jobID: UUID, place: Int)
         /// Your listening's own dates (0.51.0).
         case ownDates
+        /// The own name and photo (0.53.0).
+        case profile
+    }
+
+    func openProfile() {
+        sheet = .profile
     }
 
     func openOwnDates() {

@@ -12,7 +12,7 @@ struct LibraryScreen: View {
     /// Touch and hold menus (0.25.0).
     let services: PageServices
     let onShowDebug: () -> Void
-    /// The "N": Settings (0.23.0).
+    /// The profile button: Settings (0.23.0).
     let onOpenSettings: () -> Void
     /// Tapping "Liked songs" opens its page (0.12.0).
     var onOpen: (LibraryItem) -> Void = { _ in }
@@ -71,14 +71,8 @@ struct LibraryScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    header
-                    if items.isEmpty {
-                        Text(LibraryStrings.empty)
-                            .font(.system(size: V.Empty.fontSize))
-                            .foregroundStyle(H.Colours.textSecondary)
-                            .padding(.leading, V.Empty.paddingLeft)
-                            .padding(.top, V.Empty.marginTop)
-                    } else if layout == .list {
+                    header(isEmpty: items.isEmpty)
+                    if layout == .list {
                         list(items)
                     } else {
                         grid(items)
@@ -93,6 +87,13 @@ struct LibraryScreen: View {
             .hidesSystemTopBlur()
             .ignoresSafeArea()
 
+            if items.isEmpty {
+                EmptyBlock(title: LibraryStrings.emptyTitle, text: LibraryStrings.emptyText, button: LibraryStrings.emptyButton) {
+                    services.open(.importMusic)
+                }
+                .offset(y: EmptyBlock.top)
+            }
+
             TopBlur()
         }
         .frame(width: H.canvasWidth, height: H.canvasHeight, alignment: .topLeading)
@@ -106,7 +107,7 @@ struct LibraryScreen: View {
 
     // MARK: Header
 
-    private var header: some View {
+    private func header(isEmpty: Bool) -> some View {
         typealias Hd = V.Header
         return HStack(spacing: 0) {
             ProfileButton(onTap: onOpenSettings, onLongPress: onShowDebug)
@@ -117,7 +118,7 @@ struct LibraryScreen: View {
                 .padding(.leading, Hd.titleMarginLeft)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-            optionsMenu
+            if !isEmpty { optionsMenu }
             // Plus: the Create sheet (0.15.0). 0.22.0: the inert search icon is gone (Search is a tab).
             Button(action: onCreate) {
                 SymbolIcon(name: AppSymbol.plus, width: Hd.plusWidth)
@@ -291,13 +292,15 @@ struct LibraryItem: Identifiable {
     }
 }
 
-/// "Playlist", "Artist" or the kind of album; my playlists add " • nikola" (Library board).
+/// "Playlist", "Artist" or the kind of album, then whose it is; my playlists: the own name, if there is one (0.53.0).
 private struct LibrarySubtitle: View {
     let item: LibraryItem
 
+    private var owner: String? { item.kind == .playlist ? Profile.shared.name : item.owner }
+
     var body: some View {
         Group {
-            if item.kind == .playlist || item.kind == .album || item.kind == .ytPlaylist {
+            if item.kind == .playlist || item.kind == .album || item.kind == .ytPlaylist, let owner {
                 // Library board: "Playlist", the dot (11 pt, 5 pt each side), the owner.
                 HStack(spacing: 0) {
                     Text(item.kind == .album ? ArtistStrings.kind(item.releaseKind ?? .album) : LibraryStrings.typePlaylist)
@@ -305,7 +308,7 @@ private struct LibrarySubtitle: View {
                         .font(.system(size: 11))
                         .baselineOffset(1)
                         .padding(.horizontal, 5)
-                    Text(verbatim: item.kind == .playlist ? MyPlaylistStrings.ownerName : (item.owner ?? ""))
+                    Text(verbatim: owner)
                 }
             } else if item.kind == .artist {
                 Text(ArtistStrings.artist)

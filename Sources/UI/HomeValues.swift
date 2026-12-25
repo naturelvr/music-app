@@ -100,9 +100,11 @@ enum HomeValues {
         static let skeletonDimOpacity: Double = 0.55
         static let skeletonPulse: Double = 1.6
 
-        // Failure (nothing cached): text block from y 330, white Retry pill.
+        /// Between New releases and "Make Home yours" (0.53.0): its title at y 466.
+        static let emptyTop: CGFloat = 97
+
+        // An empty page or a failure (`EmptyBlock`): text from y 330, white pill.
         static let failureTop: CGFloat = 330
-        static let failureSidePadding: CGFloat = 40
         static let failureTitleSize: CGFloat = 17
         static let failureDetailSize: CGFloat = 14
         static let failureDetailTop: CGFloat = 6

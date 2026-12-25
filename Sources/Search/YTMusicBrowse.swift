@@ -56,6 +56,11 @@ enum YTMusicBrowse {
         try BrowseParser.homeMore(try await post("browse", ["continuation": token], visitorData: visitorData))
     }
 
+    /// 0.53.0: the artists played most in the country of the connection (YouTube Music's charts), 40.
+    static func popularArtists() async throws -> [BrowseArtist] {
+        try BrowseParser.artistRows(try await post("browse", ["browseId": "FEmusic_charts"]))
+    }
+
     // MARK: A pasted link (0.43.0)
 
     /// The one row a YouTube link stands for in Search; nil when there is nothing to show.

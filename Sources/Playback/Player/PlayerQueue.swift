@@ -215,6 +215,35 @@ extension Player {
         savePosition()
     }
 
+    /// Signed out (0.54.0): nothing plays, and nothing is left to play.
+    func removeEverything() {
+        if sleepChoice != nil { clearSleepTimer(reason: "signed out") }
+        loggedPlay = nil
+        heardSince = nil
+        clearPlayer()
+        stopRadio()
+        offlineCheck?.cancel()
+        saveWait?.cancel()
+        currentIndex = nil
+        queue = []
+        originalOrder = []
+        playedHistory = []
+        lastCurrentID = nil
+        historyRecordedEntry = nil
+        context = nil
+        shuffle = false
+        repeatMode = .off
+        stream = nil
+        currentDuration = nil
+        restoredPosition = nil
+        waitsForNetwork = false
+        state = .idle
+        saveTask?.cancel()
+        saveTask = nil
+        store.remove()
+        refreshDebugLines()
+    }
+
     /// The position alone, in a small file, so the whole queue isn't rewritten every 5 s.
     func savePosition() {
         guard !restoring, let id = currentEntry?.id else { return }

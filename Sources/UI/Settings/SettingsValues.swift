@@ -40,11 +40,15 @@ enum SettingsValues {
         static let side: CGFloat = 70
     }
 
-    /// "N" glass circle 72 (letter 30 semibold), "On this iPhone" 13 pt 8 below.
+    /// The own photo or letter in a circle of 72 (letter 30 semibold); the name 20 semibold, 9 below; the
+    /// email 13 pt, 2 below (0.54.0, `build/mock54`).
     enum Avatar {
         static let size: CGFloat = 72
         static let letterSize: CGFloat = 30
-        static let captionGap: CGFloat = 8
+        static let nameSize: CGFloat = 20
+        static let nameLineHeight: CGFloat = 24
+        static let nameGap: CGFloat = 9
+        static let captionGap: CGFloat = 2
         static let captionSize: CGFloat = 13
     }
 

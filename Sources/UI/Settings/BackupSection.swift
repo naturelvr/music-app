@@ -13,8 +13,6 @@ struct BackupSection: View {
     @State private var document: BackupDocument?
     @State private var showExporter = false
     @State private var showImporter = false
-    @State private var picked: BackupFile?
-    @State private var showConfirm = false
     @State private var problem = ""
     @State private var showProblem = false
     @State private var busy = false
@@ -67,19 +65,7 @@ struct BackupSection: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
-            switch result {
-            case let .success(url): read(url)
-            case let .failure(error):
-                if !Self.isCancel(error) { fail(BackupStrings.readFailed) }
-            }
-        }
-        .alert(BackupStrings.importTitle, isPresented: $showConfirm, presenting: picked) { file in
-            Button(BackupStrings.importButton) { restore(file) }
-            Button(SettingsStrings.cancel, role: .cancel) {}
-        } message: { file in
-            Text(BackupStrings.importMessage(file))
-        }
+        .modifier(BackupImporter(backup: backup, isPicking: $showImporter, isBusy: $busy) { showToast(BackupStrings.added($0)) })
     }
 
     private func export() {
@@ -95,39 +81,7 @@ struct BackupSection: View {
         }
     }
 
-    private func read(_ url: URL) {
-        busy = true
-        Task {
-            defer { busy = false }
-            // The file picker is still closing; an alert shown during that would be lost.
-            async let closed: Void? = try? Task.sleep(for: .milliseconds(600))
-            do {
-                let file = try await Backup.read(url)
-                _ = await closed
-                picked = file
-                showConfirm = true
-            } catch {
-                _ = await closed
-                switch error as? BackupFile.ReadError {
-                case .notABackup: fail(BackupStrings.notABackup)
-                case .newerVersion: fail(BackupStrings.newerVersion)
-                case nil: fail(BackupStrings.readFailed)
-                }
-            }
-        }
-    }
-
-    private func restore(_ file: BackupFile) {
-        busy = true
-        Task {
-            let added = await backup.restore(file)
-            picked = nil
-            busy = false
-            showToast(BackupStrings.added(added))
-        }
-    }
-
-    private static func isCancel(_ error: any Error) -> Bool {
+    static func isCancel(_ error: any Error) -> Bool {
         (error as? CocoaError)?.code == .userCancelled
     }
 

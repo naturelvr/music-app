@@ -21,6 +21,10 @@ final class Mixes {
     @ObservationIgnored private var isComplete = true
     @ObservationIgnored private var isMaking = false
     @ObservationIgnored private var lastTry: Date?
+    /// Artists were picked while mixes were being made.
+    @ObservationIgnored private var makesOnceMore = false
+    /// Counts sign-outs: mixes begun before one don't come in after it.
+    @ObservationIgnored private var signOuts = 0
     @ObservationIgnored private let maker: MixMaker
     @ObservationIgnored private let history: PlayHistory
     @ObservationIgnored private let likes: LikedSongs
@@ -87,10 +91,26 @@ final class Mixes {
             await make(now)
             isMaking = false
             isMakingFirst = false
+            if makesOnceMore {
+                makesOnceMore = false
+                artistsPicked()
+            }
         }
     }
 
+    /// "Pick a few artists" (0.53.0): their mixes now, not tomorrow. Today's others stay.
+    func artistsPicked() {
+        guard !isMaking else {
+            makesOnceMore = true
+            return
+        }
+        isComplete = false
+        lastTry = nil
+        refreshIfDue()
+    }
+
     private func make(_ now: Date) async {
+        let signOuts = signOuts
         await history.listening.refresh(history, likes: likes)
         let input = gathered()
         guard input.isEnough else { return }
@@ -106,11 +126,13 @@ final class Mixes {
         let today = old.filter { MixRules.day($0.made) == MixRules.day(now) }
         let keptListening = today.filter { $0.kind == .listening }
         let listening = await maker.listening(input, having: keptListening, now: now)
+        guard signOuts == self.signOuts else { return }
         let first = Self.filled(keptListening + listening.mixes, failed: listening.failed, from: old, .listening)
         if old.isEmpty, !first.isEmpty { withAnimation(.easeOut(duration: 0.3)) { all = first } }
 
         let keptArtists = today.filter { $0.kind == .artist }
         let artists = await maker.artists(input, listening: first, having: keptArtists, now: now)
+        guard signOuts == self.signOuts else { return }
         let second = Self.filled(keptArtists + artists.mixes, failed: artists.failed, from: old, .artist)
 
         for line in listening.notes + artists.notes { note(line) }
@@ -126,6 +148,7 @@ final class Mixes {
             }
         }
         guard !(listening.mixes.isEmpty && artists.mixes.isEmpty) else {
+            isComplete = failed == 0
             note("nothing new, \(failed) failed")
             return
         }
@@ -137,6 +160,16 @@ final class Mixes {
         playlistIDs = playlistIDs.filter { shown.contains($0.key) }
         save()
         note("\(listening.mixes.count) from the listening, \(artists.mixes.count) of artists, \(failed) failed, \(all.count) on Home")
+    }
+
+    /// Signed out (0.54.0): they were made from what this person hears.
+    func removeAll() {
+        signOuts += 1
+        all = []
+        made = nil
+        lastTry = nil
+        playlistIDs = [:]
+        try? FileManager.default.removeItem(at: Self.cacheURL)
     }
 
     private func gathered() -> MixMaker.Input {
