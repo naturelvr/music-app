@@ -26,6 +26,7 @@ Item {
         orientation: ListView.Horizontal
         spacing: 16
         boundsBehavior: Flickable.StopAtBounds
+        Scroll { view: list; isSideways: true }
         cacheBuffer: 400
         model: rows
         currentIndex: -1

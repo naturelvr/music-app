@@ -35,6 +35,7 @@ Item {
         clip: true
         model: Now.queue
         boundsBehavior: Flickable.StopAtBounds
+        Scroll { view: list; enabled: list.held < 0; onEnabledChanged: stop() }
         interactive: held < 0
         cacheBuffer: 680
         // Only the wheel scrolls: a press that moves holds the song.

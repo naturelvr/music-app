@@ -70,6 +70,7 @@ Item {
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
+        Scroll { view: list }
         cacheBuffer: 1200
         model: rows
         currentIndex: -1
@@ -98,7 +99,7 @@ Item {
                     GradientStop { position: 1; color: "#121416" }
                 }
             }
-            PageText { x: 24; y: head.block - 128; width: parent.width - 48; height: 54; elide: Text.ElideRight; text: root.info.title ?? ""; size: 48; weight: 700; font.letterSpacing: -1.9 }
+            PageTitle { x: 24; middle: head.block - 101; end: head.block - 72; tight: -1.9; width: parent.width - 48; text: root.info.title ?? "" }
             PageText { x: 24; y: head.block - 69; height: 22; visible: !!root.info.listeners; text: root.info.listeners + " monthly listeners"; size: 18; color: "#b8ffffff" }
             Row {
                 x: 24

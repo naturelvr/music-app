@@ -58,10 +58,9 @@ Item {
     function jump() {
         isJump = true
         way = null
-        aim = -1
         isManual = false
         rest.stop()
-        page.cancelFlick()
+        hand.stop()
         Qt.callLater(() => isJump = false)
     }
     function go(index) {
@@ -84,8 +83,6 @@ Item {
     property var glide: null
     /// The way back after scrolling: { from, goal, length, passed }.
     property var way: null
-    /// Where the wheel sends the page, -1 without it.
-    property real aim: -1
 
     /// The hand takes the page.
     function take() {
@@ -95,11 +92,6 @@ Item {
         // The rows still come together.
         if (glide) glide.movesPage = false
         rest.restart()
-    }
-    function wheel(notches) {
-        take()
-        page.cancelFlick()
-        aim = Math.min(Math.max(0, page.contentHeight - page.height), Math.max(0, (aim < 0 ? page.contentY : aim) - notches * 120))
     }
 
     /// At once.
@@ -114,7 +106,7 @@ Item {
     function settle() {
         glide = null
         way = null
-        aim = -1
+        hand.aim = NaN
         lags = []
         page.contentY = goal()
     }
@@ -135,8 +127,7 @@ Item {
     function comeBack() {
         if (!isManual) return
         isManual = false
-        aim = -1
-        page.cancelFlick()
+        hand.stop()
         const to = goal()
         way = { from: page.contentY, goal: to, length: Math.min(1.15, 0.55 + Math.abs(to - page.contentY) / 2600), passed: 0 }
     }
@@ -174,14 +165,9 @@ Item {
             page.contentY = isDone ? to : w.from + (w.goal - w.from) * curve(share, 0.45, 0, 0.15, 1)
             if (isDone) way = null
         }
-        if (aim >= 0) {
-            const rest = aim - page.contentY
-            page.contentY = Math.abs(rest) < 0.5 ? aim : page.contentY + rest * (1 - Math.exp(-seconds / 0.06))
-            if (page.contentY === aim) aim = -1
-        }
     }
 
-    FrameAnimation { running: root.visible && (root.glide !== null || root.way !== null || root.aim >= 0); onTriggered: root.move(frameTime) }
+    FrameAnimation { running: root.visible && (root.glide !== null || root.way !== null); onTriggered: root.move(frameTime) }
     FrameAnimation { running: root.visible && root.isThere && !root.isStill && Now.runs; onTriggered: root.look_() }
     // A far jump: out, and in again at the new place.
     SequentialAnimation {
@@ -217,32 +203,10 @@ Item {
             acceptedButtons: Qt.NoButton
             boundsBehavior: Flickable.StopAtBounds
             interactive: root.isThere
-            onMovementStarted: { root.aim = -1; root.take() }
+            onMovementStarted: root.take()
             onContentYChanged: if (root.isManual) rest.restart()
 
-            // The mouse's wheel: 120 points a notch, soft at the end. On Linux nothing says how a swipe on the touchpad
-            // goes on after the fingers lift: it glides on from here.
-            WheelHandler {
-                property var steps: []
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: event => {
-                    event.accepted = event.phase === Qt.NoScrollPhase
-                    if (event.accepted) {
-                        root.wheel(event.angleDelta.y / 120)
-                    } else if (event.phase === Qt.ScrollBegin) {
-                        page.cancelFlick()
-                        steps = []
-                    } else if (event.phase === Qt.ScrollUpdate) {
-                        steps = [...steps.slice(-20), { at: Date.now(), way: event.pixelDelta.y }]
-                    } else if (event.phase === Qt.ScrollEnd) {
-                        const last = steps.filter(s => Date.now() - s.at < 90)
-                        steps = []
-                        if (last.length < 3) return
-                        const speed = last.slice(1).reduce((sum, s) => sum + s.way, 0) / Math.max(1, last[last.length - 1].at - last[0].at) * 1000
-                        if (Math.abs(speed) > 150) Qt.callLater(() => page.flick(0, speed))
-                    }
-                }
-            }
+            Scroll { id: hand; view: page; onTaken: root.take() }
 
             Column {
                 id: column

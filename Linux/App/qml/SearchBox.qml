@@ -183,6 +183,7 @@ Item {
             clip: true
             acceptedButtons: Qt.NoButton
             boundsBehavior: Flickable.StopAtBounds
+            Scroll { view: list }
             cacheBuffer: 700
             model: root.found
             header: Item { height: 15 }

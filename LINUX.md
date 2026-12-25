@@ -262,6 +262,12 @@ Goes on beside the iPhone's builds, without waiting for syncing.
       built like a playlist; Follow and "You liked" on the artist page; + on albums and playlists for Your Library; Add to playlist as a second menu with
       ticks; Edit, Name & details and Delete in an own playlist's dots. Your Library stays as approved.
 
+21. **Every page and list scrolls like the lyrics** (Nikola, 25 Dec): a notch of the wheel is 120 points and ends softly, a swipe on the touchpad glides on
+    after the fingers lift, also sideways on a row of albums. One part for all, `Scroll.qml`. Measured: a new picture every 16 ms, no gaps, in a
+    playlist of 250 songs too.
+22. **A long album, playlist or artist name shrinks until it fits on one line** (48 down to 36 points); a very long one takes two lines (Nikola, 25 Dec, from
+    `linux-14-long-names.png`). (Not chosen: always full size on two lines.)
+
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
 playlists, Settings, only shown. 4. Syncing.
@@ -282,7 +288,7 @@ playlists, Settings, only shown. 4. Syncing.
   Qt has no glide after a swipe on Linux, so `LyricsView` adds it, and the wheel's steps too. While paused, mpv says up to 0.2 s less than where a click on
   a line jumped to (its buffer). Tried: wheel, swipe, clicking a line, also while paused, choosing an output, all kinds of lyrics, one real song.
 
-**Part 2, built on 25 Dec 2026; not tried by Nikola yet**
+**Part 2, built on 25 Dec 2026; tried by Nikola the same day:** "it is good", but the scrolling and long names were not (21 and 22)
 - As in "Your mix" without the account: Search, artist, album and playlist pages, Settings. Laid next to the drawing at 1200 x 780. The iPhone's own reading of
   YouTube's answers is used, unchanged. Home and Library still say "Comes with your account."; mixes and playlists are reached through Search.
 - Chosen while building, for Nikola to judge:

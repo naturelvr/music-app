@@ -107,6 +107,7 @@ Item {
         acceptedButtons: Qt.NoButton
         currentIndex: -1 // a current row would take the focus from the field
         boundsBehavior: Flickable.StopAtBounds
+        Scroll { view: list }
         cacheBuffer: 640
         reuseItems: true
         model: rows
@@ -139,7 +140,7 @@ Item {
             width: list.width
             height: 256
             Picture { x: 24; y: 24; width: 140; height: 140; corners: Qt.vector4d(4, 4, 4, 4); addresses: root.info.covers ?? [] }
-            PageText { x: 184; y: 77; width: parent.width - x - 24; height: 60; elide: Text.ElideRight; text: root.info.title; size: 48; weight: 700; font.letterSpacing: -1.55 }
+            PageTitle { x: 184; middle: 107; end: 137; width: parent.width - x - 24; text: root.info.title ?? "" }
             Row {
                 x: 184
                 y: 141
