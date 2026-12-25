@@ -4,13 +4,16 @@ import SwiftUI
 struct PickArtistsPage: View {
     /// Only in the first start.
     let canSkip: Bool
+    /// From Home, the tab bar and the mini player stand where the button would be (0.54.0).
+    let lift: CGFloat
     let onBack: () -> Void
 
     @State private var picker: ArtistPicker
     @FocusState private var isTyping: Bool
 
-    init(services: PageServices, canSkip: Bool, onBack: @escaping () -> Void) {
+    init(services: PageServices, canSkip: Bool, lift: CGFloat, onBack: @escaping () -> Void) {
         self.canSkip = canSkip
+        self.lift = lift
         self.onBack = onBack
         _picker = State(initialValue: ArtistPicker(services: services))
     }
@@ -30,7 +33,7 @@ struct PickArtistsPage: View {
                         .padding(.top, 22)
                 }
                 .padding(.top, 122)
-                .padding(.bottom, 180)
+                .padding(.bottom, 180 + lift)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.immediately)
@@ -41,14 +44,14 @@ struct PickArtistsPage: View {
             TopBlur()
             LinearGradient(stops: [.init(color: .black.opacity(0), location: 0), .init(color: .black, location: 0.4)],
                            startPoint: .top, endPoint: .bottom)
-                .frame(width: HomeValues.canvasWidth, height: 158)
-                .offset(y: 716)
+                .frame(width: HomeValues.canvasWidth, height: 158 + lift)
+                .offset(y: 716 - lift)
                 .allowsHitTesting(false)
             WideButton(title: FirstStartStrings.next(with: picker.page.picked.count), isOn: picker.canGoOn) {
                 picker.keep()
                 onBack()
             }
-            .offset(y: WideButton.top)
+            .offset(y: WideButton.top - lift)
             PageBackButton(action: onBack)
             if canSkip { SkipButton(action: onBack) }
         }

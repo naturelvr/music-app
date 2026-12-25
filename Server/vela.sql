@@ -69,5 +69,24 @@ begin
   delete from auth.users where id = (select auth.uid());
 end $$;
 
-revoke all on function public.save_parts(uuid, jsonb), public.use_here(uuid), public.delete_account() from public, anon, authenticated;
-grant execute on function public.save_parts(uuid, jsonb), public.use_here(uuid), public.delete_account() to authenticated;
+-- Whether an email and password open the account, too (0.55.0). An account made with Google that got a password has
+-- no sign-in with email in Supabase's list, and Supabase never lets the last one of the list go: it is added here.
+create or replace function public.opens_with_password() returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  mail text;
+begin
+  if me is null then raise exception 'signed_out'; end if;
+  select u.email into mail from auth.users u
+    where u.id = me and coalesce(u.encrypted_password, '') <> '' and u.email_confirmed_at is not null for update;
+  if coalesce(mail, '') = '' then return false; end if;
+  insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+    select me::text, me, jsonb_build_object('sub', me::text, 'email', mail, 'email_verified', true, 'phone_verified', false),
+           'email', now(), now(), now()
+    where not exists (select 1 from auth.identities i where i.user_id = me and i.provider = 'email');
+  return true;
+end $$;
+
+revoke all on function public.save_parts(uuid, jsonb), public.use_here(uuid), public.delete_account(), public.opens_with_password() from public, anon, authenticated;
+grant execute on function public.save_parts(uuid, jsonb), public.use_here(uuid), public.delete_account(), public.opens_with_password() to authenticated;

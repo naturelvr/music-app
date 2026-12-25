@@ -25,7 +25,7 @@ struct CreateAccountPage: View {
 
     private func create() {
         guard !isTaken else { return }
-        Task { if await forms.createAccount() == .code { onCode() } }
+        if forms.createAccount() { onCode() }
     }
 }
 
@@ -55,39 +55,66 @@ struct SignInPage: View {
         Task {
             switch await forms.signIn() {
             case .code: onCode()
-            case .done: Keyboard.close()
-            case .stay: break
+            case .done, .stay: break
             }
         }
     }
 
     private func forgot() {
-        Task { if await forms.forgotPassword() == .code { onCode() } }
+        if forms.forgotPassword() { onCode() }
     }
 }
 
 /// "New password": after a code, and from the Account page (0.54.0).
 struct NewPasswordPage: View {
+    enum Use {
+        /// "Forgot password?"
+        case recovery
+        case change
+        /// An account made with Google gets one before Google goes (0.55.0).
+        case disconnectGoogle
+    }
+
     @Bindable var forms: AccountForms
-    /// Signed in already.
-    let isChange: Bool
+    let use: Use
     let onDone: () -> Void
     let onBack: () -> Void
 
     var body: some View {
         AccountFormPage(title: AccountStrings.newPasswordTitle,
-                        line: isChange ? AccountStrings.changePasswordLine : AccountStrings.newPasswordLine,
+                        line: line,
                         foot: AccountStrings.atLeast,
-                        button: isChange ? AccountStrings.save : AccountStrings.saveAndSignIn,
+                        button: button,
                         isOn: AccountRules.isPassword(forms.password), forms: forms, onButton: save, onBack: onBack) {
             AccountPasswordRow(password: $forms.password, isRight: { forms.isPasswordRight }, isFirst: true, onReturn: save)
         }
         .onChange(of: forms.password) { forms.clearProblem() }
     }
 
+    private var line: String {
+        switch use {
+        case .recovery: AccountStrings.newPasswordLine
+        case .change: AccountStrings.changePasswordLine
+        case .disconnectGoogle: AccountStrings.passwordForGoogleLine
+        }
+    }
+
+    private var button: String {
+        switch use {
+        case .recovery: AccountStrings.saveAndSignIn
+        case .change: AccountStrings.save
+        case .disconnectGoogle: AccountStrings.saveAndDisconnect
+        }
+    }
+
     private func save() {
         Task {
-            guard await isChange ? forms.changePassword() : forms.saveNewPassword() else { return }
+            let isSaved = switch use {
+            case .recovery: await forms.saveNewPassword()
+            case .change: await forms.changePassword()
+            case .disconnectGoogle: await forms.disconnectGoogle()
+            }
+            guard isSaved else { return }
             Keyboard.close()
             onDone()
         }
@@ -110,6 +137,6 @@ struct NewEmailPage: View {
     }
 
     private func go() {
-        Task { if await forms.changeEmail() { onCode() } }
+        if forms.changeEmail() { onCode() }
     }
 }

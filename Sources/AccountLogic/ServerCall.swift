@@ -106,6 +106,9 @@ struct ServerCall: Equatable, Sendable {
         ServerCall(method: "DELETE", path: "auth/v1/user/identities/\(identity)", isSignedIn: true)
     }
 
+    /// true or false; with true, the server lets Google go.
+    static let opensWithPassword = ServerCall(path: "rest/v1/rpc/opens_with_password", body: [:], isSignedIn: true)
+
     /// This iPhone only.
     static let signOut = ServerCall(path: "auth/v1/logout", query: [URLQueryItem(name: "scope", value: "local")], isSignedIn: true)
 

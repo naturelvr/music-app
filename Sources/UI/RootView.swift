@@ -112,6 +112,7 @@ struct RootView: View {
                 .navigationTransition(.zoom(sourceID: PlayerZoom.sourceID, in: playerZoom))
         }
         .onAppear {
+            Keyboard.watch()
             // Next main-loop turn, so the first frame has been committed.
             Task { @MainActor in
                 await Task.yield()
@@ -129,11 +130,23 @@ struct RootView: View {
         case .none:
             nativeTabs
                 .transition(.opacity)
+                .onDisappear {
+                    guard cover == .welcome || cover == .greeting else { return }
+                    homePath = []
+                    searchPath = []
+                    libraryPath = []
+                    tab = .home
+                }
         case .welcome:
             PageNavigation(path: $welcomePath, root: AnyView(WelcomePage(forms: forms, onEmail: { open(.createAccount) })),
                            page: { page($0) })
                 .ignoresSafeArea()
                 .transition(.opacity)
+                .onDisappear {
+                    guard cover != .welcome else { return }
+                    welcomePath = []
+                    forms.clear()
+                }
         case .greeting:
             GreetingPage()
                 .transition(.opacity)
@@ -144,31 +157,40 @@ struct RootView: View {
             }
             .ignoresSafeArea()
             .transition(.opacity)
+            .onDisappear { if cover != .newcomer { firstPath = [] } }
         }
     }
 
-    /// Signed in or out: the pages left behind aren't there the next time.
+    /// Signed in or out. The pages left behind are taken away in `base`, once they have faded: on a slow phone
+    /// they were seen going (0.55.0).
     private func coverChanged(to new: Account.Cover) {
-        Keyboard.close()
+        if new == .newcomer, Profile.shared.name == nil, Keyboard.isOpen {
+            Keyboard.hold(.name, pageMoves: false)
+        } else {
+            Keyboard.close()
+        }
         if new == .welcome {
             showPlayer = false
             showCreate = false
             sheets.dismissNow()
         }
-        Task {
-            // Not while they fade.
-            try? await Task.sleep(for: .milliseconds(500))
-            if cover != .welcome {
-                welcomePath = []
-                forms.clear()
-            }
-            if cover != .newcomer { firstPath = [] }
-            if cover == .welcome || cover == .greeting {
-                homePath = []
-                searchPath = []
-                libraryPath = []
-                tab = .home
-            }
+    }
+
+    /// The keyboard stays when the next page has a field, too, and goes otherwise (0.55.0).
+    private func keepKeyboard(from old: AppRoute?, to new: AppRoute?) {
+        guard old.flatMap(keyboard) != nil else { return }
+        if let kind = new.flatMap(keyboard) { Keyboard.hold(kind, pageMoves: true) } else { Keyboard.close() }
+    }
+
+    /// The account pages open it by themselves.
+    private func keyboard(of route: AppRoute) -> Keyboard.Kind? {
+        switch route {
+        case .createAccount, .newEmail: .email
+        // The address may have come along.
+        case .signIn: AccountRules.email(forms.email) == nil ? .email : .password
+        case .newPassword, .changePassword, .passwordForGoogle: .password
+        case .code: .code
+        default: nil
         }
     }
 
@@ -312,9 +334,14 @@ struct RootView: View {
         case .firstMusic:
             AnyView(bringMusicPage(onBack: goBack))
         case .pickArtists:
-            AnyView(PickArtistsPage(services: services, canSkip: cover == .newcomer, onBack: goBack))
+            AnyView(PickArtistsPage(services: services, canSkip: cover == .newcomer,
+                                    lift: cover == .newcomer ? 0 : hasSong ? WideButton.overMiniPlayer : WideButton.overBar, onBack: goBack))
         case .createAccount:
-            AnyView(CreateAccountPage(forms: forms, onCode: { open(.code) }, onSignIn: { open(.signIn) }, onBack: goBack))
+            AnyView(CreateAccountPage(forms: forms, onCode: { open(.code) }, onSignIn: {
+                // The one for a new account needn't be the old one's.
+                forms.password = ""
+                open(.signIn)
+            }, onBack: goBack))
         case .signIn:
             AnyView(SignInPage(forms: forms, onCode: { open(.code) }, onBack: goBack))
         case .code:
@@ -323,11 +350,13 @@ struct RootView: View {
                 if cover == .none { goBack(2) }
             }, onBack: goBack))
         case .newPassword:
-            AnyView(NewPasswordPage(forms: forms, isChange: false, onDone: {}, onBack: goBack))
+            AnyView(NewPasswordPage(forms: forms, use: .recovery, onDone: {}, onBack: goBack))
         case .account:
             AnyView(AccountScreen(services: services, forms: forms, onBack: goBack))
         case .changePassword:
-            AnyView(NewPasswordPage(forms: forms, isChange: true, onDone: goBack, onBack: goBack))
+            AnyView(NewPasswordPage(forms: forms, use: .change, onDone: goBack, onBack: goBack))
+        case .passwordForGoogle:
+            AnyView(NewPasswordPage(forms: forms, use: .disconnectGoogle, onDone: goBack, onBack: goBack))
         case .newEmail:
             AnyView(NewEmailPage(forms: forms, onCode: { open(.code) }, onBack: goBack))
         }
@@ -348,7 +377,9 @@ struct RootView: View {
     /// Pushes a page on the tab in front.
     private func open(_ route: AppRoute) {
         if cover == .welcome {
-            if welcomePath.last != route { welcomePath.append(route) }
+            guard welcomePath.last != route else { return }
+            keepKeyboard(from: welcomePath.last, to: route)
+            welcomePath.append(route)
             return
         }
         if cover == .newcomer {
@@ -361,10 +392,15 @@ struct RootView: View {
             return
         }
         switch tab {
-        case .home: homePath.append(route)
-        case .search: searchPath.append(route)
-        case .library: libraryPath.append(route)
+        case .home: push(route, on: &homePath)
+        case .search: push(route, on: &searchPath)
+        case .library: push(route, on: &libraryPath)
         }
+    }
+
+    private func push(_ route: AppRoute, on path: inout [AppRoute]) {
+        keepKeyboard(from: path.last, to: route)
+        path.append(route)
     }
 
     /// Back button of a pushed page (and a playlist page whose playlist is gone).
@@ -372,7 +408,11 @@ struct RootView: View {
 
     /// All at once, so that it is one movement.
     private func goBack(_ pages: Int) {
-        func shorten(_ path: inout [AppRoute]) { path.removeLast(min(pages, path.count)) }
+        func shorten(_ path: inout [AppRoute]) {
+            let shorter = Array(path.dropLast(pages))
+            keepKeyboard(from: path.last, to: shorter.last)
+            path = shorter
+        }
         switch cover {
         case .welcome: shorten(&welcomePath)
         case .newcomer: shorten(&firstPath)
@@ -389,6 +429,7 @@ struct RootView: View {
     /// The code is used up: back leads to the page before it.
     private func replaceLast(with route: AppRoute) {
         guard cover == .welcome, !welcomePath.isEmpty else { return }
+        keepKeyboard(from: welcomePath.last, to: route)
         welcomePath[welcomePath.count - 1] = route
     }
 

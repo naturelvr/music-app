@@ -53,6 +53,18 @@ struct ArtistPickingTests {
         #expect(page.shown.map(\.id) == ["a", "b", "c", "d", "x"])
     }
 
+    @Test func mostFamousFirst() {
+        func one(_ id: String, _ subscribers: Double) -> ChartArtist { ChartArtist(artist: artist(id), subscribers: subscribers) }
+        let both = [one("a", 5), one("b", 80), one("c", 0), one("b", 80), one("d", 80), one("e", 0)]
+        #expect(ArtistPicking.mostFamous(both).map(\.id) == ["b", "d", "a", "c", "e"])
+        #expect(ArtistPicking.mostFamous((0..<90).map { one("x\($0)", 1) }).count == 42)
+        #expect(ArtistPicking.subscribers("53.5M subscribers") == 53_500_000)
+        #expect(ArtistPicking.subscribers("893K subscribers") == 893_000)
+        #expect(ArtistPicking.subscribers("1,204 subscribers") == 1204)
+        #expect(ArtistPicking.subscribers("Artist") == 0)
+        #expect(ArtistPicking.subscribers("") == 0)
+    }
+
     /// Made-up rows in the shape of YouTube Music's charts and artist search (25 Dec 2026).
     @Test func rowsOfArtists() throws {
         func row(_ id: String, _ name: String, page: String = "MUSIC_PAGE_TYPE_ARTIST") -> String {
@@ -69,6 +81,8 @@ struct ArtistPickingTests {
                     row("VL3", "A chart", page: "MUSIC_PAGE_TYPE_PLAYLIST"), row("UC4", "")].joined(separator: ",")
         let found = try BrowseParser.artistRows(Data(#"{"contents":[{"musicCarouselShelfRenderer":{"contents":[\#(rows)]}}]}"#.utf8))
         #expect(found.map(\.name) == ["The Night Owls", "Mara Lind"])
+        let chart = try BrowseParser.chartRows(Data(#"{"contents":[\#(rows)]}"#.utf8))
+        #expect(chart.map(\.subscribers) == [5_000_000, 5_000_000])
         #expect(found.first?.photoURL == "https://example.com/UC1=w120")
         #expect(try BrowseParser.artistRows(Data(#"{"contents":{}}"#.utf8)).isEmpty)
         #expect(throws: BrowseParseError.self) { try BrowseParser.artistRows(Data("no".utf8)) }

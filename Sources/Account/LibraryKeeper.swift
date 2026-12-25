@@ -50,10 +50,13 @@ final class LibraryKeeper {
     @ObservationIgnored private let file = SafeFile<File>(folder: .applicationSupportDirectory, name: "account-saved")
 
     @ObservationIgnored private let backup: Backup
+    /// Not in a backup, only in the account.
+    @ObservationIgnored private let recents: RecentSearches
     @ObservationIgnored private let metrics: Metrics
 
-    init(backup: Backup, metrics: Metrics) {
+    init(backup: Backup, recents: RecentSearches, metrics: Metrics) {
         self.backup = backup
+        self.recents = recents
         self.metrics = metrics
         load()
         // Settings are written in many places.
@@ -69,6 +72,8 @@ final class LibraryKeeper {
         parts = saved.parts
         savedAt = saved.savedAt
         pending.formUnion(saved.pending)
+        // Signed in before 0.55.0.
+        if !parts.isEmpty, parts[LibraryKind.searches.rawValue] == nil { pending.insert(.searches) }
         if saved.isElsewhere { problem = .elsewhere }
     }
 
@@ -186,7 +191,7 @@ final class LibraryKeeper {
     }
 
     private func round() async {
-        guard await backup.isLoaded(), Profile.shared.isLoaded else { return }
+        guard await backup.isLoaded(), Profile.shared.isLoaded, recents.isLoaded else { return }
         let kinds = pending.union([.settings]), before = changes
         let here = await contents(of: kinds)
         guard !Task.isCancelled, let person = Account.shared.person else { return }
@@ -320,6 +325,7 @@ final class LibraryKeeper {
         let covers = kinds.contains(.playlists) ? backup.playlists.coverURLs : [:]
         let history = kinds.contains(.history) ? backup.history.entries : nil
         let plays = kinds.contains(.plays) ? await backup.history.log.text() : ""
+        let searches = kinds.contains(.searches) ? recents.entries : nil
         let imported = kinds.contains(.imported) ? await backup.imported.contents() : nil
         return await Task.detached(priority: .utility) {
             var made: [Part] = []
@@ -340,6 +346,7 @@ final class LibraryKeeper {
                 }
             }
             add(LibraryKind.history.rawValue, history)
+            add(LibraryKind.searches.rawValue, searches)
             for piece in LibraryParts.plays(plays) { made.append(Part(piece.name, Data(piece.text.utf8))) }
             for service in imported?.services ?? [] { add(LibraryParts.imported(service.rawValue), imported?[service]) }
             return Dictionary(made.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
@@ -405,8 +412,10 @@ final class LibraryKeeper {
     /// Adds what is missing here, as a backup does.
     func restore(_ contents: [String: Data]) async {
         let (file, unread, hashes) = await Task.detached(priority: .userInitiated) { Self.backupFile(contents) }.value
+        let searches = contents[LibraryKind.searches.rawValue].flatMap { try? JSONDecoder().decode([RecentSearch].self, from: $0) }
         isRestoring = true
         _ = await backup.restore(file)
+        if let searches { recents.addMissing(searches) }
         isRestoring = false
         if !unread.isEmpty { note("not readable: \(unread.joined(separator: ", "))") }
         parts = hashes
