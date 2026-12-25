@@ -7,10 +7,19 @@ Item {
     signal chosen(string page)
     width: 68
 
-    Image { x: 14; y: 20; width: 40; height: 40; sourceSize: Qt.size(40, 40); source: "qrc:/qt/qml/VelaWindow/App/icons/logo.svg" }
+    // As wide as the places below it. Its upper and lower edges lie on whole pixels.
+    ShaderEffect {
+        x: 8.585
+        y: 2.582
+        width: 50.83
+        height: width
+        readonly property real pixel: 1 / (width * Screen.devicePixelRatio)
+        readonly property var source: Image { sourceSize: Qt.size(816, 816); source: "qrc:/qt/qml/VelaWindow/App/icons/logo.svg" }
+        fragmentShader: "../shaders/logo.frag.qsb"
+    }
     Column {
         x: 12
-        y: 72
+        y: 60
         spacing: 8
         Repeater {
             model: [
