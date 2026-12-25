@@ -312,7 +312,8 @@ struct RootView: View {
         case .firstMusic:
             AnyView(bringMusicPage(onBack: goBack))
         case .pickArtists:
-            AnyView(PickArtistsPage(services: services, canSkip: cover == .newcomer, onBack: goBack))
+            AnyView(PickArtistsPage(services: services, canSkip: cover == .newcomer,
+                                    lift: cover == .newcomer ? 0 : hasSong ? WideButton.overMiniPlayer : WideButton.overBar, onBack: goBack))
         case .createAccount:
             AnyView(CreateAccountPage(forms: forms, onCode: { open(.code) }, onSignIn: { open(.signIn) }, onBack: goBack))
         case .signIn:

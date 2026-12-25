@@ -6,6 +6,9 @@ struct WideButton: View {
     /// Its top without the keyboard.
     static let top: CGFloat = 770
     static let height: CGFloat = 50
+    /// How much higher it stands over the tab bar, without and with the mini player.
+    static let overBar: CGFloat = 47
+    static let overMiniPlayer: CGFloat = 100
     /// Above the keyboard.
     static let keyboardGap: CGFloat = 24
 
