@@ -10,12 +10,14 @@ Item {
     readonly property bool isThere: lyrics.status === "loaded"
     readonly property bool isStill: isThere && lyrics.still
     property real time: 0
+    /// Where the line that is sung is held.
+    readonly property real middle: 6 + (height - 12) * 0.38
     /// The row that is held: the first one still being sung, else the last one that began (`LyricsTiming.anchor`).
     property int held: -1
     property bool isManual: false
     /// Where the first row is.
-    property real first: height * 0.38 + 80
-    readonly property real lowest: Math.min(height * 0.38 - column.height + 60, height * 0.38)
+    property real first: middle + 80
+    readonly property real lowest: Math.min(middle - column.height + 60, middle)
 
     onLyricsChanged: {
         isManual = false
@@ -29,7 +31,7 @@ Item {
     onHeldChanged: if (!isManual) settle(true)
 
     function look_() {
-        if (!isThere || isStill) return
+        if (lyrics.status !== "loaded" || lyrics.still) return
         time = Now.place()
         const rows = lyrics.rows
         let last = -1
@@ -40,9 +42,9 @@ Item {
         held = last
     }
     function goal() {
-        if (isStill) return Math.min(110, height * 0.38)
+        if (isStill) return Math.min(110, middle)
         const row = rows.itemAt(Math.max(0, held))
-        return height * 0.38 - (row ? row.y : 0) + (held < 0 ? 80 : 0)
+        return middle - (row ? row.y : 0) + (held < 0 ? 80 : 0)
     }
     function settle(moves) {
         way.stop()
@@ -95,6 +97,7 @@ Item {
                     isStill: root.isStill
                     size: root.size
                     time: root.time
+                    isHeld: index === root.held
                     width: column.width
                     TapHandler { enabled: !root.isStill && !line.isGap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: { Now.seek(line.row.start); if (root.isManual) root.comeBack() } }
                 }
@@ -118,7 +121,7 @@ Item {
             if (root.isManual) rest.restart()
         }
     }
-    readonly property real goalTop: isStill ? Math.min(110, height * 0.38) : height * 0.38 + 80
+    readonly property real goalTop: isStill ? Math.min(110, middle) : middle + 80
 
     Label {
         x: 12

@@ -162,6 +162,8 @@ actor Engine {
     private var seed = ""
     private var radioPage: String?
     private var isRadioAsked = false
+    /// There is no more for `seed`.
+    private var isRadioOver = false
     /// Songs the similar ones leave out: everything that was in the queue since it began.
     private var known: Set<String> = []
     /// Next was pressed before the similar songs were there.
@@ -180,6 +182,7 @@ actor Engine {
         known = [Self.key(song)]
         radioPage = nil
         isRadioAsked = false
+        isRadioOver = false
         waitsForRadio = false
         start()
     }
@@ -367,7 +370,17 @@ actor Engine {
     private static let fewestLeft = 3
 
     private func askRadio() {
-        guard !seed.isEmpty, !isRadioAsked, !wraps else { return }
+        guard let current, !isRadioAsked, !wraps else { return }
+        if isRadioOver {
+            // Similar to the song that plays now, once.
+            guard current.song.videoID != seed else {
+                if waitsForRadio { end() }
+                return
+            }
+            seed = current.song.videoID
+            radioPage = nil
+            isRadioOver = false
+        }
         isRadioAsked = true
         let page = radioPage, seed = seed
         Task {
@@ -392,16 +405,28 @@ actor Engine {
             isRadioAsked = false
             // Music videos are left out: the list is about songs.
             let new = songs.filter { !$0.isVideo && known.insert(Self.key($0)).inserted }.map { Entry(song: $0) }
+            isRadioOver = radioPage == nil || new.isEmpty
             queue += new
             original += new.map(\.id)
-            sendQueue()
-            if waitsForRadio, index + 1 < queue.count {
+            if !new.isEmpty { sendQueue() }
+            if waitsForRadio, new.isEmpty {
+                askRadio()
+            } else if waitsForRadio {
                 waitsForRadio = false
                 next()
             } else if !new.isEmpty {
                 prepareNext()
             }
         }
+    }
+
+    /// Nothing comes after the last song: it stands at its beginning.
+    private func end() {
+        waitsForRadio = false
+        isLoading = false
+        isPlaying = false
+        position = 0
+        sendState()
     }
 
     private static func key(_ song: Song) -> String { SameSong.key(title: song.title, artist: song.artist, album: song.album) }
@@ -440,7 +465,13 @@ actor Engine {
 
     private func toggle() {
         guard current != nil else { return }
-        if problem != nil { retry() } else { setPlaying(!isPlaying) }
+        if problem != nil {
+            retry()
+        } else if playing == nil, !isLoading {
+            start()
+        } else {
+            setPlaying(!isPlaying)
+        }
     }
 
     private func setPlaying(_ plays: Bool) {

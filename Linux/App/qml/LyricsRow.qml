@@ -10,6 +10,8 @@ Column {
     required property real size
     /// Seconds; only for the rows that need it.
     required property real time
+    /// Stays lit until the next one begins, also when it is over.
+    required property bool isHeld
     readonly property real dim: 0.34
     readonly property real edge: 0.18
     readonly property bool isGap: row.lines === undefined
@@ -20,7 +22,7 @@ Column {
             id: line
             required property var modelData
             readonly property real size: modelData.small ? Math.round(root.size * 0.62) : root.size
-            readonly property bool isNow: !root.isStill && root.time >= modelData.start && root.time < modelData.end
+            readonly property bool isNow: !root.isStill && root.time >= modelData.start && (root.isHeld || root.time < modelData.end)
             width: root.width
             spacing: space.advanceWidth + 0.22
 

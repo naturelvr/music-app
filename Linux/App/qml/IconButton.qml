@@ -30,7 +30,9 @@ Rectangle {
         name: ""
         size: 17
         ratio: 1
-        anchors.centerIn: parent
+        // On whole points, so the icon stays sharp.
+        x: Math.round((root.width - width) / 2)
+        y: Math.round((root.height - height) / 2)
         colour: root.isLit ? Now.ink : hover.hovered ? root.hoverColour : root.colour
     }
     HoverHandler { id: hover }

@@ -28,19 +28,12 @@ Item {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
         hoverEnabled: true
-        onPressed: root.close()
+        // Only when it is let go: what lies below would take the rest of the press.
+        onReleased: root.close()
         onWheel: root.close()
     }
 
-    MultiEffect {
-        source: shape
-        anchors.fill: box
-        shadowEnabled: true
-        shadowColor: "#80000000"
-        shadowBlur: 1
-        blurMax: 40
-        shadowVerticalOffset: 12
-    }
+    RectangularShadow { anchors.fill: box; radius: 14; blur: 40; offset: Qt.vector2d(0, 12); color: "#80000000" }
     Rectangle { id: shape; width: box.width; height: box.height; radius: 14; color: "#2a2b2e"; visible: false; layer.enabled: true }
     ShaderEffectSource {
         id: copy

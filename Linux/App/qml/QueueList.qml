@@ -9,16 +9,16 @@ Item {
     Label { x: 18; y: 29; height: 16; verticalAlignment: Text.AlignVCenter; text: list.count + (list.count === 1 ? " song" : " songs"); color: "#8cf4f6f7"; font.pixelSize: 13 }
     IconButton {
         x: root.width - 95 - 34; y: 11; icon: "shuffle"; size: 17; ratio: 1.269; label: "Shuffle"
-        colour: Now.isShuffled ? Now.highlight : "#b3f4f6f7"; hoverColour: Now.isShuffled ? Now.highlight : "#f4f6f7"
+        colour: Now.isShuffled ? Now.highlight : "#74f4f6f7"; hoverColour: Now.isShuffled ? Now.highlight : "#f4f6f7"
         onClicked: vela.shuffle()
     }
     IconButton {
         x: root.width - 57 - 34; y: 11; icon: Now.repeats === "one" ? "repeat1" : "repeat"; size: 17; ratio: 1.189
         label: Now.repeats === "one" ? "Repeat: one song" : "Repeat: " + Now.repeats
-        colour: Now.repeats === "off" ? "#b3f4f6f7" : Now.highlight; hoverColour: Now.repeats === "off" ? "#f4f6f7" : Now.highlight
+        colour: Now.repeats === "off" ? "#74f4f6f7" : Now.highlight; hoverColour: Now.repeats === "off" ? "#f4f6f7" : Now.highlight
         onClicked: vela.repeats()
     }
-    IconButton { x: root.width - 19 - 34; y: 11; icon: "trash"; size: 14.4; ratio: 0.857; label: "Clear queue"; enabled: list.count > 0; opacity: enabled ? 1 : 0.4; onClicked: vela.clear() }
+    IconButton { x: root.width - 19 - 34; y: 11; icon: "trash"; size: 14.4; ratio: 0.857; label: "Clear queue"; colour: "#74f4f6f7"; enabled: list.count > 0; opacity: enabled ? 1 : 0.4; onClicked: vela.clear() }
     Label { x: 18; y: 88; visible: list.count === 0; text: "Nothing next."; color: "#99f4f6f7"; font.pixelSize: 14 }
 
     ListView {
@@ -106,6 +106,7 @@ Item {
                 Accessible.name: row.title + ", " + row.artist
                 Accessible.onPressAction: vela.jump(row.entry)
                 onPressed: mouse => {
+                    stopsClick = false
                     from = place(mouse)
                     if (mouse.button === Qt.RightButton) {
                         const at = mapToItem(null, mouse.x, mouse.y)

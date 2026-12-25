@@ -237,7 +237,7 @@ Item {
         visible: opacity > 0
         Behavior on opacity { enabled: root.isCovering; NumberAnimation { duration: 250 } }
         LyricsView { width: parent.width; height: parent.height; size: root.width > 1400 ? 40 : 30; visible: root.pane === "lyrics" }
-        QueueList { x: -24; y: 60; width: Math.min(600, parent.width - 16); height: parent.height - 108; visible: root.pane === "queue" }
+        QueueList { x: -24; y: 112; width: Math.min(600, parent.width - 16); height: parent.height - 160; visible: root.pane === "queue" }
     }
 
     component Corner: IconButton { y: 7; width: 26; height: 26; radius: 8; colour: "#b8ffffff"; hoverColour: "white"; hoverBack: "#1fffffff" }
