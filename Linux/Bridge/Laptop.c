@@ -18,10 +18,17 @@ static const SecretSchema *schema(void)
     return &account;
 }
 
+/* The `secret_service_` calls ask the desktop's keyring itself. In a Flatpak the shorter `secret_password_` ones would use a locked file
+   of their own instead, and what is in it is lost once the keyring is reset. */
+static GHashTable *attributes(void) { return secret_attributes_build(schema(), "account", account_name(), NULL); }
+
 int32_t laptop_keyring_read(char **secret)
 {
     GError *error = NULL;
-    *secret = secret_password_lookup_sync(schema(), NULL, &error, "account", account_name(), NULL);
+    GHashTable *which = attributes();
+    SecretValue *value = secret_service_lookup_sync(NULL, schema(), which, NULL, &error);
+    g_hash_table_unref(which);
+    *secret = value ? secret_value_unref_to_password(value) : NULL;
     if (error) {
         g_error_free(error);
         return 2;
@@ -32,7 +39,11 @@ int32_t laptop_keyring_read(char **secret)
 int32_t laptop_keyring_save(const char *secret)
 {
     GError *error = NULL;
-    secret_password_store_sync(schema(), SECRET_COLLECTION_DEFAULT, "Vela account", secret, NULL, &error, "account", account_name(), NULL);
+    GHashTable *which = attributes();
+    SecretValue *value = secret_value_new(secret, -1, "text/plain");
+    secret_service_store_sync(NULL, schema(), which, SECRET_COLLECTION_DEFAULT, "Vela account", value, NULL, &error);
+    secret_value_unref(value);
+    g_hash_table_unref(which);
     if (!error) return 0;
     g_error_free(error);
     return 2;
@@ -41,7 +52,9 @@ int32_t laptop_keyring_save(const char *secret)
 int32_t laptop_keyring_remove(void)
 {
     GError *error = NULL;
-    const gboolean removed = secret_password_clear_sync(schema(), NULL, &error, "account", account_name(), NULL);
+    GHashTable *which = attributes();
+    const gboolean removed = secret_service_clear_sync(NULL, schema(), which, NULL, &error);
+    g_hash_table_unref(which);
     if (!error) return removed ? 0 : 1;
     g_error_free(error);
     return 2;
