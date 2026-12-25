@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 
 /// A small button: an icon on a square with round corners that shows under the pointer.
 Rectangle {

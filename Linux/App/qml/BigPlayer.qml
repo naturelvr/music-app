@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 import QtQuick.Shapes
 
 /// The player over the whole window: the cover on the left, lyrics or the queue on the right, the cover's colours behind.

@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 
 /// The lyrics of the big player. The line that is sung stays at 38 % of the height; the wheel moves them freely
 /// for a while, a click on a line goes there.
@@ -13,7 +14,7 @@ Item {
     property int held: -1
     property bool isManual: false
     /// Where the first row is.
-    property real top: height * 0.38 + 80
+    property real first: height * 0.38 + 80
     readonly property real lowest: Math.min(height * 0.38 - column.height + 60, height * 0.38)
 
     onLyricsChanged: {
@@ -46,7 +47,7 @@ Item {
     function settle(moves) {
         way.stop()
         const to = goal()
-        if (!moves || !visible) { top = to; return }
+        if (!moves || !visible) { first = to; return }
         way.to = to
         way.duration = 700
         way.easing.bezierCurve = [0.3, 0.9, 0.3, 1, 1, 1]
@@ -57,11 +58,11 @@ Item {
         isManual = false
         const to = goal()
         way.to = to
-        way.duration = Math.min(1.15, 0.55 + Math.abs(to - top) / 2600) * 1000
+        way.duration = Math.min(1.15, 0.55 + Math.abs(to - first) / 2600) * 1000
         way.easing.bezierCurve = [0.45, 0, 0.15, 1, 1, 1]
         way.start()
     }
-    NumberAnimation { id: way; target: root; property: "top"; easing.type: Easing.BezierSpline }
+    NumberAnimation { id: way; target: root; property: "first"; easing.type: Easing.BezierSpline }
     NumberAnimation { id: appear; target: root; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
 
     FrameAnimation { running: root.visible && root.isThere && !root.isStill && Now.runs; onTriggered: root.look_() }
@@ -78,7 +79,7 @@ Item {
         Column {
             id: column
             x: 12
-            y: root.top
+            y: root.first
             width: parent.width - 12 - 56
             spacing: root.size * 0.95
             // Its place follows the rows, also when a new width breaks them differently.
@@ -113,7 +114,7 @@ Item {
             way.stop()
             root.isManual = !root.isStill
             const step = event.pixelDelta.y || event.angleDelta.y / 120 * 80
-            root.top = Math.max(root.lowest, Math.min(root.goalTop, root.top + step))
+            root.first = Math.max(root.lowest, Math.min(root.goalTop, root.first + step))
             if (root.isManual) rest.restart()
         }
     }

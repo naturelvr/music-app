@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 import QtQuick.Effects
 
 /// The field and the songs.

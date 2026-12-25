@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 
 /// A line to jump on: thicker under the pointer; a click jumps there, and a drag follows the pointer, also off the line.
 Item {

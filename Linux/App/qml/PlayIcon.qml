@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 import QtQuick.Shapes
 
 /// The triangle turns into the two bars: two four-sided halves that move, with round corners.

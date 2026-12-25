@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 
 Window {
     id: window

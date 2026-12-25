@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 
 /// The player along the bottom.
 Rectangle {
@@ -57,6 +58,8 @@ Rectangle {
         height: 66
         enabled: root.hasSong
         opacity: root.hasSong ? 1 : 0.4
+        // Dimmed as one picture, not shape by shape.
+        layer.enabled: !root.hasSong
 
         component Way: IconButton { y: 9 }
         Way {

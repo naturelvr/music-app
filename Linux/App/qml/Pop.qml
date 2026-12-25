@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import VelaWindow
 
 /// Opens the one menu of the window (`PopMenu`).
 QtObject {

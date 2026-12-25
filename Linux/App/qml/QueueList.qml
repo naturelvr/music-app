@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 
 /// The songs that come next, with shuffle, repeat and the bin on top. A song moves by dragging it.
 Item {
@@ -45,8 +46,8 @@ Item {
 
         layer.enabled: contentY > 0 || contentHeight > height
         layer.effect: ShaderEffect {
-            property real top: Math.min(20, list.contentY)
-            property real bottom: 24
+            property real upper: Math.min(20, list.contentY)
+            property real lower: 24
             property real tall: height
             fragmentShader: "../shaders/fade.frag.qsb"
         }

@@ -1,4 +1,5 @@
 import QtQuick
+import VelaWindow
 import QtQuick.Effects
 
 /// A menu over everything. A press next to it closes it.
