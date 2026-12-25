@@ -214,7 +214,7 @@ final class AccountTests: XCTestCase {
         openAccount(app); press(app, "skip@example.com", wait: 3); shot(app, "04 account")
         app.terminate(); app = start(); shot(app, "05 opened again")
         // Recent searches come back.
-        app.buttons["Search"].firstMatch.tap(); sleep(2); at(app, 200, 150).tap(); sleep(2); app.typeText("radiohead\n"); sleep(5); shot(app, "06 found")
+        app.buttons["Search"].firstMatch.tap(); sleep(2); at(app, 200, 92).tap(); sleep(2); app.typeText("radiohead\n"); sleep(5); shot(app, "06 found")
         at(app, 150, 230).tap(); sleep(4); shot(app, "07 opened"); back(app)
         app.buttons["Home"].firstMatch.tap(); sleep(1); app.buttons["Search"].firstMatch.tap(); sleep(2); shot(app, "08 recent searches")
         sleep(5); server("state"); openAccount(app); press(app, "skip@example.com", wait: 3); press(app, "Sign out", wait: 3); alert(app, "Sign out", wait: 4)
