@@ -15,10 +15,13 @@ Window {
     flags: Qt.Window | Qt.FramelessWindowHint
 
     SearchPage { id: search; Component.onCompleted: start() }
-    Player {
-        id: player
+    Player { id: player; x: 718 }
+    // Lies over the player and only watches: any press there ends typing.
+    Item {
         x: 718
-        TapHandler { onTapped: search.endTyping() }
+        width: 402
+        height: 800
+        PointHandler { onActiveChanged: if (active) search.endTyping() }
     }
 
     Shortcut {
