@@ -100,7 +100,7 @@ Item {
     Timer { interval: 1000; repeat: true; running: root.wait > 0; onTriggered: root.wait -= 1 }
 
     Rectangle { anchors.fill: parent; radius: root.corner; color: "black" }
-    MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true }
     Item {
         width: parent.width
         height: 38
@@ -125,7 +125,7 @@ Item {
         Accessible.onPressAction: root.goBack()
         Icon { name: "back"; size: 10.5; ratio: 0.563; x: 15; anchors.verticalCenter: parent.verticalCenter }
         HoverHandler { id: backHover }
-        MouseArea { anchors.fill: parent; onClicked: root.goBack() }
+        MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: root.goBack() }
     }
 
     // MARK: The parts
@@ -166,7 +166,7 @@ Item {
             RotationAnimator on rotation { running: wide.waits; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
         }
         HoverHandler { id: wideHover }
-        MouseArea { anchors.fill: parent; onClicked: wide.clicked() }
+        MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: wide.clicked() }
     }
     component Link: Label {
         id: link
@@ -183,7 +183,7 @@ Item {
         Accessible.name: text
         Accessible.onPressAction: clicked()
         HoverHandler { id: linkHover }
-        MouseArea { x: (parent.width - width) / 2; width: link.implicitWidth + 20; height: parent.height; onClicked: link.clicked() }
+        MouseArea { cursorShape: Qt.PointingHandCursor; x: (parent.width - width) / 2; width: link.implicitWidth + 20; height: parent.height; onClicked: link.clicked() }
     }
     component Entry: TextInput {
         id: entry
@@ -308,7 +308,7 @@ Item {
                 Accessible.onPressAction: shows = !shows
                 Icon { name: "eye"; size: 22; ratio: 1.594; anchors.centerIn: parent; opacity: eye.shows || eyeHover.hovered ? 1 : 0.55 }
                 HoverHandler { id: eyeHover; margin: 8 }
-                MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: eye.shows = !eye.shows }
+                MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -8; onClicked: eye.shows = !eye.shows }
             }
         }
         Foot { plain: root.page === "signin" ? "" : "At least 8 characters." }

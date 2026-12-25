@@ -20,7 +20,7 @@ Item {
     function close() { visible = false }
 
     Rectangle { anchors.fill: parent; color: "#88000000" }
-    MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true; onReleased: root.close() }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true; onReleased: root.close() }
     Rectangle {
         anchors.centerIn: parent
         width: 300
@@ -29,7 +29,7 @@ Item {
         color: "#f22a2b2e"
         border.width: 1
         border.color: "#1fffffff"
-        MouseArea { anchors.fill: parent }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor }
         Column {
             id: column
             x: 16
@@ -55,7 +55,7 @@ Item {
                     Accessible.onPressAction: clicked()
                     Label { id: words; anchors.centerIn: parent; font.pixelSize: 16; font.weight: Font.DemiBold }
                     HoverHandler { id: over }
-                    MouseArea { anchors.fill: parent; onClicked: answer.clicked() }
+                    MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: answer.clicked() }
                 }
                 Answer { text: "Cancel"; onClicked: root.close() }
                 Answer {

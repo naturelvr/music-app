@@ -54,6 +54,7 @@ Flickable {
             Label { y: root.side + 10; width: parent.width; height: 19; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: item.modelData.title; font.pixelSize: 15; font.weight: Font.Medium; color: item.isCurrent ? Chosen.accent : "#f4f6f7" }
             Label { y: root.side + 30; width: parent.width; height: 17; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: item.line; font.pixelSize: 13; color: "#9ef4f6f7" }
             MouseArea {
+                cursorShape: Qt.PointingHandCursor
                 id: press
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -120,6 +121,7 @@ Flickable {
                     Label { x: 86; y: 33; width: parent.width - 110; height: 18; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: row.modelData.line; font.pixelSize: 14; color: "#b3f4f6f7" }
                     HoverHandler { id: rowHover }
                     MouseArea {
+                        cursorShape: Qt.PointingHandCursor
                         anchors.fill: parent
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onClicked: mouse => mouse.button === Qt.LeftButton ? vela.play(row.modelData.id) : Pop.songAt(row, Qt.point(mouse.x, mouse.y), row.modelData)

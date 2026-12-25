@@ -182,7 +182,7 @@ Item {
                     color: artistHover.hovered && enabled ? "white" : "#c4c4c4"
                     enabled: !!root.info.artistID
                     HoverHandler { id: artistHover }
-                    MouseArea { anchors.fill: parent; anchors.leftMargin: face.isReady ? -28 : 0; onClicked: Pop.went("artist", root.info.artistID, { title: root.info.artist }) }
+                    MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.leftMargin: face.isReady ? -28 : 0; onClicked: Pop.went("artist", root.info.artistID, { title: root.info.artist }) }
                 }
                 PageText { height: 22; text: (root.info.artist && root.facts ? " · " : "") + root.facts; size: 15; color: "#b5b5b5" }
             }
@@ -224,7 +224,6 @@ Item {
                         Keys.onEscapePressed: focus = false
                     }
                 }
-                PageButton { enabled: root.songs.length > 0; width: 156; icon: "plus"; size: 16; gap: 10; text: "Add to queue"; label: text; onClicked: vela.add(root.ids) }
                 PageButton {
                     id: sort
                     enabled: root.songs.length > 0

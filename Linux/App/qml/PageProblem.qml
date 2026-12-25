@@ -47,7 +47,7 @@ Item {
             size: 15
             Accessible.role: Accessible.Button
             Accessible.name: text
-            MouseArea { anchors.fill: parent; onClicked: root.again() }
+            MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: root.again() }
         }
     }
 }

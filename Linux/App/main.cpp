@@ -1,3 +1,4 @@
+#include "Desktop.h"
 #include "Window.h"
 
 #include <QBuffer>
@@ -153,6 +154,7 @@ int main(int argc, char **argv)
         {"text", text}, {"title", title}, {"page", page}, {"varies", page == "SF Pro"}, {"version", VELA_VERSION}, {"name", shown},
         {"icons", hasIcons ? "file://" + apple + "/icons/" : QStringLiteral("qrc:/qt/qml/VelaWindow/App/icons/")}});
 
+    Desktop desktop(vela, pictures, QGuiApplication::desktopFileName());
     const VelaHost host = vela->host();
     const QString state = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/" + copy;
     vela_start(&host, state.toUtf8().constData(), qEnvironmentVariable("VELA_SERVER", VELA_SERVER).toUtf8().constData(), app.primaryScreen() ? app.primaryScreen()->devicePixelRatio() : 1);

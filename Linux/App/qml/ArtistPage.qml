@@ -162,7 +162,7 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: text
                 HoverHandler { id: allHover }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: root.showsAll = !root.showsAll }
+                MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -4; onClicked: root.showsAll = !root.showsAll }
             }
         }
         delegate: Item {

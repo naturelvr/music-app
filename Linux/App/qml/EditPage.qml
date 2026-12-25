@@ -57,7 +57,7 @@ Item {
             Accessible.name: "Remove " + row.song.title
             Accessible.onPressAction: row.dropped()
             Icon { name: "minus"; size: 10.8; ratio: 5.4; anchors.centerIn: parent }
-            MouseArea { anchors.fill: parent; anchors.margins: -10; onClicked: row.dropped() }
+            MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -10; onClicked: row.dropped() }
         }
         Picture { x: 50; y: (parent.height - 48) / 2; width: 48; height: 48; corners: Qt.vector4d(4, 4, 4, 4); addresses: row.song.covers }
         Label { x: 110; y: parent.height / 2 - 19; width: parent.width - x - 58; height: 20; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: row.song.title; font.pixelSize: 16 }
@@ -176,7 +176,7 @@ Item {
         Accessible.onPressAction: clicked()
         Label { id: words; anchors.centerIn: parent; font.pixelSize: 14; font.weight: Font.DemiBold }
         HoverHandler { id: over }
-        MouseArea { anchors.fill: parent; onClicked: answer.clicked() }
+        MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: answer.clicked() }
     }
     Answer { x: 16; text: "Cancel"; onClicked: root.finished() }
     Answer { x: parent.width - 16 - width; text: "Save"; enabled: root.isChanged; onClicked: root.save() }

@@ -151,6 +151,7 @@ GridView {
         }
         HoverHandler { id: hover }
         MouseArea {
+            cursorShape: Qt.PointingHandCursor
             anchors.fill: parent
             anchors.bottomMargin: root.isGrid ? 26 : 0
             acceptedButtons: Qt.LeftButton | Qt.RightButton

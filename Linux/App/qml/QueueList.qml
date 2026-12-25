@@ -4,15 +4,19 @@ import VelaWindow
 /// The songs that come next, with shuffle, repeat and the bin on top. A song moves by dragging it.
 Item {
     id: root
+    /// The big player has no other place for shuffle and repeat.
+    property bool showsWays: false
 
     Label { x: 18; y: 9; height: 20; verticalAlignment: Text.AlignVCenter; text: "Queue"; font.pixelSize: 16; font.weight: Font.DemiBold }
     Label { x: 18; y: 29; height: 16; verticalAlignment: Text.AlignVCenter; text: list.count + (list.count === 1 ? " song" : " songs"); color: "#8cf4f6f7"; font.pixelSize: 13 }
     IconButton {
+        visible: root.showsWays
         x: root.width - 95 - 34; y: 11; icon: "shuffle"; size: 17; ratio: 1.269; label: "Shuffle"
         colour: Now.isShuffled ? Now.highlight : "#74f4f6f7"; hoverColour: Now.isShuffled ? Now.highlight : "#f4f6f7"
         onClicked: vela.shuffle()
     }
     IconButton {
+        visible: root.showsWays
         x: root.width - 57 - 34; y: 11; icon: Now.repeats === "one" ? "repeat1" : "repeat"; size: 17; ratio: 1.189
         label: Now.repeats === "one" ? "Repeat: one song" : "Repeat: " + Now.repeats
         colour: Now.repeats === "off" ? "#74f4f6f7" : Now.highlight; hoverColour: Now.repeats === "off" ? "#f4f6f7" : Now.highlight
@@ -96,6 +100,7 @@ Item {
                 Label { x: 88; y: 36; width: parent.width - 152; height: 18; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: row.artist; color: "#99f4f6f7"; font.pixelSize: 14 }
             }
             MouseArea {
+                cursorShape: Qt.PointingHandCursor
                 id: area
                 property real from: 0
                 function place(mouse) { return mapToItem(list, 0, mouse.y).y + list.contentY }

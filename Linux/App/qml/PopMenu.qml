@@ -25,6 +25,7 @@ Item {
         }
     }
     MouseArea {
+        cursorShape: Qt.ArrowCursor
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
         hoverEnabled: true
@@ -66,7 +67,7 @@ Item {
         color: "#cc2a2b2e"
         border.width: 1
         border.color: "#24ffffff"
-        MouseArea { anchors.fill: parent }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor }
 
         Column {
             id: rows
@@ -120,7 +121,7 @@ Item {
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    HoverHandler { id: hover }
+                    HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: row.press() }
                 }
             }

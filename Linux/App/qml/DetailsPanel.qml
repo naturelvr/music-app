@@ -44,7 +44,7 @@ Item {
         onAccepted: root.photo = selectedFile.toString()
     }
     Rectangle { anchors.fill: parent; color: "#88000000" }
-    MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true; onReleased: root.close() }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true; onReleased: root.close() }
     Rectangle {
         anchors.centerIn: parent
         width: 385
@@ -53,7 +53,7 @@ Item {
         color: "#f22a2b2e"
         border.width: 1
         border.color: "#1fffffff"
-        MouseArea { anchors.fill: parent }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor }
         component Answer: Label {
             id: answer
             signal clicked
@@ -65,7 +65,7 @@ Item {
             Accessible.role: Accessible.Button
             Accessible.name: text
             Accessible.onPressAction: clicked()
-            MouseArea { anchors.fill: parent; anchors.margins: -9; onClicked: answer.clicked() }
+            MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -9; onClicked: answer.clicked() }
         }
         Answer { x: 19; text: "Cancel"; onClicked: root.close() }
         Label { y: 13; width: parent.width; height: 30; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: "Name & details"; font.pixelSize: 17; font.weight: Font.Bold }
@@ -90,7 +90,7 @@ Item {
             Accessible.role: Accessible.Button
             Accessible.name: "Pick a photo"
             Accessible.onPressAction: files.open()
-            MouseArea { anchors.fill: parent; onClicked: files.open() }
+            MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: files.open() }
         }
         component Box: Rectangle { x: 142; width: 224; radius: 6; color: "#1fffffff" }
         Box {

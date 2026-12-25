@@ -33,5 +33,5 @@ Rectangle {
         PageText { id: name; visible: root.text !== ""; text: root.text; size: 15; color: root.isMain ? "#161616" : "#f2f2f2"; anchors.verticalCenter: parent.verticalCenter }
     }
     HoverHandler { id: hover }
-    MouseArea { anchors.fill: parent; onClicked: root.clicked() }
+    MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: root.clicked() }
 }

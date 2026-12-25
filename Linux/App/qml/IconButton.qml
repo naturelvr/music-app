@@ -35,6 +35,6 @@ Rectangle {
         y: Math.round((root.height - height) / 2)
         colour: root.isLit ? Now.ink : hover.hovered ? root.hoverColour : root.colour
     }
-    HoverHandler { id: hover }
+    HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.clicked() }
 }

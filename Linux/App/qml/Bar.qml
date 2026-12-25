@@ -28,6 +28,7 @@ Rectangle {
         Accessible.role: Accessible.Button
         Accessible.name: "Open the player"
         Accessible.onPressAction: root.opened()
+        HoverHandler { enabled: root.hasSong; cursorShape: Qt.PointingHandCursor }
         TapHandler { enabled: root.hasSong; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.opened() }
     }
     SongName {
@@ -37,6 +38,7 @@ Rectangle {
         height: 20
         text: Now.title
         font.pixelSize: 15
+        HoverHandler { enabled: root.hasSong; cursorShape: Qt.PointingHandCursor }
         TapHandler { enabled: root.hasSong; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.opened() }
     }
     Icon {
@@ -47,7 +49,15 @@ Rectangle {
         Accessible.role: Accessible.Button
         Accessible.name: isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"
         Accessible.onPressAction: Pop.like(Now.song)
-        MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: Mine.canChange; onClicked: Pop.like(Now.song) }
+        MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -8; enabled: Mine.canChange; onClicked: Pop.like(Now.song) }
+    }
+    IconButton {
+        id: dots
+        x: star.visible ? 268 : 236
+        y: 17
+        visible: root.hasSong
+        icon: "more"; size: 17; ratio: 4.8; label: "More"
+        onClicked: Pop.playing(dots)
     }
     Label {
         x: 70
@@ -94,7 +104,7 @@ Rectangle {
             Accessible.onPressAction: Now.toggle()
             PlayIcon { anchors.centerIn: parent; colour: Now.ink; visible: Now.problem === "" }
             Icon { name: "retry"; size: 14; ratio: 0.822; anchors.centerIn: parent; colour: Now.ink; visible: Now.problem !== "" }
-            HoverHandler { id: playHover }
+            HoverHandler { id: playHover; cursorShape: Qt.PointingHandCursor }
             TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Now.toggle() }
         }
         Way { x: 232 + 41 - 16; icon: "next"; size: 21; ratio: 1.667; label: "Next"; colour: "#bff4f6f7"; onClicked: vela.next() }
@@ -156,6 +166,7 @@ Rectangle {
         text: Now.device
         color: Now.highlight
         font.pixelSize: 13
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Pop.outputs(outputs, -125) }
     }
     Tool {

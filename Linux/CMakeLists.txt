@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_Swift_LANGUAGE_VERSION 6)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SECRET REQUIRED libsecret-1 zlib)
-find_package(Qt6 6.8 REQUIRED COMPONENTS Network Quick ShaderTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS DBus Network Quick ShaderTools)
 qt_policy(SET QTP0001 NEW)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
@@ -35,7 +35,7 @@ target_link_libraries(VelaCore PRIVATE mpv VelaLaptop ${SECRET_LIBRARIES})
 set(VELA_SERVER "" CACHE FILEPATH "File with the server's address, written by server.sh")
 # The window.
 set(CMAKE_AUTOMOC ON)
-qt_add_executable(vela App/main.cpp App/Window.h)
+qt_add_executable(vela App/main.cpp App/Window.h App/Desktop.cpp App/Desktop.h)
 file(GLOB PAGES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS App/qml/*.qml)
 file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS App/icons/*.svg App/icons/pages/*.svg)
 file(GLOB SHADERS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS App/shaders/*.frag)
@@ -45,7 +45,7 @@ qt_add_shaders(vela "shaders" PREFIX "/qt/qml/VelaWindow" FILES ${SHADERS})
 # Apple's font and icons lie on Nikola's laptop only (decision 9); without them Vela has a free font and its own icons.
 set(VELA_APPLE "" CACHE PATH "Folder with Apple's font and icons")
 target_compile_definitions(vela PRIVATE VELA_APPLE="${VELA_APPLE}" VELA_VERSION="${PROJECT_VERSION}" VELA_SERVER="${VELA_SERVER}")
-target_link_libraries(vela PRIVATE Qt6::Network Qt6::Quick VelaCore)
+target_link_libraries(vela PRIVATE Qt6::DBus Qt6::Network Qt6::Quick VelaCore)
 
 # For the install package (package/make.sh).
 include(GNUInstallDirs)

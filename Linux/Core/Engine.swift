@@ -15,6 +15,8 @@ actor Engine {
         case jump(UUID), move(UUID, to: Int), remove(UUID), clear
         case shuffle, repeats
         case volume(Double), mute
+        /// Minutes, -1: the end of the track, 0: off. And the time is up.
+        case sleep(Int), sleepOver
         case outputs, prepare, output(String)
         case autoplay(Bool), evenVolume(Bool), accent(String), libraryIsGrid(Bool), libraryByTitle(Bool)
         /// Chosen on another device.
@@ -71,6 +73,7 @@ actor Engine {
         guard !passOn(input) else { return }
         let wasPlaying = isPlaying
         act(on: input)
+        wake(input)
         claim(input, wasPlaying)
     }
 
@@ -94,6 +97,8 @@ actor Engine {
         case .repeats: cycleRepeat()
         case let .volume(level): setVolume(level)
         case .mute: toggleMute()
+        case let .sleep(minutes): setSleep(minutes)
+        case .sleepOver: fallAsleep()
         case .outputs: sendOutputs()
         case .prepare: prepareAll()
         case let .output(name): choose(name)
@@ -222,6 +227,7 @@ actor Engine {
 
     private func leave() {
         forgetDevices()
+        setSleep(0)
         (logged, hearsSince, startAt, shown) = (nil, nil, 0, nil)
         turn += 1
         loading?.cancel()
@@ -298,7 +304,7 @@ actor Engine {
     }
 
     /// The place after the current one, nil at the end.
-    private var following: Int? { index + 1 < queue.count ? index + 1 : wraps && !queue.isEmpty ? 0 : nil }
+    var following: Int? { index + 1 < queue.count ? index + 1 : wraps && !queue.isEmpty ? 0 : nil }
 
     private func next() {
         guard current != nil else { return }
@@ -543,10 +549,10 @@ actor Engine {
 
     /// The next song's link and cover, a moment after this one started. Another song than the one mpv
     /// has ready: that one goes.
-    private func prepareNext() {
+    func prepareNext() {
         if queue.count - index <= Self.fewestLeft { askRadio() }
-        // A song that repeats is started again when it is over.
-        let place = repeats == .one ? nil : following
+        // A song that repeats is started again when it is over; after one that ends the evening nothing may begin.
+        let place = repeats == .one || rest.choice == -1 ? nil : following
         let next = place.flatMap { $0 == index ? nil : queue[$0] }
         if let ready {
             if ready.id == next?.id { return }
@@ -637,7 +643,7 @@ actor Engine {
         case let .finished(number):
             // With a next song in mpv, `began` follows by itself.
             guard number == playing, ready == nil else { return }
-            if repeats == .one { start() } else { next() }
+            if rest.choice == -1 { restAtEnd() } else if repeats == .one { start() } else { next() }
         case let .failed(number, refused, reason):
             Log.write("song \(number) didn't play: \(reason)")
             if number == ready?.number { ready = nil }
@@ -720,8 +726,8 @@ actor Engine {
         applyVolume()
     }
 
-    private func applyVolume() {
-        sound?.setVolume(isMuted ? 0 : volume)
+    func applyVolume() {
+        sound?.setVolume(isMuted ? 0 : volume * rest.level)
         host.send(["type": "volume", "level": volume, "muted": isMuted])
     }
 
@@ -813,6 +819,9 @@ actor Engine {
         let counted = told.position + (isPlaying ? (ContinuousClock.now - told.at).milliseconds / 1000 : 0)
         if abs(counted - position) > 0.15 { sendClock() }
     }
+
+    /// The sleep timer (`Sleep.swift`).
+    var rest = Rest()
 
     // MARK: The person's other devices (`Devices.swift`)
 

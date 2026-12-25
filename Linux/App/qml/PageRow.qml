@@ -36,6 +36,7 @@ Rectangle {
     Accessible.onPressAction: clicked()
     HoverHandler { id: hover }
     MouseArea {
+        cursorShape: Qt.PointingHandCursor
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: mouse => mouse.button === Qt.RightButton ? root.hasDots && root.asked(dots) : root.clicked()
@@ -119,7 +120,7 @@ Rectangle {
             colour: starHover.hovered && root.canLike ? "white" : root.isLiked ? "#f4f6f7" : "#8d8d8d"
         }
         HoverHandler { id: starHover }
-        MouseArea { anchors.fill: parent; enabled: root.canLike; onClicked: root.liked() }
+        MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; enabled: root.canLike; onClicked: root.liked() }
     }
     component Small: Item {
         property alias icon: icon.name
@@ -132,7 +133,7 @@ Rectangle {
         Accessible.role: Accessible.Button
         PageIcon { id: icon; name: ""; size: 16; anchors.centerIn: parent; colour: over.hovered ? "white" : parent.colour }
         HoverHandler { id: over }
-        MouseArea { anchors.fill: parent; onClicked: parent.clicked() }
+        MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: parent.clicked() }
     }
     Small {
         id: dots

@@ -55,6 +55,7 @@ Item {
         }
     }
     MouseArea {
+        cursorShape: Qt.PointingHandCursor
         id: area
         property real held: 0
         anchors.fill: parent

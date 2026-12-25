@@ -13,7 +13,7 @@ Item {
         ...Mine.isIn ? [{ name: "Account", pages: [
             { icon: "artist", name: "Account", text: Mine.hasGoogle ? "The Google account Vela is signed in with." : "The account Vela is signed in with.", rows: Mine.name + " " + Mine.email + " Sign out" }] }] : [],
         { name: "Player", pages: [
-            { icon: "play", name: "Playback", text: "What plays after your music, how loud, and where.", rows: "Autoplay Similar songs when your music ends. Even volume Turns loud songs down to match the rest. Sound output The laptop's speakers, headphones or Bluetooth." },
+            { icon: "play", name: "Playback", text: "What plays after your music, and how loud.", rows: "Autoplay Similar songs when your music ends. Even volume Turns loud songs down to match the rest." },
             { icon: "keys", name: "Shortcuts", text: "The keys that work in Vela.", rows: "Play / Pause Space Forward 5 seconds Right Back 5 seconds Left Close a menu or the big player Esc" }] },
         { name: "Interface", pages: [
             { icon: "look", name: "Appearance", text: "How Vela looks.", rows: "Accent colour The Play button, the playing song and switches." }] },
@@ -31,10 +31,9 @@ Item {
     Behavior on opacity { enabled: root.isOpen; NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
 
     function open(page) {
-        chosen = page ?? "Playback"
+        chosen = page ?? (Mine.isIn ? "Account" : "Playback")
         field.text = ""
         isOpen = true
-        vela.outputs()
         vela.storage(false)
     }
     function close() {
@@ -43,7 +42,7 @@ Item {
     }
 
     Rectangle { anchors.fill: parent; color: "#44000000" }
-    MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true; onReleased: root.close() }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true; onReleased: root.close() }
     RectangularShadow { anchors.fill: panel; radius: 20; blur: 28; color: "#88000000" }
 
     Rectangle {
@@ -54,7 +53,7 @@ Item {
         height: Math.min(702, root.height - 16)
         radius: 20
         color: "black"
-        MouseArea { anchors.fill: parent }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor }
 
         // MARK: The list
 
@@ -77,6 +76,7 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: "Clear"
                 MouseArea {
+                    cursorShape: Qt.PointingHandCursor
                     anchors.fill: parent
                     anchors.margins: -5
                     onClicked: {
@@ -112,7 +112,7 @@ Item {
                             PageIcon { x: 9; y: 8; name: place.modelData.icon; size: 16; colour: place.isChosen ? "white" : "#9a9a9a" }
                             PageText { x: 36; height: 32; text: place.modelData.name; size: 13; weight: 500; color: place.isChosen ? "white" : "#d0d0d0" }
                             HoverHandler { id: hover }
-                            MouseArea { anchors.fill: parent; onClicked: root.chosen = place.modelData.name }
+                            MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: root.chosen = place.modelData.name }
                         }
                     }
                 }
@@ -141,7 +141,7 @@ Item {
                 Accessible.onPressAction: root.close()
                 PageIcon { name: "crossthin"; size: 17; colour: closeHover.hovered ? "white" : "#9a9a9a" }
                 HoverHandler { id: closeHover; margin: 8 }
-                MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: root.close() }
+                MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -8; onClicked: root.close() }
             }
             Loader {
                 x: 20
@@ -197,7 +197,7 @@ Item {
             color: toggle.isOn ? "#1a1a1a" : "#9c9c9c"
             Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
         }
-        MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: toggle.pressed() }
+        MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -6; onClicked: toggle.pressed() }
     }
     component Pill: Rectangle {
         id: pill
@@ -212,7 +212,7 @@ Item {
         PageText { id: words; width: parent.width; height: 30; horizontalAlignment: Text.AlignHCenter; size: 13; weight: 500; color: pill.isButton ? "white" : "#c4c4c4" }
         readonly property real needed: words.implicitWidth + 24
         HoverHandler { id: pillHover }
-        MouseArea { anchors.fill: parent; enabled: pill.isButton; onClicked: pill.pressed() }
+        MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; enabled: pill.isButton; onClicked: pill.pressed() }
     }
 
     Component {
@@ -241,39 +241,6 @@ Item {
         Card {
             Setting { title: "Autoplay"; line: "Similar songs when your music ends."; Switch { label: "Autoplay"; isOn: Chosen.autoplay; onPressed: vela.set("autoplay", String(!Chosen.autoplay)) } }
             Setting { title: "Even volume"; line: "Turns loud songs down to match the rest."; Switch { label: "Even volume"; isOn: Chosen.evenVolume; onPressed: vela.set("evenVolume", String(!Chosen.evenVolume)) } }
-            Setting {
-                title: "Sound output"
-                line: "The laptop's speakers, headphones or Bluetooth."
-                Rectangle {
-                    id: outputs
-                    property bool waits: false
-                    width: Math.min(260, output.implicitWidth + 42)
-                    height: 34
-                    radius: 9
-                    color: outputHover.hovered ? "#464646" : "#3a3a3a"
-                    Accessible.role: Accessible.ComboBox
-                    Accessible.name: "Sound output, " + Now.output
-                    PageText { id: output; x: 12; width: parent.width - 42; height: 34; elide: Text.ElideRight; text: Now.output; size: 13; weight: 500 }
-                    PageIcon { x: parent.width - 22; y: 10.5; name: "down"; size: 13 }
-                    HoverHandler { id: outputHover }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            outputs.waits = true
-                            vela.outputs()
-                        }
-                    }
-                    Connections {
-                        target: Now
-                        function onOutputsCame(list) {
-                            if (!outputs.waits) return
-                            outputs.waits = false
-                            const wide = 240
-                            Pop.small(outputs, list.map(o => ({ icon: o.chosen ? "check" : "", text: o.text, run: () => vela.output(o.name) })), outputs.width / 2 - wide, 21, wide)
-                        }
-                    }
-                }
-            }
         }
     }
     Component {
@@ -329,7 +296,7 @@ Item {
                             Accessible.name: "Accent colour " + modelData
                             Accessible.checked: isChosen
                             Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 15; color: "transparent"; border.width: 2; border.color: dot.modelData; visible: dot.isChosen }
-                            MouseArea { anchors.fill: parent; anchors.margins: -5; onClicked: vela.set("accent", dot.modelData) }
+                            MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -5; onClicked: vela.set("accent", dot.modelData) }
                         }
                     }
                 }

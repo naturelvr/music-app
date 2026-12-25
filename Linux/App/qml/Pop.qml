@@ -30,6 +30,18 @@ QtObject {
     function song(button, song, page, list) {
         small(button, songItems(song, page, list), Mine.canChange ? -170 : -120, 14, 0)
     }
+    /// The song that plays, above its three dots: the iPhone's menu, without what the player has itself.
+    function playing(button) {
+        const items = songItems({ id: Now.song }, "playing")
+        // It stops the laptop's own sound only.
+        if (!Now.isAway) items.push({ icon: "timer", text: Now.sleepText ? "Sleep timer: " + Now.sleepText : "Sleep timer", more: sleeps })
+        small(button, items, -110, -28 - items.length * 31, 0)
+    }
+    function sleeps() {
+        const row = (choice, text) => ({ icon: Now.sleep === choice ? "check" : "", size: 12, text: text, run: () => vela.sleep(choice) })
+        return [...[5, 10, 15, 30, 45].map(minutes => row(minutes, minutes + " minutes")), row(60, "1 hour"), row(-1, "End of track"),
+                ...Now.sleep ? [row(0, "Turn off timer")].map(off => Object.assign(off, { icon: "" })) : []]
+    }
     function like(id) { vela.change("song", id, Mine.likes[id] ? "false" : "true") }
     function playlists(id) {
         return [{ icon: "plus", text: "New playlist", run: () => named(id) },
@@ -41,9 +53,9 @@ QtObject {
     function songItems(song, page, list) {
         const isLiked = Mine.likes[song.id] ?? false
         return [
-            { icon: "add", text: "Add to queue", run: () => vela.add([song.id]) },
-            ...Mine.canChange ? [{ icon: isLiked ? "starfill" : "star", text: isLiked ? "Remove from Liked Songs" : "Add to Liked Songs", run: () => like(song.id) },
-                                 { icon: "plus", text: "Add to playlist", more: () => playlists(song.id) }] : [],
+            ...page === "playing" ? [] : [{ icon: "add", text: "Add to queue", run: () => vela.add([song.id]) }],
+            ...Mine.canChange && page !== "playing" ? [{ icon: isLiked ? "starfill" : "star", text: isLiked ? "Remove from Liked Songs" : "Add to Liked Songs", run: () => like(song.id) }] : [],
+            ...Mine.canChange ? [{ icon: "plus", text: "Add to playlist", more: () => playlists(song.id) }] : [],
             { icon: "share", text: "Copy link", run: () => vela.copyLink("song", song.id) },
             ...page === "album" ? [] : [{ icon: "album", text: "Go to album", run: () => went("album", song.album || "song:" + song.id, {}) }],
             ...page === "artist" ? [] : [{ icon: "artist", text: "Go to artist", run: () => went("artist", song.by || "song:" + song.id, {}) }],

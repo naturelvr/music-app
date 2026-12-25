@@ -62,7 +62,7 @@ Item {
     }
 
     Rectangle { anchors.fill: parent; color: "#33000000" }
-    MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true; onReleased: root.close() }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true; onReleased: root.close() }
 
     component Shadow: RectangularShadow { radius: 8; blur: 20; color: "#44000000" }
     Shadow { anchors.fill: box }
@@ -74,7 +74,7 @@ Item {
         height: 54
         radius: 8
         color: "#202020"
-        MouseArea { anchors.fill: parent; onClicked: field.forceActiveFocus() }
+        MouseArea { cursorShape: Qt.IBeamCursor; anchors.fill: parent; onClicked: field.forceActiveFocus() }
         PageIcon { x: 19; y: 18; name: "search"; size: 18; colour: "#8f8f8f"; visible: !root.isSearching }
         PageIcon {
             id: wait
@@ -107,6 +107,7 @@ Item {
             PageIcon { name: "clear"; size: 18; colour: clearHover.hovered ? "white" : "#9a9a9a" }
             HoverHandler { id: clearHover }
             MouseArea {
+                cursorShape: Qt.PointingHandCursor
                 anchors.fill: parent
                 onClicked: {
                     field.text = ""
@@ -130,7 +131,7 @@ Item {
         height: 40 + count * 70
         radius: 8
         color: "#202020"
-        MouseArea { anchors.fill: parent }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor }
         PageText { x: 21; y: 13; height: 18; text: "Recent"; size: 13; weight: 500; color: "#bdbdbd" }
         PageText {
             x: 639 - width
@@ -143,6 +144,7 @@ Item {
             Accessible.name: "Clear recent"
             HoverHandler { id: allHover }
             MouseArea {
+                cursorShape: Qt.PointingHandCursor
                 anchors.fill: parent
                 anchors.margins: -6
                 onClicked: {
@@ -176,7 +178,7 @@ Item {
         height: 500
         radius: 8
         color: "#202020"
-        MouseArea { anchors.fill: parent }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor }
         ListView {
             id: list
             anchors.fill: parent
@@ -208,7 +210,7 @@ Item {
                 size: 15
                 Accessible.role: Accessible.Button
                 Accessible.name: text
-                MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: vela.search(field.text) }
+                MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -6; onClicked: vela.search(field.text) }
             }
         }
     }

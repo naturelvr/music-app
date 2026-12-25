@@ -234,6 +234,7 @@ Item {
                         time: index < root.held - 3 ? 1e9 : index > root.held + 4 ? -1 : root.time
                         width: column.width
                         transform: Translate { y: root.lags[line.index] ?? 0 }
+                        HoverHandler { enabled: !root.isStill && !line.isGap; cursorShape: Qt.PointingHandCursor }
                         TapHandler { enabled: !root.isStill && !line.isGap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.go(line.index) }
                     }
                 }

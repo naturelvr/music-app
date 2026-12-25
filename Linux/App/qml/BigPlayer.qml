@@ -54,7 +54,7 @@ Item {
 
     Rectangle { anchors.fill: parent; radius: root.corner; color: "#0b0c0d" }
     // Presses don't reach the window behind it.
-    MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
 
     Item {
         id: colours
@@ -168,15 +168,17 @@ Item {
             width: parent.width
             readonly property bool isLiked: Mine.likes[Now.song] ?? false
             readonly property bool hasStar: isLiked || Mine.canChange
+            readonly property int room: hasStar ? 84 : 44
             Icon {
-                name: names.isLiked ? "starfill" : "star"; size: 23.2; ratio: 1.05; x: parent.width - width; y: 15; colour: "white"; visible: names.hasStar
+                name: names.isLiked ? "starfill" : "star"; size: 23.2; ratio: 1.05; x: parent.width - 44 - width; y: 15; colour: "white"; visible: names.hasStar
                 Accessible.role: Accessible.Button
                 Accessible.name: names.isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"
                 Accessible.onPressAction: Pop.like(Now.song)
-                MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: Mine.canChange; onClicked: Pop.like(Now.song) }
+                MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -8; enabled: Mine.canChange; onClicked: Pop.like(Now.song) }
             }
-            SongName { width: parent.width - (names.hasStar ? 40 : 0); height: 32; text: Now.title; font.family: look.title; font.weight: Font.DemiBold; font.pixelSize: 26 }
-            Label { y: 32; width: parent.width - (names.hasStar ? 40 : 0); height: 22; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.artist; color: "#c7ffffff"; font.pixelSize: 16 }
+            IconButton { id: dots; x: parent.width - 28; y: 10; visible: Now.hasSong; icon: "more"; size: 20; ratio: 4.8; colour: "white"; hoverColour: "white"; hoverBack: "#1fffffff"; label: "More"; onClicked: Pop.playing(dots) }
+            SongName { width: parent.width - names.room; height: 32; text: Now.title; font.family: look.title; font.weight: Font.DemiBold; font.pixelSize: 26 }
+            Label { y: 32; width: parent.width - names.room; height: 22; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.artist; color: "#c7ffffff"; font.pixelSize: 16 }
         }
 
         TimeLine {
@@ -220,6 +222,7 @@ Item {
             Accessible.name: label
             Accessible.onPressAction: clicked()
             Item { id: holder; anchors.fill: parent; scale: tap.pressed ? 0.85 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutQuad } } }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { id: tap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: way.clicked() }
         }
         Way { x: left.width / 2 - 147; label: "Previous"; onClicked: vela.previous(); Icon { name: "previous"; size: 38; ratio: 1.652; colour: "white"; anchors.centerIn: parent } }
@@ -242,7 +245,7 @@ Item {
         width: root.width / 2
         height: root.height
         LyricsView { width: parent.width; height: parent.height; size: root.width > 1400 ? 40 : 30; visible: !root.showsQueue }
-        QueueList { x: -24; y: 112; width: Math.min(600, parent.width - 16); height: parent.height - 160; visible: root.showsQueue }
+        QueueList { showsWays: true; x: -24; y: 112; width: Math.min(600, parent.width - 16); height: parent.height - 160; visible: root.showsQueue }
     }
 
     // In the middle of the border: where the sound goes, and the queue.
@@ -272,7 +275,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label { id: name; x: 30; width: Math.min(130, Math.ceil(implicitWidth)); height: parent.height; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.device || Now.output; color: Now.isAway ? Now.highlight : "#f4f6f7"; font.pixelSize: 13 }
-            HoverHandler { id: outputHover }
+            HoverHandler { id: outputHover; cursorShape: Qt.PointingHandCursor }
             TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: outputs.ask() }
         }
         Item { width: 15; height: 36; Rectangle { x: 7; y: 12; width: 1; height: 14; color: "#2effffff" } }

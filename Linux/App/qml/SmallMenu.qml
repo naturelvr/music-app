@@ -30,7 +30,7 @@ Item {
             root.visible = true
         }
     }
-    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onReleased: root.close(); onWheel: root.close() }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onReleased: root.close(); onWheel: root.close() }
 
     component Box: Rectangle {
         id: box
@@ -45,7 +45,7 @@ Item {
         radius: 8
         color: "#1f1f1f"
         RectangularShadow { z: -1; anchors.fill: parent; radius: 8; blur: 24; offset: Qt.vector2d(0, 6); color: "#88000000" }
-        MouseArea { anchors.fill: parent; onWheel: wheel => wheel.accepted = true }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.ArrowCursor; onWheel: wheel => wheel.accepted = true }
         Flickable {
             id: view
             anchors.fill: parent
@@ -79,7 +79,7 @@ Item {
                         Icon { visible: row.isStar; x: 9 + (14 - width) / 2; name: row.isStar ? row.modelData.icon : ""; size: 14.5; ratio: 1.05; colour: "#c4c4c4"; anchors.verticalCenter: parent.verticalCenter }
                         PageText { id: name; x: row.hasIcon ? 32 : 9; width: parent.width - x - 9; height: 31; elide: Text.ElideRight; text: row.modelData.text; size: 13; color: "#f2f2f2" }
                         HoverHandler { id: hover }
-                        MouseArea { anchors.fill: parent; onClicked: box.pressed(row.index) }
+                        MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: box.pressed(row.index) }
                     }
                 }
             }

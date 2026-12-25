@@ -80,6 +80,7 @@ public:
     Q_INVOKABLE void shuffle() { vela_shuffle(); }
     Q_INVOKABLE void repeats() { vela_repeat(); }
     Q_INVOKABLE void volume(double level) { vela_volume(level); }
+    Q_INVOKABLE void sleep(int minutes) { vela_sleep(minutes); }
     Q_INVOKABLE void mute() { vela_mute(); }
     Q_INVOKABLE void outputs() { vela_outputs(); }
     Q_INVOKABLE void prepare() { vela_prepare(); }

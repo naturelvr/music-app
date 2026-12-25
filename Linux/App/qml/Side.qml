@@ -1,15 +1,16 @@
 import QtQuick
 
-/// The four places and the account, as icons on the frame.
+/// Vela's ribbon, the four places and the account, as icons on the frame.
 Item {
     id: root
     property string page
     signal chosen(string page)
     width: 68
 
+    Image { x: 14; y: 20; width: 40; height: 40; sourceSize: Qt.size(40, 40); source: "qrc:/qt/qml/VelaWindow/App/icons/logo.svg" }
     Column {
         x: 12
-        y: 44
+        y: 72
         spacing: 8
         Repeater {
             model: [
@@ -34,7 +35,7 @@ Item {
                     anchors.centerIn: parent
                     colour: place.isChosen || hover.hovered ? "#f4f6f7" : "#99f4f6f7"
                 }
-                HoverHandler { id: hover }
+                HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.chosen(place.modelData.page) }
                 Tip { x: 60; text: place.modelData.text; isShown: hover.hovered }
             }
@@ -53,7 +54,7 @@ Item {
         Accessible.name: "Account"
         Accessible.onPressAction: root.chosen("account")
         Rectangle { anchors.fill: parent; anchors.margins: -1.5; radius: 9.5; color: "transparent"; border.width: 1.5; border.color: "#f4f6f7"; visible: root.page === "account" }
-        HoverHandler { id: accountHover }
+        HoverHandler { id: accountHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.chosen("account") }
         Tip { x: 58; text: "Account"; isShown: accountHover.hovered }
     }

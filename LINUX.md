@@ -482,4 +482,14 @@ The page on GitHub for other people waits until then. Compared on 25 Dec with th
 - **Only on Linux, still missing:** the keyboard's media keys and the desktop's music controls, instead of the iPhone's lock screen.
 
 Not for Linux: AirPlay, vibration, "Use this iPhone instead", moving covers on the lock screen.
-Nothing is decided yet: the clean-up is drawn in `linux-25-clean-up.html`, the order of the rest is a proposal.
+
+Decided and built on 25 Dec:
+
+- **Clean-up:** the ribbon stands over the side list, lower than first drawn (the same with "Vela" under it is drawn in `linux-26-logo.html`, not chosen yet). Shuffle and Repeat leave the queue on the right and stay in the big player's. "Add to queue" leaves the row of buttons, "Sound output" leaves Settings.
+- **Three dots** next to the star, in the bar and in the big player, with the iPhone's menu for the song that plays and the **sleep timer** by the iPhone's rules (`Core/Sleep.swift`).
+- **A hand** as the pointer over everything that can be clicked.
+- **The desktop's music controls** (MPRIS, `App/Desktop.h`): under GNOME's clock, on its lock screen, and the keyboard's music keys.
+- **Settings** opens on Account. All of the account belongs there: name and photo, email, password, Google, deleting it. Not built yet.
+- **The button with the letter** at the bottom left will open Your listening. Until that is built it opens the account.
+
+Stars and playlists can only be changed once the account syncs, so on Nikola's account they come with the iPhone's 0.58.0.

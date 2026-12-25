@@ -274,6 +274,9 @@ public func repeats() { tell(.repeats) }
 @_cdecl("vela_volume")
 public func volume(_ level: Double) { tell(.volume(level)) }
 
+@_cdecl("vela_sleep")
+public func sleep(_ minutes: Int32) { tell(.sleep(Int(minutes))) }
+
 @_cdecl("vela_mute")
 public func mute() { tell(.mute) }
 

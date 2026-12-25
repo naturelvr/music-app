@@ -82,6 +82,8 @@ void vela_repeat(void);
 /// 0...1
 void vela_volume(double level);
 void vela_mute(void);
+/// The sleep timer: minutes, -1 for the end of the track, 0 for off. The message "sleep" follows.
+void vela_sleep(int32_t minutes);
 /// Asks for the message "outputs".
 void vela_outputs(void);
 /// The list of devices opens.

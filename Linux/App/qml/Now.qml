@@ -33,6 +33,11 @@ Item {
     property string deviceKind: ""
     readonly property bool isAway: device !== ""
 
+    /// The sleep timer: its minutes, -1 for the end of the track, 0 for off; and when it ends.
+    property int sleep: 0
+    property double sleepsAt: 0
+    readonly property string sleepText: sleep > 0 ? "until " + Qt.formatTime(new Date(sleepsAt), Qt.locale().timeFormat(Locale.ShortFormat).replace(":ss", "")) : sleep < 0 ? "end of track" : ""
+
     // MARK: The clock
 
     property real length: 0
@@ -158,6 +163,10 @@ Item {
             case "modes":
                 root.isShuffled = m.shuffle
                 root.repeats = m.repeat
+                break
+            case "sleep":
+                root.sleepsAt = m.ends
+                root.sleep = m.choice
                 break
             case "volume":
                 root.volume = m.level

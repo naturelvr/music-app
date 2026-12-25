@@ -51,7 +51,7 @@ Item {
             Picture { width: 180; height: 180; corners: Qt.vector4d(6, 6, 6, 6); addresses: item.modelData.covers }
             PageText { y: 190; width: 180; height: 18; elide: Text.ElideRight; text: item.modelData.title; size: 14; weight: 500 }
             PageText { y: 210; width: 180; height: 18; elide: Text.ElideRight; text: item.modelData.line; size: 13; color: "#7f7f7f" }
-            MouseArea { anchors.fill: parent; onClicked: item.open() }
+            MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: item.open() }
         }
         HoverHandler { cursorShape: list.contentWidth <= list.width ? Qt.ArrowCursor : list.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor }
     }
