@@ -109,11 +109,12 @@ final class FirstTests: XCTestCase {
         at(app, 200, 300).tap(); sleep(2); back(app)
         press(app, "New playlist", wait: 2); app.typeText("Road trip\n"); sleep(3); shot(app, "08 own playlist without a name"); back(app)
         app.buttons["Search"].firstMatch.tap(); sleep(2); shot(app, "09 search")
-        app.textFields.firstMatch.tap(); sleep(2); shot(app, "10 search and keyboard")
+        // The keyboard covers the dock, so Home first.
         app.buttons["Home"].firstMatch.tap(); sleep(2)
         press(app, "Pick artists", wait: 6); shot(app, "11 artists from Home")
         at(app, 74, 310).tap(); sleep(1); press(app, "Continue with", wait: 3); shot(app, "12 home, mixes coming")
         sleep(25); shot(app, "13 home, a mix")
+        app.buttons["Search"].firstMatch.tap(); sleep(2); app.textFields.firstMatch.tap(); sleep(2); shot(app, "14 search and keyboard")
         app.terminate()
     }
 
