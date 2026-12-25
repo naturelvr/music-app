@@ -153,6 +153,7 @@ struct AccountScreen: View {
         do throws(ServerProblem) {
             try await account.delete()
         } catch {
+            if error == .signedOut { account.sessionEnded() }
             deleteFailed = error == .offline ? AccountStrings.notDeletedOffline : AccountStrings.notDeleted
         }
     }

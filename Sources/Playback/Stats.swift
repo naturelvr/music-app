@@ -43,7 +43,10 @@ final class Stats {
     }
 
     /// Signed out (0.54.0).
-    func removeAll() { edition = nil }
+    func removeAll() {
+        edition = nil
+        FoundSongs.shared.removeAll()
+    }
 
     func report(_ period: StatsPeriod) -> StatsReport? { edition?.reports[period] }
 
@@ -227,6 +230,15 @@ final class FoundSongs {
         case .failed: break
         }
         return song(for: copy)
+    }
+
+    /// Signed out (0.54.0): the names come from the imported history.
+    func removeAll() {
+        saving?.cancel()
+        isRead = true
+        songs = [:]
+        missing = []
+        try? FileManager.default.removeItem(at: file)
     }
 
     private func read() async {

@@ -42,7 +42,8 @@ struct ServerCall: Equatable, Sendable {
         if !query.isEmpty {
             parts?.queryItems = query
             // A plus would be read as a space.
-            parts?.percentEncodedQuery = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+            let safe = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+            parts?.percentEncodedQuery = safe
         }
         return parts?.url
     }
