@@ -113,10 +113,6 @@ final class AccountTests: XCTestCase {
         press(app, "Continue", wait: 3); shot(app, "19 its code"); app.typeText("481923"); sleep(3); shot(app, "20 account, new email"); note("\(texts(app))")
         press(app, "Change password", wait: 2); app.typeText("anotherone2"); sleep(1); shot(app, "21 change password"); press(app, "Save", wait: 3); notNow(app); shot(app, "22 account again")
 
-        // Another iPhone saves, and back.
-        server("other"); back(app); press(app, "new@example.com", wait: 3); shot(app, "23 another iPhone")
-        press(app, "Use this iPhone instead", wait: 4); shot(app, "24 this one again"); note("\(texts(app))")
-
         // No connection: said there, saved later by itself.
         server("down?on=1"); back(app); back(app)
         press(app, "New playlist", wait: 2); app.typeText("Offline\n"); sleep(7); back(app)
@@ -145,6 +141,54 @@ final class AccountTests: XCTestCase {
         // Taken.
         openAccount(app); press(app, "new@example.com", wait: 3); shot(app, "44 account")
         app.terminate()
+    }
+
+    /// What another device does comes here while Vela is open, and the other way round (0.58.0).
+    @MainActor func testSync() {
+        let me = "sync@example.com"
+        func other(_ what: String, _ name: String = "") { server("other?email=\(me)&do=\(what)&name=\(name)") }
+        func comes(_ app: XCUIApplication, _ word: String, gone: Bool = false, _ name: String) {
+            let began = Date(), text = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", word)).firstMatch
+            while text.exists == gone, Date().timeIntervalSince(began) < 15 { usleep(200_000) }
+            note("\(text.exists != gone ? "ok" : "MISSING") \(name): \(gone ? "gone" : "there") after \(String(format: "%.1f", Date().timeIntervalSince(began))) s"); shot(app, name)
+        }
+        var app = start()
+        signUp(app, me, "password88"); press(app, "Create account", wait: 3); notNow(app); app.typeText("481923"); sleep(4)
+        closeTip(app); app.typeText("Mara"); press(app, "Continue", wait: 2); press(app, "Start with an empty library", wait: 4)
+        app.buttons["Library"].firstMatch.tap(); sleep(2)
+        press(app, "New playlist", wait: 2); app.typeText("Road\n"); sleep(3); shot(app, "01 own playlist"); back(app); sleep(6); server("state")
+
+        // Library is open.
+        other("new", "Computer"); comes(app, "Computer", "02 a playlist from another device")
+        other("like"); sleep(3); shot(app, "03 a like from there")
+        other("colour", "FF3B30"); sleep(3); shot(app, "04 red from there")
+
+        // Its page is open.
+        press(app, "Computer", wait: 3); shot(app, "05 its page")
+        other("add", "Computer"); comes(app, "Added elsewhere", "06 a song more")
+        other("rename", "Computer"); comes(app, "Computer two", "07 another name")
+        at(app, 150, 640).press(forDuration: 1.0); sleep(2); shot(app, "08 a menu or not"); at(app, 380, 20).tap(); sleep(2)
+        other("delete", "Computer%20two"); comes(app, "Computer two", gone: true, "09 deleted: back in Library"); note("\(texts(app))")
+
+        // The edit card is open.
+        other("new", "Card"); comes(app, "Card", "10 another one"); press(app, "Card", wait: 3)
+        press(app, "More", wait: 2); shot(app, "11 its menu"); press(app, "details", wait: 3); shot(app, "12 name and details")
+        other("delete", "Card"); sleep(4); shot(app, "13 deleted under the card"); note("\(texts(app))")
+
+        // Both without knowing of each other.
+        server("down?on=1"); press(app, "New playlist", wait: 2); app.typeText("Offline\n"); sleep(7); back(app); sleep(1)
+        server("down?on=0"); other("new", "Meanwhile"); XCUIDevice.shared.press(.home); sleep(3); app.activate(); sleep(8); shot(app, "14 both"); server("state")
+
+        openAccount(app); shot(app, "15 settings"); press(app, me, wait: 3); shot(app, "16 account"); note("\(texts(app))")
+        // The other device changes the name; and one that didn't sync until now opens it.
+        other("name", "Noa"); sleep(3); back(app); shot(app, "17 name from there")
+        app.terminate(); server("old"); other("like"); app = start(); sleep(5); server("state")
+        app.buttons["Library"].firstMatch.tap(); sleep(2); shot(app, "18 opened again")
+
+        openAccount(app); press(app, me, wait: 3); press(app, "Sign out", wait: 3); shot(app, "19 sign out?"); alert(app, "Sign out", wait: 4); shot(app, "20 welcome")
+        press(app, "Continue with email", wait: 2); press(app, "I already have an account", wait: 3)
+        app.typeText(me + "\n"); sleep(1); app.typeText("password88"); sleep(1); press(app, "Sign in", wait: 5); notNow(app)
+        app.buttons["Library"].firstMatch.tap(); sleep(3); shot(app, "21 the library is back"); server("state"); app.terminate()
     }
 
     /// An iPhone with music from before there were accounts.

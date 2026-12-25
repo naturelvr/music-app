@@ -1,6 +1,6 @@
 """Stands in for Vela's server and Google in the simulator: the parts of Supabase's sign-in and tables that Vela uses, in memory.
 server.py <port>. Every code is 481923. /test/... changes how it behaves."""
-import base64, hashlib, json, re, struct, sys, threading, time, uuid
+import base64, hashlib, json, re, struct, sys, threading, time, uuid, zlib
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlparse
@@ -20,6 +20,35 @@ def tell(owner, number, device):
     for sock, ref in list(lines.get(owner, [])):
         frame(sock, json.dumps({"topic": "realtime:library:" + owner, "event": "broadcast", "ref": None,
                                 "payload": {"event": "saved", "type": "broadcast", "payload": {"number": number, "device": device}}}))
+def other(p, do, name):
+    """Another device (a computer) changes the library: what it has now, changed, saved under a new number."""
+    def read(n):
+        d = parts.get((p, n))
+        if not d: return None
+        raw = base64.b64decode(d[0])
+        try: return json.loads(raw)
+        except ValueError: return json.loads(zlib.decompress(raw, -15))
+    def write(n, v): new[n] = v
+    new, at = {}, time.time() - 978307200
+    song = lambda i, t: {"artist": "Mara Lind", "artworkURL": f"https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg?{i}", "duration": "3:32", "isExplicit": False, "isVideo": False, "title": t, "videoID": f"other{i:06d}"}
+    lists = {n: read(n) for (o, n) in list(parts) if o == p and n.startswith("playlist:")}
+    key = next((n for n, v in lists.items() if v["name"] == name), None)
+    if do == "new":
+        i = str(uuid.uuid4()).upper()
+        write("playlist:" + i.lower(), {"createdAt": at, "id": i, "name": name, "songs": [{"addedAt": at + n, "song": song(n, f"Computer song {n}")} for n in range(1, 4)]})
+    if do == "rename": v = lists[key]; v["name"] = name + " two"; write(key, v)
+    if do == "add": v = lists[key]; v["songs"].insert(0, {"addedAt": at, "song": song(9, "Added elsewhere")}); write(key, v)
+    if do == "delete": write(key, None)
+    if do == "like": v = read("liked") or []; write("liked", [{**{k: x for k, x in song(7, "Liked elsewhere").items() if k != "isVideo"}, "likedAt": at}] + v)
+    if do == "colour": v = read("settings") or {"values": {}}; v["values"]["accentColorHex"] = name; v.setdefault("times", {})["accentColorHex"] = at; write("settings", v)
+    if do == "name": write("profile", {"name": name})
+    with lock:
+        l = libraries[p]; l["number"] += 1; l["saved_at"] = now()
+        for n, v in new.items():
+            if v is None: parts.pop((p, n), None)
+            else:
+                z = zlib.compressobj(9, zlib.DEFLATED, -15); parts[p, n] = (pack(z.compress(json.dumps(v).encode()) + z.flush()), l["number"])
+    print("OTHER", do, name, list(new), flush=True); tell(p, l["number"], str(uuid.uuid4()))
 def pack(data): return base64.b64encode(data if isinstance(data, bytes) else data.encode()).decode()
 now = lambda: datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -67,6 +96,9 @@ class H(BaseHTTPRequestHandler):
             if what == "wait": wait = int(q["s"]); last_code.clear()
             if what == "expire": access.clear()
             if what == "person": p = new(q["email"], "email", password="password11", ok=True)
+            if what == "other": other(by_email(q["email"])["id"], q["do"], q.get("name", ""))
+            if what == "old":  # as 0.57.1 left the account
+                for l in libraries.values(): l.update(syncs=False, number=0)
             if what == "cut":
                 for all in lines.values():
                     for sock, _ in all: sock.close()
@@ -77,8 +109,6 @@ class H(BaseHTTPRequestHandler):
                 if self.raw: parts[p, q["name"]] = (pack(self.raw), l["number"])
                 else: parts.pop((p, q["name"]), None)
                 l["saved_at"] = now(); tell(p, l["number"], str(uuid.uuid4()))
-            if what == "other":
-                for l in libraries.values(): l["device"] = str(uuid.uuid4())
             return self.out(200, {"people": [{"email": p["email"], "ids": [i["provider"] for i in p["ids"]], "library": libraries.get(p["id"], {}).get("saved_at"),
                                              "syncs": libraries.get(p["id"], {}).get("syncs", False), "number": libraries.get(p["id"], {}).get("number", 0), "listening": len(lines.get(p["id"], [])),
                                              "parts": {n: len(d[0]) for (o, n), d in sorted(parts.items()) if o == p["id"]}} for p in people.values()]})
