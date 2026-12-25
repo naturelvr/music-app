@@ -7,7 +7,7 @@ enum LyricsLab {
     static let isOn = env["LYRICS"] != nil
     /// 0 as in 0.57.0, 1 no fade between the two ways of drawing, 2 one way of drawing while white, 3 both.
     static let way = Int(env["WAY"] ?? "0") ?? 0
-    static let gaps = [0, 0.2, 0.8, 1.5]
+    static let gaps = [0, 0.4, 0.8, 1.5]
 
     static func lyrics() -> Lyrics {
         let isWord = env["LYRICS"] == "word"

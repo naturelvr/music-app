@@ -643,8 +643,7 @@ private struct LyricsRow: View, Equatable {
     private func isMoving(_ state: LyricsSnapshot.LineState) -> Bool {
         switch state {
         case .active, .settling: true
-        case let .done(isLit): LyricsLab.way & 2 == 2 && isLit
-        case .upcoming: false
+        case .upcoming, .done: false
         }
     }
 }
