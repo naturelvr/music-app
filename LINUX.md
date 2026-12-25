@@ -211,11 +211,15 @@ Goes on beside the iPhone's builds, without waiting for syncing.
     It opens through dark (0.6 s in all) and closes by sliding down (0.24 s).
     No shuffle, repeat or volume in the big player (Nikola, 25 Dec).
 
+13. **Lyrics, output and queue move into a tab at the top of the big player's border** (Nikola's ask of 25 Dec), as Liner's middle tab: centred, 36 points high,
+    14 point corners, thin lines between. The row under Play goes away and the cover's side moves to the middle. The bar at the bottom keeps its buttons.
+    Drawn in `linux-9-tab.html`, **waiting for approval**; open: the output's name in the tab, or only icons.
+
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
 playlists, Settings, only shown. 4. Syncing.
 
-**Part 1, built on 25 Dec 2026, not tried by Nikola yet**
+**Part 1, built on 25 Dec 2026; tried by Nikola the same day:** "almost perfect", everything works
 - As in `linux-8-layout.html`: the frame, the four icons, the bar, the queue beside the page, the big player with lyrics, queue or only the cover. Songs still
   come from the trial's search. It replaces the trial's window. The iPhone's own rules for the queue, lyrics and highlight colour are used, unchanged.
 - Laid next to the drawing at 1120 x 800 and 1920 x 1048. What differed was corrected (the queue's place and buttons in the big player, icons half a point off).
