@@ -16,7 +16,8 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.54.0 | Accounts, with email or Google | Built (b132), waiting for Nikola's test |
 | 0.55.0 | The six things from 0.54.0 | Built (b137), tested 25 Dec |
 | 0.56.0 | One app icon in white and grey, the grey letter instead of Google's picture | Built (b138), waiting for Nikola's test |
-| 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Built (b139), waiting for Nikola's test |
+| 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Built (b139). Nikola, 25 Dec: a line "twitches" when it changes |
+| 0.57.1 | The twitch at a line change | Being built |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
@@ -394,6 +395,18 @@ The three things came up while the Linux app was compared with other players.
    follows a jump at once after a scroll by hand.
 3. **Fetched early:** the lyrics of the next two songs, one after the other, again whenever the queue changes; also on mobile data. Before, only
    during a mix.
+
+## 0.57.1: the twitch at a line change (found by Nikola in 0.57.0, 25 Dec; both fixes approved: "yes build it")
+
+Only in songs timed word by word. Seen on a simulated iPhone, picture by picture (branch `test/lyrics`, run 51805387478).
+
+1. **Cause: two drawings of the same line.** The line being sung is drawn letter by letter, every other line as plain text. When a line began, the one
+   faded into the other for 0.35 s. Since 0.57.0 the page is already moving then, so both could be seen, one above the other, and the first
+   word lit up late. Fix: no fade between the two.
+2. **The letters stood in slightly different places** (plain text moves pairs like "AV" and "To" together, single letters don't): up to 9 pt at the end of a
+   test line, 0.55 s after the line's end. Fix: the single letters stand where they stand in the plain text.
+
+Movement, timing, blur and colours stay as in 0.57.0. Songs timed line by line never had it.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
