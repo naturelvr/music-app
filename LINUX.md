@@ -202,5 +202,9 @@ Goes on beside the iPhone's builds, without waiting for syncing.
 10. **The bar at the bottom has Liner's layout and sizes,** also the length and thickness of the time line. No button to open the big player: a click on the
     cover or the song's name does that.
 11. **The queue's buttons are as in Liner:** small shuffle, repeat and a bin at the top, in place of the four pills and the word Clear.
+12. **The bar and the big player move as in Liner** (Nikola's ask of 25 Dec, drawn in `linux-6-layout.html`, still to be approved). Measured by looking at Liner; no code of it is used.
+    The time line: 4 points thick, 6 while the pointer is on it or drags it, with a lighter track; a click jumps to that place and a drag follows the pointer.
+    Play: a 34 point circle that grows by 6 % under the pointer, rounded shapes inside, and the triangle turns into the two bars (0.17 s).
+    The big player: the cover's softened colours flow slowly over the whole window, also while paused, and blend to the next song's in 0.7 s; around them a 6 point border of the same colours, darker, that widens into a tab around the arrow and one around the window's buttons. It opens through dark (0.6 s in all) and closes by sliding down (0.24 s).
 
 **Still to decide, when it is built:** whether music goes on when the window is closed.
