@@ -269,26 +269,42 @@ Proposal: the IPA is encrypted before it is uploaded, and the server's address a
 3. **Empty pages** with a title, a line and one button: Home (Pick artists), Library (Import music), Your listening (Import your history);
    Search has only the text.
 
-**0.54.0: accounts.** Being decided point by point with Nikola (25 Dec): how it works was never confirmed, and the screens are looked at again so Vela stays premium, clean and minimal. Nothing is built before that. After 0.53.0.
+**0.54.0: accounts.** All 19 points decided by Nikola on 25 Dec, one by one, each with options. After 0.53.0. The rule over all of
+them: Vela stays premium, clean and minimal, without bloat.
 
-Decided by Nikola on 25 Dec:
-- **Vela can't be used without an account** ("you cannot use the app without an account"). Anyone who has the IPA can sign up, no invite codes.
-- **Sign in with Google** next to email and password, **and with Apple if possible.** It isn't with a free Apple account: Apple's
-  [table of capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios) gives Sign in with Apple only to paid
-  members. Google works for [any Google user without a check by Google](https://support.google.com/cloud/answer/15549945) as long as Vela
-  asks only for name, email and photo.
+Decided before that: Vela can't be used without an account; anyone with the IPA can sign up, no invite codes; Google **and** email. Sign in
+with Apple isn't possible with a free Apple account
+([Apple's table](https://developer.apple.com/help/account/reference/supported-capabilities-ios)). Google needs
+[no check by Google](https://support.google.com/cloud/answer/15549945) as long as Vela asks only for name, email and photo.
 
-- **Google and email, not Google only** (asked and answered on 25 Dec), so the codes, passwords and "Forgot password" stay.
+Screens
+1. Email: a password, and a 6-digit code for a new account or a forgotten password. (Not chosen: code only, no password.)
+2. After signing up with Google the name page is skipped; name and photo come from Google and can be changed in Settings.
+3. After signing in: photo, "Hi, name" and a thin bar while the library loads, no counts.
+4. In Settings the email stands under the name instead of "Edit profile" and opens the Account page. No new row.
+5. Account page: short rows: Name and photo, Email, Change password (email accounts only), Saved; below them Sign out, Delete account.
+6. An iPhone that already has music sees once on Welcome: "Vela now needs an account. Your library stays and is saved to it."
 
-**Not confirmed by Nikola:** Claude's own choices, all open:
-- Signed in once, Vela keeps working without a connection or when the server is down; it saves later.
-- An iPhone that already has music keeps it: after signing in it is saved to the account.
-- Signing out takes the library off the iPhone; deleting the account deletes it there too.
-- One iPhone at a time saves to an account until syncing is built.
-- Codes for new accounts and forgotten passwords need a mail account of Vela's own: Supabase's built-in mail
-  [only reaches the project's own team](https://supabase.com/docs/guides/auth/auth-smtp).
-- The IPA is encrypted before it goes to GitHub (public repo), the server address comes from a GitHub secret, and sign-up can be closed on
-  the server.
+Saving
+7. Saved: playlists with covers, Liked Songs, saved artists and albums, listening history, settings, name and photo. Not the queue, recent
+   searches or the songs.
+8. By itself shortly after a change, only the part that changed, played songs in small groups; on Wi-Fi and mobile data.
+9. One iPhone saves at a time, the newest. The older one says "From another iPhone" with "Use this iPhone instead" on the Account page. Real
+   syncing stays after the Linux trial.
+10. Signing in on an iPhone with music puts both libraries together: only what's missing is added.
+11. Signing out saves first, then the library leaves the iPhone. If something can't be saved, Vela says so before the confirmation.
+12. Deleting the account asks once; then the account and the library are gone at once, also on the iPhone.
+13. Signed in until signing out. Vela opens and plays without asking the server.
+
+Server
+14. Supabase Free. It [pauses after a quiet week and has no backups](https://supabase.com/pricing); Pro is possible later without changing the app.
+15. A Gmail address just for Vela sends the codes ([Supabase's own mail](https://supabase.com/docs/guides/auth/auth-smtp) only reaches the
+    project's team).
+16. Users never see each other's library. Nikola, as the owner, technically could.
+17. 40 MB per account; the Saved line says so if someone reaches it.
+18. The IPA is locked before it goes to GitHub and only the laptop can open it. Sign-up can be closed at Supabase. The project stays public.
+19. Claude makes the free project "vela" in Europe and puts in the tables and rules when 0.54.0 is built. Nikola does the Gmail address,
+    Google's sign-in page and Supabase's email settings, with written steps.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
