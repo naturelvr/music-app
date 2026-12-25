@@ -152,3 +152,19 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 15. **Layout of the Linux window: a list at the side.** 220 points at the left with Search, Your Library (Liked Songs, playlists, +) and the account at the
     bottom; then the page, 498 wide; then the player as approved. (Not chosen: a bar at the bottom as on the iPhone.) Drawing: `linux-2-library`, kept on
     the laptop in `build/linux/mockups`.
+16. **The screens of the library step are approved as drawn** (25 Dec): signing in (the iPhone's pages, plus "Go on in your browser" while Google's page is open),
+    Liked Songs, a playlist, the song menu (dots when the pointer is on a song, or a right click), "Add to playlist" as a second menu with ticks, a new
+    playlist's name typed right in the list, the question before deleting, the star and dots beside the song's name, and "Saved" under the name.
+
+**Changes what `ROADMAP.md` says for 0.54.0**, once syncing is built: the queue and recent searches are saved too (point 7 there), "one iPhone saves at a time"
+goes away (point 9), and texts with "another iPhone" become "another device".
+
+**Order of work**
+1. Nikola tests 0.54.0. Nothing below starts before that.
+2. The library step: the numbers and the merging in shared Swift with tests, tried with a made-up account; the server's new functions; the iPhone version; the
+   Linux window as drawn. One step by Nikola in Google's page (decision 7).
+3. Nikola tests the library step.
+4. The playing step: draw the icon and "playing on iPhone" on Linux and the small list on the iPhone, get them approved, build, test.
+
+**Open, to be shown by the first build:** whether iOS keeps the live line open the whole time while music plays in the background, also on mobile data; how
+long a paused iPhone can still be reached; whether signing in over the VPN works without trouble.
