@@ -25,12 +25,12 @@ updates install in place. GitHub: `naturelvr`.
 | `Sources/Playback` | The player, the queue, autoplay, crossfade and DJ, saved songs, moving covers, and everything kept on the phone |
 | `Sources/Import`, `Sources/StatsLogic` | Import music; Your listening |
 | `Sources/UI` | The pages. Numbers from the drawings stand in the `...Values.swift` files |
-| `Sources/Debug` | The hidden Debug page and its report (hold the N) |
+| `Sources/Debug` | The hidden Debug page and its report (hold the profile button in Library) |
 | `design/player-0.35/SPEC.md`, `ICONS.md`, `CROSSFADE.md` | The player: every position and movement; all icons; crossfade |
 | `design/AUDIT-2.md` | What was looked at and decided on 23 Dec |
 
 Kept on the phone in Application Support, each file twice (`SafeFile`): liked songs, playlists, Library, history, imported history, recent
-searches. The queue has a file of its own (`queue.json`). Songs, covers, Home and lyrics are in Caches.
+searches, the own name and photo (`profile.json`, from 0.53.0). The queue has a file of its own (`queue.json`). Songs, covers, Home and lyrics are in Caches.
 
 ## How a build is made
 

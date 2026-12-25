@@ -37,15 +37,17 @@ struct Backup {
     /// imported must fail here, not on the day it is needed.
     func make() async throws -> Data {
         let plays = await imported.contents()
-        let coverURLs = playlists.coverURLs
+        let coverURLs = playlists.coverURLs, photoURL = Profile.shared.photoURL
         var file = BackupFile(playlists: playlists.all, covers: [:], liked: likes.entries, artists: collections.artists,
                               albums: collections.albums, savedPlaylists: collections.playlists,
-                              history: history.entries, playLog: "", imported: plays, settings: .current())
+                              history: history.entries, playLog: "", imported: plays,
+                              profile: BackupProfile(name: Profile.shared.name), settings: .current())
         file.playLog = await history.log.text()
         let contents = file
         return try await Task.detached(priority: .userInitiated) {
             var full = contents
             full.covers = coverURLs.compactMapValues { try? Data(contentsOf: $0) }
+            full.profile?.photo = photoURL.flatMap { try? Data(contentsOf: $0) }
             let data = try JSONEncoder().encode(full)
             _ = try BackupFile.decode(data)
             return data
@@ -79,6 +81,7 @@ struct Backup {
         added.played = history.addMissing(file.history)
         await history.log.addMissing(file.playLog)
         if let plays = file.imported { added.played += await imported.addMissing(plays) }
+        if let profile = file.profile { Profile.shared.addMissing(profile) }
         file.settings.addMissing()
         return added
     }

@@ -121,22 +121,12 @@ struct DetailsSheet: View {
 
     /// The picked photo, cut to a square and made at most 1200 px (a JPEG of about 200 KB).
     private func load(_ item: PhotosPickerItem) async {
-        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
+        guard let photo = await SquarePhoto.read(item, side: 1200) else {
             metrics.recordQueueEvent("Name & details: the photo could not be read")
             return
         }
-        let side = min(image.size.width, image.size.height)
-        let target = min(side, 1200)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let square = UIGraphicsImageRenderer(size: CGSize(width: target, height: target), format: format).image { _ in
-            let scale = target / side
-            let w = image.size.width * scale
-            let h = image.size.height * scale
-            image.draw(in: CGRect(x: (target - w) / 2, y: (target - h) / 2, width: w, height: h))
-        }
-        newImage = square
-        newCover = square.jpegData(compressionQuality: 0.85)
+        newImage = photo.image
+        newCover = photo.data
     }
 
     private func save() {
@@ -160,13 +150,8 @@ private struct CoverPickerLabel: View {
             cover
                 .frame(width: DetailsSheet.coverSize, height: DetailsSheet.coverSize)
                 .clipShape(.rect(cornerRadius: 8))
-            ZStack {
-                Circle().fill(.black.opacity(0.45))
-                SymbolIcon(name: AppSymbol.camera, width: 17)
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 30, height: 30)
-            .padding(8)
+            CameraBadge()
+                .padding(8)
         }
         .contentShape(.rect)
     }

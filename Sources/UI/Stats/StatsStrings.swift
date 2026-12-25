@@ -11,6 +11,11 @@ enum StatsStrings {
         case let .own(from, to): range(from, to)
         }
     }
+    /// Nothing played yet (0.53.0).
+    static let emptyTitle = String(localized: "stats.emptyTitle", defaultValue: "Nothing played yet")
+    static let emptyText = String(localized: "stats.emptyText",
+                                  defaultValue: "Your minutes, top songs and top artists show up here after your first song.")
+    static let emptyButton = String(localized: "stats.emptyButton", defaultValue: "Import your history")
     static let ownDates = String(localized: "stats.ownDates", defaultValue: "Your own dates")
     static let from = String(localized: "stats.from", defaultValue: "From")
     static let to = String(localized: "stats.to", defaultValue: "To")

@@ -2,10 +2,6 @@ import Foundation
 
 /// UI strings of my playlists' pages and the Create sheet (0.15.0), English as on the boards.
 enum MyPlaylistStrings {
-    /// The owner label under the title and in Library ("nikola" on the boards). The app has no
-    /// user name yet; one constant so a name from Settings can replace it later. Not translated.
-    static let ownerName = "nikola"
-
     static let createTitle = String(localized: "create.title", defaultValue: "Give your playlist a name")
     static let create = String(localized: "create.button", defaultValue: "Create")
     static let close = String(localized: "create.close", defaultValue: "Close")
