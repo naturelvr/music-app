@@ -83,8 +83,8 @@ than a pixel. Only the drawn size exists.
 **The connection between Qt and Swift** (the main risk, decision 2) holds: 9 plain C functions in `Linux/Bridge/VelaCore.h`. 39 files from
 `Sources` are used unchanged, search and similar songs included. Swift 6.4.4 lies in `build/linux/swift` (3.6 GB) and is only needed to build.
 
-**Not tried:** listening. Every try was silent, so whether songs follow each other without an audible gap is for Nikola's ears; also hours of playing,
-other VPN servers and waking up from sleep.
+**Tested by Nikola, 25 Dec:** "everything was perfect. Every test passed". That was a first round of a few minutes; long use, waking up from sleep and
+other VPN servers show themselves in daily use. With this the trial is finished.
 
 **How heavy:** 165 MB with an empty window, about 300 MB (PSS) after 9 songs; about 5% of one processor core while playing, nothing while idle.
 
