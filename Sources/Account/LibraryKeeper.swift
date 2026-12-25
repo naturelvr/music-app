@@ -177,10 +177,12 @@ final class LibraryKeeper {
         timer?.cancel()
         timer = nil
         due = nil
-        let task = Task { await round() }
+        let task = Task {
+            await round()
+            saving = nil
+        }
         saving = task
         await task.value
-        saving = nil
     }
 
     private func round() async {
@@ -446,8 +448,8 @@ final class LibraryKeeper {
                 file.playLog += String(decoding: contents[name] ?? Data(), as: UTF8.self)
             case .imported:
                 if let service = ImportService.allCases.first(where: { LibraryParts.imported($0.rawValue) == name }),
-                   let read = read(name, ImportedPlays.self) {
-                    plays.add(read, from: service)
+                   let new = read(name, ImportedPlays.self) {
+                    plays.add(new, from: service)
                 }
             default: break
             }

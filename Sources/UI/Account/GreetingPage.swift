@@ -11,7 +11,7 @@ struct GreetingPage: View {
             ProfilePicture(size: 108, letterSize: 44)
                 .offset(x: 147, y: 280)
                 .accessibilityHidden(true)
-            Text(name.map(AccountStrings.hi) ?? AccountStrings.hi)
+            Text(name.map { AccountStrings.hi($0) } ?? AccountStrings.hi)
                 .font(.system(size: 26, weight: .bold))
                 .tracking(-0.3)
                 .lineLimit(1)
