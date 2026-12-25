@@ -94,8 +94,11 @@ final class PlayerTests: XCTestCase {
     /// 0.57.0's twitch at a line change: the same song drawn in four ways.
     @MainActor private func watch(_ lyrics: String, _ way: Int) {
         let app = start("lyrics\(way)", look: "glass", moving: false, env: ["LYRICS": lyrics, "WAY": "\(way)"])
-        openPlayer(app, play: false); app.buttons["Lyrics"].firstMatch.tap(); sleep(2)
-        app.buttons["Play"].firstMatch.tap(); sleep(3); shot(app, "0 lyrics"); sleep(78)
+        XCTAssert(app.buttons["Play"].firstMatch.waitForExistence(timeout: 60))
+        sleep(5); shot(app, "0 home")
+        for _ in 0..<3 where !app.buttons["Lyrics"].firstMatch.exists { at(app, 150, 765).tap(); sleep(3) }
+        shot(app, "1 player"); app.buttons["Lyrics"].firstMatch.tap(); sleep(2); shot(app, "2 lyrics")
+        at(app, 201, 738).tap(); sleep(3); shot(app, "3 plays"); sleep(78)
         app.terminate()
     }
     @MainActor func testWord0() { watch("word", 0) }

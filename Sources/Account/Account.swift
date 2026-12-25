@@ -74,6 +74,7 @@ final class Account {
     var loadNote: String { file.note }
 
     var cover: Cover {
+        if LyricsLab.isOn { return .none }
         // The iPhone wasn't unlocked yet: nobody sees this.
         if file.isWaiting { return .none }
         if person == nil { return .welcome }
