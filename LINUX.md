@@ -211,6 +211,31 @@ Goes on beside the iPhone's builds, without waiting for syncing.
     It opens through dark (0.6 s in all) and closes by sliding down (0.24 s).
     No shuffle, repeat or volume in the big player (Nikola, 25 Dec).
 
+**Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
+1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
+playlists, Settings, only shown. 4. Syncing.
+
+**Part 1, built on 25 Dec 2026, not tried by Nikola yet**
+- As in `linux-8-layout.html`: the frame, the four icons, the bar, the queue beside the page, the big player with lyrics, queue or only the cover. Songs still
+  come from the trial's search. It replaces the trial's window. The iPhone's own rules for the queue, lyrics and highlight colour are used, unchanged.
+- Laid next to the drawing at 1120 x 800 and 1920 x 1048. What differed was corrected (the queue's place and buttons in the big player, icons half a point off).
+- Smooth: 60 pictures a second with the big player open, at both sizes, on the laptop's own Intel graphics (498 of 500 pictures in 16 ms, 2 in 17 ms). It takes
+  about 15 % of one processor core there and 6 % with the normal window.
+- Tried in a hidden screen with a real mouse and keys, against an imitation of YouTube: play, next, previous, shuffle, repeat, repeat one, songs following each
+  other, dragging, playing and removing in the queue, the bin, time line, volume, mute, the outputs' list, lyrics by word, by line, without times and none,
+  pages, resizing, a bot check, a song that is gone.
+- Two real songs, silent: links, lyrics, colours and similar songs came; no bot check.
+- Not tried: choosing another output (only the list was opened), real sound in this window, hours of use.
+
+**Added while building, not in the drawing, for Nikola to judge**
+- The star, the big player's three dots and the artist's small picture are left out until there is an account. The account shows a person instead of a letter.
+- Home, Library, Settings and the account say "Comes with your account." or "Not built yet."
+- A song's menu in the queue has only Play and Remove from Queue. The outputs start with "Automatic".
+- The window resizes from its edges, not smaller than 1120 x 700; a double click on the top strip fills the screen.
+- Space plays and pauses. Escape closes the menu or the big player. The wheel over the volume changes it, and the volume is remembered.
+- A click on a line of lyrics jumps there; the wheel scrolls them, and they come back by themselves. The source is named under the last line.
+- After the bin, the current song plays on and Next asks once for similar songs; when there are none, it stops at the song's beginning.
+
 **Not drawn for the new layout yet:** Search, the artist page and Settings; they still have the iPhone's arrangement inside the new frame.
 
 **Still to decide, when it is built:** whether music goes on when the window is closed.
