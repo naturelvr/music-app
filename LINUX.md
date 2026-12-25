@@ -155,6 +155,11 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 16. **The screens of the library step are approved as drawn** (25 Dec): signing in (the iPhone's pages, plus "Go on in your browser" while Google's page is open),
     Liked Songs, a playlist, the song menu (dots when the pointer is on a song, or a right click), "Add to playlist" as a second menu with ticks, a new
     playlist's name typed right in the list, the question before deleting, the star and dots beside the song's name, and "Saved" under the name.
+17. **Two chats build the library step** (Nikola, 25 Dec): the Linux chat writes the shared merging rules with their tests, the server's change and the laptop; the
+    iPhone chat puts the same rules into an iPhone version, after 0.57.1. (Not chosen: all in one chat; the iPhone first.)
+18. **Older versions are locked out** (Nikola, 25 Dec): the first time a syncing version opens an account, the server switches that account over. From then on it
+    refuses what older versions save, also after their "Use this iPhone instead"; they still play and show the library. (Not chosen: only updating in the
+    right order; the server translating old saves.)
 
 **Changes what `ROADMAP.md` says for 0.54.0**, once syncing is built: the queue and recent searches are saved too (point 7 there), "one iPhone saves at a time"
 goes away (point 9), and texts with "another iPhone" become "another device".
