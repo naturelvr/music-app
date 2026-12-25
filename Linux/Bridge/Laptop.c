@@ -28,7 +28,7 @@ int32_t laptop_keyring_read(char **secret)
     GHashTable *which = attributes();
     SecretValue *value = secret_service_lookup_sync(NULL, schema(), which, NULL, &error);
     g_hash_table_unref(which);
-    *secret = value ? secret_value_unref_to_password(value) : NULL;
+    *secret = value ? secret_value_unref_to_password(value, NULL) : NULL;
     if (error) {
         g_error_free(error);
         return 2;
