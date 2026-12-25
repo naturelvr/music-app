@@ -60,7 +60,7 @@ struct ServerPerson: Decodable, Equatable, Sendable {
 
     var givenName: String? { [metadata?.fullName, metadata?.name].compactMap { $0 }.first { !$0.isEmpty } }
 
-    /// Google's picture, larger than the 96 points it gives by itself.
+    /// Google's picture, as 0.54.0 and 0.55.0 took it. Only to find it again and remove it (0.56.0).
     var photoURL: URL? {
         guard let text = [metadata?.avatarURL, metadata?.picture].compactMap({ $0 }).first(where: { !$0.isEmpty }),
               let url = URL(string: text), url.scheme == "https", let host = url.host, host.hasSuffix(".googleusercontent.com") else { return nil }
@@ -95,8 +95,15 @@ enum ServerDate {
 struct ServerPart: Decodable, Equatable, Sendable {
     let name: String
     let data: String
+    let number: Int
 }
 
 struct ServerPartName: Decodable, Equatable, Sendable {
     let name: String
+    let number: Int
+}
+
+struct ServerLibrary: Decodable, Equatable, Sendable {
+    let syncs: Bool
+    let number: Int
 }

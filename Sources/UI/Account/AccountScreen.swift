@@ -7,7 +7,7 @@ struct AccountScreen: View {
     let onBack: () -> Void
 
     private enum Work {
-        case google, useHere, signOut, delete
+        case google, signOut, delete
     }
 
     private enum Question: Hashable {
@@ -48,12 +48,6 @@ struct AccountScreen: View {
                 SettingsDivider()
                 AccountRow(title: AccountStrings.saved, value: AccountStrings.saved(keeper.line))
                     .accessibilityElement(children: .combine)
-                if keeper.line == .elsewhere {
-                    SettingsDivider()
-                    button(AccountStrings.useHere, colour: AppAccent.color, kind: .useHere) {
-                        run(.useHere) { await keeper.useHere() }
-                    }
-                }
             }
             if let problem = googleProblem.map(AccountStrings.problem) {
                 AccountFoot(red: problem.red, rest: problem.rest)
@@ -77,7 +71,6 @@ struct AccountScreen: View {
             .padding(.top, S.Group.gapAbove)
             if let deleteFailed { AccountFoot(red: deleteFailed, rest: nil) }
         }
-        .animation(.smooth(duration: 0.3), value: keeper.line == .elsewhere)
         .task { await account.refresh() }
         .alert(title, isPresented: isAsking, presenting: question) { question in
             switch question {

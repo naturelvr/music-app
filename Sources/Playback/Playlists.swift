@@ -259,10 +259,48 @@ final class Playlists {
         return (result.added, songs)
     }
 
-    /// Writes a photo from a backup; nil if it isn't a picture or can't be written.
+    var isNew: Bool { listFile.isNew }
+    func written() async { await listFile.written() }
+
+    /// From another device (0.58.0): these are now like this, and those are deleted. `photos`: the picked photos that
+    /// changed. Returns the playlists whose photo is here now.
+    func take(_ changed: [Playlist], deleted: Set<UUID>, photos: [UUID: Data], photosGone: Set<UUID>) -> Set<UUID> {
+        var list = all.filter { !deleted.contains($0.id) }
+        var old = all.filter { deleted.contains($0.id) }.compactMap(\.coverFile)
+        for playlist in changed {
+            var new = playlist
+            // The photo is a part of its own.
+            new.coverFile = all.first { $0.id == playlist.id }?.coverFile
+            if let index = list.firstIndex(where: { $0.id == playlist.id }) { list[index] = new } else { list.append(new) }
+        }
+        var stored: Set<UUID> = []
+        for index in list.indices {
+            let id = list[index].id, before = list[index].coverFile
+            if let photo = photos[id] {
+                guard let file = storeCover(photo, for: id) else { continue }
+                list[index].coverFile = file
+                stored.insert(id)
+            } else if photosGone.contains(id) {
+                list[index].coverFile = nil
+                covers[id] = nil
+            } else {
+                continue
+            }
+            if let before { old.append(before) }
+        }
+        for id in deleted { covers[id] = nil }
+        all = list.sorted { $0.createdAt > $1.createdAt }
+        save()
+        let kept = Set(all.compactMap(\.coverFile))
+        for file in old where !kept.contains(file) { try? FileManager.default.removeItem(at: coversFolder.appending(path: file)) }
+        return stored
+    }
+
+    /// Writes a photo from a backup or another device; nil if it isn't a picture or can't be written.
     private func storeCover(_ data: Data, for id: UUID) -> String? {
         guard UIImage(data: data) != nil else { return nil }
-        let file = "\(id.uuidString)-\(Int(Date().timeIntervalSince1970)).jpg"
+        // A new name each time: pictures are kept in memory by their address.
+        let file = "\(id.uuidString)-\(Int(Date().timeIntervalSince1970 * 1000)).jpg"
         let url = coversFolder.appending(path: file)
         do {
             try FileManager.default.createDirectory(at: coversFolder, withIntermediateDirectories: true)

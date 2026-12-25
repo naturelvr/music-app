@@ -78,10 +78,11 @@ final class RecentSearches {
         save()
     }
 
-    /// From the account.
-    func addMissing(_ saved: [RecentSearch]) {
-        let all = RecentSearch.merged(entries, saved, most: Self.maxCount)
-        guard all != entries else { return }
+    var isNew: Bool { file.isNew }
+    func written() async { await file.written() }
+
+    /// From another device (0.58.0): the list as it is now.
+    func replace(_ all: [RecentSearch]) {
         entries = all
         save()
     }

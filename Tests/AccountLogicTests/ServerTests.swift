@@ -39,11 +39,11 @@ struct ServerCallTests {
 
     @Test func saving() throws {
         let device = UUID()
-        let call = ServerCall.save([(name: "liked", data: "abc"), (name: "cover:1", data: nil)], device: device)
+        let call = ServerCall.sync([(name: "liked", data: "abc", on: 7), (name: "cover:1", data: nil, on: 0)], device: device)
         let sent = try body(call)
         #expect(sent["device"] as? String == device.uuidString.lowercased())
         let parts = try #require(sent["parts"] as? [NSDictionary])
-        #expect(parts[0] == ["name": "liked", "data": "abc"])
+        #expect(parts[0] == ["name": "liked", "data": "abc", "on": "7"])
         // Really there and null: the server takes the part away.
         #expect(parts[1]["data"] is NSNull)
         #expect(try body(.deleteAccount).count == 0)
@@ -53,9 +53,10 @@ struct ServerCallTests {
 
     @Test func reading() {
         let url = ServerCall.parts(["liked", "playlist:1f"]).url(on: server)?.absoluteString.removingPercentEncoding
-        #expect(url == "https://abc.supabase.co/rest/v1/library_parts?select=name,data&name=in.(\"liked\",\"playlist:1f\")")
+        #expect(url == "https://abc.supabase.co/rest/v1/library_parts?select=name,data,number&name=in.(\"liked\",\"playlist:1f\")")
         #expect(ServerCall.partNames(from: 1000).url(on: server)?.query?.contains("offset=1000") == true)
         #expect(ServerCall.parts([]).method == "GET")
+        #expect(ServerCall.syncLibrary.url(on: server)?.query?.removingPercentEncoding == "select=syncs,number")
     }
 }
 

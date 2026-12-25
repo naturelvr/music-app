@@ -116,15 +116,19 @@ struct ServerCall: Equatable, Sendable {
 
     // MARK: The library
 
-    static func useHere(device: UUID) -> ServerCall {
-        ServerCall(path: "rest/v1/rpc/use_here", body: ["device": .text(device.uuidString.lowercased())], isSignedIn: true)
-    }
+    /// Whether the account syncs, and its library's number: it goes up with every save (`Server/sync.sql`).
+    static let syncLibrary = ServerCall(method: "GET", path: "rest/v1/libraries",
+                                        query: [URLQueryItem(name: "select", value: "syncs,number")], isSignedIn: true)
 
-    /// nil as data: the part is taken away.
-    static func save(_ parts: [(name: String, data: String?)], device: UUID) -> ServerCall {
-        ServerCall(path: "rest/v1/rpc/save_parts", body: [
+    /// Switches the account over to syncing (0.58.0). Versions before that save nothing to it from then on.
+    static let startSyncing = ServerCall(path: "rest/v1/rpc/start_syncing", body: [:], isSignedIn: true)
+
+    /// All of them are saved, or none. nil as data: the part is taken away. `on`: the number it was made from; the server
+    /// answers null if it has a newer one.
+    static func sync(_ parts: [(name: String, data: String?, on: Int)], device: UUID) -> ServerCall {
+        ServerCall(path: "rest/v1/rpc/sync_parts", body: [
             "device": .text(device.uuidString.lowercased()),
-            "parts": .list(parts.map { ["name": .text($0.name), "data": $0.data.map(Value.text) ?? Value.null] }),
+            "parts": .list(parts.map { ["name": .text($0.name), "data": $0.data.map(Value.text) ?? Value.null, "on": .text(String($0.on))] }),
         ], isSignedIn: true)
     }
 
@@ -133,7 +137,7 @@ struct ServerCall: Equatable, Sendable {
 
     static func partNames(from start: Int) -> ServerCall {
         ServerCall(method: "GET", path: "rest/v1/library_parts",
-                   query: [URLQueryItem(name: "select", value: "name"), URLQueryItem(name: "order", value: "name"),
+                   query: [URLQueryItem(name: "select", value: "name,number"), URLQueryItem(name: "order", value: "name"),
                            URLQueryItem(name: "limit", value: String(rowsAtOnce)), URLQueryItem(name: "offset", value: String(start))],
                    isSignedIn: true)
     }
@@ -141,11 +145,7 @@ struct ServerCall: Equatable, Sendable {
     static func parts(_ names: [String]) -> ServerCall {
         let list = names.map { "\"\($0)\"" }.joined(separator: ",")
         return ServerCall(method: "GET", path: "rest/v1/library_parts",
-                          query: [URLQueryItem(name: "select", value: "name,data"), URLQueryItem(name: "name", value: "in.(\(list))")],
+                          query: [URLQueryItem(name: "select", value: "name,data,number"), URLQueryItem(name: "name", value: "in.(\(list))")],
                           isSignedIn: true)
     }
-
-    /// Which iPhone saves, and when it last did.
-    static let library = ServerCall(method: "GET", path: "rest/v1/libraries",
-                                    query: [URLQueryItem(name: "select", value: "device,saved_at")], isSignedIn: true)
 }

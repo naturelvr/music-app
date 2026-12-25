@@ -86,6 +86,16 @@ final class LikedSongs {
         return result.added
     }
 
+    var isNew: Bool { file.isNew }
+    func written() async { await file.written() }
+
+    /// From another device (0.58.0): the list as it is now.
+    func replace(_ all: [Entry]) {
+        entries = all
+        ids = Set(all.map(\.videoID))
+        save()
+    }
+
     /// Import (0.49.0): the missing ones, in their order. Without a date they come under the likes that are
     /// here, or, `besideOthers`, after the song before them in `songs`. Returns how many.
     func addImported(_ songs: [(song: Song, likedAt: Date?)], besideOthers: Bool, now: Date = Date()) -> Int {

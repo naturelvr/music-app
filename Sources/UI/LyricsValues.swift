@@ -149,6 +149,8 @@ enum LyricsValues {
         static let top: CGFloat = 203
         /// After a tap on a word, the tapped row stays held this long while the player seeks.
         static let tapHold: Double = 1.5
+        /// A jump further than this (about five lines) fades to the new place (0.57.0).
+        static let farJump: CGFloat = 320
     }
 
     enum Mask {
@@ -169,6 +171,11 @@ enum LyricsValues {
         /// A line change moves this many rows above and below the playing one (its times are in `LyricsGlide`).
         static let glideRowsAbove = 6
         static let glideRowsBelow = 14
+        /// The song's time went this far at once: a jump (0.57.0).
+        static let jumpAhead: Double = 1.5
+        static let jumpBack: Double = 0.3
+        static let jumpOut: Double = 0.08
+        static let jumpIn: Double = 0.14
         /// Auto-scroll comes back 3 s after scrolling by hand (`LyricsReturn`); the blur comes back at the
         /// end of that way (0.46.0).
         static let manualResume: Double = 3

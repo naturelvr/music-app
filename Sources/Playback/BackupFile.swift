@@ -96,6 +96,33 @@ struct BackupSettings: Codable, Sendable {
         AppAccent.shared.reset()
     }
 
+    /// From another device (0.58.0): all of them as they are now; nil or missing: the default again.
+    @MainActor
+    func replace() {
+        let defaults = UserDefaults.standard
+        func put(_ value: Any?, _ key: String) {
+            if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+        put(autoplay, PlaybackSettings.autoplayKey)
+        put(crossfade, PlaybackSettings.crossfadeKey)
+        put(crossfadeLength.map { Int(CrossfadeRules.length(stored: $0)) }, PlaybackSettings.crossfadeLengthKey)
+        put(evenVolume, PlaybackSettings.evenVolumeKey)
+        put(movingCovers, MovingCoverSettings.isOnKey)
+        put(dj, PlaybackSettings.djKey)
+        // A choice only a newer Vela knows: the one here stays.
+        if movingCoverStyle == nil || movingCoverStyle.flatMap(MovingCoverStyle.init) != nil { put(movingCoverStyle, MovingCoverSettings.styleKey) }
+        if playerLook == nil || playerLook.flatMap(PlayerLook.init) != nil { put(playerLook, PlayerLook.key) }
+        for key in defaults.dictionaryRepresentation().keys where Self.isKnown(key) && key != AppAccent.defaultsKey && values[key] == nil {
+            defaults.removeObject(forKey: key)
+        }
+        for (key, value) in values where Self.isKnown(key) && key != AppAccent.defaultsKey { defaults.set(value, forKey: key) }
+        if let accent = values[AppAccent.defaultsKey] {
+            AppAccent.shared.set(hex: accent)
+        } else if defaults.object(forKey: AppAccent.defaultsKey) != nil {
+            AppAccent.shared.reset()
+        }
+    }
+
     /// Only settings that were never changed on this phone.
     @MainActor
     func addMissing() {

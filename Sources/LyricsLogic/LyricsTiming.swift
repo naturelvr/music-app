@@ -12,6 +12,10 @@ enum LyricsTiming {
     static let lineHold = 3.8
     /// The dots stop this long before the next line starts.
     static let dotsLead = 0.3
+    /// The page sets off this long before the next line is sung (0.57.0).
+    static let lead = 0.4
+    /// See `LyricsSnapshot.make`.
+    static let pausedSlack = 0.3
     /// Fill: the white front has a soft edge 18 % of the word wide; before the word it sits a whole
     /// edge to the left (nothing lit), when the word is sung it is at the word's right end.
     static let fillEdge = 0.18
@@ -99,6 +103,17 @@ enum LyricsTiming {
         group.lines.map { lineEnd(lyrics, $0) }.max() ?? 0
     }
 
+    /// Until when each line stays white (0.57.0): the next row's start; the last row's until its own end.
+    static func litEnds(_ items: [Item], _ lyrics: Lyrics) -> [Double] {
+        var ends = lyrics.lines.indices.map { lineEnd(lyrics, $0) }
+        for (index, item) in items.enumerated() where index + 1 < items.count {
+            guard case let .group(group) = item else { continue }
+            let next = start(items[index + 1], lyrics)
+            for line in group.lines { ends[line] = max(ends[line], next) }
+        }
+        return ends
+    }
+
     static func start(_ item: Item, _ lyrics: Lyrics) -> Double {
         switch item {
         case let .group(group): groupStart(lyrics, group)
@@ -175,6 +190,20 @@ enum LyricsTiming {
         }
         let texts = line.text.split(separator: " ").map(String.init)
         return (texts, texts.indices.map { [$0] })
+    }
+
+    /// Where a word's letters stand (0.57.1), piece by piece. `glyphs`: what is drawn, each for the text from `index`
+    /// on; `lengths`: how much text each letter is. A letter drawn together with the one before it stands where that does.
+    static func letterPlaces(glyphs: [(index: Int, x: Double)], lengths: [[Int]]) -> [[Double]] {
+        var start = 0, last = 0.0
+        return lengths.map { piece in
+            piece.map { length in
+                let own = glyphs.filter { $0.index >= start && $0.index < start + length }
+                start += length
+                last = own.map(\.x).min() ?? last
+                return last
+            }
+        }
     }
 
     /// Start and end of piece `k` of a line. Real times when the line has them (a piece ends

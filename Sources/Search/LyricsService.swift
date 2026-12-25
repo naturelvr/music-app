@@ -6,7 +6,8 @@ import Observation
 /// The sources are a list (0.48.0, Nikola): word by word from Better Lyrics, else from LRCLIB, else from
 /// Lastwave. Only when none of them has it: line by line (LRCLIB's, as before), then plain text (YouTube
 /// Music, LRCLIB). A word timing has to fit the song (`LyricsCheck`), or the next source is asked.
-/// Fetched when a song starts (`load(for:)`), so the view opens with them ready; one song at a
+/// Fetched while the song before is playing (`comingUp`, 0.57.0), at the latest when a song starts
+/// (`load(for:)`), so the view opens with them ready; one song at a
 /// time, LRCLIB's requests one after another (its rule), results kept on disk per video ID.
 @MainActor
 @Observable
@@ -28,8 +29,11 @@ final class LyricsService {
 
     @ObservationIgnored private let metrics: Metrics
     @ObservationIgnored private var task: Task<Void, Never>?
-    /// The song after this one, asked for before it is shown.
+    /// The song that is asked for before it is shown.
     @ObservationIgnored private var ahead: (videoID: String, task: Task<Fetched, Never>)?
+    @ObservationIgnored private var coming: [Song] = []
+    /// Asked for ahead, or found in the cache, since Vela was opened.
+    @ObservationIgnored private var asked: Set<String> = []
 
     init(metrics: Metrics) { self.metrics = metrics }
 
@@ -38,12 +42,43 @@ final class LyricsService {
         metrics.recordLyrics("view: \(line)")
     }
 
-    /// A mix shows the old song until it is over (0.48.0): the new one's lyrics are ready by then.
-    func prepare(for song: Song?) {
-        guard let song, song.videoID != videoID, song.videoID != ahead?.videoID else { return }
-        if let cached = LyricsCache.read(song.videoID), !cached.isStale { return }
-        ahead?.task.cancel()
-        ahead = (song.videoID, Task { await Self.fetch(song) })
+    /// The next songs in their order (0.57.0), so that a skip or a song's end finds the lyrics there. During a mix the
+    /// new song is the first of them: the old one is shown until it is over (0.48.0).
+    func comingUp(_ songs: [Song]) {
+        coming = songs
+        fetchAhead()
+    }
+
+    /// The first one that isn't here yet, when nothing else is being asked for.
+    private func fetchAhead() {
+        guard ahead == nil, task == nil, !OfflineMode.shared.isOn else { return }
+        for song in coming where song.videoID != videoID && !asked.contains(song.videoID) {
+            if let cached = LyricsCache.read(song.videoID), !cached.isStale {
+                asked.insert(song.videoID)
+                continue
+            }
+            let work = Task(priority: .utility) { await Self.fetch(song) }
+            ahead = (song.videoID, work)
+            Task { [weak self] in
+                let outcome = await work.value
+                // Else it was stopped, or `load` waits for it.
+                guard let self, self.ahead?.task == work else { return }
+                self.ahead = nil
+                self.metrics.recordLyrics("ahead: " + outcome.log)
+                switch outcome.result {
+                case let .success(lyrics, isFinal):
+                    LyricsCache.write(song.videoID, lyrics, isFinal: isFinal)
+                case .failure(_, isOffline: true):
+                    // Again with the next change.
+                    return
+                case .failure:
+                    break
+                }
+                self.asked.insert(song.videoID)
+                self.fetchAhead()
+            }
+            return
+        }
     }
 
     /// Starts fetching for `song` unless it is the song already loaded or loading.
@@ -60,10 +95,13 @@ final class LyricsService {
             status = cached.lyrics.map(Status.loaded) ?? .none
             metrics.recordLyrics("\(song.title): from cache, \(cached.lyrics.map { "\($0.source.rawValue), \($0.lines.count) lines" } ?? "no lyrics")")
             task = nil
+            fetchAhead()
             return
         }
         status = .loading
         let prepared = ahead?.videoID == song.videoID ? ahead?.task : nil
+        // This song comes first.
+        if prepared == nil { ahead?.task.cancel() }
         ahead = nil
         task = Task { [weak self] in
             var outcome = await prepared?.value
@@ -71,6 +109,7 @@ final class LyricsService {
             guard let outcome else { return }
             guard !Task.isCancelled, let self, self.videoID == song.videoID else { return }
             self.task = nil
+            defer { self.fetchAhead() }
             self.metrics.recordLyrics(outcome.log)
             switch outcome.result {
             case let .success(lyrics, isFinal):

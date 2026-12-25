@@ -22,7 +22,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.55.0"
+    MARKETING_VERSION: "0.58.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -51,8 +51,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.naturelvr.musicapp
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon # the Blue ribbon
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AudioRibbon # picked in Settings > Appearance
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon # the ribbon in white and grey, the only one (0.56.0); light.png and dark.png are the same on purpose
         # Becomes CFBundleName, which iOS uses in its question before Google's page (0.54.0). The files keep their names.
         PRODUCT_NAME: Vela
         PRODUCT_MODULE_NAME: MusicApp
