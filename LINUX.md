@@ -222,8 +222,8 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
   arrived. `LiveLine.swift` puts them together. Also, waiting for a message doesn't end when its task is cancelled: the line is closed by hand on signing out.
 - **Tried:** two real copies of Vela on one imitated server; moving there and back, playing and paused; every button; 3000 songs; both playing at once; broken line;
   the other one closed, vanished or silent; ten minutes' pause; signing out; restart; an account that doesn't sync; a server without the change.
-- **Known limits:** changes to the queue while the line is broken are saved once there is a connection, but the queue isn't kept on the laptop itself. An account that
-  doesn't sync yet shares no queue.
+- **Known limits:** changes to the queue while the line is broken are saved once there is a connection, and it is kept on the laptop too since 26 Dec
+  (`Core/Resume.swift`). An account that doesn't sync yet shares no queue.
 
 **Changes what `ROADMAP.md` says for 0.54.0**, once syncing is built: the queue and recent searches are saved too (point 7 there), "one iPhone saves at a time"
 goes away (point 9), and texts with "another iPhone" become "another device".
@@ -493,3 +493,14 @@ Decided and built on 25 Dec:
 - **The button with the letter** at the bottom left will open Your listening. Until that is built it opens the account.
 
 Stars and playlists can only be changed once the account syncs, so on Nikola's account they come with the iPhone's 0.58.0.
+
+## A complete app without an iPhone (Nikola, 26 Dec)
+
+"Someone will have only a computer account and no phone app. So everything needs to be available on desktop as well. … it needs to be like a complete app, not a
+plus for the iOS app." So nothing may need an iPhone, and what was left out as "comes from the iPhone" (5) is built here: the first start, import, account, backup,
+Your listening. The order isn't decided yet.
+
+- **An account made on the laptop** can already change everything: tried on 26 Dec with the imitated server (search, play, like, listening history, saved and synced).
+- **Only an account that an iPhone up to 0.57.1 saves to** is shown read-only, until 0.58.0 switches it. That is a one-time change, not how Vela is meant to be.
+- **Vela opens where it was closed** (`Core/Resume.swift`): queue, song and second, paused as on the iPhone, for every account, also after a crash and without a
+  connection. The place is written about every 5 seconds and on closing. A newer queue from another device wins. It goes when the person signs out.

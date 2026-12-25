@@ -44,6 +44,8 @@ public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar
             desk.clear()
         }
         await account.start()
+        // Nobody signed in: nothing of the last person stays.
+        tell(Account.shared.person != nil || !ServerDetails.areHere ? .comeBack : .leave)
     }
 }
 

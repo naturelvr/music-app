@@ -244,7 +244,7 @@ extension Engine {
     }
 
     /// The song counts as heard once, also when it moves.
-    private func goOn(with place: QueuePlace?) {
+    func goOn(with place: QueuePlace?) {
         guard let place, let play = place.play, place.entry == current?.id else { return logged = nil }
         logged = Logged(id: play, entry: place.entry, seconds: place.heard ?? 0, written: place.heard ?? 0)
     }
@@ -277,6 +277,7 @@ extension Engine {
 
     /// Play was pressed here, or the queue of a device that is away was changed here.
     func claim(_ input: Input, _ wasPlaying: Bool) {
+        touch(input)
         guard let rules, rules.other == nil, current != nil else { return }
         let isNew: Bool
         switch input {
@@ -394,8 +395,13 @@ extension Engine {
         line.toldVersion = nil
         if rules?.me != me {
             rules = PlayingDevice(me: me)
-            // It began before the line was there.
-            if current != nil { rules?.start(now: .now) }
+            if let left {
+                // Began here, so nobody else changed it: it counts from when it began. Otherwise the server knows better.
+                if left.starter == me { _ = rules?.stored(by: me, started: left.started, whilePlaying: false) }
+            } else if current != nil {
+                // It began before the line was there.
+                rules?.start(now: .now)
+            }
         }
         Task {
             await ask()
@@ -530,7 +536,7 @@ extension Engine {
         goOnComing()
     }
 
-    private func adopt(_ shared: Shared, _ version: UUID?) {
+    func adopt(_ shared: Shared, _ version: UUID?) {
         queue = shared.entries.map { entry in
             let source: Entry.Source = switch entry.source { case .list: .own; case .userAdded: .added; case .autoplay: .similar }
             return Entry(id: entry.id, song: entry.song, source: source, isPicked: entry.isPicked ?? false)
@@ -539,6 +545,8 @@ extension Engine {
         index = min(index, max(queue.count - 1, 0))
         filled()
         self.version = version
+        // Stars and playlists take songs from there.
+        for entry in queue { _ = book.row(entry.song) }
         sendModes()
         sendQueue()
     }
@@ -583,7 +591,7 @@ extension Engine {
     }
 
     /// The song at `index` is shown, paused.
-    private func standBy(at seconds: Double) {
+    func standBy(at seconds: Double) {
         guard let current else { return }
         length = current.song.durationSeconds ?? 0
         turn += 1
@@ -594,7 +602,7 @@ extension Engine {
 
     // MARK: Telling the others
 
-    private func place() -> QueuePlace? {
+    func place() -> QueuePlace? {
         guard let current else { return nil }
         // The play belongs to the device that has the sound.
         if rules?.other != nil {
@@ -611,20 +619,21 @@ extension Engine {
     }
 
     /// The name of the queue as it is now.
-    private func named() -> UUID {
+    func named() -> UUID {
         if let version { return version }
         let new = UUID()
         version = new
         return new
     }
 
-    private func pack() -> String {
-        let shared = Shared(entries: queue.map { entry in
+    func shared() -> Shared {
+        Shared(entries: queue.map { entry in
             let source: Shared.Source = switch entry.source { case .own: .list; case .added: .userAdded; case .similar: .autoplay }
             return .init(id: entry.id, song: entry.song, source: source, isPicked: entry.isPicked ? true : nil)
         }, original: original, isList: isList, isShuffled: isShuffled, repeats: repeats, seed: seed.isEmpty ? nil : seed)
-        return Packing.pack("queue", (try? JSONEncoder().encode(shared)) ?? Data())
     }
+
+    private func pack() -> String { Packing.pack("queue", (try? JSONEncoder().encode(shared())) ?? Data()) }
 
     private static func unpack(_ text: String) -> Shared? {
         Packing.unpack("queue", text).flatMap { try? JSONDecoder().decode(Shared.self, from: $0) }
@@ -637,6 +646,7 @@ extension Engine {
 
     /// Something is another now: the others hear it at once, the server after a moment.
     func changed() {
+        keepSoon()
         guard let rules, rules.starter == rules.me, rules.other == nil else { return }
         tellOthers()
         saveSoon()

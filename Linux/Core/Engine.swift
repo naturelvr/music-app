@@ -17,6 +17,8 @@ actor Engine {
         case volume(Double), mute
         /// Minutes, -1: the end of the track, 0: off. And the time is up.
         case sleep(Int), sleepOver
+        /// Vela was opened: what was there when it was closed.
+        case comeBack
         case outputs, prepare, output(String)
         case autoplay(Bool), evenVolume(Bool), accent(String), libraryIsGrid(Bool), libraryByTitle(Bool)
         /// Chosen on another device.
@@ -33,9 +35,10 @@ actor Engine {
     let host: Host
     let links: LinkSource
     private let radio = YTMusicRadio()
-    private let book: SongBook
+    let book: SongBook
     var sound: Sound?
     private let kept: Kept
+    let folder: URL
     private let library: Library
     private var volume: Double
     private var isMuted = false
@@ -46,6 +49,7 @@ actor Engine {
         self.library = library
         links = LinkSource(folder: folder)
         kept = Kept(folder: folder)
+        self.folder = folder
         volume = kept.values.volume ?? 1
         lyrics = LyricsDesk(host: host)
         (stream, inputs) = AsyncStream.makeStream()
@@ -65,6 +69,7 @@ actor Engine {
     func quit() async {
         stopHearing()
         writeHeard()
+        keep()
         sound?.quit()
         await sayGoodbye()
     }
@@ -99,6 +104,7 @@ actor Engine {
         case .mute: toggleMute()
         case let .sleep(minutes): setSleep(minutes)
         case .sleepOver: fallAsleep()
+        case .comeBack: comeBack()
         case .outputs: sendOutputs()
         case .prepare: prepareAll()
         case let .output(name): choose(name)
@@ -239,6 +245,7 @@ actor Engine {
         host.send(["type": "song", "id": "", "title": "", "artist": "", "covers": [String]()])
         host.send(["type": "cover", "id": ""])
         host.send(["type": "queue", "songs": [Any]()])
+        forgetKept()
     }
 
     /// The song at `index`, from its beginning or from where it was heard before.
@@ -632,6 +639,7 @@ actor Engine {
             position = seconds
             sendClockIfNeeded()
             savePlaceIfDue()
+            keepIfDue()
         case let .length(seconds):
             guard seconds > 0, playing != nil else { return }
             length = seconds
@@ -822,6 +830,10 @@ actor Engine {
 
     /// The sleep timer (`Sleep.swift`).
     var rest = Rest()
+    /// What is kept on the laptop (`Resume.swift`).
+    var keeping = Keeping()
+    /// What came back when Vela was opened, until something is pressed.
+    var left: Left?
 
     // MARK: The person's other devices (`Devices.swift`)
 
