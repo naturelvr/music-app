@@ -42,7 +42,7 @@ file(GLOB SHADERS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS App/sha
 set_source_files_properties(App/qml/Now.qml App/qml/Pop.qml App/qml/Chosen.qml App/qml/Mine.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(vela URI VelaWindow QML_FILES ${PAGES} RESOURCES ${ICONS})
 qt_add_shaders(vela "shaders" PREFIX "/qt/qml/VelaWindow" FILES ${SHADERS})
-# Apple's font and icons lie on the laptop only (decision 9).
+# Apple's font and icons lie on Nikola's laptop only (decision 9); without them Vela has a free font and its own icons.
 set(VELA_APPLE "" CACHE PATH "Folder with Apple's font and icons")
 target_compile_definitions(vela PRIVATE VELA_APPLE="${VELA_APPLE}" VELA_VERSION="${PROJECT_VERSION}" VELA_SERVER="${VELA_SERVER}")
 target_link_libraries(vela PRIVATE Qt6::Network Qt6::Quick VelaCore)

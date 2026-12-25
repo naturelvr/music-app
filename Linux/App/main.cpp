@@ -1,7 +1,7 @@
 #include "Window.h"
 
 #include <QBuffer>
-#include <QDir>
+#include <QFile>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QImageReader>
@@ -136,7 +136,7 @@ int main(int argc, char **argv)
     for (const char *heavier : {"SF-Pro-Text-Semibold.otf", "SF-Pro-Display-Bold.otf"}) font(apple, heavier);
     // The pages use the font whose weight and shape can be set freely.
     const QString page = font(apple, "SF-Pro.ttf");
-    const bool hasIcons = QDir(apple + "/icons").exists("play.svg");
+    const bool hasIcons = QFile::exists(apple + "/icons/play.svg");
 
     Pictures pictures;
     // Never deleted: Swift's threads may still speak to it while the app closes.

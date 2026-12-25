@@ -227,7 +227,7 @@ Item {
                     height: 40
                     radius: 8
                     color: "#3a3a3a"
-                    Icon { visible: Mine.hasGoogle; name: "google"; folder: "qrc:/qt/qml/VelaWindow/App/icons/"; size: 18; ratio: 1; anchors.centerIn: parent; colour: "#f2f2f2" }
+                    Image { visible: Mine.hasGoogle; width: 18; height: 18; sourceSize: Qt.size(54, 54); source: "qrc:/qt/qml/VelaWindow/App/icons/google.svg"; anchors.centerIn: parent }
                     PageIcon { visible: !Mine.hasGoogle; name: "artist"; size: 19; colour: "#c4c4c4"; anchors.centerIn: parent }
                 }
                 PageText { x: 52; y: 12; width: parent.width - 152; height: 18; elide: Text.ElideRight; text: Mine.name || Mine.email; size: 14; weight: 500 }

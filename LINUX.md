@@ -427,4 +427,19 @@ playlists, Settings, only shown. 4. Syncing.
    laptop only; an AppImage.) For Intel and AMD; ARM would need a second build. Apple's font and icons can't be in it. The tools to build it, up to about 3 GB,
    may be downloaded.
 
-Still to decide: the look with a free font and icons, the icon, how the details for signing in get into it, where it and its updates come from.
+2. **Two packages** (Nikola, 25 Dec). **Nikola's own** stays just as it is now, with Apple's font and icons; it's made on this laptop and never goes online.
+   **The one for other people** has the free font Inter and Vela's own icons. (Not chosen: one look for everyone.) Both are the same app from the same code: with the
+   folder of Apple's files Vela takes them, `pages/` included, without it Inter and `App/icons`.
+3. **Vela's own icons** (Nikola, 25 Dec, picked one by one in `linux-20-icons-like.html`): drawn from plain shapes, not from Apple's files. Apple's licence (Xcode agreement,
+   2.10) allows its icons only in apps for Apple's products, and Apple doesn't allow the AirPlay sign in custom buttons.
+   - Close to today's: Home, Shuffle, Repeat, Repeat one, Try again, both stars, Previous, Next, Pause, Volume, Sound off, Speaker, Plus, Check, the note, the bin, Remove,
+     View and sort, Appearance, the eye, the camera, Back, Forward, Down, the cross.
+   - Solid: Search, Library, Settings, Play, Headphones. Lines: Queue, Automatic output (a screen with a speaker), This laptop, iPhone (a plain phone), More.
+   - Unchanged: the person, Minus, Minimise and the pages' other icons.
+   - The big play button keeps its shape that turns into the pause bars: a plain triangle.
+   - Each is as large as the icon it replaces. The Google logo in Settings has Google's colours in both packages; Google doesn't allow it in one colour.
+4. **Vela's new icon** (0.56.0, white and grey) is on the laptop too, in both packages. The sign-in page has it.
+
+Built and photographed in the test build: Nikola's version is the same as before to the pixel on the playlist and settings pages.
+
+Still to decide: the icon's shape in the app menu, how the details for signing in get into it, where it and its updates come from.
