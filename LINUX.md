@@ -127,3 +127,6 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 5. **Changed on both devices: both changes count.** Added and removed songs, likes, saved artists and albums, plays and searches are put together one by
    one. Where there can be only one answer (a playlist's name, its order, a setting) the newest change wins. (Not chosen: the newest list wins; asking.)
 6. **Deleted on one device, changed on the other: it stays deleted.** (Not chosen: it comes back.)
+7. **Signing in on Linux: email with password, and Google**, as on the iPhone. Google opens in the normal browser and comes back to Vela through
+   [an address on the laptop itself](https://developers.google.com/identity/protocols/oauth2/native-app), Google's way for desktop apps. Needs a "Desktop app"
+   client in Vela's Google project and its ID in Supabase: one step for Nikola, written out when it is time. (Not chosen: email only; a code from the iPhone.)
