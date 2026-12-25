@@ -8,6 +8,8 @@ Column {
     /// { start, end, lines: [{ small, start, end, words: [[[text, start, end, letters]]] }] }
     required property var row
     required property bool isStill
+    /// The song jumped: colours change at once.
+    property bool isJump: false
     /// When the next row begins.
     property real until: 0
     /// Only the lines have times.
@@ -33,7 +35,7 @@ Column {
             width: root.width
             spacing: space.advanceWidth + 0.22
             opacity: root.isStill ? 0.85 : phase > 1 && root.time >= root.until ? root.dim : 1
-            Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
+            Behavior on opacity { enabled: !root.isJump; NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
 
             TextMetrics { id: space; text: " "; font.family: look.title; font.weight: Font.Bold; font.pixelSize: line.size }
             Repeater {
@@ -65,7 +67,7 @@ Column {
                                 font.pixelSize: line.size
                                 spacing: 0.22
                                 opacity: root.isStill || line.phase === 3 || line.phase > 0 && (root.isByLine || root.time >= piece.to) ? 1 : root.dim
-                                Behavior on opacity { enabled: root.isByLine; NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
+                                Behavior on opacity { enabled: root.isByLine && !root.isJump; NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
                             }
                             Loader {
                                 active: piece.isMoving
@@ -127,7 +129,7 @@ Column {
         spacing: root.size * 0.28
         readonly property real share: root.isGap ? (root.time - root.row.start) / (root.row.end - root.row.start) : 0
         opacity: share >= 0 && share < 1 ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
+        Behavior on opacity { enabled: !root.isJump; NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
         // They breathe: 12 % bigger and back in 1.6 s.
         transform: Scale { origin.y: root.size * 0.61; xScale: root.isGap ? 1 + 0.06 * (1 - Math.cos(2 * Math.PI * root.time / 1.6)) : 1; yScale: xScale }
         Repeater {

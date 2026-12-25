@@ -215,10 +215,10 @@ actor Engine {
         isLoading = true
         host.send(["type": "song", "id": song.videoID, "title": song.title, "artist": song.artist,
                    "covers": covers(of: song, points: 50)])
+        Task { @MainActor [lyrics] in lyrics.show(song) }
         sendState()
         sendQueue()
         showCover(of: song)
-        Task { @MainActor [lyrics] in lyrics.show(song) }
     }
 
     private func load(_ song: Song) {
@@ -362,6 +362,8 @@ actor Engine {
         host.send(["type": "queue", "songs": shown.compactMap { id in
             byID[id].map { ["entry": id.uuidString, "title": $0.title, "artist": $0.artist, "covers": covers(of: $0, points: 48)] as [String: Any] }
         }])
+        let next = shown.prefix(Self.lyricsAhead).compactMap { byID[$0] }
+        Task { @MainActor [lyrics] in lyrics.prepare(next) }
     }
 
     private func sendModes() { host.send(["type": "modes", "shuffle": isShuffled, "repeat": repeats.rawValue]) }
@@ -628,6 +630,8 @@ actor Engine {
     // MARK: Lyrics
 
     private let lyrics: LyricsDesk
+    /// Of so many songs after this one the lyrics are fetched early.
+    private static let lyricsAhead = 2
 
     // MARK: Covers
 

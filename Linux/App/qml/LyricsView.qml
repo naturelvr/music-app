@@ -16,6 +16,7 @@ Item {
     readonly property real middle: 6 + (height - 12) * 0.38
     /// The row that is held: the first one still being sung, else the last one that began (`LyricsTiming.anchor`).
     property int held: -1
+    property bool isJump: false
     /// How long before its first word a line is brought into place, in seconds.
     readonly property real lead: 0.4
     /// The hand has the page.
@@ -40,7 +41,9 @@ Item {
 
     function look_() {
         if (lyrics.status !== "loaded" || lyrics.still) return
-        time = Now.place()
+        const now = Now.place()
+        if (now > time + 1.5 || now < time - 0.3) jump()
+        time = now
         const rows = lyrics.rows
         let last = -1
         for (let i = 0; i < rows.length && time + lead >= rows[i].start; i++) {
@@ -51,15 +54,21 @@ Item {
         tapped = -1
         held = last
     }
-    function go(index) {
-        tapped = index
-        tappedAt = Date.now()
-        Now.seek(lyrics.rows[index].start)
+    /// The song goes on somewhere else: the page follows, also from under the hand.
+    function jump() {
+        isJump = true
         way = null
         aim = -1
         isManual = false
         rest.stop()
         page.cancelFlick()
+        Qt.callLater(() => isJump = false)
+    }
+    function go(index) {
+        tapped = index
+        tappedAt = Date.now()
+        jump()
+        Now.seek(lyrics.rows[index].start)
         if (held === index) follow()
         else held = index
     }
@@ -96,6 +105,13 @@ Item {
     /// At once.
     function place() {
         if (isManual) return
+        if (swap.running) {
+            swap.stop()
+            opacity = 1
+        }
+        settle()
+    }
+    function settle() {
         glide = null
         way = null
         aim = -1
@@ -105,11 +121,16 @@ Item {
     function follow() {
         if (isManual || way) return
         if (!visible) return place()
+        // The old place is fading out.
+        if (swap.running && opacity > 0 && !swap.isIn) return
         const to = goal()
+        if (isJump && Math.abs(to - page.contentY) > height / 2) return swap.restart()
         if (Math.abs(to - page.contentY) <= 0.5 && !glide) return
         const at = page.contentY
         // Also while one is still under way: every row goes on from where it is.
-        glide = { page: at, rows: Array.from({ length: rows.count + 1 }, (_, i) => at - (lags[i] ?? 0)), to: to, held: Math.max(0, held), passed: 0, movesPage: true }
+        glide = { page: at, rows: Array.from({ length: rows.count + 1 }, (_, i) => at - (lags[i] ?? 0)), to: to, held: Math.max(0, held), passed: 0, movesPage: true,
+                  // A jump of a few lines goes in one piece.
+                  delay: isJump ? 0 : 0.028 }
     }
     function comeBack() {
         if (!isManual) return
@@ -137,7 +158,7 @@ Item {
             const g = glide
             // A frame that comes late slows it down, it doesn't jump.
             g.passed += Math.min(seconds, 1 / 30)
-            const shares = [0, 1, 2, 3, 4, 5, 6, 7].map(steps => curve((g.passed - steps * 0.028) / 0.73, 0.64, 0.09, 0.12, 1))
+            const shares = [0, 1, 2, 3, 4, 5, 6, 7].map(steps => curve((g.passed - steps * g.delay) / 0.73, 0.64, 0.09, 0.12, 1))
             const at = g.page + (g.to - g.page) * shares[0]
             const isDone = shares[7] === 1
             lags = isDone ? [] : g.rows.map((from, i) => at - (from + (g.to - from) * shares[Math.min(7, Math.max(0, i - g.held + 1))]))
@@ -162,6 +183,16 @@ Item {
 
     FrameAnimation { running: root.visible && (root.glide !== null || root.way !== null || root.aim >= 0); onTriggered: root.move(frameTime) }
     FrameAnimation { running: root.visible && root.isThere && !root.isStill && Now.runs; onTriggered: root.look_() }
+    // A far jump: out, and in again at the new place.
+    SequentialAnimation {
+        id: swap
+        property bool isIn: false
+        PropertyAction { target: swap; property: "isIn"; value: false }
+        NumberAnimation { target: root; property: "opacity"; to: 0; duration: 80; easing.type: Easing.InQuad }
+        ScriptAction { script: root.settle() }
+        PropertyAction { target: swap; property: "isIn"; value: true }
+        NumberAnimation { target: root; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutQuad }
+    }
     NumberAnimation { id: appear; target: root; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
     Connections {
         target: Now
@@ -230,6 +261,7 @@ Item {
                         required property var modelData
                         row: modelData
                         isStill: root.isStill
+                        isJump: root.isJump
                         // After a jump while paused mpv says up to 0.2 s less, its buffer.
                         until: (root.lyrics.rows[index + 1]?.start ?? 0) - (Now.runs ? 0 : 0.3)
                         isByLine: root.lyrics.byLine ?? false

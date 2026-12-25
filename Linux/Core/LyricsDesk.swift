@@ -7,23 +7,70 @@ import Observation
 final class LyricsDesk {
     private let host: Host
     private lazy var service = LyricsService(metrics: Metrics())
+    /// Gets the lyrics of the songs that follow. It puts them on disk, where `service` finds them without waiting.
+    private lazy var early = LyricsService(metrics: Metrics())
+    private var coming: [String] = []
+    private var getting: Task<Void, Never>?
+    private var showing: Task<Void, Never>?
+    /// What the window has.
+    private var told: (id: String, status: LyricsService.Status)?
     private var isWatching = false
 
     nonisolated init(host: Host) { self.host = host }
 
+    /// The window forgets the old lyrics by itself when the song changes.
     func show(_ song: Song) {
-        service.load(for: song)
-        if !isWatching {
-            isWatching = true
-            watch()
+        if told?.id != song.videoID { told = nil }
+        showing?.cancel()
+        showing = nil
+        guard early.videoID == song.videoID, early.status == .loading else { return load(song) }
+        // Skipped to before they were here: they are on their way.
+        showing = Task {
+            await Self.end(of: early)
+            if !Task.isCancelled { load(song) }
         }
     }
 
+    /// The next songs, in order. One song at a time, after the one that plays.
+    func prepare(_ songs: [Song]) {
+        guard songs.map(\.videoID) != coming else { return }
+        coming = songs.map(\.videoID)
+        getting?.cancel()
+        getting = Task {
+            await Self.end(of: early)
+            await showing?.value
+            await Self.end(of: service)
+            for song in songs {
+                guard !Task.isCancelled else { return }
+                early.load(for: song)
+                await Self.end(of: early)
+            }
+        }
+    }
+
+    private static func end(of service: LyricsService) async {
+        while service.status == .loading, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    private func load(_ song: Song) {
+        service.load(for: song)
+        if isWatching { return tell() }
+        isWatching = true
+        watch()
+    }
+
     private func watch() {
-        withObservationTracking { send(service.videoID ?? "", service.status) } onChange: {
+        withObservationTracking { tell() } onChange: {
             // Called before the change.
             Task { @MainActor in self.watch() }
         }
+    }
+
+    private func tell() {
+        let id = service.videoID ?? "", status = service.status
+        guard told?.id != id || told?.status != status else { return }
+        told = (id, status)
+        send(id, status)
     }
 
     private func send(_ id: String, _ status: LyricsService.Status) {

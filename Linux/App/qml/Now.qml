@@ -109,6 +109,7 @@ Item {
                 glide.from = root.fraction
                 glideTime.restart()
                 root.song = m.id
+                if (root.lyrics.id !== m.id) root.lyrics = { id: m.id, status: "loading" }
                 root.title = m.title
                 root.artist = m.artist
                 root.covers = m.covers

@@ -225,6 +225,15 @@ Goes on beside the iPhone's builds, without waiting for syncing.
     - The moving colours go a quarter slower than first built.
 16. **The window opens at 1200 x 780 points, Liner's size** (Nikola, 25 Dec), instead of 1120 x 800. Not smaller than 1120 x 700, as before.
 
+17. **Lyrics: there at once, clear of the tabs, clean jumps** (Nikola, 25 Dec: "build all three").
+    - The lyrics of the next two songs are fetched early, one song at a time (`LyricsDesk.prepare`): a second `LyricsService` puts them in the cache on disk.
+      Before, they were asked for when the song began and came 0.5 to 2 s late; now within 0.05 s, after a skip and at a song's end. The old song's lyrics
+      go the moment the song changes. A song picked in Search can't be prepared.
+    - At the top they blur more and more and are gone 42 points down; the tabs are 36 high. Across the whole width.
+    - A jump on the progress bar (or a click on a line): further than half the window's height, the lyrics fade out and in again at the new place (0.22 s);
+      nearer, the page glides with all rows together. Lines jumped over don't light up. It also brings the page back from scrolling.
+    - The iPhone app gets the first, the jumps and Linux's line change too (Nikola); that is built in the iPhone app's own session.
+
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
 playlists, Settings, only shown. 4. Syncing.
