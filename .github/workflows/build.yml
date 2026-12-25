@@ -90,6 +90,7 @@ jobs:
             VELA_SERVER_URL=http://127.0.0.1:8787 VELA_SERVER_KEY=sb_publishable_test VELA_GOOGLE_ID=123-test.apps.googleusercontent.com > out/build.log 2>&1 || { grep -E "error:" out/build.log | sort -u | head -60; exit 1; }
           grep -E "warning:" out/build.log | sort -u | head -30 || true
           xcrun simctl bootstatus "$D" > /dev/null
+          plutil -p build/Build/Products/Release-iphonesimulator/MusicApp.app/Info.plist | grep -E "Name|Exec|Vela|Identifier"
 
       - name: Test
         timeout-minutes: 35

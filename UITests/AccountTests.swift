@@ -36,6 +36,19 @@ final class AccountTests: XCTestCase {
         let tip = app.buttons.matching(NSPredicate(format: "label == 'Continue'")).allElementsBoundByIndex.first { $0.frame.minY > 600 }
         if let tip { tip.tap(); sleep(1) }
     }
+    /// iOS offers to save the password, some seconds after the page with it is gone.
+    @MainActor private func notNow(_ app: XCUIApplication, _ name: String = "") {
+        let ios = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<4 {
+            for button in [app.buttons["Not Now"].firstMatch, ios.buttons["Not Now"].firstMatch] where button.exists {
+                if !name.isEmpty { shot(app, name) }
+                note("Not Now"); button.tap(); sleep(2)
+                return
+            }
+            usleep(700_000)
+        }
+        note("no question about the password")
+    }
     @MainActor private func texts(_ app: XCUIApplication) -> [String] { app.staticTexts.allElementsBoundByIndex.prefix(24).map { $0.label } }
 
     @MainActor private func start(_ arguments: [String] = []) -> XCUIApplication {
@@ -74,9 +87,9 @@ final class AccountTests: XCTestCase {
         app.typeText("mara@example.com\n"); sleep(1); app.typeText("short"); sleep(1); shot(app, "03 create, too short")
         press(app, "Show password"); app.typeText("er but now long"); sleep(1); shot(app, "04 create, shown")
         press(app, "Hide password"); app.typeText("1"); sleep(1); shot(app, "05 create, hidden again"); note("password \(field(app, "Password").value ?? "")")
-        press(app, "Create account", wait: 3); shot(app, "06 code")
+        press(app, "Create account", wait: 3); notNow(app, "05b save password"); shot(app, "06 code")
         app.typeText("481"); usleep(400_000); shot(app, "07 code, three"); app.typeText("000"); sleep(2); shot(app, "08 code, wrong")
-        back(app); shot(app, "09 back at create"); press(app, "Create account", wait: 3); shot(app, "10 code again, less time")
+        back(app); shot(app, "09 back at create"); press(app, "Create account", wait: 3); notNow(app); shot(app, "10 code again, less time")
         app.typeText("481923"); sleep(4); shot(app, "11 name")
         closeTip(app); app.typeText("mara lind"); press(app, "Continue", wait: 2); shot(app, "12 bring your music")
 
@@ -98,7 +111,7 @@ final class AccountTests: XCTestCase {
         press(app, "Email", wait: 2); app.typeText("new@example.com"); sleep(1); shot(app, "18 new email")
         server("wait?s=0")
         press(app, "Continue", wait: 3); shot(app, "19 its code"); app.typeText("481923"); sleep(3); shot(app, "20 account, new email"); note("\(texts(app))")
-        press(app, "Change password", wait: 2); app.typeText("anotherone2"); sleep(1); shot(app, "21 change password"); press(app, "Save", wait: 3); shot(app, "22 account again")
+        press(app, "Change password", wait: 2); app.typeText("anotherone2"); sleep(1); shot(app, "21 change password"); press(app, "Save", wait: 3); notNow(app); shot(app, "22 account again")
 
         // Another iPhone saves, and back.
         server("other"); back(app); press(app, "new@example.com", wait: 3); shot(app, "23 another iPhone")
@@ -125,7 +138,7 @@ final class AccountTests: XCTestCase {
         app.typeText("thirdone333"); sleep(1); press(app, "Save and sign in", wait: 0)
         for n in 0..<14 { usleep(350_000); shot(app, "40 hi \(n)") }
         server("slow?s=0")
-        sleep(3); shot(app, "41 home"); app.buttons["Library"].firstMatch.tap(); sleep(2); shot(app, "42 the library is back")
+        notNow(app); sleep(2); shot(app, "41 home"); app.buttons["Library"].firstMatch.tap(); sleep(2); shot(app, "42 the library is back")
         app.terminate(); app = start(); shot(app, "43 opened again, signed in")
         app.buttons["Library"].firstMatch.tap(); sleep(3); server("state")
 
@@ -138,7 +151,7 @@ final class AccountTests: XCTestCase {
     @MainActor func testUpdate() {
         var app = start()
         shot(app, "01 welcome with music"); note("\(texts(app))")
-        signUp(app, "second@example.com", "password22"); press(app, "Create account", wait: 3); app.typeText("481923"); sleep(4)
+        signUp(app, "second@example.com", "password22"); press(app, "Create account", wait: 3); notNow(app); app.typeText("481923"); sleep(4)
         shot(app, "02 straight to home"); sleep(3); server("state")
         app.buttons["Library"].firstMatch.tap(); sleep(2); shot(app, "03 library")
 
@@ -147,11 +160,11 @@ final class AccountTests: XCTestCase {
         app.terminate(); app = start(); shot(app, "07 opened again")
 
         // Used already, from another iPhone.
-        signUp(app, "third@example.com", "password33"); press(app, "Create account", wait: 3); app.typeText("481923"); sleep(4)
+        signUp(app, "third@example.com", "password33"); press(app, "Create account", wait: 3); notNow(app); app.typeText("481923"); sleep(4)
         press(app, "Skip", wait: 2); press(app, "Start with an empty library", wait: 3); shot(app, "08 home, empty")
         openAccount(app); press(app, "third@example.com", wait: 2); press(app, "Sign out", wait: 2); alert(app, "Sign out", wait: 3)
-        signUp(app, "third@example.com", "password44"); press(app, "Create account", wait: 3); shot(app, "09 taken")
-        press(app, "Sign in instead", wait: 2); shot(app, "10 sign in with the email there"); app.typeText("password33"); sleep(1); press(app, "Sign in", wait: 4); shot(app, "11 home")
+        signUp(app, "third@example.com", "password44"); press(app, "Create account", wait: 3); notNow(app); shot(app, "09 taken")
+        press(app, "Sign in instead", wait: 2); shot(app, "10 sign in with the email there"); app.typeText("password33"); sleep(1); press(app, "Sign in", wait: 4); notNow(app); shot(app, "11 home")
         app.terminate()
     }
 
@@ -178,7 +191,7 @@ final class AccountTests: XCTestCase {
         press(app, "Sign out", wait: 2); alert(app, "Sign out", wait: 3)
 
         // An account with a password gets Google and lets it go.
-        signUp(app, "both@example.com", "password55"); press(app, "Create account", wait: 3); app.typeText("481923"); sleep(4)
+        signUp(app, "both@example.com", "password55"); press(app, "Create account", wait: 3); notNow(app); app.typeText("481923"); sleep(4)
         press(app, "Skip", wait: 2); press(app, "Start with an empty library", wait: 3); openAccount(app); press(app, "both@example.com", wait: 3); shot(app, "11 not connected")
         press(app, "Google"); choose("Noa Berg", shots: "12 the page"); sleep(4); shot(app, "13 taken")
         press(app, "Google"); choose("Mara Lind", shots: "14 the page"); sleep(4); shot(app, "15 connected"); server("state")
@@ -192,7 +205,7 @@ final class AccountTests: XCTestCase {
     /// Artists from an empty Home, and what they bring is saved.
     @MainActor func testSkip() {
         var app = start()
-        signUp(app, "skip@example.com", "password66"); press(app, "Create account", wait: 3); app.typeText("481923"); sleep(4)
+        signUp(app, "skip@example.com", "password66"); press(app, "Create account", wait: 3); notNow(app); app.typeText("481923"); sleep(4)
         press(app, "Skip", wait: 2); press(app, "Start with an empty library", wait: 4); shot(app, "01 home")
         press(app, "Pick artists", wait: 6); shot(app, "02 artists")
         at(app, 74, 310).tap(); sleep(1); press(app, "Continue with", wait: 3); sleep(25); shot(app, "03 home, a mix"); server("state")

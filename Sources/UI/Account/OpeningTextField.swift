@@ -11,11 +11,14 @@ class OpeningTextField: UITextField {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         asking?.cancel()
+        QueueTest.log("keyboard \(accessibilityLabel ?? "?") window \(window != nil), first \(isFirstResponder)")
         guard opensKeyboard, window != nil else { return }
         asking = Task { [weak self] in
-            for _ in 0 ..< Self.mostTries {
+            for n in 0 ..< Self.mostTries {
                 guard let self, !Task.isCancelled, self.window != nil else { return }
-                if self.isFirstResponder || self.becomeFirstResponder() { return }
+                let became = self.isFirstResponder || self.becomeFirstResponder()
+                QueueTest.log("keyboard \(self.accessibilityLabel ?? "?") try \(n): \(became), key window \(self.window?.isKeyWindow == true), app \(UIApplication.shared.applicationState.rawValue)")
+                if became { return }
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
