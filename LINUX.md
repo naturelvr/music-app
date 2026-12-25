@@ -214,7 +214,8 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
 - **Moving without silence** (26): `prepare` goes out when the output menu opens; whoever doesn't play loads the song, paused, and keeps it for a minute. After `take` the
   music goes on where it is until the new device's `state` says that it has sound. `stay` calls the move off: chosen back, or the song didn't load there; after 10 seconds
   it is off anyway. The window names the new device from the click on. The old device used to stop as soon as the new one began to load. Measured with the
-  imitated server and 0.1 s per message: no silence, both sound for 0.13 s, less than 0.1 s apart in the song. Not heard yet over the real server.
+  imitated server and 0.1 s per message: no silence, both sound for 0.13 s, less than 0.1 s apart in the song.
+  **Tested by Nikola on 25 Dec with Vela Test 1 and 2 on the real server: instant.**
 - **Times:** a press without an answer is taken back after 4 seconds. A device that can't be reached counts as gone after 10 seconds.
 - **A song that moves counts once:** its line in the play log keeps its ID and the seconds heard.
 - **Found out:** Foundation on Linux gives a long message of the live line in slices of 16 KB, each as if it were whole, so a queue of about 100 songs or more never
