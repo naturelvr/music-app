@@ -62,4 +62,11 @@ struct LyricsSnapshotTests {
         #expect(on.passed.isEmpty && on.lines[1].isDark)
         #expect(at(4).following(at(3.9), isJump: false).passed.isEmpty)
     }
+
+    @Test("Letters begin at their left edge, whichever way the text runs")
+    func letterPlaces() {
+        #expect(LyricsTiming.letterPlaces(edges: [0, 17, 33]) == [0, 17])
+        #expect(LyricsTiming.letterPlaces(edges: [33, 16, 0]) == [16, 0])
+        #expect(LyricsTiming.letterPlaces(edges: [0]).isEmpty)
+    }
 }
