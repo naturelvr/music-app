@@ -6,12 +6,13 @@ A new chat reads this file and `ROADMAP.md` first.
 Name: **Vela** (Nikola, 22 Dec 2026; display name only). Repo `music-app`, product `MusicApp` and bundle ID `com.naturelvr.musicapp` stay, so
 updates install in place. GitHub: `naturelvr`.
 
-## Now (24 Dec 2026)
+## Now (25 Dec 2026)
 
-- **0.51.0 (b120) is on the phone and tested** by Nikola: "I tested everything and it works perfectly." No known bugs.
-- **0.52.0, the clean-up, is being built.** Its approved list: `ROADMAP.md`.
-- After that: sign-up and an app that feels complete for a new person (scope being agreed), then a small Linux trial, syncing, and the full
-  Linux app (order approved 24 Dec). Each needs a plan of its own first.
+- **0.52.0 (b123), the clean-up, is on the phone and tested** by Nikola: "I tested 52 and everything works perfectly." No known bugs.
+- **0.53.0 is next** (first start, name and photo, empty pages): approved as drawn, the code is written on the branch `complete`, not compiled yet.
+  If the speed test with a very big library still finds something slow, its fix goes in there too.
+- After that: 0.54.0 (accounts, approved as drawn); then a small Linux trial,
+  syncing, and the full Linux app (order approved 24 Dec). All decisions: `ROADMAP.md`.
 - Skipped for good, don't ask again: the 30-minute pause test and the battery test (Nikola, 23 Dec).
 
 ## Where things are
