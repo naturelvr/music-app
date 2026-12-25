@@ -468,3 +468,18 @@ Built and photographed in the test build: Nikola's version is the same as before
 **Nikola installed their own package on 25 Dec and tried it with the real account: everything works.**
 
 Still to do: the page on GitHub, with signed updates, only when Nikola says so. Then the first update: media keys.
+
+## Everything the iPhone has (Nikola, 25 Dec)
+
+Asked for: "clean up the desktop app", the logo top left, buttons that aren't needed out, and "all of the features and buttons and options, settings, everything that the iPhone version has".
+The page on GitHub for other people waits until then. Compared on 25 Dec with the iPhone's 0.57.1 (`main`), read in the code. Missing on Linux:
+
+- **Player:** three dots with the song's menu, the sleep timer, crossfade with its length, DJ mixing, moving covers with their looks.
+- **Menus:** a whole album, playlist or mix into a playlist; "Go to artist" for albums and artist mixes; "Add to this playlist" with songs to pick from.
+- **Settings:** an own accent colour, backup (save, open, every week), Your listening with its pages.
+- **Account:** name and photo, change email and password, connect and disconnect Google, delete the account, when the library was last saved.
+- **Bringing music:** import from Spotify, Apple Music and YouTube Music, the first start (name, music, artists), "Pick artists" on an empty Home.
+- **Only on Linux, still missing:** the keyboard's media keys and the desktop's music controls, instead of the iPhone's lock screen.
+
+Not for Linux: AirPlay, vibration, "Use this iPhone instead", moving covers on the lock screen.
+Nothing is decided yet: the clean-up is drawn in `linux-25-clean-up.html`, the order of the rest is a proposal.
