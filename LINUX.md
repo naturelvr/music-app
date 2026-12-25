@@ -197,4 +197,10 @@ Goes on beside the iPhone's builds, without waiting for syncing.
    Vela's own font, icons, colours, star and Home stay. The layout follows Liner's look only, none of its code. (Not chosen: keeping the player always on the
    right.)
 
+9. **The side has only four icons:** Home, Search, Library and Settings, always narrow, with the account as a square with rounded corners at the bottom. No
+   playlists, artists or albums there. It replaces 4: Your Library is a page again. (Not chosen: the list with names, shrinkable to icons.)
+10. **The bar at the bottom has Liner's layout and sizes,** also the length and thickness of the time line. No button to open the big player: a click on the
+    cover or the song's name does that.
+11. **The queue's buttons are as in Liner:** small shuffle, repeat and a bin at the top, in place of the four pills and the word Clear.
+
 **Still to decide, when it is built:** whether music goes on when the window is closed.
