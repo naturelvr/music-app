@@ -12,7 +12,7 @@ updates install in place. GitHub: `naturelvr`.
 - **0.53.0 (b126) and 0.54.0 (b132)** (first start; accounts with email or Google) are on the phone and tested by Nikola: "it has a few bugs".
 - **0.55.0 (b137) is on the phone and tested** by Nikola on 25 Dec: "everything works perfectly". No known bugs.
 - **0.56.0 (b138)**, one app icon in white and grey and the grey letter instead of Google's picture, is built and waits for Nikola's test.
-- **0.57.0**, the lyrics (line to line as on Linux, calm jumps, fetched early), is built (b139). Nikola found a twitch at line changes; **0.57.1** with the fix is being built: `ROADMAP.md`.
+- **0.57.0**, the lyrics (line to line as on Linux, calm jumps, fetched early), is built (b139). Nikola found a twitch at line changes; **0.57.1** with the fix is built (b144) and waits for Nikola's test: `ROADMAP.md`.
 - The small Linux trial is built, in a chat of its own, and waits for Nikola's test. Then syncing and the full Linux app (order approved 24 Dec). All decisions: `ROADMAP.md`.
 - Skipped for good, don't ask again: the 30-minute pause test and the battery test (Nikola, 23 Dec).
 

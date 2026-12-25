@@ -17,7 +17,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.55.0 | The six things from 0.54.0 | Built (b137), tested 25 Dec |
 | 0.56.0 | One app icon in white and grey, the grey letter instead of Google's picture | Built (b138), waiting for Nikola's test |
 | 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Built (b139). Nikola, 25 Dec: a line "twitches" when it changes |
-| 0.57.1 | The twitch at a line change | Being built |
+| 0.57.1 | The twitch at a line change | Built (b144), waiting for Nikola's test |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
 
