@@ -29,7 +29,6 @@ final class Home {
     /// Someone is signed in and their library is here.
     func show() {
         history.entries = library.contents.history
-        history.log.all = library.contents.plays
         likes.entries = library.contents.liked
         if !isShown {
             isShown = true
@@ -77,6 +76,10 @@ final class Home {
 
     private func releases() -> [[String: Any]] {
         guard showsReleases else { return [] }
+        for release in feed.releases {
+            let tile = BrowseRelease(id: release.id, title: release.title, kind: .album, year: nil, artworkURL: release.artworkURL)
+            book.keep(.album(SearchAlbum(release: tile, artist: HomeLayout.artist(of: release.subtitle), artistID: nil, isExplicit: false)))
+        }
         return feed.releases.map { ["id": $0.id, "title": HomeLayout.shortTitle($0.title), "line": HomeLayout.artist(of: $0.subtitle),
                                     "covers": book.covers($0.artworkURL, width: 184)] }
     }
@@ -165,6 +168,7 @@ final class Home {
     }
 
     private func make(_ now: Date, _ round: Int) async {
+        history.log.all = library.contents.playLines
         await history.listening.refresh(history, likes: likes)
         let input = gathered()
         guard round == self.round, input.isEnough else { return }

@@ -112,6 +112,15 @@ Item {
                 spacing: 8
                 PageButton { width: 96; isMain: true; icon: "play"; size: 17; text: "Play"; label: text; enabled: root.songs.length > 0; onClicked: root.play(0, 0) }
                 PageButton { icon: "shuffle"; size: 20; label: "Shuffle"; enabled: root.songs.length > 0; onClicked: root.play(-1, 1) }
+                PageButton {
+                    readonly property bool isIn: Pop.isKept("artist", root.info.id)
+                    visible: Mine.canChange
+                    enabled: !!root.info.id
+                    width: words + 32
+                    text: isIn ? "Following" : "Follow"
+                    label: isIn ? "Unfollow" : "Follow"
+                    onClicked: Pop.keep("artist", root.info.id)
+                }
                 PageButton { icon: "share"; label: "Copy link"; enabled: !!root.info.id; onClicked: vela.copyLink("artist", root.info.id) }
             }
             Item {
@@ -172,6 +181,8 @@ Item {
                 isExplicit: row.song.explicit
                 isCurrent: row.song.id === Now.song
                 isLiked: Mine.likes[row.song.id] ?? false
+                canLike: Mine.canChange
+                onLiked: Pop.like(row.song.id)
                 onClicked: root.play(row.place, -1)
                 onAsked: dots => Pop.song(dots, row.song, "artist")
             }

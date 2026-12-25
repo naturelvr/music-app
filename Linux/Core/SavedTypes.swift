@@ -14,7 +14,8 @@ struct SavedAlbum: Decodable, Sendable {
     var title: String
     var artist: String
     var kind: ReleaseKind
-    var artworkURL: String?
+    var artworkURL, artistID: String?
+    var year: Int?
     let savedAt: Date
 }
 

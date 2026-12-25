@@ -12,7 +12,56 @@ GridView {
         const items = [...Mine.items]
         if (Chosen.libraryByTitle) items.sort((a, b) => a.title.localeCompare(b.title))
         else items.sort((a, b) => b.added - a.added)
-        return [{ kind: "liked", id: "", title: "Liked Songs", line: "Playlist" }, ...items]
+        return [{ kind: "liked", id: "", title: "Liked Songs", line: "Playlist" }, ...isNaming ? [{ kind: "new", id: "", title: "", line: "" }] : [], ...items]
+    }
+
+    // MARK: A new playlist: its name is typed right here
+
+    property bool isNaming: false
+    /// Goes into it, or "".
+    property string song: ""
+    function name(song) {
+        if (!Mine.canChange) return
+        root.song = song
+        isNaming = true
+        contentY = originY
+        field.text = Mine.newName
+        field.forceActiveFocus()
+        field.selectAll()
+    }
+    onVisibleChanged: if (!visible) isNaming = false
+    Connections { target: vela; enabled: root.visible; function onMessage(m) { if (m.type === "made") Pop.went("mine", m.id, { title: m.title }) } }
+    Rectangle {
+        // Not in the grid: that takes the focus away when something in the library changes meanwhile.
+        parent: root.parent
+        visible: root.isNaming
+        x: (root.isGrid ? 1 % root.across * root.cellWidth : 88) - root.contentX
+        y: -root.contentY + (root.isGrid ? Math.floor(1 / root.across) * root.cellHeight + Math.round(root.side) + 6 : root.cellHeight + 20)
+        width: root.isGrid ? root.side : root.cellWidth - 88 - 16
+        height: 32
+        radius: 8
+        color: "#1fffffff"
+        PageField {
+            id: field
+            x: 9
+            width: parent.width - 18
+            height: 32
+            hint: ""
+            color: "#f4f6f7"
+            font.family: look.text
+            font.pixelSize: 16
+            maximumLength: 200
+            Accessible.name: "Name of the new playlist"
+            // A press next to it.
+            onFocusChanged: if (!focus) root.isNaming = false
+            Keys.onEscapePressed: focus = false
+            Keys.onReturnPressed: make()
+            Keys.onEnterPressed: make()
+            function make() {
+                vela.change("new", root.song, text)
+                focus = false
+            }
+        }
     }
     function open(thing) { Pop.went(thing.kind, thing.id, thing) }
 
@@ -34,7 +83,7 @@ GridView {
         Label { x: 24 - root.leftMargin; y: 22; height: 36; verticalAlignment: Text.AlignVCenter; text: "Your Library"; font.family: look.title; font.weight: Font.Bold; font.pixelSize: 30 }
         IconButton {
             id: options
-            x: root.width - 18 - 40 - root.leftMargin
+            x: root.width - 18 - 40 - root.leftMargin - (create.visible ? 40 : 0)
             y: 20
             width: 40
             height: 40
@@ -47,12 +96,23 @@ GridView {
                          at.x - 150, at.y + 6, 190)
             }
         }
+        IconButton {
+            id: create
+            visible: Mine.canChange
+            x: root.width - 18 - 40 - root.leftMargin
+            y: 20
+            width: 40
+            height: 40
+            icon: "plus"; size: 18.2; ratio: 1; label: "New playlist"; colour: "#f4f6f7"
+            onClicked: root.name("")
+        }
     }
     footer: Item { width: 1; height: root.isGrid ? 4 : 30 }
 
     delegate: Item {
         id: item
         required property var modelData
+        enabled: modelData.kind !== "new"
         width: root.isGrid ? root.side : root.cellWidth
         height: root.cellHeight
         Accessible.role: Accessible.Button

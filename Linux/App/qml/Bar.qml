@@ -39,7 +39,16 @@ Rectangle {
         font.pixelSize: 15
         TapHandler { enabled: root.hasSong; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.opened() }
     }
-    Icon { id: star; name: "starfill"; size: 18; ratio: 1.05; x: 243; y: 24.5; colour: "white"; visible: root.hasSong && (Mine.likes[Now.song] ?? false) }
+    Icon {
+        id: star
+        readonly property bool isLiked: Mine.likes[Now.song] ?? false
+        name: isLiked ? "starfill" : "star"; size: 18; ratio: 1.05; x: 243; y: 24.5; colour: "white"
+        visible: root.hasSong && (isLiked || Mine.canChange)
+        Accessible.role: Accessible.Button
+        Accessible.name: isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"
+        Accessible.onPressAction: Pop.like(Now.song)
+        MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: Mine.canChange; onClicked: Pop.like(Now.song) }
+    }
     Label {
         x: 70
         y: 35

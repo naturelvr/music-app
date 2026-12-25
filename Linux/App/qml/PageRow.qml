@@ -12,6 +12,8 @@ Rectangle {
     property bool isExplicit: false
     property bool isCurrent: false
     property bool isLiked: false
+    /// A star to press.
+    property bool canLike: false
     property int number: 0
     readonly property bool isLow: number > 0
     property color under: "#252525"
@@ -24,6 +26,7 @@ Rectangle {
     /// The three dots, or the right button.
     signal asked(Item dots)
     signal dropped
+    signal liked
 
     height: isLow ? 44 : 64
     radius: 6
@@ -59,7 +62,7 @@ Rectangle {
     Item {
         id: words
         x: 72
-        width: (star.visible ? star.x - 10 : time.visible ? time.x - 16 : dots.x - 10) - x
+        width: (star.visible ? star.x - 2 : time.visible ? time.x - 16 : dots.x - 10) - x
         height: parent.height
         Explicit { id: before; y: 15.5; visible: root.isLow && root.isExplicit }
         PageText {
@@ -97,15 +100,26 @@ Rectangle {
         font.features: { "tnum": 1 }
         color: "#7c7c7c"
     }
-    Icon {
+    Item {
         id: star
-        name: "starfill"
-        size: 17
-        ratio: 1.05
-        visible: root.isLiked
-        // In the middle of 32 points that end 8 before the time.
-        x: (time.visible ? time.x - 16 + 8 : dots.x) - 32 + (32 - width) / 2
-        y: (parent.height - height) / 2
+        visible: root.isLiked || root.canLike
+        x: (time.visible ? time.x - 16 + 8 : dots.x) - 32
+        y: (parent.height - 32) / 2
+        width: 32
+        height: 32
+        Accessible.role: Accessible.Button
+        Accessible.name: root.isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"
+        Accessible.onPressAction: root.liked()
+        Icon {
+            name: root.isLiked ? "starfill" : "star"
+            size: 17
+            ratio: 1.05
+            anchors.centerIn: parent
+            visible: root.isLiked || hover.hovered
+            colour: starHover.hovered && root.canLike ? "white" : root.isLiked ? "#f4f6f7" : "#8d8d8d"
+        }
+        HoverHandler { id: starHover }
+        MouseArea { anchors.fill: parent; enabled: root.canLike; onClicked: root.liked() }
     }
     component Small: Item {
         property alias icon: icon.name

@@ -39,6 +39,7 @@ Item {
     }
     function goBack() {
         if (page === "google") vela.account("stopGoogle")
+        if (page === "code") vela.account("leftCode")
         go(page === "code" || page === "password" ? before : page === "signin" ? "create" : "welcome")
     }
     readonly property bool isEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.text.trim())
@@ -68,6 +69,8 @@ Item {
             }
         }
         function onFormCame(m) {
+            // The mail went out while the page was already open.
+            if (m.isWait) return root.wait = m.wait
             root.isBusy = m.isBusy
             root.problem = m.problem
             root.rest = m.rest
@@ -80,6 +83,10 @@ Item {
                 root.before = root.page
                 code.text = ""
                 root.page = "code"
+                root.focusField()
+            } else if (m.next === "back") {
+                // No mail came of it: the problem stands where it was asked for.
+                if (root.page === "code") root.page = root.before
                 root.focusField()
             } else if (m.next === "password") {
                 secret.text = ""

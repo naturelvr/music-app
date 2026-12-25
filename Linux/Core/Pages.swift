@@ -115,6 +115,7 @@ final class Pages {
         case .mine:
             guard let playlist = library.contents.playlists.first(where: { $0.id.uuidString == id }) else { return }
             message["title"] = playlist.name
+            message["description"] = playlist.description ?? ""
             message["facts"] = library.contents.name.map { [$0] } ?? []
             message.merge(library.pictures(playlist, width: 140)) { $1 }
             cover = library.contents.covers[playlist.id]?.absoluteString ?? playlist.list.first { $0.artworkURL != nil }?.artworkURL?.absoluteString
@@ -269,6 +270,7 @@ final class Pages {
             let new = all.filter { !known.contains($0.id) }
             guard !new.isEmpty else { return }
             if group == .albums { page.artist?.albums += new } else { page.artist?.singles += new }
+            note(page)
             tell(page, ["type": "pageReleases", "group": group.rawValue, "items": new.map(release)])
         }
     }
@@ -321,6 +323,7 @@ final class Pages {
             message["facts"] = playlist.owner.isEmpty ? [] : [playlist.owner]
             message["count"] = SearchLogic.playlistCount(playlist)
         }
+        note(page)
         host.send(message)
     }
 
@@ -329,6 +332,29 @@ final class Pages {
             return zip(page.songs, artist.topSongs).map { song, track in book.row(song, line: track.plays) }
         }
         return page.songs[from...].map { book.row($0) }
+    }
+
+    /// An artist, album or playlist the window has shown; else its page is asked for.
+    func thing(_ kind: String, _ id: String) async -> SearchItem? {
+        if let known = book.thing(kind, id) { return known }
+        guard let kind = Kind(rawValue: kind), let page = try? await page(kind, id) else { return nil }
+        note(page)
+        return book.thing(kind.rawValue, page.id)
+    }
+
+    /// What a page is of, for keeping it in the library.
+    private func note(_ page: Page) {
+        if let artist = page.artist {
+            book.keep(.artist(BrowseArtist(id: page.id, name: artist.name, photoURL: artist.photoURL)))
+            for release in artist.albums + artist.singles {
+                book.keep(.album(SearchAlbum(release: release, artist: artist.name, artistID: page.id, isExplicit: false)))
+            }
+        } else if let album = page.album {
+            let release = BrowseRelease(id: page.id, title: album.title, kind: album.kind, year: album.year, artworkURL: album.artworkURL)
+            book.keep(.album(SearchAlbum(release: release, artist: album.artist, artistID: album.artistID, isExplicit: false)))
+        } else if let playlist = page.playlist {
+            book.keep(.playlist(SearchPlaylist(id: page.id, title: playlist.title, owner: playlist.owner, artworkURL: playlist.artworkURL)))
+        }
     }
 
     private func release(_ release: BrowseRelease) -> [String: Any] {

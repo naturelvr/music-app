@@ -51,12 +51,61 @@ Window {
         closePanels()
         if (!wasOpen) panel.open()
     }
+    /// Leaves out the pages of a playlist that is gone, or its page for editing (`only`).
+    function forget(id, only) {
+        const isHere = steps.get(step).key === id && (!only || page === only)
+        for (let i = steps.count - 1; i > 0; i--) {
+            const old = steps.get(i)
+            if (old.key !== id || !(only ? [only] : ["mine", "edit"]).includes(old.page)) continue
+            steps.remove(i)
+            if (i <= step) step -= 1
+        }
+        page = steps.get(step).page
+        return isHere
+    }
     ListModel { id: steps; ListElement { page: "home"; key: ""; title: ""; covers: ""; grid: "" } }
-    Connections { target: Pop; function onWent(kind, id, known) { window.show(kind, id, known) } }
-    Connections { target: vela; function onMessage(m) { if (m.type === "copy") vela.copy(m.text) } }
+    Connections {
+        target: Pop
+        function onWent(kind, id, known) { window.show(kind, id, known) }
+        function onEdited(id) { window.show("edit", id, {}) }
+        function onDetailed(id) { details.open(id) }
+        function onNamed(song) {
+            window.show("library", "", {})
+            window.closePanels()
+            pages.itemAt(window.step).item.name(song)
+        }
+        function onDeleted(id) {
+            const name = Mine.lists.find(list => list.id === id)?.name ?? ""
+            question.ask("Delete playlist?", "“" + name + "” will be deleted from your Library. This can’t be undone.", "Delete", () => {
+                vela.change("delete", id)
+                if (window.forget(id)) window.show("library", "", {})
+            })
+        }
+    }
+    Connections {
+        target: vela
+        function onMessage(m) {
+            if (m.type === "copy") vela.copy(m.text)
+            if (m.type !== "signingOut" || !settings.isOpen) return
+            question.ask("Sign out?", m.isSaved ? "Your library is saved. It leaves this computer and comes back when you sign in again."
+                                                : "Your last changes couldn’t be saved. If you sign out now, they’re gone. The rest comes back when you sign in again.",
+                         "Sign out", () => vela.account("signOut"))
+        }
+    }
+    property var ownLists: []
     // Someone else, or nobody: from Home again.
     Connections {
         target: Mine
+        /// A playlist that was deleted on another device takes its pages along.
+        function onLibraryCame() {
+            const now = Mine.lists.map(list => list.id)
+            const gone = window.ownLists.filter(id => !now.includes(id))
+            window.ownLists = now
+            for (const id of gone) {
+                if (details.playlist === id) details.close()
+                if (window.forget(id)) window.show("library", "", {})
+            }
+        }
         function onIsInChanged() {
             window.closePanels()
             big.close()
@@ -108,6 +157,7 @@ Window {
                 Rectangle { anchors.fill: parent; color: "#121416" }
                 // The pages near this one stay as they were left.
                 Repeater {
+                    id: pages
                     model: steps
                     Loader {
                         id: place
@@ -124,9 +174,11 @@ Window {
                         Component.onCompleted: {
                             if (page === "artist") setSource("ArtistPage.qml", { page: key, known: known })
                             else if (["album", "playlist", "mine", "liked", "likedby", "mix"].includes(page)) setSource("ListPage.qml", { kind: page, page: key, known: known })
+                            else if (page === "edit") setSource("EditPage.qml", { page: key, known: known })
                             else if (Mine.isIn && page !== "account") setSource(page === "home" ? "HomePage.qml" : "LibraryPage.qml")
                             else setSource("LaterPage.qml", { page: page })
                         }
+                        Connections { target: place.page === "edit" ? place.item : null; ignoreUnknownSignals: true; function onFinished() { window.forget(place.key, "edit") } }
                     }
                 }
                 // The frame's black over the corners.
@@ -162,7 +214,7 @@ Window {
             }
             Side {
                 height: parent.height
-                page: settings.isOpen ? "settings" : search.isOpen ? "search" : ["home", "library", "account"].includes(window.page) ? window.page : ["mine", "liked"].includes(window.page) ? "library" : ""
+                page: settings.isOpen ? "settings" : search.isOpen ? "search" : ["home", "library", "account"].includes(window.page) ? window.page : ["mine", "liked", "edit"].includes(window.page) ? "library" : ""
                 onChosen: page => window.choose(page)
             }
         }
@@ -170,18 +222,19 @@ Window {
         SettingsPanel {
             id: settings
             anchors.fill: parent
-            onLeaves: question.ask("Sign out?", "Your library is saved. It leaves this computer and comes back when you sign in again.", "Sign out", () => vela.account("signOut"))
+            onLeaves: vela.account("askToSignOut")
         }
 
         BigPlayer { id: big; width: parent.width; height: parent.height; corner: window.corner }
     }
     SignIn { id: door; anchors.fill: parent; corner: window.corner }
+    DetailsPanel { id: details; anchors.fill: parent }
     Question { id: question; anchors.fill: parent }
     PopMenu { id: menu; anchors.fill: parent; behind: stage }
     SmallMenu { id: small; anchors.fill: parent }
 
     // Lies over everything and only watches: a press next to the field ends typing.
-    readonly property bool isTyping: activeFocusItem instanceof TextInput
+    readonly property bool isTyping: activeFocusItem instanceof TextInput || activeFocusItem instanceof TextEdit
     Item {
         anchors.fill: parent
         PointHandler {
@@ -219,10 +272,11 @@ Window {
     Shortcut { sequence: "Right"; autoRepeat: false; enabled: !window.isTyping && !door.isOpen; onActivated: Now.jump(5) }
     Shortcut {
         sequence: "Escape"
-        enabled: question.isOpen || menu.isOpen || small.isOpen || big.isOpen || search.isOpen || settings.isOpen
+        enabled: question.isOpen || details.isOpen || menu.isOpen || small.isOpen || big.isOpen || search.isOpen || settings.isOpen
         onActivated: {
             if (question.isOpen) question.close()
             else if (menu.isOpen) menu.close()
+            else if (details.isOpen) details.close()
             else if (small.isOpen) small.close()
             else if (big.isOpen) big.close()
             else window.closePanels()

@@ -83,3 +83,22 @@ int64_t laptop_unpack(const uint8_t *bytes, int64_t count, uint8_t **out)
     *out = data;
     return (int64_t)size;
 }
+
+int64_t laptop_pack(const uint8_t *bytes, int64_t count, uint8_t **out)
+{
+    z_stream stream = {.next_in = (Bytef *)bytes, .avail_in = (uInt)count};
+    if (deflateInit2(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY) != Z_OK) return -1;
+    const uLong room = deflateBound(&stream, (uLong)count);
+    uint8_t *data = malloc(room);
+    stream.next_out = data;
+    stream.avail_out = (uInt)room;
+    const int state = data ? deflate(&stream, Z_FINISH) : Z_MEM_ERROR;
+    const int64_t size = (int64_t)stream.total_out;
+    deflateEnd(&stream);
+    if (state != Z_STREAM_END) {
+        free(data);
+        return -1;
+    }
+    *out = data;
+    return size;
+}

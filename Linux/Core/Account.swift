@@ -1,7 +1,8 @@
 import Foundation
+import Observation
 
-/// Who is signed in, as `Sources/Account/Account.swift` on the iPhone. Until syncing the laptop only reads: it never calls
-/// `use_here` or `save_parts`, so the iPhone stays the one that saves (LINUX.md 2).
+/// Who is signed in, as `Sources/Account/Account.swift` on the iPhone, and when the library is fetched and saved. The laptop never
+/// calls `use_here` or `save_parts`: an account that an iPhone from before syncing saves to is only read (LINUX.md, syncing).
 @MainActor
 final class Account {
     /// Made at the start.
@@ -37,6 +38,14 @@ final class Account {
     private var loading: Task<Void, Never>?
     private var looking: Task<Void, Never>?
     private var lastLook = Date.distantPast
+    /// Something was changed or announced while the library was being fetched.
+    private var looksAgain = false
+    private var timer: Task<Void, Never>?
+    private var due: Date?
+    private var failures = 0
+    private var isAsking = false
+    /// Hears from the server when another device saved.
+    private(set) lazy var line = LiveLine { [weak self] in self?.look(.zero) }
 
     nonisolated init(host: Host, library: Library, home: Home, folder: URL) {
         self.host = host
@@ -52,12 +61,14 @@ final class Account {
             if saved.isOver != true { person = saved.person }
             needsLibrary = saved.needsLibrary ?? false
         }
+        library.onEdit = { [weak self] in self?.save(in: $0) }
         guard person != nil else {
             library.clear()
             home.clear()
             return tell()
         }
-        await library.load()
+        if await !library.shelf.load() { needsLibrary = true }
+        await library.arrived()
         tell()
         if needsLibrary { return loadLibrary() }
         home.show()
@@ -89,9 +100,10 @@ final class Account {
         do throws(ServerProblem) {
             library.clear()
             home.clear()
-            var isEmpty = true
+            await library.shelf.settled()
             // The name and photo first: they are on the next page.
-            if !isNew { isEmpty = try await library.begin() }
+            let isEmpty = try await library.shelf.begin()
+            await library.arrived()
             await server.keep()
             Log.write("account: signed in\(isEmpty ? ", nothing on the server" : "")")
             person = Person(id: session.user.id, email: session.user.email ?? "", hasGoogle: session.user.hasGoogle)
@@ -106,6 +118,7 @@ final class Account {
             } else {
                 library.tell()
                 home.show()
+                look(.zero)
             }
         } catch {
             await server.forget()
@@ -124,6 +137,9 @@ final class Account {
     /// The address is changed on the iPhone; `AccountForms` asks for this one.
     func changedEmail(_ session: ServerSession) async throws(ServerProblem) { throw .badCode }
 
+    /// Also only on the iPhone.
+    func disconnectGoogle() async throws(ServerProblem) { throw .badPassword }
+
     // MARK: The library
 
     /// "Hi, name": the library comes in. Again when it broke off.
@@ -136,10 +152,13 @@ final class Account {
             // A small library would be there before the page is.
             async let moment: Void? = try? Task.sleep(for: .seconds(1.4))
             do throws(ServerProblem) {
-                try await library.refresh { [self] done in
-                    progress = 0.1 + done * 0.8
-                    tell()
+                try await library.shelf.sync { done in
+                    Task { @MainActor in
+                        self.progress = max(self.progress, 0.1 + done * 0.8)
+                        self.tell()
+                    }
                 }
+                await library.arrived()
                 progress = 1
                 tell()
                 _ = await moment
@@ -149,6 +168,7 @@ final class Account {
                 save()
                 home.show()
                 tell()
+                await line.follow(library.shelf)
             } catch {
                 Log.write("account: the library didn't load: \(error)")
                 guard person != nil else { return }
@@ -160,29 +180,58 @@ final class Account {
         }
     }
 
-    /// Vela was opened, or its window is used again: whether the iPhone changed something (LINUX.md 23).
-    func look() {
-        guard person != nil, !needsLibrary, !isOver, looking == nil, Date.now.timeIntervalSince(lastLook) > 60 else { return }
+    /// Fetches what other devices saved, and saves what changed here (LINUX.md 23). Not again within `pause`.
+    func look(_ pause: Duration = .seconds(60)) {
+        guard person != nil, !needsLibrary, !isOver, Date.now.timeIntervalSince(lastLook) >= pause.milliseconds / 1000 else { return }
+        guard looking == nil else {
+            if pause == .zero { looksAgain = true }
+            return
+        }
+        timer?.cancel()
+        (timer, due) = (nil, nil)
         lastLook = .now
         looking = Task {
-            defer { looking = nil }
             do throws(ServerProblem) {
-                if try await library.refresh() {
-                    tell()
-                    home.show()
-                } else {
-                    home.makeMixesIfDue()
-                }
+                repeat {
+                    looksAgain = false
+                    try await library.shelf.sync()
+                } while looksAgain
+                failures = 0
+                home.makeMixesIfDue()
+                await line.follow(library.shelf)
             } catch {
                 Log.write("account: didn't look: \(error)")
-                if error == .signedOut {
-                    isOver = true
-                    save()
-                } else if await Self.plain(error) == .offline {
-                    lastLook = .distantPast
-                    LoadAgain.shared.whenOnline("account") { [self] in look() }
-                }
+                if !Task.isCancelled { await failed(error) }
             }
+            looking = nil
+        }
+    }
+
+    private func failed(_ error: ServerProblem) async {
+        if error == .signedOut {
+            isOver = true
+            line.stop()
+            return save()
+        }
+        if await Self.plain(error) == .offline {
+            lastLook = .distantPast
+            LoadAgain.shared.whenOnline("account") { [self] in look(.zero) }
+        } else if error != .tooBig, await library.shelf.hasChanges {
+            failures += 1
+            save(in: Double(SavedLine.pause(after: failures)))
+        }
+    }
+
+    /// Something changed here.
+    private func save(in delay: TimeInterval) {
+        let new = Date.now.addingTimeInterval(delay)
+        if let due, due <= new { return }
+        due = new
+        timer?.cancel()
+        timer = Task {
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            look(.zero)
         }
     }
 
@@ -192,7 +241,33 @@ final class Account {
         return .offline
     }
 
+    /// These parts of the library are others now.
+    func changed(_ names: Set<String>) {
+        guard person != nil, !needsLibrary else { return }
+        let kinds = Set(names.compactMap(LibraryKind.of))
+        if kinds.contains(.profile) { tell() }
+        if !kinds.isDisjoint(with: [.liked, .history, .collections]) { home.show() }
+    }
+
     // MARK: Signing out
+
+    /// First everything is saved, then the window asks, and says so if something couldn't be saved.
+    private func askToSignOut() {
+        guard person != nil, !isAsking else { return }
+        isAsking = true
+        Task {
+            await library.shelf.settled()
+            if await library.shelf.hasChanges {
+                var isDone = false
+                Task { try? await library.shelf.sync(); isDone = true }
+                // Without a connection it isn't waited for any longer.
+                for _ in 0..<50 where !isDone { try? await Task.sleep(for: .milliseconds(100)) }
+            }
+            isAsking = false
+            guard person != nil else { return }
+            host.send(["type": "signingOut", "isSaved": await !library.shelf.hasChanges])
+        }
+    }
 
     /// Only this laptop.
     func signOut() {
@@ -208,6 +283,10 @@ final class Account {
         problem = nil
         loading?.cancel()
         looking?.cancel()
+        looking = nil
+        timer?.cancel()
+        (timer, due, failures, looksAgain) = (nil, nil, 0, false)
+        line.stop()
         forms.clear()
         library.clear()
         home.clear()
@@ -229,20 +308,56 @@ extension Account {
             run { await $0.signIn() }
         case "create":
             (forms.email, forms.password) = (first, second)
-            run { await $0.createAccount() }
+            askForCode { $0.createAccount() }
         case "forgot":
             forms.email = first
-            run { await $0.forgotPassword() }
+            askForCode { $0.forgotPassword() }
+        case "leftCode": forms.codePageClosed()
         case "code": run(after: "password") { await $0.check(first) }
         case "sendAgain": run { await $0.sendAgain(); return .stay }
         case "newPassword":
             forms.password = first
             run { await $0.saveNewPassword() ? .done : .stay }
         case "loadAgain": loadLibrary()
+        case "askToSignOut": askToSignOut()
         case "signOut": signOut()
         case "look": look()
         default: break
         }
+    }
+
+    /// The page for the code opens at once; the mail is asked for meanwhile, and the page goes back if there is none.
+    private func askForCode(_ ask: (AccountForms) -> Bool) {
+        guard forms.busy == nil else { return }
+        let goesOn = ask(forms)
+        if goesOn {
+            forms.codePageOpened()
+            watchCode()
+        }
+        sendForm(next: goesOn ? "code" : "")
+    }
+
+    private func watchCode() {
+        withObservationTracking { _ = (forms.codeFailed, forms.codeSent) } onChange: { [self] in
+            Task { @MainActor in
+                if forms.codeFailed {
+                    if let problem = forms.problem { forms.problem = await Self.plain(problem) }
+                    sendForm(next: "back")
+                    forms.codePageClosed()
+                } else {
+                    host.send(["type": "form", "isWait": true, "wait": codeWait])
+                    watchCode()
+                }
+            }
+        }
+    }
+
+    private var codeWait: Int { AccountRules.wait(since: forms.codeSent, for: forms.codeWait, now: .now) }
+
+    private func sendForm(next: String) {
+        let text = forms.needsEmailFirst ? (AccountStrings.emailFirst, nil) : forms.problem.map(AccountStrings.problem)
+        host.send(["type": "form", "isBusy": false, "problem": text?.0 ?? "", "rest": text?.1 ?? "", "isTaken": forms.problem == .emailTaken,
+                   "isWrongCode": forms.problem == .badCode, "next": next, "email": forms.codeEmail, "wait": codeWait])
     }
 
     /// `after`: the page when there is more to do.
@@ -254,16 +369,13 @@ extension Account {
         Task {
             let next = await work(forms)
             if let problem = forms.problem { forms.problem = await Self.plain(problem) }
-            let text = forms.needsEmailFirst ? (AccountStrings.emailFirst, nil) : forms.problem.map(AccountStrings.problem)
             if next == .done { forms.clear() }
-            let place = switch next {
+            let step = switch next {
             case .stay: ""
             case .done: "done"
             case .code: page
             }
-            host.send(["type": "form", "isBusy": false, "problem": text?.0 ?? "", "rest": text?.1 ?? "", "isTaken": forms.problem == .emailTaken,
-                       "isWrongCode": forms.problem == .badCode, "next": place, "email": forms.codeEmail,
-                       "wait": AccountRules.wait(since: forms.codeSent, for: forms.codeWait, now: .now)])
+            sendForm(next: step)
         }
     }
 }

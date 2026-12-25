@@ -6,10 +6,15 @@ final class SongBook: @unchecked Sendable {
     private let scale: Double
     private let lock = NSLock()
     private var songs: [String: Song] = [:]
+    /// Artists, albums and playlists, by `SearchItem.key`: what goes into the library when one is kept.
+    private var things: [String: SearchItem] = [:]
 
     init(scale: Double) { self.scale = scale }
 
     subscript(id: String) -> Song? { lock.withLock { songs[id] } }
+
+    func keep(_ thing: SearchItem) { lock.withLock { things[thing.key] = thing } }
+    func thing(_ kind: String, _ id: String) -> SearchItem? { lock.withLock { things[kind + ":" + id] } }
 
     func covers(_ address: String?, width: Double, height: Double? = nil) -> [String] {
         func pixels(_ points: Double) -> Int { Int((points * scale).rounded(.up)) }

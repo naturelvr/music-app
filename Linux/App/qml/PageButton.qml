@@ -10,6 +10,9 @@ Rectangle {
     property real gap: 11
     /// Play.
     property bool isMain: false
+    /// In the accent colour.
+    property bool isOn: false
+    readonly property real words: name.implicitWidth
     required property string label
     signal clicked
 
@@ -26,8 +29,8 @@ Rectangle {
     Row {
         anchors.centerIn: parent
         spacing: root.gap
-        PageIcon { name: root.icon; size: root.size; colour: root.isMain ? "#161616" : "#f2f2f2"; anchors.verticalCenter: parent.verticalCenter }
-        PageText { visible: root.text !== ""; text: root.text; size: 15; color: root.isMain ? "#161616" : "#f2f2f2"; anchors.verticalCenter: parent.verticalCenter }
+        PageIcon { name: root.icon; size: root.size; colour: root.isMain ? "#161616" : root.isOn ? Chosen.accent : "#f2f2f2"; visible: root.icon !== ""; anchors.verticalCenter: parent.verticalCenter }
+        PageText { id: name; visible: root.text !== ""; text: root.text; size: 15; color: root.isMain ? "#161616" : "#f2f2f2"; anchors.verticalCenter: parent.verticalCenter }
     }
     HoverHandler { id: hover }
     MouseArea { anchors.fill: parent; onClicked: root.clicked() }

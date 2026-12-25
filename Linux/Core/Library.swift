@@ -1,4 +1,3 @@
-import CVela
 import Foundation
 
 /// One of the person's playlists, as the iPhone saves it (`Sources/Playback/Playlists.swift`, which needs UIKit).
@@ -8,231 +7,225 @@ struct Playlist: Decodable, Sendable {
     var name: String
     let createdAt: Date
     var songs: [Entry]
+    var description: String?
 
     /// Each song once, newest first.
     var list: [Song] { PlaylistEditing.deduplicated(songs, key: \.song.videoID).map(\.song) }
 }
 
-/// The account's library as it was last seen, and the laptop's own copy of it (LINUX.md 24). It is only read here.
+/// The person's library for the window. `Shelf` keeps it and saves it; what is changed here comes back from there as `news`.
 @MainActor
 final class Library {
-    struct Contents: Sendable {
-        var name: String?
-        var photo: URL?
-        /// Newest first, like everything here.
-        var liked: [LikedSongs.Entry] = []
-        var artists: [SavedArtist] = []
-        var albums: [SavedAlbum] = []
-        var saved: [SavedPlaylist] = []
-        var playlists: [Playlist] = []
-        /// Photos picked for playlists.
-        var covers: [UUID: URL] = [:]
-        var history: [PlayHistory.Entry] = []
-        var plays = ""
-    }
-
-    /// What the copy holds.
-    private struct Index: Codable, Equatable {
-        struct Part: Codable, Equatable {
-            var savedAt: String
-            var file: String
-        }
-        var savedAt: String?
-        var parts: [String: Part] = [:]
-    }
-
-    private struct Row: Decodable {
-        let name: String
-        let saved_at: String
-    }
-
-    private(set) var contents = Contents()
+    let shelf: Shelf
+    private(set) var contents = Shelf.Contents()
     private(set) var likedIDs: Set<String> = []
-    private var index = Index()
+    /// False as long as an iPhone from before syncing saves to the account.
+    private(set) var canChange = false
     private let host: Host
     private let book: SongBook
-    private let folder: URL
-    private var indexFile: URL { folder.appending(path: "index.json") }
-    /// Counts sign-outs: what was asked before one doesn't come in after it.
     private var round = 0
-    /// Something changed.
-    var onChange: () -> Void = {}
+    private var handled = 0
+    /// These parts are others now.
+    var onChange: (Set<String>) -> Void = { _ in }
+    /// Something was changed on this laptop; save it after so many seconds.
+    var onEdit: (TimeInterval) -> Void = { _ in }
 
     nonisolated init(host: Host, book: SongBook, folder: URL) {
         self.host = host
         self.book = book
-        self.folder = folder.appending(path: "library", directoryHint: .isDirectory)
+        shelf = Shelf(folder: folder)
+        Task { @MainActor in
+            for await news in shelf.news { take(news) }
+        }
     }
 
-    // MARK: The copy
+    /// What `shelf` did until now is here too.
+    func arrived() async {
+        await shelf.settled()
+        let last = await shelf.lastNews
+        while handled < last { try? await Task.sleep(for: .milliseconds(2)) }
+    }
 
-    func load() async {
-        guard let data = try? Data(contentsOf: indexFile), let index = try? JSONDecoder().decode(Index.self, from: data) else { return }
-        self.index = index
-        take(await Self.read(index, folder))
-        tell()
+    private func take(_ news: Shelf.News) {
+        handled = news.number
+        // From before someone signed out.
+        guard news.round == round else { return }
+        contents = news.contents
+        if news.names.contains(LibraryKind.liked.rawValue) || news.names.isEmpty { likedIDs = Set(contents.liked.map(\.videoID)) }
+        let isOther = canChange != news.canChange
+        canChange = news.canChange
+        // Every play is news too, but the window shows nothing of it here.
+        let shown: Set<LibraryKind> = [.profile, .liked, .collections, .playlists]
+        if isOther || news.names.isEmpty || !shown.isDisjoint(with: news.names.compactMap(LibraryKind.of)) { tell() }
+        onChange(news.names)
+        if let delay = news.delay { onEdit(delay) }
     }
 
     func clear() {
         round += 1
-        index = Index()
-        take(Contents())
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    private func take(_ new: Contents) {
-        contents = new
-        likedIDs = Set(new.liked.map(\.videoID))
-    }
-
-    // MARK: The server
-
-    /// Only what the laptop shows.
-    private static func isUsed(_ name: String) -> Bool {
-        switch LibraryKind.of(name) {
-        case .profile, .liked, .collections, .playlists, .history, .plays: true
-        default: false
-        }
-    }
-
-    /// Someone signed in: name and photo. True: nothing is saved in this account.
-    func begin() async throws(ServerProblem) -> Bool {
-        let rows = try await rows()
-        let first = rows.filter { LibraryKind.of($0.name) == .profile }
-        if !first.isEmpty { _ = try await fetch(first, saved: nil, gone: []) }
-        return rows.isEmpty
-    }
-
-    /// What changed since the last time. True: something did.
-    @discardableResult
-    func refresh(progress: (@MainActor (Double) -> Void)? = nil) async throws(ServerProblem) -> Bool {
-        struct Saved: Decodable { let saved_at: String }
-        // First when it was saved: what comes in meanwhile is seen the next time.
-        let saved = try await AccountServer.shared.send(.library, for: [Saved].self).first?.saved_at
-        guard saved != index.savedAt || saved == nil else { return false }
-        let rows = try await rows().filter { Self.isUsed($0.name) }
-        let here = index.parts
-        let changed = rows.filter { here[$0.name]?.savedAt != $0.saved_at }
-        let names = Set(rows.map(\.name))
-        let gone = here.keys.filter { !names.contains($0) }
-        guard !(changed.isEmpty && gone.isEmpty) else {
-            index.savedAt = saved
-            store()
-            return false
-        }
-        return try await fetch(changed, saved: saved, gone: gone, progress: progress)
-    }
-
-    /// The names of all parts, and when each was saved.
-    private func rows() async throws(ServerProblem) -> [Row] {
-        var all: [Row] = []
-        while true {
-            var call = ServerCall.partNames(from: all.count)
-            call.query = call.query.map { $0.name == "select" ? URLQueryItem(name: "select", value: "name,saved_at") : $0 }
-            let rows = try await AccountServer.shared.send(call, for: [Row].self)
-            all += rows
-            if rows.count < ServerCall.rowsAtOnce { return all }
-        }
-    }
-
-    private func fetch(_ rows: [Row], saved: String?, gone: [String], progress: (@MainActor (Double) -> Void)? = nil) async throws(ServerProblem) -> Bool {
-        let round = round, folder = folder
-        Private.makeFolder(folder)
-        var parts: [String: Index.Part] = [:]
-        // Lists and pictures many at once, long histories a few, as on the iPhone.
-        let groups = LibraryParts.groups(rows, size: { LibraryKind.of($0.name) == .plays ? 100_000 : 30_000 })
-        var done = 0
-        for group in groups {
-            let answer = try await AccountServer.shared.send(.parts(group.map(\.name)), for: [ServerPart].self)
-            let times = Dictionary(group.map { ($0.name, $0.saved_at) }) { first, _ in first }
-            guard round == self.round else { return false }
-            let written = await Task.detached(priority: .userInitiated) {
-                answer.compactMap { part -> (String, Index.Part)? in
-                    guard let time = times[part.name], let data = Self.unpacked(part) else { return nil }
-                    // Another name with each change: the window keeps pictures by their address.
-                    let file = part.name.replacingOccurrences(of: ":", with: "-") + "." + time.filter { $0.isNumber }
-                    Private.write(data, to: folder.appending(path: file))
-                    return (part.name, Index.Part(savedAt: time, file: file))
-                }
-            }.value
-            for (name, part) in written { parts[name] = part }
-            done += group.count
-            progress?(Double(done) / Double(rows.count))
-        }
-        var new = index
-        for name in gone { new.parts[name] = nil }
-        new.parts.merge(parts) { $1 }
-        // A part that didn't come is asked for the next time.
-        new.savedAt = parts.count == rows.count ? saved : nil
-        let read = await Self.read(new, folder)
-        guard round == self.round else { return false }
-        let old = index.parts.values.map(\.file), kept = Set(new.parts.values.map(\.file))
-        index = new
-        store()
-        for file in old where !kept.contains(file) { try? FileManager.default.removeItem(at: folder.appending(path: file)) }
-        take(read)
-        Log.write("library: \(parts.count) of \(rows.count) parts came, \(gone.count) gone")
+        contents = Shelf.Contents()
+        likedIDs = []
+        canChange = false
+        shelf.perform { $0.clear() }
         tell()
-        onChange()
-        return true
     }
 
-    private func store() {
-        guard let data = try? JSONEncoder().encode(index) else { return }
-        Private.write(data, to: indexFile)
+    // MARK: Changes, by the iPhone app's rules
+
+    private func edit(_ name: String, _ change: @escaping @Sendable (SyncValue?) -> SyncValue?) {
+        shelf.perform { $0.edit(name, change) }
     }
 
-    nonisolated private static func isPicture(_ name: String) -> Bool { name == LibraryParts.photo || LibraryParts.coverID(name) != nil }
+    private static func now() -> SyncValue { .number(Date.now.timeIntervalSinceReferenceDate) }
 
-    nonisolated private static func unpacked(_ part: ServerPart) -> Data? {
-        guard let data = Data(base64Encoded: part.data) else { return nil }
-        if isPicture(part.name) { return data }
-        var out: UnsafeMutablePointer<UInt8>?
-        let size = data.withUnsafeBytes { laptop_unpack($0.bindMemory(to: UInt8.self).baseAddress, Int64(data.count), &out) }
-        // As on the iPhone: what isn't packed is taken as it is.
-        guard size >= 0, let out else { return data }
-        return Data(bytesNoCopy: out, count: Int(size), deallocator: .free)
+    private nonisolated static func fields(_ all: [String: SyncValue?]) -> SyncValue { .object(all.compactMapValues { $0 }) }
+
+    /// Puts it on top, or takes it out.
+    private nonisolated static func list(_ old: SyncValue?, _ item: SyncValue, by key: String, isIn: Bool) -> SyncValue {
+        let list = old?.list ?? []
+        guard isIn else { return .list(list.filter { $0[key] != item[key] }) }
+        return list.contains { $0[key] == item[key] } ? .list(list) : .list([item] + list)
     }
 
-    nonisolated private static func read(_ index: Index, _ folder: URL) async -> Contents {
-        await Task.detached(priority: .userInitiated) {
-            struct Profile: Decodable { var name: String? }
-            struct Collections: Decodable {
-                var artists: [SavedArtist]
-                var albums: [SavedAlbum]
-                var playlists: [SavedPlaylist]
-            }
-            func data(_ name: String) -> Data? { index.parts[name].flatMap { try? Data(contentsOf: folder.appending(path: $0.file)) } }
-            func value<Value: Decodable>(_ name: String, _ type: Value.Type) -> Value? {
-                guard let data = data(name) else { return nil }
-                let value = try? JSONDecoder().decode(type, from: data)
-                if value == nil { Log.write("library: \(name) can't be read") }
-                return value
-            }
-            var all = Contents()
-            all.name = value(LibraryKind.profile.rawValue, Profile.self)?.name.flatMap(ProfileRules.cleaned)
-            all.photo = index.parts[LibraryParts.photo].map { folder.appending(path: $0.file) }
-            all.liked = (value(LibraryKind.liked.rawValue, [LikedSongs.Entry].self) ?? []).sorted { $0.likedAt > $1.likedAt }
-            let collections = value(LibraryKind.collections.rawValue, Collections.self)
-            all.artists = collections?.artists ?? []
-            all.albums = collections?.albums ?? []
-            all.saved = collections?.playlists ?? []
-            all.history = (value(LibraryKind.history.rawValue, [PlayHistory.Entry].self) ?? []).sorted { $0.lastPlayed > $1.lastPlayed }
-            for (name, part) in index.parts.sorted(by: { $0.key < $1.key }) {
-                switch LibraryKind.of(name) {
-                case .playlists:
-                    if let id = LibraryParts.coverID(name) {
-                        all.covers[id] = folder.appending(path: part.file)
-                    } else if let playlist = value(name, Playlist.self) {
-                        all.playlists.append(playlist)
-                    }
-                case .plays: all.plays += String(decoding: data(name) ?? Data(), as: UTF8.self)
-                default: break
-                }
-            }
-            all.playlists.sort { $0.createdAt > $1.createdAt }
+    func like(_ song: Song, _ isIn: Bool) {
+        let item = Self.fields(["videoID": .text(song.videoID), "title": .text(song.title), "artist": .text(song.artist), "album": song.album.map { .text($0) },
+                                "duration": song.duration.map { .text($0) }, "artworkURL": song.artworkURL.map { .text($0.absoluteString) },
+                                "isExplicit": .yes(song.isExplicit), "likedAt": Self.now()])
+        edit(LibraryKind.liked.rawValue) { Self.list($0, item, by: "videoID", isIn: isIn) }
+    }
+
+    /// Follow, or + for an album or playlist.
+    func keep(_ thing: SearchItem, _ isIn: Bool) {
+        let place: String, item: SyncValue
+        func text(_ value: String?) -> SyncValue? { value.map { .text($0) } }
+        switch thing {
+        case .song: return
+        case let .artist(artist):
+            place = "artists"
+            item = Self.fields(["id": .text(artist.id), "name": .text(artist.name), "photoURL": text(artist.photoURL), "savedAt": Self.now()])
+        case let .album(album):
+            let release = album.release
+            place = "albums"
+            item = Self.fields(["id": .text(release.id), "title": .text(release.title), "artist": .text(album.artist), "artistID": text(album.artistID),
+                                "kind": .text(release.kind.rawValue), "year": release.year.map { .whole($0) }, "artworkURL": text(release.artworkURL),
+                                "savedAt": Self.now()])
+        case let .playlist(playlist):
+            place = "playlists"
+            item = Self.fields(["id": .text(playlist.id), "title": .text(playlist.title), "owner": .text(playlist.owner),
+                                "artworkURL": text(playlist.artworkURL), "savedAt": Self.now()])
+        }
+        edit(LibraryKind.collections.rawValue) { old in
+            var all = old ?? .object(["artists": .list([]), "albums": .list([]), "playlists": .list([])])
+            all[place] = Self.list(all[place], item, by: "id", isIn: isIn)
             return all
-        }.value
+        }
+    }
+
+    // MARK: Playlists
+
+    var suggestedName: String { PlaylistNaming.suggestedName(existing: contents.playlists.map(\.name)) }
+
+    /// `song`: goes into it at once. Gives its ID.
+    func newPlaylist(_ typed: String, with song: Song?) -> (id: UUID, name: String) {
+        let id = UUID(), now = Self.now()
+        let name = PlaylistNaming.finalName(typed: typed, existing: contents.playlists.map(\.name))
+        let songs = song.flatMap { SyncValue(of: $0) }.map { [SyncValue.object(["song": $0, "addedAt": now])] } ?? []
+        edit(LibraryParts.playlist(id)) { _ in
+            .object(["id": .text(id.uuidString), "name": .text(name), "createdAt": now, "songs": .list(songs)])
+        }
+        return (id, name)
+    }
+
+    private func editSongs(_ id: UUID, _ change: @escaping @Sendable ([SyncValue]) -> [SyncValue]) {
+        edit(LibraryParts.playlist(id)) { old in
+            guard var playlist = old else { return nil }
+            playlist["songs"] = .list(change(playlist["songs"]?.list ?? []))
+            return playlist
+        }
+    }
+
+    private nonisolated static func key(_ song: SyncValue) -> String { song["song"]?["videoID"]?.text ?? "" }
+
+    func put(_ song: Song, in id: UUID, _ isIn: Bool) {
+        guard let value = SyncValue(of: song) else { return }
+        let item = SyncValue.object(["song": value, "addedAt": Self.now()])
+        editSongs(id) { isIn ? PlaylistEditing.adding(item, to: $0, key: Self.key).list : PlaylistEditing.removing(song.videoID, from: $0, key: Self.key).list }
+    }
+
+    /// Edit playlist's Save. `opened`: what it began with; songs that came in meanwhile stay on top.
+    func reorder(_ id: UUID, opened: [String], order: [String]) {
+        editSongs(id) { songs in
+            let byID = Dictionary(songs.map { (Self.key($0), $0) }) { first, _ in first }, opened = Set(opened)
+            return songs.filter { !opened.contains(Self.key($0)) } + order.compactMap { byID[$0] }
+        }
+    }
+
+    /// Name & details' Save. `cover`: a new photo, or nil to keep what is there.
+    func details(_ id: UUID, name: String, description: String, cover: Data?) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines), text = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        edit(LibraryParts.playlist(id)) { old in
+            guard var playlist = old else { return nil }
+            playlist["name"] = .text(name)
+            playlist["description"] = text.isEmpty ? nil : .text(text)
+            return playlist
+        }
+        if let cover { shelf.perform { $0.put(LibraryParts.cover(id), cover) } }
+    }
+
+    func delete(_ id: UUID) {
+        shelf.perform {
+            $0.put(LibraryParts.playlist(id), nil)
+            $0.put(LibraryParts.cover(id), nil)
+        }
+    }
+
+    // MARK: What was played and searched, and the settings
+
+    func save(_ searches: [RecentSearch]) {
+        guard let value = SyncValue(of: searches) else { return }
+        shelf.perform { $0.put(LibraryKind.searches.rawValue, value.data) }
+    }
+
+    /// `name`: a field of the iPhone's settings (`BackupSettings`), "values." for its own list.
+    func set(_ name: String, _ value: SyncValue) {
+        edit(LibraryKind.settings.rawValue) { old in
+            var all = old ?? .object(["values": .object([:])])
+            if name.hasPrefix("values.") {
+                var values = all["values"] ?? .object([:])
+                values[String(name.dropFirst(7))] = value
+                all["values"] = values
+            } else {
+                all[name] = value
+            }
+            return all
+        }
+    }
+
+    /// Goes to the top of the history, and into the log of all plays.
+    nonisolated func played(_ song: Song, _ play: UUID, byAutoplay: Bool, at time: Date) {
+        shelf.perform { shelf in
+            shelf.edit(LibraryKind.history.rawValue) { Self.history($0, song, time) }
+            shelf.addPlay(PlayLines.play(play, song, byAutoplay: byAutoplay, at: time))
+        }
+    }
+
+    nonisolated func heard(_ play: UUID, seconds: Double, endedByNext: Bool) {
+        shelf.perform { $0.addPlay(PlayLines.heard(play, seconds: seconds, endedByNext: endedByNext)) }
+    }
+
+    private nonisolated static func history(_ old: SyncValue?, _ song: Song, _ time: Date) -> SyncValue {
+        var list = old?.list ?? []
+        let place = list.firstIndex { $0["videoID"]?.text == song.videoID }
+        var entry = place.map { list.remove(at: $0) } ?? .object(["videoID": .text(song.videoID), "playCount": .whole(0)])
+        entry["title"] = .text(song.title)
+        entry["artist"] = .text(song.artist)
+        if let album = song.album { entry["album"] = .text(album) }
+        if let duration = song.duration { entry["duration"] = .text(duration) }
+        if let cover = song.artworkURL { entry["artworkURL"] = .text(cover.absoluteString) }
+        entry["playCount"] = .whole(Int(entry["playCount"]?.double ?? 0) + 1)
+        entry["lastPlayed"] = .number(time.timeIntervalSinceReferenceDate)
+        return .list(Array(([entry] + list).prefix(SyncMerge.mostHistory)))
     }
 
     // MARK: The Library page and the stars
@@ -258,15 +251,20 @@ final class Library {
             items.append(item("mine", playlist.id.uuidString, playlist.name, ["Playlist", contents.name ?? ""], playlist.createdAt, pictures(playlist, width: width)))
         }
         for artist in contents.artists {
+            book.keep(.artist(BrowseArtist(id: artist.id, name: artist.name, photoURL: artist.photoURL)))
             items.append(item("artist", artist.id, artist.name, ["Artist"], artist.savedAt, ["covers": book.covers(artist.photoURL, width: width)]))
         }
         for album in contents.albums {
+            let release = BrowseRelease(id: album.id, title: album.title, kind: album.kind, year: album.year, artworkURL: album.artworkURL)
+            book.keep(.album(SearchAlbum(release: release, artist: album.artist, artistID: album.artistID, isExplicit: false)))
             items.append(item("album", album.id, album.title, [album.kind.text, album.artist], album.savedAt, ["covers": book.covers(album.artworkURL, width: width)]))
         }
         for saved in contents.saved {
+            book.keep(.playlist(SearchPlaylist(id: saved.id, title: saved.title, owner: saved.owner, artworkURL: saved.artworkURL)))
             items.append(item("playlist", saved.id, saved.title, ["Playlist", saved.owner], saved.savedAt, ["covers": book.covers(saved.artworkURL, width: width)]))
         }
-        host.send(["type": "library", "items": items, "likes": contents.liked.map(\.videoID), "follows": contents.artists.map(\.id)])
+        host.send(["type": "library", "items": items, "likes": contents.liked.map(\.videoID), "canChange": canChange, "newName": suggestedName,
+                   "lists": contents.playlists.map { ["id": $0.id.uuidString, "name": $0.name, "about": $0.description ?? "", "songs": $0.songs.map(\.song.videoID)] as [String: Any] }])
     }
 }
 

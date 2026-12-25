@@ -227,6 +227,8 @@ Item {
         isExplicit: modelData.explicit
         isLiked: modelData.kind === "song" && (Mine.likes[modelData.id] ?? false)
         isCurrent: modelData.kind === "song" && modelData.id === Now.song
+        canLike: Mine.canChange && modelData.kind === "song" && !canLeave
+        onLiked: Pop.like(modelData.id)
         onClicked: root.press(modelData)
         onAsked: dots => modelData.kind === "song" ? Pop.song(dots, modelData, "") : Pop.page(dots, modelData.kind, modelData.id)
     }

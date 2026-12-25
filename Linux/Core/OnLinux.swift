@@ -19,6 +19,13 @@ enum Connectivity {
     }
 }
 
+/// Stands in for `Sources/Playback/OfflineMode.swift`: Linux has no switch for it.
+@MainActor
+final class OfflineMode {
+    static let shared = OfflineMode()
+    let isOn = false
+}
+
 /// `LyricsService` writes into the debug screen's lyrics log.
 @MainActor
 final class Metrics {

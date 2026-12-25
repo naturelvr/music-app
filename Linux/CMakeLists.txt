@@ -12,7 +12,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # Vela's rules, the same files the iPhone app is built from. Never changed for Linux.
 set(SHARED ${CMAKE_CURRENT_SOURCE_DIR}/../Sources)
 file(GLOB RULES CONFIGURE_DEPENDS ${SHARED}/BrowseLogic/*.swift ${SHARED}/StreamLogic/*.swift ${SHARED}/QueueLogic/*.swift ${SHARED}/LyricsLogic/*.swift
-    ${SHARED}/PlaylistLogic/*.swift ${SHARED}/AccountLogic/*.swift)
+    ${SHARED}/PlaylistLogic/*.swift ${SHARED}/AccountLogic/*.swift ${SHARED}/SyncLogic/*.swift)
 file(GLOB CORE CONFIGURE_DEPENDS Core/*.swift)
 add_library(VelaCore SHARED
     ${RULES} ${CORE}

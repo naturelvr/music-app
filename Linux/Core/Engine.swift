@@ -17,6 +17,8 @@ actor Engine {
         case volume(Double), mute
         case outputs, output(String)
         case autoplay(Bool), evenVolume(Bool), accent(String), libraryIsGrid(Bool), libraryByTitle(Bool)
+        /// Chosen on another device.
+        case synced(Kept.Values)
         case sound(Sound.Event)
         /// Signed out: nothing of the person's music stays.
         case leave
@@ -30,12 +32,14 @@ actor Engine {
     private let book: SongBook
     private var sound: Sound?
     private let kept: Kept
+    private let library: Library
     private var volume: Double
     private var isMuted = false
 
-    init(host: Host, book: SongBook, folder: URL) {
+    init(host: Host, book: SongBook, library: Library, folder: URL) {
         self.host = host
         self.book = book
+        self.library = library
         links = LinkSource(folder: folder)
         kept = Kept(folder: folder)
         volume = kept.values.volume ?? 1
@@ -54,7 +58,11 @@ actor Engine {
         for await input in stream { handle(input) }
     }
 
-    nonisolated func quit() { Task { await sound?.quit() } }
+    func quit() {
+        stopHearing()
+        writeHeard()
+        sound?.quit()
+    }
 
     private func handle(_ input: Input) {
         switch input {
@@ -62,7 +70,9 @@ actor Engine {
         case let .playList(songs, place, shuffles): play(songs, from: place, shuffles: shuffles)
         case let .add(songs): add(songs)
         case .toggle: toggle()
-        case .next: next()
+        case .next:
+            writeHeard(endedByNext: true)
+            next()
         case .previous: previous()
         case .retry: retry()
         case let .seek(seconds): seek(to: seconds)
@@ -89,6 +99,7 @@ actor Engine {
         case let .libraryByTitle(isOn):
             kept.values.libraryByTitle = isOn
             sendSettings()
+        case let .synced(values): take(values)
         case let .sound(event): heard(event)
         case .leave: leave()
         }
@@ -104,6 +115,8 @@ actor Engine {
         let id = UUID()
         let song: Song
         var source = Source.own
+        /// Autoplay brought it, but it was clicked.
+        var isPicked = false
     }
 
     private enum Repeat: String { case off, all, one }
@@ -177,6 +190,7 @@ actor Engine {
     }
 
     private func leave() {
+        (logged, hearsSince) = (nil, nil)
         turn += 1
         loading?.cancel()
         forgetSounds()
@@ -318,6 +332,7 @@ actor Engine {
         guard let order = QueueOrdering.jump(to: id, order: queue.map(\.id), current: index, wrap: wraps, isUserAdded: ids(.added).contains),
               let place = order.firstIndex(of: id) else { return }
         reorder(order)
+        queue[place].isPicked = true
         go(to: place)
     }
 
@@ -552,6 +567,7 @@ actor Engine {
                 Task { await links.played() }
             }
             isLoading = false
+            if logged?.entry != current.id { startPlay(current) }
             sendState()
             prepareNext()
         case let .position(seconds):
@@ -598,6 +614,43 @@ actor Engine {
         }
     }
 
+    // MARK: The person's history, as `Sources/Playback/Player/PlayerEvents.swift`
+
+    private struct Logged {
+        let id = UUID()
+        let entry: UUID
+        var seconds = 0.0
+        var written = 0.0
+    }
+    private var logged: Logged?
+    private var hearsSince: ContinuousClock.Instant?
+
+    /// A song's first sound. The same place in the queue counts once.
+    private func startPlay(_ entry: Entry) {
+        stopHearing()
+        writeHeard()
+        let play = Logged(entry: entry.id)
+        logged = play
+        library.played(entry.song, play.id, byAutoplay: entry.source == .similar && !entry.isPicked, at: .now)
+    }
+
+    private func stopHearing() {
+        if let since = hearsSince { logged?.seconds += (ContinuousClock.now - since).milliseconds / 1000 }
+        hearsSince = nil
+    }
+
+    /// Pauses say it again; a total is written once.
+    private func writeHeard(endedByNext: Bool = false) {
+        // Next before the song's first sound: the play logged last is another one.
+        if endedByNext, logged?.entry != current?.id { return }
+        guard var play = logged else { return }
+        let seconds = play.seconds + (hearsSince.map { (ContinuousClock.now - $0).milliseconds / 1000 } ?? 0)
+        guard endedByNext || seconds.rounded() != play.written.rounded() else { return }
+        library.heard(play.id, seconds: seconds, endedByNext: endedByNext)
+        play.written = seconds
+        logged = play
+    }
+
     // MARK: Volume and outputs
 
     private func setVolume(_ level: Double) {
@@ -630,6 +683,15 @@ actor Engine {
             sound?.dropNext()
             prepareNext()
         }
+    }
+
+    private func take(_ values: Kept.Values) {
+        if let isOn = values.autoplay, isOn != (kept.values.autoplay ?? true) { setAutoplay(isOn) }
+        if let isOn = values.evenVolume, isOn != (kept.values.evenVolume ?? true) { setEvenVolume(isOn) }
+        if let accent = values.accent { kept.values.accent = accent }
+        if let isGrid = values.libraryIsGrid { kept.values.libraryIsGrid = isGrid }
+        if let isByTitle = values.libraryByTitle { kept.values.libraryByTitle = isByTitle }
+        sendSettings()
     }
 
     private func sendSettings() {
@@ -675,6 +737,12 @@ actor Engine {
     private var told: (position: Double, at: ContinuousClock.Instant) = (0, .now)
 
     private func sendState() {
+        if isPlaying, !isLoading, problem == nil, playing != nil {
+            if hearsSince == nil { hearsSince = .now }
+        } else {
+            stopHearing()
+            if !isPlaying { writeHeard() }
+        }
         host.send(["type": "state", "playing": isPlaying, "loading": isLoading, "problem": problem ?? ""])
         sendClock()
     }

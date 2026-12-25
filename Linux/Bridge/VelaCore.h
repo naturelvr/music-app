@@ -18,6 +18,9 @@ typedef struct {
     /// A kept picture at another size, four bytes a pixel, blue first. `crop`: fills the size and cuts off
     /// what is too much; otherwise it is squeezed. 1 if there is such a picture.
     int32_t (*sample)(void *context, const char *name, int32_t width, int32_t height, int32_t crop, uint8_t *out);
+    /// The middle of a picture file as a square JPEG, at most `side` pixels wide. Gives its size, 0 if it can't be read; `out` is
+    /// freed with `free`.
+    int64_t (*squarePicture)(const uint8_t *bytes, int64_t count, int32_t side, uint8_t **out);
 } VelaHost;
 
 /// Once, before everything else. `folder`: where the visitor ID is kept. `details`: the file with what signing in needs.
@@ -38,8 +41,13 @@ void vela_open(const char *kind, const char *id);
 void vela_more(const char *artist, const char *group);
 /// Signing in and out, one step at a time: "google", "browser" (its page again), "stopGoogle", "signIn" (email, password),
 /// "create" (email, password), "forgot" (email), "code" (code), "sendAgain", "newPassword" (password), "loadAgain", "signOut",
+/// "leftCode" (back from the code's page)
 /// and "look" when the window is used again. The messages "account" and "form" say what came of it.
 void vela_account(const char *action, const char *first, const char *second);
+/// Changes the library. "song" (Liked Songs), "artist", "album", "playlist": `id`, "true" or "false". "new": a playlist, with the
+/// song `id` in it or "", its name; the message "made" follows. "put": playlist `id`, "true" or "false", song. "order": the songs it
+/// was opened with and those that stay, one a line. "details": name, description, the address of a new photo or "". "delete".
+void vela_change(const char *action, const char *id, const char *first, const char *second, const char *third);
 /// "Try again" on Home.
 void vela_home_again(void);
 /// Asks for the message "copy" with the address.

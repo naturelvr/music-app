@@ -57,7 +57,8 @@ final class Desk {
     /// The second line says what it is.
     private func row(_ item: SearchItem) -> [String: Any] {
         func page(_ kind: String, _ id: String, _ title: String, _ line: String, _ cover: String?, isExplicit: Bool = false) -> [String: Any] {
-            ["kind": kind, "id": id, "title": title, "line": line, "covers": book.covers(cover, width: 48), "explicit": isExplicit, "length": ""]
+            book.keep(item)
+            return ["kind": kind, "id": id, "title": title, "line": line, "covers": book.covers(cover, width: 48), "explicit": isExplicit, "length": ""]
         }
         switch item {
         case let .song(track):
@@ -111,7 +112,29 @@ final class Desk {
         save()
     }
 
+    /// Something was opened or taken out here: it goes to the account.
+    var onEdit: ([RecentSearch]) -> Void = { _ in }
+
+    /// The account's list, also changed on other devices.
+    func take(_ new: [RecentSearch]) {
+        let new = Array(new.sorted { $0.playedAt > $1.playedAt }.prefix(Self.most))
+        guard new != recents else { return }
+        recents = new
+        store()
+    }
+
+    /// Signed out.
+    func clear() {
+        recents = []
+        store()
+    }
+
     private func save() {
+        store()
+        onEdit(recents)
+    }
+
+    private func store() {
         try? JSONEncoder().encode(recents).write(to: file, options: .atomic)
         sendRecents()
     }

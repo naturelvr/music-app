@@ -167,9 +167,16 @@ Item {
             y: root.coverSize + 20
             width: parent.width
             readonly property bool isLiked: Mine.likes[Now.song] ?? false
-            Icon { name: "starfill"; size: 23.2; ratio: 1.05; x: parent.width - width; y: 15; colour: "white"; visible: names.isLiked }
-            SongName { width: parent.width - (names.isLiked ? 40 : 0); height: 32; text: Now.title; font.family: look.title; font.weight: Font.DemiBold; font.pixelSize: 26 }
-            Label { y: 32; width: parent.width - (names.isLiked ? 40 : 0); height: 22; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.artist; color: "#c7ffffff"; font.pixelSize: 16 }
+            readonly property bool hasStar: isLiked || Mine.canChange
+            Icon {
+                name: names.isLiked ? "starfill" : "star"; size: 23.2; ratio: 1.05; x: parent.width - width; y: 15; colour: "white"; visible: names.hasStar
+                Accessible.role: Accessible.Button
+                Accessible.name: names.isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"
+                Accessible.onPressAction: Pop.like(Now.song)
+                MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: Mine.canChange; onClicked: Pop.like(Now.song) }
+            }
+            SongName { width: parent.width - (names.hasStar ? 40 : 0); height: 32; text: Now.title; font.family: look.title; font.weight: Font.DemiBold; font.pixelSize: 26 }
+            Label { y: 32; width: parent.width - (names.hasStar ? 40 : 0); height: 22; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: Now.artist; color: "#c7ffffff"; font.pixelSize: 16 }
         }
 
         TimeLine {

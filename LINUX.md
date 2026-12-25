@@ -161,6 +161,17 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
     refuses what older versions save, also after their "Use this iPhone instead"; they still play and show the library. (Not chosen: only updating in the
     right order; the server translating old saves.)
 
+**Built on the laptop (25 Dec 2026), tried only with a made-up account and an imitated server:**
+- **Shared rules:** `Sources/SyncLogic` (new files, for both apps) puts two devices' changes together. Its tests run 300 random stories with three devices.
+- **The server's change:** `Server/sync.sql`. Tried on a local PostgreSQL. **Not applied to the real server yet: Nikola decides when.**
+- **The laptop:** stars, Follow, + for albums and playlists, making, editing and deleting playlists, name, description and photo, listening in Recently
+  played and On repeat, settings and searches. A change is saved after about 4 seconds, when Vela closes, or as soon as there is a connection again.
+- **Copies** (decision 14): `library/copies/`, one named `first` and the last 7 days Vela was open. There is no screen to put one back yet.
+- **The laptop never switches an account that an older iPhone saves to.** It only shows such a library, without the buttons, until the iPhone switches it.
+  A new account made on the laptop syncs from the start, so an iPhone on 0.57.1 or older can't save to it.
+- **Signing out** saves first, and warns if something couldn't be saved, as on the iPhone. A playlist deleted on another device closes its page.
+- **Picking a photo** uses the desktop's own window (the portal). GTK's window inside Vela crashed the whole app in the test.
+
 **Changes what `ROADMAP.md` says for 0.54.0**, once syncing is built: the queue and recent searches are saved too (point 7 there), "one iPhone saves at a time"
 goes away (point 9), and texts with "another iPhone" become "another device".
 

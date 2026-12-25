@@ -1,7 +1,7 @@
 pragma Singleton
 import QtQuick
 
-/// The person who is signed in, and their library. It is only shown here: changes are made on the iPhone until syncing.
+/// The person who is signed in, and their library.
 Item {
     id: root
     /// This build knows Vela's server.
@@ -21,6 +21,14 @@ Item {
     property var items: []
     property var likes: ({})
     property int likeCount: 0
+    /// False: an iPhone without syncing saves to the account, so the library is only shown.
+    property bool canChange: false
+    /// { "kind:id": true }: what is in the library
+    property var kept: ({})
+    /// The person's playlists, newest first: { id, name, about, songs }
+    property var lists: []
+    /// For a new playlist.
+    property string newName: ""
     /// { recent, mixes, onRepeat, start, releases, isMaking, problem }
     property var home: null
 
@@ -47,11 +55,17 @@ Item {
                 root.formCame(m)
                 break
             case "library": {
-                const likes = {}
+                root.canChange = m.canChange
+                root.newName = m.newName
+                root.lists = m.lists
+                const likes = {}, kept = {}
                 for (const id of m.likes) likes[id] = true
                 root.likes = likes
                 root.likeCount = m.likes.length
-                root.items = m.items
+                for (const item of m.items) kept[item.kind + ":" + item.id] = true
+                root.kept = kept
+                // The same again would start the pages anew.
+                if (JSON.stringify(m.items) !== JSON.stringify(root.items)) root.items = m.items
                 root.libraryCame()
                 break
             }

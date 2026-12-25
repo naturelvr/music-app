@@ -1,8 +1,10 @@
 #include "Window.h"
 
+#include <QBuffer>
 #include <QDir>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QImageReader>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkDiskCache>
@@ -81,6 +83,24 @@ VelaHost Vela::host()
         for (int row = 0; row < height; ++row) std::memcpy(out + row * width * 4, image.constScanLine(row), width * 4);
         return 1;
     };
+    host.squarePicture = [](const uint8_t *bytes, int64_t count, int32_t side, uint8_t **out) -> int64_t {
+        QByteArray file = QByteArray::fromRawData(reinterpret_cast<const char *>(bytes), count);
+        QBuffer source(&file);
+        QImageReader reader(&source);
+        // A phone's photo lies on its side and says so.
+        reader.setAutoTransform(true);
+        QImage image = reader.read();
+        if (image.isNull()) return 0;
+        const int most = qMin(image.width(), image.height());
+        image = image.copy((image.width() - most) / 2, (image.height() - most) / 2, most, most);
+        if (most > side) image = image.scaled(side, side, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        QByteArray jpeg;
+        QBuffer target(&jpeg);
+        if (!image.convertToFormat(QImage::Format_RGB32).save(&target, "JPEG", 85)) return 0;
+        *out = static_cast<uint8_t *>(std::malloc(jpeg.size()));
+        std::memcpy(*out, jpeg.constData(), jpeg.size());
+        return jpeg.size();
+    };
     return host;
 }
 
@@ -96,6 +116,8 @@ int main(int argc, char **argv)
 {
     // Grey letter edges, as the desktop is set and as drawn; Qt would colour them.
     qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
+    // Picking a photo opens the desktop's own window for it, outside Vela, and not an old one inside it.
+    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME")) qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName("vela");
     QGuiApplication::setApplicationDisplayName("Vela");

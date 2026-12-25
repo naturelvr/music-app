@@ -55,6 +55,10 @@ public:
     {
         vela_account(action.toUtf8().constData(), first.toUtf8().constData(), second.toUtf8().constData());
     }
+    Q_INVOKABLE void change(const QString &action, const QString &id, const QString &first = {}, const QString &second = {}, const QString &third = {})
+    {
+        vela_change(action.toUtf8().constData(), id.toUtf8().constData(), first.toUtf8().constData(), second.toUtf8().constData(), third.toUtf8().constData());
+    }
     Q_INVOKABLE void homeAgain() { vela_home_again(); }
     Q_INVOKABLE void copyLink(const QString &kind, const QString &id) { vela_copy_link(kind.toUtf8().constData(), id.toUtf8().constData()); }
     Q_INVOKABLE void copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }

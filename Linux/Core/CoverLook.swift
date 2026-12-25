@@ -27,6 +27,16 @@ struct Host: @unchecked Sendable {
     }
 }
 
+extension Host {
+    /// A picked photo as the iPhone keeps it (`SquarePhoto`): the middle as a square, a JPEG. Nil if it isn't a picture.
+    func square(_ data: Data, side: Int) -> Data? {
+        var out: UnsafeMutablePointer<UInt8>?
+        let size = data.withUnsafeBytes { host.squarePicture($0.bindMemory(to: UInt8.self).baseAddress, Int64(data.count), Int32(side), &out) }
+        guard size > 0, let out else { return nil }
+        return Data(bytesNoCopy: out, count: Int(size), deallocator: .free)
+    }
+}
+
 /// What the player takes from a cover.
 enum CoverLook {
     // MARK: The colours of the big player

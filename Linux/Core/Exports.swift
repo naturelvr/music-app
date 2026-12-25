@@ -2,7 +2,7 @@ import CVela
 import Foundation
 
 // The functions of `VelaCore.h`. `vela_start` comes first and from the main thread, so nothing races for `engine`.
-nonisolated(unsafe) private var vela: (engine: Engine, desk: Desk, pages: Pages, account: Account, home: Home, book: SongBook, host: Host)?
+nonisolated(unsafe) private var vela: (engine: Engine, desk: Desk, pages: Pages, account: Account, home: Home, library: Library, book: SongBook, host: Host)?
 
 private func tell(_ input: Engine.Input) { vela?.engine.inputs.yield(input) }
 
@@ -20,27 +20,45 @@ public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar
     let host = Host(host: host.pointee), book = SongBook(scale: scale), folder = URL(filePath: String(cString: folder))
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     ServerDetails.read(String(cString: details))
-    let engine = Engine(host: host, book: book, folder: folder)
     let library = Library(host: host, book: book, folder: folder)
+    let engine = Engine(host: host, book: book, library: library, folder: folder)
     let home = Home(host: host, book: book, library: library, folder: folder)
     let pages = Pages(host: host, book: book, library: library, home: home)
     let account = Account(host: host, library: library, home: home, folder: folder)
     let desk = Desk(host: host, book: book, folder: folder)
-    vela = (engine, desk, pages, account, home, book, host)
+    vela = (engine, desk, pages, account, home, library, book, host)
     Task.detached { await engine.run() }
     onMain { desk, _ in desk.start() }
     Task { @MainActor in
-        library.onChange = { pages.libraryChanged() }
+        library.onChange = { names in
+            pages.libraryChanged()
+            account.changed(names)
+            if names.contains(LibraryKind.searches.rawValue), let searches = library.contents.searches { desk.take(searches) }
+            if names.contains(LibraryKind.settings.rawValue), let settings = library.contents.settings { tell(.synced(Kept.Values(settings))) }
+        }
+        desk.onEdit = { library.save($0) }
         account.onLeave = {
             tell(.leave)
-            desk.forgetAll()
+            desk.clear()
         }
         await account.start()
     }
 }
 
 @_cdecl("vela_stop")
-public func stop() { vela?.engine.quit() }
+public func stop() {
+    guard let vela else { return }
+    let isDone = DispatchSemaphore(value: 0)
+    // The main thread waits here, so nothing in this may need it.
+    Task.detached {
+        await vela.engine.quit()
+        await vela.library.shelf.settled()
+        if await vela.library.shelf.hasChanges { try? await vela.library.shelf.sync() }
+        isDone.signal()
+    }
+    // What isn't saved by then is saved at the next start.
+    _ = isDone.wait(timeout: .now() + 3)
+}
 
 @_cdecl("vela_search")
 public func search(_ text: UnsafePointer<CChar>) {
@@ -133,14 +151,73 @@ public func addPage(_ kind: UnsafePointer<CChar>, _ id: UnsafePointer<CChar>) {
 
 @_cdecl("vela_set")
 public func set(_ name: UnsafePointer<CChar>, _ value: UnsafePointer<CChar>) {
-    let value = String(cString: value)
+    let value = String(cString: value), isOn = value == "true"
+    let field: String, saved: SyncValue
     switch String(cString: name) {
-    case "autoplay": tell(.autoplay(value == "true"))
-    case "evenVolume": tell(.evenVolume(value == "true"))
-    case "accent": tell(.accent(value))
-    case "libraryIsGrid": tell(.libraryIsGrid(value == "true"))
-    case "libraryByTitle": tell(.libraryByTitle(value == "true"))
-    default: break
+    case "autoplay":
+        tell(.autoplay(isOn))
+        (field, saved) = ("autoplay", .yes(isOn))
+    case "evenVolume":
+        tell(.evenVolume(isOn))
+        (field, saved) = ("evenVolume", .yes(isOn))
+    case "accent":
+        tell(.accent(value))
+        (field, saved) = ("values.accentColorHex", .text(value.filter { $0 != "#" }.uppercased()))
+    case "libraryIsGrid":
+        tell(.libraryIsGrid(isOn))
+        (field, saved) = ("values.library.layout", .text(isOn ? "grid" : "list"))
+    case "libraryByTitle":
+        tell(.libraryByTitle(isOn))
+        (field, saved) = ("values." + PlaylistSort.libraryKey, .text((isOn ? PlaylistSort.title : .recentlyAdded).rawValue))
+    default: return
+    }
+    guard let library = vela?.library else { return }
+    Task { @MainActor in library.set(field, saved) }
+}
+
+extension Kept.Values {
+    /// What the account's settings say; nil: nothing, so the laptop's own stays.
+    init(_ settings: SyncValue) {
+        func isOn(_ name: String) -> Bool? { if case let .yes(isOn) = settings[name] { isOn } else { nil } }
+        func text(_ name: String) -> String? { settings["values"]?[name]?.text }
+        autoplay = isOn("autoplay")
+        evenVolume = isOn("evenVolume")
+        accent = text("accentColorHex").flatMap(AccentHex.saved).map { "#" + AccentHex.format($0).lowercased() }
+        libraryIsGrid = text("library.layout").map { $0 == "grid" }
+        libraryByTitle = text(PlaylistSort.libraryKey).map { $0 == PlaylistSort.title.rawValue }
+    }
+}
+
+/// Changes to the library. The iPhone's own rules apply; nothing happens as long as it can only be read.
+@_cdecl("vela_change")
+public func change(_ action: UnsafePointer<CChar>, _ id: UnsafePointer<CChar>, _ first: UnsafePointer<CChar>, _ second: UnsafePointer<CChar>, _ third: UnsafePointer<CChar>) {
+    guard let vela else { return }
+    let action = String(cString: action), id = String(cString: id), first = String(cString: first), second = String(cString: second), third = String(cString: third)
+    Task { @MainActor in
+        let library = vela.library, isOn = first == "true"
+        guard library.canChange else { return }
+        switch action {
+        case "song": if let song = vela.book[id] { library.like(song, isOn) }
+        case "artist", "album", "playlist":
+            guard let thing = await vela.pages.thing(action, id) else { return }
+            library.keep(thing, isOn)
+        case "new":
+            let new = library.newPlaylist(first, with: vela.book[id])
+            // Its page shows what the library has.
+            await library.arrived()
+            vela.host.send(["type": "made", "id": new.id.uuidString, "title": new.name])
+        default:
+            guard let playlist = UUID(uuidString: id) else { return }
+            switch action {
+            case "put": if let song = vela.book[second] { library.put(song, in: playlist, isOn) }
+            case "order": library.reorder(playlist, opened: first.split(separator: "\n").map(String.init), order: second.split(separator: "\n").map(String.init))
+            case "details":
+                let cover = third.isEmpty ? nil : URL(string: third).flatMap { try? Data(contentsOf: $0) }.flatMap { vela.host.square($0, side: 1200) }
+                library.details(playlist, name: first, description: second, cover: cover)
+            case "delete": library.delete(playlist)
+            default: break
+            }
+        }
     }
 }
 

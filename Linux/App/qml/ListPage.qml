@@ -81,15 +81,22 @@ Item {
             case "page":
                 // Another page with the same name asked for it.
                 if (!root.isLoading && !root.comesAgain) return
+                const stays = root.comesAgain && !root.isLoading, place = list.contentY
                 root.comesAgain = false
                 root.info = m
                 if (!root.isLoading && m.songs.length === root.songs.length && m.songs.every((song, i) => song.id === root.songs[i].id)) return
                 root.isWhole = m.whole
+                root.sorted = []
                 root.songs = m.songs
                 root.isLoading = false
                 root.problem = ""
                 if (m.colour) root.wash = Qt.rgba(...m.colour, 1)
                 root.put()
+                // A song went or came: the page stays where it was.
+                if (stays) {
+                    list.forceLayout()
+                    list.contentY = Math.max(list.originY, Math.min(place, list.originY + list.contentHeight - list.height))
+                }
                 break
             case "pageSongs": {
                 if (root.isLoading) return
@@ -183,16 +190,24 @@ Item {
                 x: 24
                 y: 180
                 spacing: 8
-                enabled: root.songs.length > 0
-                PageButton { width: 114; isMain: true; icon: "play"; size: 17; text: "Play all"; label: text; onClicked: root.play(0, 0) }
-                PageButton { icon: "shuffle"; size: 20; label: "Shuffle"; onClicked: root.play(-1, 1) }
+                PageButton { enabled: root.songs.length > 0; width: 114; isMain: true; icon: "play"; size: 17; text: "Play all"; label: text; onClicked: root.play(0, 0) }
+                PageButton { enabled: root.songs.length > 0; icon: "shuffle"; size: 20; label: "Shuffle"; onClicked: root.play(-1, 1) }
+                PageButton {
+                    visible: !root.isOwn && Mine.canChange
+                    enabled: !!root.info.id
+                    isOn: Pop.isKept(root.kind, root.info.id)
+                    icon: isOn ? "check" : "plus"
+                    size: isOn ? 15 : 19
+                    label: Pop.keepText(root.kind, root.info.id)
+                    onClicked: Pop.keep(root.kind, root.info.id)
+                }
             }
             Row {
                 x: parent.width - 24 - width
                 y: 180
                 spacing: 12
-                enabled: root.songs.length > 0
                 Rectangle {
+                    enabled: root.songs.length > 0
                     width: 220
                     height: 32
                     radius: 8
@@ -209,15 +224,16 @@ Item {
                         Keys.onEscapePressed: focus = false
                     }
                 }
-                PageButton { width: 156; icon: "plus"; size: 16; gap: 10; text: "Add to queue"; label: text; onClicked: vela.add(root.ids) }
+                PageButton { enabled: root.songs.length > 0; width: 156; icon: "plus"; size: 16; gap: 10; text: "Add to queue"; label: text; onClicked: vela.add(root.ids) }
                 PageButton {
                     id: sort
+                    enabled: root.songs.length > 0
                     icon: "sort"
                     label: "Sort"
                     onClicked: Pop.small(sort, [["Default", ""], ["By title (A–Z)", "title"], ["By duration", "length"]]
                         .map(([text, order]) => ({ text: text, run: () => root.order = order })), -128, 20, 160)
                 }
-                PageButton { id: more; icon: "more"; size: 20; label: "More"; onClicked: Pop.page(more, root.kind, root.info.id, () => vela.add(root.ids)) }
+                PageButton { id: more; enabled: root.songs.length > 0 || root.kind === "mine" && !root.isLoading && !root.problem; icon: "more"; size: 20; label: "More"; onClicked: Pop.page(more, root.kind, root.info.id, () => vela.add(root.ids)) }
             }
         }
         footer: Item { height: wait.visible ? wait.height + 28 : 28 }
@@ -234,7 +250,8 @@ Item {
         delegate: Item {
             id: row
             required property int at
-            readonly property var song: root.songs[at]
+            // Rows that are kept for later may still have the place of a song that is gone.
+            readonly property var song: root.songs[at] ?? { id: "", title: "", line: "", length: "", covers: [], explicit: false }
             required property int place
             width: list.width
             height: root.isAlbum ? 44 : 64
@@ -251,8 +268,10 @@ Item {
                 isExplicit: row.song.explicit
                 isCurrent: row.song.id === Now.song
                 isLiked: Mine.likes[row.song.id] ?? false
+                canLike: Mine.canChange
+                onLiked: Pop.like(row.song.id)
                 onClicked: root.play(row.place, -1)
-                onAsked: dots => Pop.song(dots, row.song, root.kind)
+                onAsked: dots => Pop.song(dots, row.song, root.kind, root.kind === "mine" ? root.page : "")
             }
         }
     }

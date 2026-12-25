@@ -6,9 +6,15 @@ import VelaWindow
 QtObject {
     id: root
     signal asked(var items, real x, real y, bool isAbove, real width)
-    signal askedSmall(var items, real x, real y, real width)
+    signal askedSmall(var items, real x, real y, real width, bool endsThere)
     /// Open an artist, album or playlist. `known`: what is known of it already, { title, covers }.
     signal went(string kind, string id, var known)
+    /// The person's own playlist: its songs, its name and photo, or away with it.
+    signal edited(string id)
+    signal detailed(string id)
+    signal deleted(string id)
+    /// Name a new playlist in the library. `song`: goes into it, or "".
+    signal named(string song)
     property var waiting: null
     property bool waitsBelow: false
 
@@ -16,38 +22,63 @@ QtObject {
     function menu(items, x, y, width) { asked(items, x, y, false, width) }
 
     /// `width` 0: as wide as its words. The place is told from the middle of `button`.
-    function small(button, items, right, down, width) {
+    function small(button, items, right, down, width, endsThere) {
         const at = button.mapToItem(null, button.width / 2, button.height / 2)
-        askedSmall(items, at.x + right, at.y + down, width)
+        askedSmall(items, at.x + right, at.y + down, width, endsThere ?? false)
     }
-    /// `page`: the kind of page it is on; what leads there is left out.
-    function song(button, song, page) {
-        small(button, songItems(song, page), -120, 14, 0)
+    /// `page`: the kind of page it is on; what leads there is left out. `list`: the ID of the person's playlist it is in.
+    function song(button, song, page, list) {
+        small(button, songItems(song, page, list), Mine.canChange ? -170 : -120, 14, 0)
     }
-    function songItems(song, page) {
+    function like(id) { vela.change("song", id, Mine.likes[id] ? "false" : "true") }
+    function playlists(id) {
+        return [{ icon: "plus", text: "New playlist", run: () => named(id) },
+                ...Mine.lists.map(list => {
+                    const isIn = list.songs.includes(id)
+                    return { icon: isIn ? "check" : "", size: 12, text: list.name, run: () => vela.change("put", list.id, isIn ? "false" : "true", id) }
+                })]
+    }
+    function songItems(song, page, list) {
+        const isLiked = Mine.likes[song.id] ?? false
         return [
             { icon: "add", text: "Add to queue", run: () => vela.add([song.id]) },
+            ...Mine.canChange ? [{ icon: isLiked ? "starfill" : "star", text: isLiked ? "Remove from Liked Songs" : "Add to Liked Songs", run: () => like(song.id) },
+                                 { icon: "plus", text: "Add to playlist", more: () => playlists(song.id) }] : [],
             { icon: "share", text: "Copy link", run: () => vela.copyLink("song", song.id) },
             ...page === "album" ? [] : [{ icon: "album", text: "Go to album", run: () => went("album", song.album || "song:" + song.id, {}) }],
-            ...page === "artist" ? [] : [{ icon: "artist", text: "Go to artist", run: () => went("artist", song.by || "song:" + song.id, {}) }]
+            ...page === "artist" ? [] : [{ icon: "artist", text: "Go to artist", run: () => went("artist", song.by || "song:" + song.id, {}) }],
+            ...list && Mine.canChange ? [{ icon: "cross", text: "Remove from this playlist", run: () => vela.change("put", list, "false", song.id) }] : []
         ]
     }
-    function page(button, kind, id, add) { small(button, pageItems(kind, id, add), -106, 20, 160) }
+    function page(button, kind, id, add) {
+        if (Mine.canChange) small(button, pageItems(kind, id, add), 24, 20, 0, true)
+        else small(button, pageItems(kind, id, add), -106, 20, 160)
+    }
+    function isKept(kind, id) { return Mine.kept[kind + ":" + id] ?? false }
+    function keep(kind, id) { vela.change(kind, id, isKept(kind, id) ? "false" : "true") }
+    function keepText(kind, id) {
+        if (kind === "artist") return isKept(kind, id) ? "Unfollow" : "Follow"
+        return isKept(kind, id) ? "Remove from Your Library" : "Add to Your Library"
+    }
     /// The person's own lists have no address.
     function pageItems(kind, id, add) {
         const isOwn = ["mine", "liked", "likedby", "mix"].includes(kind)
-        return [{ icon: "add", text: "Add to queue", run: add ?? (() => vela.addPage(kind, id)) },
+        return [...isOwn || !Mine.canChange ? [] : [{ icon: kind === "artist" ? "artist" : "keep", text: keepText(kind, id), run: () => keep(kind, id) }],
+                { icon: "add", text: "Add to queue", run: add ?? (() => vela.addPage(kind, id)) },
+                ...kind === "mine" && Mine.canChange ? [{ icon: "list", text: "Edit playlist", run: () => edited(id) },
+                                                        { icon: "info", text: "Name & details", run: () => detailed(id) },
+                                                        { icon: "cross", text: "Delete playlist", run: () => deleted(id) }] : [],
                 ...isOwn ? [] : [{ icon: "share", text: "Copy link", run: () => vela.copyLink(kind, id) }]]
     }
 
     /// The right button on a cover: the menu comes where it was pressed.
     function songAt(item, point, song) {
         const at = item.mapToItem(null, point.x, point.y)
-        askedSmall(songItems(song, ""), at.x, at.y, 0)
+        askedSmall(songItems(song, ""), at.x, at.y, 0, false)
     }
     function pageAt(item, point, kind, id) {
         const at = item.mapToItem(null, point.x, point.y)
-        askedSmall(pageItems(kind, id), at.x, at.y, 160)
+        askedSmall(pageItems(kind, id), at.x, at.y, Mine.canChange ? 0 : 160, false)
     }
 
     /// The laptop's outputs, above the button, or below it.

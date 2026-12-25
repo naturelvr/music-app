@@ -1,4 +1,4 @@
-// Three things Apple's systems bring along and Swift on Linux doesn't: the keyring, SHA-256 and unpacking.
+// A few things Apple's systems bring along and Swift on Linux doesn't: the keyring, SHA-256, packing and unpacking.
 #pragma once
 #include <stdint.h>
 
@@ -12,3 +12,6 @@ void laptop_sha256(const uint8_t *bytes, int64_t count, uint8_t out[32]);
 
 /// Unpacks what `NSData.compressed(using: .zlib)` packed on the iPhone. Gives the size, or -1; `out` is freed with `free`.
 int64_t laptop_unpack(const uint8_t *bytes, int64_t count, uint8_t **out);
+
+/// The other way round, for the iPhone to unpack.
+int64_t laptop_pack(const uint8_t *bytes, int64_t count, uint8_t **out);
