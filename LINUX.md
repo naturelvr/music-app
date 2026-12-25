@@ -179,3 +179,15 @@ Goes on beside the iPhone's builds, without waiting for syncing.
 2. **Until syncing, the laptop only shows the account's library and changes nothing.** The server lets one device save (`save_parts` in `Server/vela.sql`),
    and that stays the iPhone; reading is allowed to every signed-in device. So neither the server nor the iPhone app changes for this. The star, new
    playlists and other changes come with syncing. Follows from it: the laptop never calls `use_here` or `save_parts`, and signs out only itself.
+3. **Lyrics and queue open in the player on the right**, in the cover's place, as on the iPhone; the page in the middle stays. (Not chosen: as a page in the
+   middle; over the whole window.)
+4. **The Library is the side list:** Liked Songs first, then playlists, artists and albums together, newest first or by title, as on the iPhone. No Library page.
+   (Not chosen: groups under headings; a page of its own.)
+5. **Left out until syncing, but drawn now:** Import music and a new account's start (name, bring your music, pick artists). Backup files and the app icon
+   stay on the iPhone. (Not chosen: leaving them out for good; drawing everything.)
+6. **A bigger window makes the middle wider;** the side list and the player keep their width, the player's background fills the height. (Not chosen: the player
+   grows too; a fixed size.)
+7. **The player's middle icon** lists the laptop's outputs (speakers, headphones, Bluetooth) until syncing; then the iPhone comes on top of the same list.
+   (Not chosen: leaving the icon out until then.)
+
+**Still to decide, when it is built:** whether music goes on when the window is closed.
