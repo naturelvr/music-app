@@ -124,3 +124,5 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
    "AirPlay & Bluetooth", which opens Apple's list. Otherwise it opens Apple's list directly, as now. A laptop can't simply be put into Apple's list:
    that needs [a separate extension with a special permission](https://developer.apple.com/documentation/xcode/configuring-media-device-discovery).
    (Not chosen: always Vela's list; picking only on the laptop.) To be drawn.
+5. **Changed on both devices: both changes count.** Added and removed songs, likes, saved artists and albums, plays and searches are put together one by
+   one. Where there can be only one answer (a playlist's name, its order, a setting) the newest change wins. (Not chosen: the newest list wins; asking.)
