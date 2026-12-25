@@ -3,11 +3,13 @@
 #include <stdlib.h>
 #include <zlib.h>
 
-/* Another copy of Vela beside the normal one has its own key, as it has its own files (main.cpp). */
+/* Another copy of Vela beside the normal one has its own key, as it has its own files (main.cpp). So has the install package. */
 static const char *account_name(void)
 {
     const char *copy = getenv("VELA_COPY");
-    return copy && *copy ? copy : "vela";
+    if (copy && *copy) return copy;
+    const char *package = getenv("FLATPAK_ID");
+    return package && *package ? package : "vela";
 }
 
 static const SecretSchema *schema(void)

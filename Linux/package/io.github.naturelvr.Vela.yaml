@@ -12,8 +12,10 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --socket=pulseaudio
-  # The key of the account lies in the desktop's keyring.
+  # The key of the account lies in the desktop's keyring. Not in Flatpak's own locked file: once the keyring
+  # is reset, that can't be opened or written any more, and signing in fails.
   - --talk-name=org.freedesktop.secrets
+  - --env=SECRET_BACKEND=service
 cleanup:
   - /include
   - /lib/pkgconfig
