@@ -138,3 +138,6 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
     number is refused; the device fetches the part, compares it and its own with the last version both had, puts both changes together and saves again.
     Follows from it: each device keeps that last common version, play counts are added up and not the higher one taken (as a backup does), and the
     play log's parts get the device in their name, because two devices write it at once. (Not chosen: a row per song; a ready-made sync library.)
+11. **The live line between devices is [Supabase Realtime](https://supabase.com/docs/guides/realtime/limits)** on a channel only the account's own signed-in
+    devices can join. Free plan: 200 devices connected at once, 2 million messages a month. Changes to the library are announced on it too, so they show
+    within seconds while Vela is open; a sleeping iPhone catches up when it is opened. (Not chosen: directly over the Wi-Fi; asking every few seconds.)
