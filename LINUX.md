@@ -120,3 +120,7 @@ Planned here with Nikola, one decision at a time; built only after 0.54.0 (accou
    Known limit: iOS puts Vela to sleep some time after it is paused in the background, and only Apple's push messages could wake it, which
    [a free Apple account doesn't have](https://developer.apple.com/help/account/reference/supported-capabilities-ios/). A sleeping iPhone can't be
    picked on the laptop until Vela is opened there; play then plays on the laptop.
+4. **On the iPhone** the middle icon opens a small list of Vela's own only while Vela is open on another device: This iPhone, the laptop, and
+   "AirPlay & Bluetooth", which opens Apple's list. Otherwise it opens Apple's list directly, as now. A laptop can't simply be put into Apple's list:
+   that needs [a separate extension with a special permission](https://developer.apple.com/documentation/xcode/configuring-media-device-discovery).
+   (Not chosen: always Vela's list; picking only on the laptop.) To be drawn.
