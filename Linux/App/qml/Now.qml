@@ -51,6 +51,8 @@ Item {
         runs = isRunning
         root.position = place()
     }
+    /// So many seconds on, or back.
+    function jump(seconds) { if (length > 0) seek(Math.min(length, Math.max(0, place() + seconds))) }
     function seek(seconds) {
         tell(seconds, length, runs)
         vela.seek(seconds)

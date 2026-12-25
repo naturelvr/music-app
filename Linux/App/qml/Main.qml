@@ -124,6 +124,9 @@ Window {
     }
 
     Shortcut { sequence: "Space"; enabled: !search.isTyping || big.isOpen; onActivated: Now.toggle() }
+    // One press, one jump: held down it would run through the song in a second.
+    Shortcut { sequence: "Left"; autoRepeat: false; enabled: !search.isTyping || big.isOpen; onActivated: Now.jump(-5) }
+    Shortcut { sequence: "Right"; autoRepeat: false; enabled: !search.isTyping || big.isOpen; onActivated: Now.jump(5) }
     Shortcut { sequence: "Escape"; enabled: menu.isOpen || big.isOpen; onActivated: menu.isOpen ? menu.close() : big.close() }
     Component.onCompleted: search.start()
 }

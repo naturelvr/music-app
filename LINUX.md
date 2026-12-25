@@ -243,6 +243,10 @@ Goes on beside the iPhone's builds, without waiting for syncing.
     - From song to song 0.8 s, evenly. It goes on while paused.
     - Part 1 with 17 was tried by Nikola on 25 Dec: "everything is perfect".
 
+19. **The left and right arrow keys jump 5 seconds back or on** (Nikola, 25 Dec: 5 or 3, left to the recommendation; YouTube uses 5 too). Everywhere in the
+    window, playing or paused; while typing in Search they move the cursor. One press is one jump, holding a key does nothing more. Back stops at the song's
+    start, on past its end goes to the next song. Before that Nikola tried 18: "it's perfect".
+
 **Built in four parts**, each tried by Nikola before the next starts ("Build it", 25 Dec):
 1. The window and the player (built, see below). 2. Pages without the account: Search, artists, albums, mixes. 3. The account: signing in, Home, Library,
 playlists, Settings, only shown. 4. Syncing.
