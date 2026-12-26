@@ -19,7 +19,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Built (b139). Nikola, 25 Dec: a line "twitches" when it changes |
 | 0.57.1 | The twitch at a line change | Built (b144), tested 26 Dec |
 | 0.58.0 | Library syncing with other devices, the icon on pure black | Built (b146), tested 26 Dec |
-| 0.59.0 | The shared queue, and switching which device plays | Next; to be drawn and approved first |
+| 0.59.0 | The shared queue, and switching which device plays | Decided 26 Dec, waiting for Nikola's go to build |
 | 1.0.0 | The final version: 0.59.x once it is tested and works, no new features | Decided (Nikola, 26 Dec: "Yes, after testing") |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
@@ -439,6 +439,27 @@ the screen.
 - A part that can't be read stays in the account and is never taken for deleted. A list whose file is lost comes back from what was synced.
 - After a session that the server ended (a new password), the same person goes on where they were; what others deleted in the meantime stays
   deleted. If someone else signs in then, the library of the one before leaves the iPhone first, as after signing out.
+
+## 0.59.0: the shared queue (Nikola, 26 Dec: "Let's continue with the next step, the shared queue")
+
+The iPhone's part. The laptop's part and the server's (`Server/queue.sql`, applied 25 Dec) are built and tested by Nikola; the rules they share are
+`Sources/SyncLogic/SharedQueue.swift` on the branch `claude/linux-trial-8bd062`. Decided before, in `LINUX.md` there, syncing 19 to 26: the device menu as
+drawn (This iPhone, Laptop, AirPlay & Bluetooth; a lit laptop as the middle icon), the server keeps queue, song and second, ten minutes' pause, the one
+started last wins, moving without silence.
+
+Decided on 26 Dec, each from three or two choices:
+1. **The small player shows a small laptop icon in the accent colour before the artist** while the laptop plays. (Not chosen: "Laptop" instead of the
+   artist; no sign.) Drawing: `59-small-player.html`, on the laptop only.
+2. **New music tapped on the iPhone while the laptop plays, plays on the laptop,** the same rule as the other way round. (Not chosen: on the iPhone; on the
+   iPhone only with headphones.)
+3. **Play on the lock screen or on AirPods brings the music to the iPhone.** The song stays on the lock screen, paused, after it moved to the laptop; play goes
+   on where the laptop is, and the laptop stops. Works while iOS keeps Vela in memory. (Not chosen: an empty lock screen.)
+
+Limits of iOS: the lock screen, AirPods and the volume buttons can't control the laptop. A paused iPhone falls asleep and leaves the laptop's list until
+Vela is opened again.
+
+Proposed by Claude, small: the sleep timer is grey while the laptop plays. "AirPlay & Bluetooth" is Apple's own button under our row, so Apple's list opens
+the official way (this answers the "to try first" of decision 19).
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 

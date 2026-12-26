@@ -12,7 +12,7 @@ updates install in place. GitHub: `naturelvr`.
 - **0.53.0 (b126) and 0.54.0 (b132)** (first start; accounts with email or Google) are on the phone and tested by Nikola: "it has a few bugs".
 - **0.55.0 (b137) is on the phone and tested** by Nikola on 25 Dec: "everything works perfectly". No known bugs.
 - **0.56.0 (b138), 0.57.0 (b139), 0.57.1 (b144) and 0.58.0 (b146)** (one icon; the lyrics; the twitch; library syncing and the icon on pure black) are on the phone and tested by Nikola on 26 Dec: "everything is tested and it works perfectly". No known bugs.
-- **0.59.0, the shared queue, is next** (Nikola, 26 Dec: "Let's continue with the next step, the shared queue"). Decided so far: `LINUX.md`, syncing 19 to 26.
+- **0.59.0, the shared queue, is next** (Nikola, 26 Dec: "Let's continue with the next step, the shared queue"). Everything is decided (`ROADMAP.md`); it waits for Nikola's go to build.
 - The Linux app is built in a chat of its own (`LINUX.md` on `claude/linux-trial-8bd062`). After 0.58.0: the shared queue (0.59.0).
 - **Version 1.0.0 is the final part** (Nikola, 26 Dec: "I think that the final part should be named version 1.", "Yes, after testing"). The shared queue is 0.59.0, fixes after it 0.59.x; 1.0.0 is the same app without new features, once Nikola has tested it and it works. "Beta" leaves Import if it was tried with real export files by then.
 - Skipped for good, don't ask again: the 30-minute pause test and the battery test (Nikola, 23 Dec).
