@@ -19,7 +19,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Built (b139). Nikola, 25 Dec: a line "twitches" when it changes |
 | 0.57.1 | The twitch at a line change | Built (b144), tested 26 Dec |
 | 0.58.0 | Library syncing with other devices, the icon on pure black | Built (b146), tested 26 Dec |
-| 0.59.0 | The shared queue, and switching which device plays | Decided 26 Dec, waiting for Nikola's go to build |
+| 0.59.0 | The shared queue, and switching which device plays | Being built (Nikola, 26 Dec: "Build it") |
 | 1.0.0 | The final version: 0.59.x once it is tested and works, no new features | Decided (Nikola, 26 Dec: "Yes, after testing") |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
@@ -460,6 +460,18 @@ Vela is opened again.
 
 Proposed by Claude, small: the sleep timer is grey while the laptop plays. "AirPlay & Bluetooth" is Apple's own button under our row, so Apple's list opens
 the official way (this answers the "to try first" of decision 19).
+
+"Build it" (Nikola, 26 Dec). How it is built:
+- `Sources/Playback/Devices/Devices.swift` decides which device plays and speaks with the others; `PlayerDevices.swift` is what the player does for it. The
+  rules are `SyncLogic/SharedQueue.swift`, the same file as on the laptop: a change in one place needs the same change in the other.
+- The live line is open while Vela is in front, and in the background while music plays; paused in the background it stays for 20 s more.
+- Not said by the line's lists: a device that is gone without a word counts as gone after 10 s; the song then shows paused where it was.
+
+Small things that weren't drawn, chosen as close to the drawings as possible:
+- Reopening the player always closes the menu; a tap beside the menu closes it.
+- While the laptop plays, the lyrics, the queue, its order and the like button work as always; they change the laptop's queue.
+- The song's place on the lock screen stands still, paused, while the laptop plays. Next, back and the time bar there do nothing until the music is here.
+- A song that moves counts once in the stats.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 

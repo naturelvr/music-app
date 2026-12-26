@@ -138,3 +138,11 @@ Decided by Nikola on 23 Dec. Built in 0.42.0 b96, tested by Nikola 23 Dec. Pictu
 Two small additions, confirmed by Nikola on 23 Dec ("i like the 2 small fixes"):
 - Unfollow in the menus becomes a plain `minus` (is `person.badge.minus`), to match 3.
 - The small drawn plus in the white "Add to this playlist" button becomes Apple's `plus`, same size (`MyPlaylistShapes.SmallPlus`).
+
+## The shared queue (26 Dec, 0.59.0)
+| Where | Sign |
+|---|---|
+| Device menu, This iPhone | Apple's `iphone` |
+| Device menu, Laptop; the player's middle icon, lit, while the laptop plays | Apple's `laptopcomputer` |
+| Small player, before the artist, while the laptop plays | Apple's `laptopcomputer`, 17 wide, accent colour (Nikola, 26 Dec) |
+| Device menu, AirPlay & Bluetooth; the middle icon at other times | As before |
