@@ -107,3 +107,16 @@ struct ServerLibrary: Decodable, Equatable, Sendable {
     let syncs: Bool
     let number: Int
 }
+
+struct ServerQueueAge: Decodable, Equatable, Sendable {
+    let device: String
+    let started: Int
+}
+
+struct ServerQueue: Decodable, Equatable, Sendable {
+    let device: String
+    let started: Int
+    let version: UUID
+    let data: String
+    let place: String
+}

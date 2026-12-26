@@ -306,6 +306,42 @@ enum NowPlayingValues {
         /// Lit circle behind the lyrics icon while lyrics are open.
         static let litSize: CGFloat = 39
         static let litFade: Double = 0.2
+        /// In the circle, while the laptop plays (0.59.0).
+        static let laptopWidth: CGFloat = 24
+    }
+
+    /// Which device plays (0.59.0).
+    enum DeviceMenu {
+        static let width: CGFloat = 250
+        static let left: CGFloat = 76
+        static let bottom: CGFloat = 84
+        static let radius: CGFloat = 30
+        static let padding: CGFloat = 9
+        static let background = Color(hex: 0x2B2523, opacity: 0.96)
+        static let border = Color(hex: 0xFFFFFF, opacity: 0.18)
+        static let shadow = Color(hex: 0x000000, opacity: 0.45)
+        /// CSS blur 44.
+        static let shadowRadius: CGFloat = 22
+        static let shadowY: CGFloat = 10
+        static let rowHeight: CGFloat = 44
+        static let rowRadius: CGFloat = 21
+        static let pressed = Color(hex: 0xFFFFFF, opacity: 0.14)
+        static let fontSize: CGFloat = 17
+        static let checkX: CGFloat = 11
+        static let checkWidth: CGFloat = 14
+        static let iconX: CGFloat = 34
+        static let iconBox: CGFloat = 24
+        static let phoneWidth: CGFloat = 12.5
+        static let laptopWidth: CGFloat = 24
+        static let outputWidth: CGFloat = 20
+        static let textX: CGFloat = 66
+        static let lineColour = Color(hex: 0xFFFFFF, opacity: 0.14)
+        static let lineMarginY: CGFloat = 6
+        static let lineMarginX: CGFloat = 12
+        static let opensFrom: CGFloat = 0.6
+        static let openResponse: Double = 0.3
+        static let openDamping: Double = 0.82
+        static let closeTime: Double = 0.16
     }
 }
 

@@ -148,4 +148,22 @@ struct ServerCall: Equatable, Sendable {
                           query: [URLQueryItem(name: "select", value: "name,data,number"), URLQueryItem(name: "name", value: "in.(\(list))")],
                           isSignedIn: true)
     }
+
+    // MARK: The queue (0.59.0, `Server/queue.sql`)
+
+    static let queue = queue(selecting: "device,started,version,data,place")
+    /// Whether it is newer than the one here, without its songs.
+    static let queueAge = queue(selecting: "device,started")
+
+    private static func queue(selecting columns: String) -> ServerCall {
+        ServerCall(method: "GET", path: "rest/v1/queues", query: [URLQueryItem(name: "select", value: columns)], isSignedIn: true)
+    }
+
+    /// `data` nil: the songs are the same, only the place is another.
+    static func saveQueue(device: String, started: Int, version: UUID, data: String?, place: String) -> ServerCall {
+        ServerCall(path: "rest/v1/rpc/save_queue", body: [
+            "device": .text(device), "started": .text(String(started)), "version": .text(version.uuidString.lowercased()),
+            "data": data.map(Value.text) ?? .null, "place": .text(place),
+        ], isSignedIn: true)
+    }
 }

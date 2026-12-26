@@ -30,6 +30,8 @@ final class AppModel {
 
     let metrics: Metrics
     let player: Player
+    /// The same queue on all of the person's devices (0.59.0).
+    let devices: Devices
     let search: SearchModel
     let history: PlayHistory
     let likes = LikedSongs()
@@ -57,6 +59,7 @@ final class AppModel {
     private(set) lazy var keeper = LibraryKeeper(
         backup: Backup(playlists: playlists, likes: likes, collections: collections, history: history, imported: imports.history),
         recents: recents,
+        devices: devices,
         metrics: metrics)
     /// Scene phase from the scene delegate, handed to SwiftUI's `scenePhase` environment
     /// (that environment value only updates by itself under the SwiftUI app lifecycle).
@@ -75,6 +78,8 @@ final class AppModel {
         let history = PlayHistory()
         player.history = history
         LinksAhead.shared.player = player
+        devices = Devices(player: player) { metrics.recordQueueEvent($0) }
+        player.devices = devices
         self.player = player
         self.history = history
         search = SearchModel(catalog: YTMusicSearch(), metrics: metrics)

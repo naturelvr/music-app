@@ -29,7 +29,7 @@ struct DockPlayPauseButton: View {
     private typealias I = HomeValues.PlayPauseIcon
 
     /// Pause icon while playing or about to (same rule as Now Playing).
-    private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.state) }
+    private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.shownState) }
 
     var body: some View {
         let problem = player.problem
@@ -83,10 +83,19 @@ struct NativeMiniPlayer: View {
                               runs: !isCovered && scenePhase == .active)
                     .font(.system(size: M.titleSize, weight: M.titleWeight))
                 if !inline {
-                    Text(player.problem.map(PlaybackStrings.short) ?? player.shownSong?.artist ?? "")
-                        .font(.system(size: M.artistSize, weight: M.artistWeight))
-                        .foregroundStyle(player.problem == nil ? HomeValues.Colours.textSecondary : HomeValues.Colours.textMain)
-                        .lineLimit(1)
+                    HStack(spacing: M.deviceGap) {
+                        // The music is on the laptop (0.59.0).
+                        if let device = player.devices?.shown {
+                            SymbolIcon(name: device.symbol, width: device.kind == .phone ? M.phoneWidth : M.laptopWidth)
+                                .foregroundStyle(AppAccent.color)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(DeviceStrings.playsOn(device.name))
+                        }
+                        Text(player.problem.map(PlaybackStrings.short) ?? player.shownSong?.artist ?? "")
+                            .font(.system(size: M.artistSize, weight: M.artistWeight))
+                            .foregroundStyle(player.problem == nil ? HomeValues.Colours.textSecondary : HomeValues.Colours.textMain)
+                            .lineLimit(1)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

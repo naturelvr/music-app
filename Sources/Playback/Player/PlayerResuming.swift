@@ -117,7 +117,7 @@ extension Player {
         metrics.recordQueueEvent("Debug: \(count) queued link(s) marked expired; cached links cleared")
     }
 
-    private func beginResumeTask() {
+    func beginResumeTask() {
         endResumeTask()
         resumeTaskID = UIApplication.shared.beginBackgroundTask(withName: "Resume playback") { [weak self] in
             DispatchQueue.main.async {
@@ -234,6 +234,7 @@ extension Player {
     // MARK: Lock screen info
 
     func updateNowPlaying() {
+        defer { devices?.changed() }
         guard let nowPlayingCenter else { return }
         let entry = shownEntry
         let artist: String? = switch state {
@@ -245,7 +246,7 @@ extension Player {
         case .paused, .failed: .paused
         case .idle: .stopped
         }
-        let elapsed = player.currentItem == nil ? 0 : shownElapsed
+        let elapsed = player.currentItem == nil && away == nil ? 0 : shownElapsed
         nowPlayingCenter.update(NowPlaying.Snapshot(
             entryID: entry?.id,
             title: entry?.title ?? "",
@@ -255,11 +256,13 @@ extension Player {
             coverSource: entry?.song?.coverSource,
             duration: shownDuration,
             elapsed: elapsed,
-            playing: isSounding,
+            // What another device plays stands here, paused: iOS has no buttons for it (0.59.0).
+            playing: away == nil && isSounding,
             playbackState: playbackState,
             queueIndex: currentIndex,
             queueCount: queue.count,
-            hasNext: hasNext || mixing != nil,
+            hasNext: away == nil && (hasNext || mixing != nil),
+            canGoBack: away == nil && entry != nil,
             hasCurrent: entry != nil
         ))
     }

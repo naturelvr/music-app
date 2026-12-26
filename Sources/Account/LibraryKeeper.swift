@@ -46,14 +46,23 @@ final class LibraryKeeper {
     @ObservationIgnored private var moment = UIBackgroundTaskIdentifier.invalid
     @ObservationIgnored private var settingsWatch: (any NSObjectProtocol)?
     @ObservationIgnored private var isInFront = false
-    @ObservationIgnored private lazy var live = LiveLine(onNews: { [weak self] in self?.schedule(0.2) }, note: { [weak self] in self?.note($0) })
+    @ObservationIgnored private lazy var live = LiveLine(tell: { [weak self] in self?.hear($0) }, note: { [weak self] in self?.note($0) })
+    /// The queue on the other devices goes over the same line (0.59.0).
+    @ObservationIgnored private let devices: Devices
+    @ObservationIgnored private var closing: Task<Void, Never>?
+    @ObservationIgnored private var closingMoment = UIBackgroundTaskIdentifier.invalid
 
     @ObservationIgnored private let lists: LibraryLists
     @ObservationIgnored private let metrics: Metrics
 
-    init(backup: Backup, recents: RecentSearches, metrics: Metrics) {
+    init(backup: Backup, recents: RecentSearches, devices: Devices, metrics: Metrics) {
         lists = LibraryLists(backup: backup, recents: recents)
+        self.devices = devices
         self.metrics = metrics
+        devices.speak = { [weak self] in self?.live.say($0) }
+        devices.isLineOpen = { [weak self] in self?.live.isOpen == true }
+        devices.wakeLine = { [weak self] in self?.live.wake() }
+        devices.onNeed = { [weak self] in self?.listen() }
         load()
         // Settings are written in many places.
         settingsWatch = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -156,7 +165,7 @@ final class LibraryKeeper {
     @discardableResult
     private func pause() -> Task<Result<Void, ServerProblem>, Never>? {
         person += 1
-        live.stop()
+        close()
         timer?.cancel()
         timer = nil
         due = nil
@@ -224,18 +233,67 @@ final class LibraryKeeper {
         guard isOn else { return }
         settingsMayHaveChanged()
         schedule(0.5)
+        // It may have slept.
+        live.wake()
         listen()
     }
 
+    // MARK: The live line
+
+    private func hear(_ event: LiveLine.Event) {
+        if case .news = event { return schedule(0.2) }
+        devices.hear(event)
+    }
+
+    /// While Vela is open, and in the background while music plays here: the other devices show it (0.59.0).
     private func listen() {
-        guard isInFront, isOn, let person = Account.shared.person else { return }
+        guard isOn, let person = Account.shared.person else { return }
+        guard isInFront || devices.needsLine else { return closeSoon() }
+        closing?.cancel()
+        endClosing()
+        devices.begin(as: Account.shared.device)
+        guard !live.isRunning else { return }
         live.start(person: person.id, device: Account.shared.device)
+        devices.lineStarts()
+    }
+
+    private static let staysFor = 20.0
+
+    /// Paused in the background: for a moment another device can still press play here, then iOS lets Vela sleep.
+    private func closeSoon() {
+        guard live.isRunning, closing == nil else { return }
+        closingMoment = UIApplication.shared.beginBackgroundTask(withName: "Devices") { [weak self] in self?.close() }
+        closing = Task {
+            // At once: iOS may give less time.
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { await devices.save() }
+            try? await Task.sleep(for: .seconds(Self.staysFor))
+            guard !Task.isCancelled else { return }
+            await devices.save()
+            if !Task.isCancelled { close() }
+        }
+    }
+
+    private func close() {
+        if live.isRunning {
+            live.stop()
+            devices.lineStops()
+        }
+        closing?.cancel()
+        endClosing()
+    }
+
+    private func endClosing() {
+        closing = nil
+        guard closingMoment != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(closingMoment)
+        closingMoment = .invalid
     }
 
     /// Left: what waits is saved now, iOS gives a moment for it.
     func appMovedToBackground() {
         isInFront = false
-        live.stop()
+        listen()
         guard isOn, !pending.isEmpty || desk.book.hasChanges else { return }
         guard moment == .invalid else { return }
         moment = UIApplication.shared.beginBackgroundTask(withName: "Saving") { [weak self] in self?.endMoment() }
@@ -519,7 +577,7 @@ final class LibraryKeeper {
             problem = .tooBig
         case .signedOut:
             problem = .failed
-            live.stop()
+            close()
             Account.shared.sessionEnded()
         default:
             problem = .failed

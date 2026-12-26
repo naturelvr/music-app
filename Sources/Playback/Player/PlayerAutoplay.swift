@@ -10,6 +10,7 @@ extension Player {
         radioGeneration = UUID()
         radioSeed = nil
         radioStarted = false
+        radioIsAdopted = false
         radioSource = nil
         radioContinuation = nil
         radioBuffer = []
@@ -34,7 +35,7 @@ extension Player {
 
     /// The first radio, or more songs when it was there already.
     func fetchRadio() {
-        guard let seed = radioSeed, radioTask == nil else { return }
+        guard let seed = radioSeed, radioTask == nil, away == nil else { return }
         // Settings > Playback > Autoplay off (0.23.0): no first page and no refills.
         guard PlaybackSettings.autoplay else {
             metrics.recordQueueEvent("Autoplay: off in Settings, no radio for \(seed)")
@@ -62,6 +63,7 @@ extension Player {
                 let (page, source, note) = try await AutoplayMaker.firstRadio(seed, of: song, radio)
                 guard !isOver() else { return false }
                 radioStarted = true
+                radioIsAdopted = false
                 radioSource = source
                 radioContinuation = page.continuation
                 radioFailure = nil
@@ -217,8 +219,12 @@ extension Player {
     /// Not with repeat all (it loops the songs loaded so far). Nothing asked for yet (a list, or the
     /// setting was off): the first radio once few songs are left, from the last song (0.36.0).
     func checkAutoplayRefill() {
-        guard context != nil, PlaybackSettings.autoplay, repeatMode != .all, radioTask == nil else { return }
+        guard context != nil, away == nil, PlaybackSettings.autoplay, repeatMode != .all, radioTask == nil else { return }
         guard radioStarted else {
+            if radioIsAdopted, radioSeed != nil {
+                if upcoming.filter({ $0.source == .autoplay }).count < QueueValues.Engine.autoplayRefillBelow { fetchRadio() }
+                return
+            }
             let own = upcoming.filter { $0.source != .autoplay && !$0.isSkipped }.count
             guard radioSeed == nil, own < QueueValues.Engine.autoplayStartBelow, let last = queue.last else { return }
             startRadio(seed: last.videoID)
@@ -247,7 +253,7 @@ extension Player {
         metrics.recordAutoplay("\(song.artist) skipped twice: \(out.count) more songs taken out")
         // Something has to stay for this Next.
         guard !out.isEmpty, out.count < rest.count else { return }
-        remove(Set(out.map(\.id)))
+        takeOut(Set(out.map(\.id)))
     }
 
     /// Settings > Autoplay or the queue's button changed (0.36.0): off takes the similar songs still
@@ -256,6 +262,8 @@ extension Player {
         let on = PlaybackSettings.autoplay
         guard on != autoplayWasOn else { return }
         autoplayWasOn = on
+        // The device that plays has the same setting.
+        guard away == nil else { return }
         metrics.recordQueueEvent("Autoplay \(on ? "on" : "off")")
         if on {
             if !radioStarted, radioTask == nil {
@@ -276,6 +284,6 @@ extension Player {
         let out = shownUpcoming.filter { $0.source == .autoplay }
         guard !out.isEmpty else { return }
         radioBuffer = out.compactMap(\.song) + radioBuffer
-        remove(Set(out.map(\.id)))
+        takeOut(Set(out.map(\.id)))
     }
 }

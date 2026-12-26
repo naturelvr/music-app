@@ -38,6 +38,8 @@ struct QueueStore: Sendable {
         let shuffle: Bool
         let repeatMode: RepeatMode
         let radio: Radio?
+        /// Since 0.59.0.
+        var start: QueueStart?
     }
 
     struct Position: Codable {
@@ -57,14 +59,15 @@ struct QueueStore: Sendable {
     }
 
     /// The saved queue, or nil with the reason (nil reason = no file yet).
-    func load() -> (saved: Saved?, position: Position?, problem: String?) {
-        guard let data = try? Data(contentsOf: queueURL) else { return (nil, nil, nil) }
+    func load() -> (saved: Saved?, position: Position?, writtenAt: Date?, problem: String?) {
+        guard let data = try? Data(contentsOf: queueURL) else { return (nil, nil, nil, nil) }
         do {
             let saved = try JSONDecoder().decode(Saved.self, from: data)
             let position = (try? Data(contentsOf: positionURL)).flatMap { try? JSONDecoder().decode(Position.self, from: $0) }
-            return (saved, position, nil)
+            let written = (try? positionURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            return (saved, position, written, nil)
         } catch {
-            return (nil, nil, "queue.json could not be read (\(error.localizedDescription)); starting empty")
+            return (nil, nil, nil, "queue.json could not be read (\(error.localizedDescription)); starting empty")
         }
     }
 

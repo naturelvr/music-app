@@ -14,6 +14,8 @@ enum PlaybackProblem: Equatable, Sendable {
     case paused(until: String)
     /// Anything else, a song that took too long included.
     case other
+    /// In the words of the other device that plays (0.59.0).
+    case elsewhere(String)
 
     /// `isNetwork`: a network error in the chain (not YouTube refusing the link).
     static func from(ageRestricted: Bool, unavailable: Bool, isNetwork: Bool) -> PlaybackProblem {

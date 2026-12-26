@@ -57,6 +57,7 @@ struct NowPlayingScreen: View {
     @State private var controlsTouch = 0
     /// A finger on the progress bar: the controls stay for as long as it does (0.39.0).
     @State private var barHeld = false
+    @State private var showsDevices = false
 
     /// Artist, times, progress and lit buttons: one bright colour from the cover (0.35.0).
     private var highlight: CoverHighlight { mixHighlight ?? palette.highlight }
@@ -105,7 +106,7 @@ struct NowPlayingScreen: View {
     /// The blurred cover fills the screen: nobody sees the colours behind it (0.47.0).
     private var isCovered: Bool { softCover != nil && (look != .colour || headerOpen) }
     /// Pause icon while playing or about to (buffering, extracting); play icon otherwise.
-    private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.state) }
+    private var showsPause: Bool { [.playing, .buffering, .resolving].contains(player.shownState) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -145,6 +146,7 @@ struct NowPlayingScreen: View {
             .allowsHitTesting(controlsVisible)
             .simultaneousGesture(TapGesture().onEnded { touchedLyrics() })
             .animation(controlsAnimation, value: controlsVisible)
+            deviceMenu
             if case let .pick(songs, source) = sheets.sheet {
                 DragSheet(
                     frame: CGRect(x: 0, y: MyPlaylistValues.AddSheet.top, width: V.canvasWidth,
@@ -185,6 +187,7 @@ struct NowPlayingScreen: View {
         }
         .onDisappear {
             visible = false
+            showsDevices = false
             stage.close()
             // A picker opened here goes with Now Playing (it must not reappear on the page below).
             if sheets.sheet != nil { sheets.dismissNow() }
@@ -211,8 +214,8 @@ struct NowPlayingScreen: View {
         }
         // Controls hide 4 s after the last touch while lyrics are open, synced and playing.
         .task(id: ControlsTimer(touch: controlsTouch, open: lyricsOpen, playing: isPlaying, synced: lyricsSynced,
-                                held: barHeld)) {
-            guard lyricsOpen, isPlaying, lyricsSynced, !barHeld else {
+                                held: barHeld || showsDevices)) {
+            guard lyricsOpen, isPlaying, lyricsSynced, !barHeld, !showsDevices else {
                 if !controlsShown { controlsShown = true }
                 return
             }
@@ -738,13 +741,7 @@ struct NowPlayingScreen: View {
             .accessibilityAddTraits(lyricsOpen ? .isSelected : [])
             .offset(x: b.lyricsX - b.hitSize / 2, y: y)
 
-            SymbolIcon(name: AppSymbol.device, width: b.outputWidth)
-                .foregroundStyle(V.Colours.bottomIcons)
-                .frame(width: b.hitSize, height: b.hitSize)
-                .overlay { RoutePicker() } // the system's output picker, invisible, takes the tap
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Output device")
-                .accessibilityAddTraits(.isButton)
+            deviceButton
                 .offset(x: b.outputX - b.hitSize / 2, y: y)
 
             Button(action: toggleQueue) {
@@ -758,6 +755,79 @@ struct NowPlayingScreen: View {
     }
 }
 
+// MARK: - Devices (0.59.0)
+
+extension NowPlayingScreen {
+    /// Lit while another device plays. Vela is open only here: Apple's own list, directly.
+    private var deviceButton: some View {
+        let b = V.BottomRow.self
+        let shown = player.devices?.shown
+        return ZStack {
+            SymbolIcon(name: AppSymbol.device, width: b.outputWidth)
+                .foregroundStyle(V.Colours.bottomIcons)
+                .opacity(shown == nil ? 1 : 0)
+            Circle()
+                .fill(highlight.bright.color)
+                .frame(width: b.litSize, height: b.litSize)
+                .overlay {
+                    SymbolIcon(name: shown?.symbol ?? AppSymbol.laptop,
+                               width: shown?.kind == .phone ? V.DeviceMenu.phoneWidth : b.laptopWidth)
+                        .foregroundStyle(highlight.ink.color)
+                }
+                .opacity(shown == nil ? 0 : 1)
+        }
+        .animation(.easeInOut(duration: b.litFade), value: shown)
+        .animation(.easeInOut(duration: V.Motion.highlightFade), value: highlight)
+        .frame(width: b.hitSize, height: b.hitSize)
+        .overlay {
+            if hasDevices {
+                Button(action: openDevices) { Color.clear.contentShape(.rect) }
+                    .buttonStyle(.plain)
+            } else {
+                RoutePicker() // the system's output picker, invisible, takes the tap
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(DeviceStrings.title)
+        .accessibilityValue(shown?.name ?? "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { if hasDevices { openDevices() } }
+    }
+
+    private var hasDevices: Bool {
+        guard let devices = player.devices else { return false }
+        return !devices.others.isEmpty || devices.shown != nil
+    }
+
+    private func openDevices() {
+        // The others load the song, so the music moves without a pause.
+        player.devices?.prepareAll()
+        withAnimation(reduceMotion ? .easeOut(duration: V.DeviceMenu.closeTime)
+                                   : .spring(response: V.DeviceMenu.openResponse, dampingFraction: V.DeviceMenu.openDamping)) { showsDevices = true }
+    }
+
+    private func closeDevices() {
+        withAnimation(.easeOut(duration: V.DeviceMenu.closeTime)) { showsDevices = false }
+    }
+
+    @ViewBuilder
+    private var deviceMenu: some View {
+        if showsDevices, let devices = player.devices {
+            Color.clear
+                .frame(width: V.canvasWidth, height: V.canvasHeight)
+                .contentShape(.rect)
+                .onTapGesture(perform: closeDevices)
+                .transition(.identity)
+                .accessibilityHidden(true)
+            DeviceMenu(devices: devices, onClose: closeDevices)
+                .transition(reduceMotion ? .opacity : .scale(scale: V.DeviceMenu.opensFrom, anchor: .bottom).combined(with: .opacity))
+                .padding(.leading, V.DeviceMenu.left)
+                .padding(.bottom, V.DeviceMenu.bottom)
+                .frame(width: V.canvasWidth, height: V.canvasHeight, alignment: .bottomLeading)
+        }
+    }
+}
+
 /// What can be open inside the player.
 private enum PlayerPanel {
     case lyrics, queue
@@ -767,8 +837,18 @@ private enum PlayerPanel {
 
 /// The system output-device picker with its own icon made invisible; our SVG icon shows through.
 struct RoutePicker: UIViewRepresentable {
+    var onOpen: () -> Void = {}
+
+    final class Watcher: NSObject, AVRoutePickerViewDelegate {
+        var onOpen: () -> Void = {}
+        func routePickerViewWillBeginPresentingRoutes(_ routePickerView: AVRoutePickerView) { onOpen() }
+    }
+
+    func makeCoordinator() -> Watcher { Watcher() }
+
     func makeUIView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()
+        view.delegate = context.coordinator
         view.tintColor = .clear
         view.activeTintColor = .clear
         view.prioritizesVideoDevices = false
@@ -776,5 +856,5 @@ struct RoutePicker: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: AVRoutePickerView, context: Context) {}
+    func updateUIView(_ view: AVRoutePickerView, context: Context) { context.coordinator.onOpen = onOpen }
 }

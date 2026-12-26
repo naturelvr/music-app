@@ -34,9 +34,10 @@ extension Player {
     /// first-sound rule skips it so it isn't counted twice. Other callers keep the first-sound rule.
     func playSingle(_ song: Song, context name: String, query: String? = nil, recordAtTap: Bool = false) {
         let entry = QueueEntry(videoID: song.videoID, song: song, query: query, position: nil, source: .list)
-        replaceQueue(with: [entry], startAt: 0, context: QueueContext(kind: .single, name: name))
-        startRadio(seed: song.videoID)
-        if recordAtTap, let entry = queue.first, let song = entry.song {
+        replaceQueue(with: [entry], startAt: 0, context: QueueContext(kind: .single, name: name), seed: song.videoID)
+        fetchRadio()
+        // Another device plays it, and notes it.
+        if recordAtTap, away == nil, let entry = queue.first, let song = entry.song {
             historyRecordedEntry = entry.id
             if let history {
                 history.record(song)
@@ -51,10 +52,10 @@ extension Player {
     /// Debug: play one bare video ID.
     func play(videoID: String) {
         let id = videoID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !id.isEmpty else { return }
+        guard !id.isEmpty, away == nil else { return }
         replaceQueue(with: [QueueEntry(videoID: id, song: nil, query: nil, position: nil)], startAt: 0,
-                     context: QueueContext(kind: .single, name: QueueContext.debug))
-        startRadio(seed: id)
+                     context: QueueContext(kind: .single, name: QueueContext.debug), seed: id)
+        fetchRadio()
     }
 
     /// Shuffle on: everything except the current song gets a random order once (Fisher-Yates, Swift's
@@ -63,6 +64,7 @@ extension Player {
     /// in it, with the user-added songs still to play right after it (`QueueOrdering`, 0.14.0).
     func toggleShuffle() {
         shuffle.toggle()
+        if devices?.passes(.shuffle) == true { return }
         if let current = currentIndex, queue.count > 1 {
             let currentID = queue[current].id
             let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
@@ -91,6 +93,7 @@ extension Player {
     /// prepared); repeat all wraps to the start and stops autoplay refills.
     func cycleRepeat() {
         repeatMode = repeatMode.next
+        if devices?.passes(.repeats) == true { return }
         metrics.recordQueueEvent("Repeat \(repeatMode.rawValue)")
         // A repeated list is only the list.
         if repeatMode == .all, context?.kind == .list { withdrawAutoplay() }
@@ -106,6 +109,7 @@ extension Player {
     }
 
     func retry() {
+        if devices?.passes(.retry) == true { return }
         guard let index = currentIndex, retryEnabled(at: Date()) else { return }
         if backoff.isActive() {
             guard backoff.manualRetryAvailable else { return }
@@ -123,7 +127,7 @@ extension Player {
     }
 
     func updateLoadingSign() {
-        guard state == .resolving || state == .buffering else {
+        guard shownState == .resolving || shownState == .buffering else {
             loadingSignTask?.cancel()
             loadingSignTask = nil
             if showsLoading { showsLoading = false }
@@ -138,6 +142,10 @@ extension Player {
     }
 
     func togglePause() {
+        if let away {
+            _ = devices?.passes(away.isPlaying ? .pause : .play)
+            return showAway(position: away.second, isPlaying: !away.isPlaying)
+        }
         switch state {
         case .playing, .buffering:
             player.pause()
@@ -153,6 +161,7 @@ extension Player {
 
     /// The next song in play order (also with repeat one: only a natural end repeats).
     func next() {
+        if devices?.passes(.next) == true { return }
         if mixing != nil {
             // The next song is the one that is coming in: it goes on alone.
             metrics.recordQueueEvent("DJ: Next during the mix")
@@ -185,6 +194,7 @@ extension Player {
 
     /// Where the shown song is.
     var shownElapsed: Double {
+        if let away { return away.second }
         guard mixing != nil, let seconds = tail?.player.currentTime().seconds else { return elapsedSeconds }
         return seconds.isFinite ? max(seconds, 0) : 0
     }
@@ -192,8 +202,13 @@ extension Player {
     /// For the progress bar (0.39.0): a song that continues somewhere shows that place from the start, not
     /// 0:00 until the player has got there.
     var shownSeconds: Double {
-        guard !isSounding, let id = currentEntry?.id,
-              let place = resumeAt[id] ?? (continueAt?.entryID == id ? continueAt?.position : nil) else { return shownElapsed }
+        away == nil && !isSounding ? currentSeconds : shownElapsed
+    }
+
+    /// Where the current song is, or goes on as soon as it is loaded.
+    var currentSeconds: Double {
+        guard state != .playing, let id = currentEntry?.id,
+              let place = resumeAt[id] ?? (continueAt?.entryID == id ? continueAt?.position : nil) else { return elapsedSeconds }
         return max(elapsedSeconds, place.seconds)
     }
 
@@ -201,6 +216,7 @@ extension Player {
     /// that really played (history), otherwise the song before in the order. Without internet to one
     /// that is on the phone.
     func previous() {
+        if devices?.passes(.previous) == true { return }
         if goBack(to: 0) { return }
         guard let index = currentIndex else { return }
         if elapsedSeconds > QueueValues.Engine.previousRestartAfter {
@@ -229,6 +245,12 @@ extension Player {
     /// Seeks within the real length (never into AVPlayer's doubled part).
     @discardableResult
     func seek(to seconds: Double) -> Bool {
+        if let away {
+            let target = away.length > 0 ? min(max(seconds, 0), away.length) : max(seconds, 0)
+            _ = devices?.passes(.seek, seconds: target)
+            showAway(position: target, isPlaying: away.isPlaying)
+            return true
+        }
         guard player.currentItem != nil else {
             // Restored after launch and not loaded yet: remember where to start.
             guard restoredPosition != nil, let entry = currentEntry else { return false }
@@ -270,6 +292,11 @@ extension Player {
     // MARK: Remote commands
 
     func remotePlay() -> Bool {
+        // The music comes to this iPhone (0.59.0).
+        devices?.fetch() == true || playAgain()
+    }
+
+    func playAgain() -> Bool {
         switch state {
         case .paused:
             togglePause()

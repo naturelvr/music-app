@@ -48,6 +48,9 @@ enum AppSymbol {
     // The account (0.54.0).
     static let show = "eye"
     static let hide = "eye.slash"
+    // The devices (0.59.0).
+    static let phone = "iphone"
+    static let laptop = "laptopcomputer"
 }
 
 /// A system icon whose DRAWN part is exactly `width` wide and sits in the middle of the view

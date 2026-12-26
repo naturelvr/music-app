@@ -25,7 +25,7 @@ final class SongPreview {
         stop()
         videoID = song.videoID
         isLoading = true
-        if queue.state == .playing || queue.state == .buffering {
+        if queue.shownState == .playing || queue.shownState == .buffering {
             queue.togglePause()
             pausedQueue = true
         }
@@ -60,7 +60,7 @@ final class SongPreview {
     /// The sheet closes: the song from before goes on.
     func close() {
         stop()
-        if pausedQueue, queue.state == .paused { queue.togglePause() }
+        if pausedQueue, queue.shownState == .paused { queue.togglePause() }
         pausedQueue = false
     }
 

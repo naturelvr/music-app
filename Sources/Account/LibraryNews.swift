@@ -30,9 +30,11 @@ enum LibraryParcel {
         return (small ?? contents).base64EncodedString()
     }
 
-    static func unpack(_ part: ServerPart) -> Data? {
-        guard let data = Data(base64Encoded: part.data) else { return nil }
-        if isPicture(part.name) { return data }
+    static func unpack(_ part: ServerPart) -> Data? { unpack(part.name, part.data) }
+
+    static func unpack(_ name: String, _ text: String) -> Data? {
+        guard let data = Data(base64Encoded: text) else { return nil }
+        if isPicture(name) { return data }
         return (try? (data as NSData).decompressed(using: .zlib) as Data) ?? data
     }
 }

@@ -14,6 +14,8 @@ enum PlaybackStrings {
         case .ageRestricted: String(localized: "playback.short.age", defaultValue: "Age-restricted")
         case .paused: String(localized: "playback.short.paused", defaultValue: "Paused by YouTube")
         case .other: String(localized: "playback.short.other", defaultValue: "Couldn’t play")
+        case let .elsewhere(text):
+            short([.connection, .offline, .unavailable, .ageRestricted].first { sentence($0) == text } ?? .other)
         }
     }
 
@@ -32,6 +34,7 @@ enum PlaybackStrings {
             String(format: String(localized: "playback.paused", defaultValue: "YouTube paused playback until %@."), until)
         case .other:
             String(localized: "playback.other", defaultValue: "This song didn’t load. Try again.")
+        case let .elsewhere(text): text
         }
     }
 }

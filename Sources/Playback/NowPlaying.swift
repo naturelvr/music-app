@@ -24,6 +24,8 @@ final class NowPlaying {
         let queueIndex: Int?
         let queueCount: Int
         let hasNext: Bool
+        /// To the song before, or to another place in this one.
+        let canGoBack: Bool
         let hasCurrent: Bool
     }
 
@@ -67,8 +69,8 @@ final class NowPlaying {
         last = snapshot
         lastAt = .now
         commands.nextTrackCommand.isEnabled = snapshot.hasNext
-        commands.previousTrackCommand.isEnabled = snapshot.hasCurrent
-        commands.changePlaybackPositionCommand.isEnabled = snapshot.hasCurrent && snapshot.duration != nil
+        commands.previousTrackCommand.isEnabled = snapshot.canGoBack
+        commands.changePlaybackPositionCommand.isEnabled = snapshot.canGoBack && snapshot.duration != nil
 
         guard snapshot.hasCurrent else {
             artworkTask?.cancel()
