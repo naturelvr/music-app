@@ -174,7 +174,11 @@ Item {
         HoverHandler { id: cardHover }
         MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: card.clicked() }
     }
-    // Import music and Open a backup stand here too as soon as they are built (LINUX.md, parts 2 and 3).
+    // Open a backup stands here too as soon as it is built (LINUX.md, part 3).
+    /// How the import goes on; "": nothing is being imported.
+    property string importing: ""
+    Connections { target: vela; function onMessage(m) { if (m.type === "import") root.importing = m.status } }
+    readonly property bool hasMusic: importing !== "" || Mine.lists.length > 0 || Mine.likeCount > 0
     Column {
         visible: root.page === "music"
         x: (parent.width - 370) / 2
@@ -184,6 +188,8 @@ Item {
         Gap { height: 8 }
         Line { text: "You can also do this later." }
         Gap { height: 30 }
+        Card { icon: "incoming"; title: "Import music"; line: root.importing || (root.hasMusic ? "Added to your Library" : "Spotify, Apple Music, YouTube Music"); onClicked: Pop.importAsked() }
+        Gap { height: 12 }
         Card {
             icon: "artist"
             title: "Pick a few artists"
@@ -191,7 +197,7 @@ Item {
             onClicked: root.openArtists()
         }
         Gap { height: 50 }
-        SignIn.Wide { text: root.picked ? "Done" : "Start with an empty library"; isGrey: !root.picked; onClicked: vela.account("started") }
+        SignIn.Wide { text: isGrey ? "Start with an empty library" : "Done"; isGrey: !root.picked && !root.hasMusic; onClicked: vela.account("started") }
     }
 
     // MARK: The artists

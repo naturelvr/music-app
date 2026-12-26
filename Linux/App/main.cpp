@@ -2,6 +2,8 @@
 #include "Window.h"
 
 #include <QBuffer>
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QFile>
 #include <QFontDatabase>
 #include <QGuiApplication>
@@ -15,6 +17,7 @@
 #include <QScreen>
 #include <QSocketNotifier>
 #include <QStandardPaths>
+#include <QUrl>
 #include <cstdlib>
 #include <cstring>
 
@@ -104,6 +107,20 @@ VelaHost Vela::host()
         return jpeg.size();
     };
     return host;
+}
+
+QStringList Vela::dropped(const QByteArray &key) const
+{
+    QByteArray name = key;
+    // Some programs send the letter that ends a text along.
+    while (name.endsWith('\0')) name.chop(1);
+    QDBusMessage call = QDBusMessage::createMethodCall("org.freedesktop.portal.Documents", "/org/freedesktop/portal/documents", "org.freedesktop.portal.FileTransfer", "RetrieveFiles");
+    call << QString::fromUtf8(name) << QVariantMap();
+    const QDBusMessage answer = QDBusConnection::sessionBus().call(call, QDBus::Block, 3000);
+    if (answer.type() == QDBusMessage::ErrorMessage) qWarning("dropped files: %s", qPrintable(answer.errorMessage()));
+    QStringList files;
+    for (const QString &path : answer.type() == QDBusMessage::ReplyMessage ? answer.arguments().value(0).toStringList() : QStringList()) files << QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+    return files;
 }
 
 /// Apple's font from the folder on this laptop, else Inter, else the desktop's own.

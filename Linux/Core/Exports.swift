@@ -2,7 +2,7 @@ import CVela
 import Foundation
 
 // The functions of `VelaCore.h`. `vela_start` comes first and from the main thread, so nothing races for `engine`.
-nonisolated(unsafe) private var vela: (engine: Engine, desk: Desk, pages: Pages, account: Account, home: Home, library: Library, book: SongBook, host: Host, first: FirstStart)?
+nonisolated(unsafe) private var vela: (engine: Engine, desk: Desk, pages: Pages, account: Account, home: Home, library: Library, book: SongBook, host: Host, first: FirstStart, imports: ImportDesk)?
 
 private func tell(_ input: Engine.Input) { vela?.engine.inputs.yield(input) }
 
@@ -26,13 +26,15 @@ public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar
     let pages = Pages(host: host, book: book, library: library, home: home)
     let account = Account(host: host, library: library, home: home, folder: folder)
     let desk = Desk(host: host, book: book, folder: folder)
-    vela = (engine, desk, pages, account, home, library, book, host, FirstStart(host: host, book: book, library: library, home: home))
+    let imports = ImportDesk(host: host, library: library, folder: folder)
+    vela = (engine, desk, pages, account, home, library, book, host, FirstStart(host: host, book: book, library: library, home: home), imports)
     Task.detached { await engine.run() }
     onMain { desk, _ in desk.start() }
     Task { @MainActor in
         library.onChange = { names in
             pages.libraryChanged()
             account.changed(names)
+            if names.contains(where: { LibraryKind.of($0) == .imported }) { imports.tellNow() }
             if names.contains(LibraryKind.searches.rawValue), let searches = library.contents.searches { desk.take(searches) }
             if names.contains(LibraryKind.settings.rawValue), let settings = library.contents.settings { tell(.synced(Kept.Values(settings))) }
         }
@@ -42,8 +44,10 @@ public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar
         account.onLeave = {
             tell(.leave)
             desk.clear()
+            imports.removeAll()
         }
         await account.start()
+        if Account.shared.person != nil { imports.start() } else { imports.removeAll() }
         // Nobody signed in: nothing of the last person stays.
         tell(Account.shared.person != nil || !ServerDetails.areHere ? .comeBack : .leave)
     }
@@ -52,6 +56,7 @@ public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar
 @_cdecl("vela_stop")
 public func stop() {
     guard let vela else { return }
+    MainActor.assumeIsolated { vela.imports.close() }
     let isDone = DispatchSemaphore(value: 0)
     // The main thread waits here, so nothing in this may need it.
     Task.detached {
@@ -103,6 +108,22 @@ public func account(_ action: UnsafePointer<CChar>, _ first: UnsafePointer<CChar
     guard let vela else { return }
     let action = String(cString: action), first = String(cString: first), second = String(cString: second)
     Task { @MainActor in if !vela.first.act(action, first, second) { vela.account.act(action, first, second) } }
+}
+
+@_cdecl("vela_import")
+public func `import`(_ action: UnsafePointer<CChar>, _ first: UnsafePointer<CChar>, _ second: UnsafePointer<CChar>) {
+    guard let vela else { return }
+    let action = String(cString: action), first = String(cString: first), second = String(cString: second)
+    switch action {
+    case "listen": tell(.listen(first))
+    case "listeningOver": tell(.listeningOver)
+    default: Task { @MainActor in vela.imports.act(action, first, second) }
+    }
+}
+
+@_cdecl("vela_covers")
+public func covers(_ address: UnsafePointer<CChar>, _ points: Double) -> UnsafeMutablePointer<CChar>? {
+    strdup((vela?.book.covers(String(cString: address), width: points) ?? []).joined(separator: "\n"))
 }
 
 @_cdecl("vela_home_again")

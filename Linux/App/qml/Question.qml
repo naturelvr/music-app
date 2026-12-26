@@ -7,14 +7,16 @@ Item {
     property string title
     property string text
     property string yes
+    property string no: "Cancel"
     property var run: null
     readonly property bool isOpen: visible
     visible: false
-    function ask(title, text, yes, run) {
+    function ask(title, text, yes, run, no) {
         root.title = title
         root.text = text
         root.yes = yes
         root.run = run
+        root.no = no ?? "Cancel"
         visible = true
     }
     function close() { visible = false }
@@ -57,7 +59,7 @@ Item {
                     HoverHandler { id: over }
                     MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: answer.clicked() }
                 }
-                Answer { text: "Cancel"; onClicked: root.close() }
+                Answer { text: root.no; onClicked: root.close() }
                 Answer {
                     text: root.yes
                     ink: "#ff453a"

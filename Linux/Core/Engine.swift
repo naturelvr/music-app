@@ -24,6 +24,8 @@ actor Engine {
         /// Chosen on another device.
         case synced(Kept.Values)
         case sound(Sound.Event)
+        /// A version of a song that isn't sure (Import); the same again: stops it. And its window closed.
+        case listen(String), listeningOver, listeningSound(Sound.Event)
         /// Signed out: nothing of the person's music stays.
         case leave
         /// On the live line under this name; the line broke; who else is there; what they say.
@@ -80,6 +82,7 @@ actor Engine {
         act(on: input)
         wake(input)
         claim(input, wasPlaying)
+        if isPlaying, !wasPlaying { queueStarted() }
     }
 
     func act(on input: Input) {
@@ -121,6 +124,9 @@ actor Engine {
             sendSettings()
         case let .synced(values): take(values)
         case let .sound(event): heard(event)
+        case let .listen(id): listen(to: id)
+        case .listeningOver: listeningOver()
+        case let .listeningSound(event): heardListening(event)
         case .leave: leave()
         case let .joined(me): joined(as: me)
         case .lineBroken: lineBroke()
@@ -582,6 +588,7 @@ actor Engine {
 
     var position: Double = 0
     var length: Double = 0
+    var listening = Listening()
     var isPlaying = false { didSet { if oldValue, !isPlaying { pausedAt = .now } } }
     var pausedAt = ContinuousClock.now
     var isLoading = false
@@ -734,8 +741,11 @@ actor Engine {
         applyVolume()
     }
 
+    var heardVolume: Double { isMuted ? 0 : volume * rest.level }
+
     func applyVolume() {
-        sound?.setVolume(isMuted ? 0 : volume * rest.level)
+        sound?.setVolume(heardVolume)
+        listening.sound?.setVolume(heardVolume)
         host.send(["type": "volume", "level": volume, "muted": isMuted])
     }
 

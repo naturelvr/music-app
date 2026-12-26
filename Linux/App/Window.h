@@ -59,6 +59,21 @@ public:
     {
         vela_change(action.toUtf8().constData(), id.toUtf8().constData(), first.toUtf8().constData(), second.toUtf8().constData(), third.toUtf8().constData());
     }
+    /// Not "import": QML then takes the next number in a file for a version.
+    Q_INVOKABLE void importing(const QString &action, const QString &first = {}, const QString &second = {})
+    {
+        vela_import(action.toUtf8().constData(), first.toUtf8().constData(), second.toUtf8().constData());
+    }
+    Q_INVOKABLE QStringList covers(const QString &address, double points) const
+    {
+        if (address.isEmpty()) return {};
+        char *lines = vela_covers(address.toUtf8().constData(), points);
+        const QStringList all = QString::fromUtf8(lines).split(u'\n', Qt::SkipEmptyParts);
+        free(lines);
+        return all;
+    }
+    /// The files behind the key that the desktop hands over when files are dropped on an installed Vela, which can't see them itself.
+    Q_INVOKABLE QStringList dropped(const QByteArray &key) const;
     Q_INVOKABLE void homeAgain() { vela_home_again(); }
     Q_INVOKABLE void copyLink(const QString &kind, const QString &id) { vela_copy_link(kind.toUtf8().constData(), id.toUtf8().constData()); }
     Q_INVOKABLE void copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }

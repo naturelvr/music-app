@@ -106,6 +106,16 @@ int64_t laptop_unpack(const uint8_t *bytes, int64_t count, uint8_t **out)
     return (int64_t)size;
 }
 
+int64_t laptop_inflate(const uint8_t *bytes, int64_t count, uint8_t *out, int64_t size)
+{
+    if (count > UINT32_MAX || size > UINT32_MAX) return -1;
+    z_stream stream = {.next_in = (Bytef *)bytes, .avail_in = (uInt)count, .next_out = out, .avail_out = (uInt)size};
+    if (inflateInit2(&stream, -MAX_WBITS) != Z_OK) return -1;
+    const int state = inflate(&stream, Z_FINISH);
+    inflateEnd(&stream);
+    return state == Z_STREAM_END ? size - stream.avail_out : -1;
+}
+
 int64_t laptop_pack(const uint8_t *bytes, int64_t count, uint8_t **out)
 {
     z_stream stream = {.next_in = (Bytef *)bytes, .avail_in = (uInt)count};

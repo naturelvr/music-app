@@ -18,9 +18,16 @@ actor Shelf {
         var history: [PlayHistory.Entry] = []
         var searches: [RecentSearch]?
         var settings: SyncValue?
+        /// The plays from other services: how many count, and from when to when.
+        var imported: [ImportService: ImportedLine] = [:]
         fileprivate var plays: [String: String] = [:]
         /// Every play, one a line.
         var playLines: String { plays.sorted { $0.key < $1.key }.map(\.value).joined() }
+    }
+
+    struct ImportedLine: Sendable {
+        let plays: Int
+        let span: ClosedRange<Date>?
     }
 
     struct News: Sendable {
@@ -50,6 +57,8 @@ actor Shelf {
         /// The library's number when everything was fetched last.
         var number: Int?
         var parts: [String: Part] = [:]
+        /// Nil: a copy from before imported plays were fetched too.
+        var hasImported: Bool?
     }
 
     /// Part 3's copy, only for looking at.
@@ -124,7 +133,7 @@ actor Shelf {
             files[name] = here
             book.parts[name] = SyncBook.Part(number: part.number, base: here.base?.data, mine: here.mine?.data, isChanged: part.isChanged)
         }
-        if !isWhole { index.number = nil }
+        if !isWhole || index.hasImported != true { index.number = nil }
         for name in book.parts.keys { read(name) }
         sort()
         if index.syncs { copyIfDue() }
@@ -257,7 +266,10 @@ actor Shelf {
             }
         case .settings: contents.settings = SyncValue(data)
         case .searches: contents.searches = value([RecentSearch].self)
-        case .imported, nil: break
+        case .imported:
+            guard let service = ImportService.allCases.first(where: { LibraryParts.imported($0.rawValue) == name }) else { break }
+            contents.imported[service] = value(ImportedPlays.self).map { ImportedLine(plays: $0.counted, span: $0.span) }
+        case nil: break
         }
     }
 
@@ -296,14 +308,80 @@ actor Shelf {
         put(name, Data((text + line + "\n").utf8))
     }
 
+    // MARK: Import
+
+    /// Adds what is missing, by the iPhone's rules: a playlist with the same name only gets the songs it lacks, each after the song
+    /// before it. Gives the playlists' IDs.
+    func addImported(_ lists: [ImportedList], at date: Date) -> [UUID?] {
+        guard index.syncs else { return lists.map(\.playlistID) }
+        let names = contents.playlists.map(\.name)
+        var used: Set<UUID> = []
+        return lists.enumerated().map { place, list in
+            guard !list.songs.isEmpty else { return list.playlistID }
+            let name = PlaylistNaming.finalName(typed: list.name, existing: names)
+            let known = contents.playlists.first { $0.id == list.playlistID } ?? contents.playlists.first { $0.name == name && !used.contains($0.id) }
+            let now = SyncValue.number(date.timeIntervalSinceReferenceDate)
+            let songs = PlaylistEditing.deduplicated(list.songs, key: \.videoID).compactMap { song in
+                SyncValue(of: song).map { (id: song.videoID, item: SyncValue.object(["song": $0, "addedAt": now])) }
+            }
+            // The first of the file stands on top in Library, which shows the newest first.
+            let id = known?.id ?? UUID(), made = date.addingTimeInterval(Double(place) * -0.001)
+            edit(LibraryParts.playlist(id)) { old in
+                guard var playlist = old else {
+                    return .object(["id": .text(id.uuidString), "name": .text(name), "createdAt": .number(made.timeIntervalSinceReferenceDate),
+                                    "songs": .list(songs.map(\.item))])
+                }
+                let there = (playlist["songs"]?.list ?? []).map { (id: $0["song"]?["videoID"]?.text ?? "", item: $0) }
+                let byID = Dictionary((there + songs).map { ($0.id, $0.item) }) { first, _ in first }
+                let order = songs.map(\.id), merged = ImportJob.merged(order, order: order, into: there.map(\.id))
+                if merged.count > there.count { playlist["songs"] = .list(merged.compactMap { byID[$0] }) }
+                return playlist
+            }
+            used.insert(id)
+            return id
+        }
+    }
+
+    /// The missing ones, in their order. Without a date they come under the likes that are here, or, `besideOthers`, after the song
+    /// before them in `songs`.
+    func likeImported(_ songs: [(song: Song, likedAt: Date?)], besideOthers: Bool, now: Date) {
+        let dates = Dictionary(contents.liked.map { ($0.videoID, $0.likedAt) }) { first, _ in first }
+        var last = min(contents.liked.last?.likedAt ?? now, now)
+        var fresh: [(date: Date, item: SyncValue)] = []
+        for (song, likedAt) in songs {
+            if let known = dates[song.videoID] {
+                if besideOthers { last = known }
+                continue
+            }
+            let date = min(likedAt ?? last.addingTimeInterval(-0.001), now)
+            if likedAt == nil { last = date }
+            fresh.append((date, Library.liked(song, at: date)))
+        }
+        guard !fresh.isEmpty else { return }
+        edit(LibraryKind.liked.rawValue) { old in
+            let all = (old?.list ?? []).map { (date: Date(timeIntervalSinceReferenceDate: $0["likedAt"]?.double ?? 0), item: $0) } + fresh
+            return .list(all.enumerated().sorted { ($1.element.date, $0.offset) < ($0.element.date, $1.offset) }.map(\.element.item))
+        }
+    }
+
+    /// Importing twice changes nothing.
+    func addPlays(_ plays: ImportedPlays, from service: ImportService) {
+        let name = LibraryParts.imported(service.rawValue), old = book[name]
+        let before = old.flatMap { try? JSONDecoder().decode(ImportedPlays.self, from: $0) }
+        guard old == nil || before != nil else { return Log.write("library: \(name) can't be changed") }
+        var history = ImportedHistory()
+        if let before { history.add(before, from: service) }
+        guard history.add(plays, from: service) > 0, let all = history[service] else { return }
+        put(name, try? JSONEncoder().encode(all))
+    }
+
     // MARK: The server
 
-    /// Imported plays aren't shown on the laptop and never change here.
     private static func isUsed(_ name: String, _ syncs: Bool) -> Bool {
         switch LibraryKind.of(name) {
         case .profile, .liked, .collections, .playlists, .history, .plays: true
-        case .settings, .searches: syncs
-        case .imported, nil: false
+        case .settings, .searches, .imported: syncs
+        case nil: false
         }
     }
 
@@ -434,6 +512,7 @@ actor Shelf {
                 take(server, came)
                 // A part that didn't come is asked for the next time.
                 index.number = came.count == wanted.count ? head.number : nil
+                index.hasImported = head.syncs
                 store([])
                 Log.write("library: \(came.count) of \(wanted.count) parts came")
             }

@@ -50,6 +50,14 @@ void vela_account(const char *action, const char *first, const char *second);
 /// song `id` in it or "", its name; the message "made" follows. "put": playlist `id`, "true" or "false", song. "order": the songs it
 /// was opened with and those that stay, one a line. "details": name, description, the address of a new photo or "". "delete".
 void vela_change(const char *action, const char *id, const char *first, const char *second, const char *third);
+/// Import music. "look": asks for the message "import", which also comes by itself. "link" (the address), "leaveLink" (its page is
+/// left), "files" (their addresses, one a line): "importGo" follows with the page to open, or what went wrong in "import". What is in
+/// the file: "list" (a playlist's place, or "all"), "liked", "plays" switch it on or off, "startFile". "job" (id): this import's page
+/// is open, the message "importJob" comes; for it "add", "pick" (the song's place, a version or ""), "remove". "removeHistory"
+/// (service). "listen" (a version), "listeningOver": the message "listening".
+void vela_import(const char *action, const char *first, const char *second);
+/// Where a cover of an import can be fetched as wide as `points`, best first, one a line. Freed with `free`.
+char *vela_covers(const char *address, double points);
 /// "Try again" on Home.
 void vela_home_again(void);
 /// Asks for the message "copy" with the address.

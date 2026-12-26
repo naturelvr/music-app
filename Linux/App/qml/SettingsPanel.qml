@@ -17,6 +17,8 @@ Item {
             { icon: "keys", name: "Shortcuts", text: "The keys that work in Vela.", rows: "Play / Pause Space Forward 5 seconds Right Back 5 seconds Left Close a menu or the big player Esc" }] },
         { name: "Interface", pages: [
             { icon: "look", name: "Appearance", text: "How Vela looks.", rows: "Accent colour The Play button, the playing song and switches." }] },
+        ...Mine.canChange ? [{ name: "Library", pages: [
+            { icon: "incoming", name: "Import music", text: "", rows: "Spotify Apple Music YouTube Music Playlist by link Choose a file Get your file Imported history" }] }] : [],
         { name: "Application", pages: [
             { icon: "storage", name: "Cache & Storage", text: "What Vela keeps on this laptop.", rows: "Covers and lyrics Fetched again when needed." },
             { icon: "info", name: "About", text: "Vela for Linux", rows: "Version" }] }]
@@ -33,8 +35,14 @@ Item {
     function open(page) {
         chosen = page ?? (Mine.isIn ? "Account" : "Playback")
         field.text = ""
+        imports.item?.toStart()
         isOpen = true
         vela.storage(false)
+    }
+    /// The page that is open already begins again.
+    function choose(page) {
+        if (chosen === page) imports.item?.toStart()
+        chosen = page
     }
     function close() {
         isOpen = false
@@ -107,12 +115,12 @@ Item {
                             height: 33
                             Accessible.role: Accessible.PageTab
                             Accessible.name: modelData.name
-                            Accessible.onPressAction: root.chosen = modelData.name
+                            Accessible.onPressAction: root.choose(modelData.name)
                             Rectangle { width: 220; height: 32; radius: 8; color: place.isChosen ? "#1b1b1b" : hover.hovered ? "#141414" : "transparent" }
                             PageIcon { x: 9; y: 8; name: place.modelData.icon; size: 16; colour: place.isChosen ? "white" : "#9a9a9a" }
                             PageText { x: 36; height: 32; text: place.modelData.name; size: 13; weight: 500; color: place.isChosen ? "white" : "#d0d0d0" }
                             HoverHandler { id: hover }
-                            MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: root.chosen = place.modelData.name }
+                            MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: root.choose(place.modelData.name) }
                         }
                     }
                 }
@@ -129,8 +137,26 @@ Item {
             height: parent.height - 16
             radius: 14
             color: "#1b1b1b"
-            PageText { x: 20; y: 19; height: 24; text: root.page?.name ?? ""; size: 18; weight: 600 }
-            PageText { x: 20; y: 45; height: 18; text: root.page?.text ?? ""; size: 13; color: "#8a8a8a" }
+            /// Pages with pages of their own bring their heading along.
+            readonly property var own: imports.item
+            readonly property real textAt: own?.canGoBack ? 60 : 20
+            Rectangle {
+                x: 20
+                y: 17
+                width: 28
+                height: 28
+                radius: 8
+                color: backHover.hovered ? "#383838" : "#2b2b2b"
+                visible: side.own?.canGoBack ?? false
+                Accessible.role: Accessible.Button
+                Accessible.name: "Back"
+                Accessible.onPressAction: side.own.goBack()
+                Icon { name: "back"; size: 8; ratio: 0.563; anchors.centerIn: parent }
+                HoverHandler { id: backHover }
+                MouseArea { cursorShape: Qt.PointingHandCursor; anchors.fill: parent; onClicked: side.own.goBack() }
+            }
+            PageText { x: side.textAt; y: 19; width: parent.width - x - 60; height: 24; elide: Text.ElideRight; text: side.own?.title ?? root.page?.name ?? ""; size: 18; weight: 600 }
+            PageText { x: side.textAt; y: 45; width: parent.width - x - 60; height: 18; elide: Text.ElideRight; text: side.own?.line ?? root.page?.text ?? ""; size: 13; color: "#8a8a8a" }
             Item {
                 x: parent.width - 38
                 y: 26
@@ -147,7 +173,15 @@ Item {
                 x: 20
                 y: 82
                 width: parent.width - 40
-                sourceComponent: ({ "Account": account, "Playback": playback, "Shortcuts": shortcuts, "Appearance": appearance, "Cache & Storage": storage, "About": about })[root.chosen]
+                sourceComponent: ({ "Account": account, "Playback": playback, "Shortcuts": shortcuts, "Appearance": appearance, "Cache & Storage": storage, "About": about })[root.chosen] ?? null
+            }
+            Loader {
+                id: imports
+                y: 74
+                width: parent.width
+                height: parent.height - 74
+                active: root.chosen === "Import music"
+                source: "ImportPages.qml"
             }
         }
     }

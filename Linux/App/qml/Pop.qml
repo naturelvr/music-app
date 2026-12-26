@@ -17,6 +17,12 @@ QtObject {
     signal deleted(string id)
     /// Name a new playlist in the library. `song`: goes into it, or "".
     signal named(string song)
+    /// Asks before something that can't be taken back. `run`: what "yes" does.
+    signal asks(string title, string text, string yes, string no, var run)
+    /// "Which one is it?" for a row of an import.
+    signal whichAsked(var row)
+    /// Settings > Import music.
+    signal importAsked
     property var waiting: null
     property bool waitsBelow: false
 

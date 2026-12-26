@@ -13,5 +13,8 @@ void laptop_sha256(const uint8_t *bytes, int64_t count, uint8_t out[32]);
 /// Unpacks what `NSData.compressed(using: .zlib)` packed on the iPhone. Gives the size, or -1; `out` is freed with `free`.
 int64_t laptop_unpack(const uint8_t *bytes, int64_t count, uint8_t **out);
 
-/// The other way round, for the iPhone to unpack.
+/// One file of a zip: `size` bytes into `out`. Gives how many there were, or -1.
+int64_t laptop_inflate(const uint8_t *bytes, int64_t count, uint8_t *out, int64_t size);
+
+/// Packed as `laptop_unpack` takes it, for the iPhone to unpack.
 int64_t laptop_pack(const uint8_t *bytes, int64_t count, uint8_t **out);

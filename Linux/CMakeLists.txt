@@ -12,13 +12,13 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # Vela's rules, the same files the iPhone app is built from. Never changed for Linux.
 set(SHARED ${CMAKE_CURRENT_SOURCE_DIR}/../Sources)
 file(GLOB RULES CONFIGURE_DEPENDS ${SHARED}/BrowseLogic/*.swift ${SHARED}/StreamLogic/*.swift ${SHARED}/QueueLogic/*.swift ${SHARED}/LyricsLogic/*.swift
-    ${SHARED}/PlaylistLogic/*.swift ${SHARED}/AccountLogic/*.swift ${SHARED}/SyncLogic/*.swift)
+    ${SHARED}/PlaylistLogic/*.swift ${SHARED}/AccountLogic/*.swift ${SHARED}/SyncLogic/*.swift ${SHARED}/ImportLogic/*.swift)
 file(GLOB CORE CONFIGURE_DEPENDS Core/*.swift)
 add_library(VelaCore SHARED
     ${RULES} ${CORE}
     ${SHARED}/Account/AccountServer.swift ${SHARED}/Account/AccountForms.swift
     ${SHARED}/Playback/Mix.swift ${SHARED}/Playback/MixMaker.swift ${SHARED}/Playback/Listening.swift ${SHARED}/Search/HomeFeedStore.swift
-    ${SHARED}/Search/SongSearch.swift ${SHARED}/Search/YTMusicSearch.swift
+    ${SHARED}/Import/ImportRequests.swift ${SHARED}/Search/SongSearch.swift ${SHARED}/Search/YTMusicSearch.swift
     ${SHARED}/Search/YTMusicRadio.swift ${SHARED}/Search/YTMusicBrowse.swift
     ${SHARED}/Search/LyricsService.swift ${SHARED}/Search/LyricsSources.swift ${SHARED}/Search/LoadAgain.swift)
 # Apple's systems bring along what these few lines of C do.

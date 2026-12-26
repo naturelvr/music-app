@@ -66,7 +66,11 @@ Window {
     ListModel { id: steps; ListElement { page: "home"; key: ""; title: ""; covers: ""; grid: "" } }
     Connections {
         target: Pop
-        function onWent(kind, id, known) { window.show(kind, id, known) }
+        // During the first start the library waits: back to "Bring your music".
+        function onWent(kind, id, known) { first.isOpen ? settings.close() : window.show(kind, id, known) }
+        function onImportAsked() { settings.open("Import music") }
+        function onWhichAsked(row) { which.open(row) }
+        function onAsks(title, text, yes, no, run) { question.ask(title, text, yes, run, no) }
         function onArtistsAsked() { first.openAlone() }
         function onEdited(id) { window.show("edit", id, {}) }
         function onDetailed(id) { details.open(id) }
@@ -109,6 +113,7 @@ Window {
         }
         function onIsInChanged() {
             window.closePanels()
+            which.close()
             big.close()
             steps.clear()
             steps.append({ page: "home", key: "", title: "", covers: "", grid: "" })
@@ -220,17 +225,20 @@ Window {
             }
         }
         SearchBox { id: search; anchors.fill: parent }
-        SettingsPanel {
-            id: settings
-            anchors.fill: parent
-            onLeaves: vela.account("askToSignOut")
-        }
 
         BigPlayer { id: big; width: parent.width; height: parent.height; corner: window.corner }
     }
     SignIn { id: door; anchors.fill: parent; corner: window.corner }
-    FirstStart { id: first; anchors.fill: parent; corner: window.corner }
+    FirstStart {
+        id: first
+        anchors.fill: parent
+        corner: window.corner
+        layer.enabled: settings.visible && visible
+        layer.effect: MultiEffect { autoPaddingEnabled: false; blurEnabled: true; blur: 0.5 * settings.opacity; blurMax: 24 }
+    }
+    SettingsPanel { id: settings; anchors.fill: parent; onLeaves: vela.account("askToSignOut") }
     DetailsPanel { id: details; anchors.fill: parent }
+    WhichPanel { id: which; anchors.fill: parent }
     Question { id: question; anchors.fill: parent }
     PopMenu { id: menu; anchors.fill: parent; behind: stage }
     SmallMenu { id: small; anchors.fill: parent }
@@ -274,10 +282,11 @@ Window {
     Shortcut { sequence: "Right"; autoRepeat: false; enabled: !window.isTyping && !door.isOpen && !first.isOpen; onActivated: Now.jump(5) }
     Shortcut {
         sequence: "Escape"
-        enabled: first.canGoBack && first.isOpen || question.isOpen || details.isOpen || menu.isOpen || small.isOpen || big.isOpen || search.isOpen || settings.isOpen
+        enabled: first.canGoBack && first.isOpen || question.isOpen || which.isOpen || details.isOpen || menu.isOpen || small.isOpen || big.isOpen || search.isOpen || settings.isOpen
         onActivated: {
             if (question.isOpen) question.close()
-            else if (first.isOpen) first.stepBack()
+            else if (which.isOpen) which.close()
+            else if (first.isOpen && !settings.isOpen) first.stepBack()
             else if (menu.isOpen) menu.close()
             else if (details.isOpen) details.close()
             else if (small.isOpen) small.close()

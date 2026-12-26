@@ -87,10 +87,14 @@ final class Library {
         return list.contains { $0[key] == item[key] } ? .list(list) : .list([item] + list)
     }
 
+    nonisolated static func liked(_ song: Song, at date: Date) -> SyncValue {
+        fields(["videoID": .text(song.videoID), "title": .text(song.title), "artist": .text(song.artist), "album": song.album.map { .text($0) },
+                "duration": song.duration.map { .text($0) }, "artworkURL": song.artworkURL.map { .text($0.absoluteString) },
+                "isExplicit": .yes(song.isExplicit), "likedAt": .number(date.timeIntervalSinceReferenceDate)])
+    }
+
     func like(_ song: Song, _ isIn: Bool) {
-        let item = Self.fields(["videoID": .text(song.videoID), "title": .text(song.title), "artist": .text(song.artist), "album": song.album.map { .text($0) },
-                                "duration": song.duration.map { .text($0) }, "artworkURL": song.artworkURL.map { .text($0.absoluteString) },
-                                "isExplicit": .yes(song.isExplicit), "likedAt": Self.now()])
+        let item = Self.liked(song, at: .now)
         edit(LibraryKind.liked.rawValue) { Self.list($0, item, by: "videoID", isIn: isIn) }
     }
 
@@ -210,6 +214,26 @@ final class Library {
             $0.put(LibraryParts.cover(id), nil)
         }
     }
+
+    // MARK: Import
+
+    /// Songs in playlists and likes, only what is missing. Gives the playlists' IDs.
+    func add(_ lists: [ImportedList], liked: [(song: Song, likedAt: Date?)], besideOthers: Bool) async -> [UUID?] {
+        await withCheckedContinuation { continuation in
+            shelf.perform {
+                $0.likeImported(liked, besideOthers: besideOthers, now: .now)
+                continuation.resume(returning: $0.addImported(lists, at: .now))
+            }
+        }
+    }
+
+    /// Returns when it is on the disk.
+    func add(_ plays: ImportedPlays, from service: ImportService) async {
+        shelf.perform { $0.addPlays(plays, from: service) }
+        await shelf.settled()
+    }
+
+    func removeImported(_ service: ImportService) { shelf.perform { $0.put(LibraryParts.imported(service.rawValue), nil) } }
 
     // MARK: What was played and searched, and the settings
 

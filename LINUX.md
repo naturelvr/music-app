@@ -521,6 +521,22 @@ non-negotiable. And okay, let's start with everything"). An account is the same 
 - Shown for an account with nothing saved, until "Done" or "Start with an empty library"; closed on the way it comes again from its first page, as on the iPhone. Google gives
   the name, then "Bring your music" is the first page. An account with a library never sees it.
 - Tried: name, photo, skipping, picking, searching, letting go again, slow and missing answers, the big window, a crash on the way, picking from an empty Home, mixes at once.
-- **Import music** and **Open a backup** aren't on "Bring your music" yet, nor "Import music" on the empty Library: they come with parts 2 and 3, so no button leads nowhere.
+- **Open a backup** isn't on "Bring your music" yet: it comes with part 3, so no button leads nowhere.
   The name and photo can be changed in Settings from part 3 on.
 - Similar artists come in right behind the picked one, as drawn; on the iPhone they get a row of their own.
+
+**Part 2, built and tried on 26 Dec** with made-up accounts, files and pages on the imitated server, never with a real playlist, file or YouTube; Nikola hasn't looked yet
+(`Core/Import.swift`, `ImportFiles.swift`, `ImportTexts.swift`, `Listen.swift`, `ImportPages.qml`, `WhichPanel.qml`):
+
+- Settings > Library > Import music, also from "Bring your music" and the empty Library. Reading and matching are the iPhone's own code (`ImportLogic`, `ImportRequests`);
+  the pace is the iPhone's too: four searches at once, 0.2 s apart, one a second after YouTube refused, with growing pauses.
+- An import that isn't finished is saved (`imports.json`, `import-plays.json`, only for this person to read), goes on the next time, and goes when the person signs out.
+- **Plays from other services** now come to the laptop too and change here. A copy made before this fetches them once.
+- "Listen" pauses the song that plays; it goes on when the window closes.
+- **Dropped files:** an installed Vela gets only a key from the desktop and asks for the files behind it (`FileTransfer`). A blue line around the page while a file is held
+  over it wasn't drawn.
+- Settings now lie above the first start, so that Import music can open there.
+- The list makes the addresses of covers only for the rows it shows: 3,000 songs open in 0.2 s instead of 2.5 s.
+- Tried: link, pasted nonsense, private, more than 100 songs, a YouTube list of 3,000, zip file, wrong file, some playlists only, closing halfway, refusals, picking,
+  listening, cancelling, the same file twice (adds nothing), removing the history, signing out, the first start. Apple's and YouTube's files only through the shared tests.
+- In QML no function may be called `import`: the next number in the file is then read as a version.
