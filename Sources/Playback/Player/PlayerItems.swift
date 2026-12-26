@@ -71,7 +71,7 @@ extension Player {
 
     /// Enough of the current song is loaded for a moving cover's download not to hold it up (0.46.0).
     var isReadyForCoverDownload: Bool {
-        player.currentItem.map { isLoadedEnough($0, ahead: SavedSongRules.coverLoadedAhead) } ?? false
+        player.currentItem.map { isLoadedEnough($0, ahead: SavedSongRules.coverLoadedAhead) } ?? (away != nil)
     }
 
     /// Returns once the current song sounds, or doesn't try to: what loads beside it waits that long.

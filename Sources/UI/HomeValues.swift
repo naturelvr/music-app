@@ -134,6 +134,10 @@ enum HomeValues {
         static let titleWeight: Font.Weight = .medium // 500
         static let artistSize: CGFloat = 13
         static let artistWeight: Font.Weight = .regular // 400
+        /// Before the artist, while the laptop plays (0.59.0).
+        static let laptopWidth: CGFloat = 17
+        static let phoneWidth: CGFloat = 8
+        static let deviceGap: CGFloat = 5
         /// Play / pause and skip: 44 x 44 touch area.
         static let buttonSize: CGFloat = 44
     }

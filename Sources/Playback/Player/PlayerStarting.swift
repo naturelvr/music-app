@@ -7,10 +7,11 @@ extension Player {
 
     /// Replaces the queue. `entries` are in the original order; with shuffle on the start song comes
     /// first and the rest are shuffled.
-    func replaceQueue(with entries: [QueueEntry], startAt start: Int, context: QueueContext) {
+    func replaceQueue(with entries: [QueueEntry], startAt start: Int, context: QueueContext, seed: String? = nil) {
         recordCurrentLink(outcome: "stopped (new queue)")
         linksRecorded = []
         stopRadio()
+        radioSeed = seed
         playedHistory = []
         lastCurrentID = nil
         restoredPosition = nil
@@ -39,6 +40,7 @@ extension Player {
         entryStream = [:]
         entryDuration = [:]
         metrics.recordQueueEvent("New queue: \(entries.count) songs, \(context.kind.rawValue) \"\(context.name)\", shuffle \(shuffle ? "on" : "off"), repeat \(repeatMode.rawValue)")
+        guard away == nil else { return passQueue(startAt: startIndex) }
         startEntry(startIndex, userInitiated: true)
         queueChanged()
     }

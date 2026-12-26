@@ -44,7 +44,7 @@ extension Player {
     }
 
     /// Adds the time since `heardSince` to the current play; `write` also logs the total.
-    private func stopHearing(write: Bool) {
+    func stopHearing(write: Bool) {
         if let since = heardSince, var play = loggedPlay {
             play.seconds += Self.seconds(ContinuousClock.now - since)
             loggedPlay = play

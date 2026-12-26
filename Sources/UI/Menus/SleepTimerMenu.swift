@@ -26,6 +26,8 @@ struct SleepTimerMenu: View {
                 Image(systemName: AppSymbol.sleepTimer)
             }
             .tint(.white)
+            // It would stop the music here, but another device plays (0.59.0).
+            .disabled(player.away != nil)
         }
     }
 

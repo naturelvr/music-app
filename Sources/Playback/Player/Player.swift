@@ -169,8 +169,23 @@ final class Player {
     /// Offline: the song starts by itself once the network is back.
     var waitsForNetwork = false
 
+    /// Another of the person's devices plays the queue (0.59.0): this is what it does, and `state` is paused.
+    var away: AwayPlay?
+    @ObservationIgnored var devices: Devices?
+    /// The song that plays elsewhere, loaded here without a sound.
+    @ObservationIgnored var loaded: Loaded?
+    @ObservationIgnored var loadedTask: Task<Void, Never>?
+
+    /// What the screens show.
+    var shownState: State {
+        guard let away else { return state }
+        if away.problem != nil { return .failed }
+        return !away.isPlaying ? .paused : away.isLoading ? .buffering : .playing
+    }
+
     /// Why nothing plays, in plain terms; nil while all is well.
     var problem: PlaybackProblem? {
+        if let away { return away.problem.map(PlaybackProblem.elsewhere) }
         if state == .failed { return failure }
         return waitsForNetwork && (state == .resolving || state == .buffering) ? .offline : nil
     }
@@ -197,7 +212,7 @@ final class Player {
     /// The song whose cover fills the player.
     var coverEntry: QueueEntry? { mixing?.part == .second ? currentEntry : shownEntry }
     /// It plays, or the old song of a mix does.
-    var isSounding: Bool { state == .playing || mixing != nil }
+    var isSounding: Bool { shownState == .playing || mixing != nil }
 
     var currentEntry: QueueEntry? { currentIndex.flatMap { queue.indices.contains($0) ? queue[$0] : nil } }
     var nowPlaying: Song? { currentEntry?.song }
@@ -334,6 +349,8 @@ final class Player {
     @ObservationIgnored let radio: any SongRadio
     @ObservationIgnored var radioSeed: String?
     @ObservationIgnored var radioStarted = false
+    /// The queue came from another device: its similar songs go on from the same song, asked for here when they are needed.
+    @ObservationIgnored var radioIsAdopted = false
     @ObservationIgnored var radioContinuation: String?
     /// The song whose radio it is: the seed, or its song if the seed is a music video (0.50.0).
     @ObservationIgnored var radioSource: String?
@@ -370,6 +387,8 @@ final class Player {
 
     // Saving
     @ObservationIgnored let store = QueueStore()
+    /// Whose the restored queue is (0.59.0).
+    @ObservationIgnored var keptStart: QueueStart?
     @ObservationIgnored var saveTask: Task<Void, Never>?
     @ObservationIgnored private var timeObserver: (player: AVQueuePlayer, token: Any)?
 
@@ -449,16 +468,19 @@ final class Player {
                 return self.state == .playing || self.state == .buffering ? self.remotePause() : self.remotePlay()
             },
             next: { [weak self] in
-                guard let self, self.hasNext || self.mixing != nil else { return false }
+                guard let self, self.away == nil, self.hasNext || self.mixing != nil else { return false }
                 self.next()
                 return true
             },
             previous: { [weak self] in
-                guard let self, self.currentIndex != nil else { return false }
+                guard let self, self.away == nil, self.currentIndex != nil else { return false }
                 self.previous()
                 return true
             },
-            seek: { [weak self] seconds in self?.seek(to: seconds) ?? false },
+            seek: { [weak self] seconds in
+                guard let self, self.away == nil else { return false }
+                return self.seek(to: seconds)
+            },
             log: { [weak self] line in self?.metrics.recordQueueEvent(line) }
         ))
 

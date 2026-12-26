@@ -164,6 +164,7 @@ extension Player {
     func periodicTick() {
         guard state == .playing else { return }
         savePosition()
+        devices?.savePlaceIfDue()
         readPair()
         prepareCrossfade()
         // A restored list may already be near its end.
@@ -191,7 +192,7 @@ extension Player {
         }
         return QueueStore.Saved(context: context, entries: entries, playOrder: queue.map(\.id),
                                 currentID: currentEntry?.id, history: playedHistory, position: elapsedSeconds,
-                                shuffle: shuffle, repeatMode: repeatMode, radio: radio)
+                                shuffle: shuffle, repeatMode: repeatMode, radio: radio, start: devices?.start)
     }
 
     private func scheduleSave() {
@@ -217,6 +218,8 @@ extension Player {
 
     /// Signed out (0.54.0): nothing plays, and nothing is left to play.
     func removeEverything() {
+        devices?.forget()
+        away = nil
         if sleepChoice != nil { clearSleepTimer(reason: "signed out") }
         loggedPlay = nil
         heardSince = nil
@@ -230,6 +233,7 @@ extension Player {
         playedHistory = []
         lastCurrentID = nil
         historyRecordedEntry = nil
+        keptStart = nil
         context = nil
         shuffle = false
         repeatMode = .off
@@ -270,6 +274,8 @@ extension Player {
         var order = saved.playOrder.compactMap { byID[$0] }
         if order.count != entries.count { order = entries } // inconsistent file: original order
         context = saved.context
+        // From before 0.59.0: it counts from when it was played last.
+        keptStart = saved.start ?? loaded.writtenAt.map { QueueStart(device: "", started: Int($0.timeIntervalSince1970 * 1000)) }
         shuffle = saved.shuffle
         repeatMode = saved.repeatMode
         originalOrder = entries.map(\.id)
@@ -323,6 +329,7 @@ extension Player {
     /// start like Play (in order, shuffle off).
     func addToQueue(_ songs: [Song], from name: String) {
         guard !songs.isEmpty else { return }
+        if devices?.passes(.add, songs: songs) == true { return }
         guard let current = currentEntry else {
             metrics.recordQueueEvent("Add to Queue (\(name)): queue empty, playing the \(songs.count) songs")
             playAll(songs, shuffled: false, context: name)
@@ -346,6 +353,8 @@ extension Player {
     func moveUpcoming(_ id: UUID, to: Int) {
         guard let current = currentIndex,
               let order = QueueOrdering.move(id, to: to, order: queue.map(\.id), current: current, wrap: shownWraps) else { return }
+        // The other device's answer has the same order.
+        _ = devices?.passes(.move, entry: id, place: to)
         let name = queue.first { $0.id == id }?.videoID ?? "?"
         applyOrder(order, byID: Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) }), syncOriginal: !shuffle,
                    log: "Queue: moved \(name) to place \(to + 1)")
@@ -353,6 +362,11 @@ extension Player {
 
     /// Swipe in the queue: the songs leave the queue (never the playing song).
     func remove(_ ids: Set<UUID>) {
+        for id in ids where devices?.passes(.remove, entry: id) != true { break }
+        takeOut(ids)
+    }
+
+    func takeOut(_ ids: Set<UUID>) {
         guard let current = currentIndex, !ids.isEmpty else { return }
         let result = QueueOrdering.remove(ids, order: queue.map(\.id), current: current)
         let removed = queue.count - result.order.count
@@ -365,6 +379,7 @@ extension Player {
     func clearQueue() {
         let shown = shownUpcoming
         guard let current = currentEntry, !shown.isEmpty else { return }
+        if devices?.passes(.clear) == true { return takeOut(Set(shown.map(\.id))) }
         let exhausted = radioStarted && radioBuffer.isEmpty && radioEmptyRounds >= 3 && current.videoID != radioSeed
         if radioTask == nil, exhausted || !radioStarted {
             // This radio has nothing more, or never came: the next one starts from the playing song.
@@ -372,7 +387,7 @@ extension Player {
         }
         radioDismissed.formUnion(shown.map(\.videoID))
         metrics.recordQueueEvent("Queue: cleared")
-        remove(Set(shown.map(\.id)))
+        takeOut(Set(shown.map(\.id)))
     }
 
     /// Tapping a row in the queue: plays that song and keeps the queue; added songs that would
@@ -380,7 +395,8 @@ extension Player {
     func playFromQueue(_ id: UUID) {
         if mixing != nil, id == currentEntry?.id { return next() }
         guard let current = currentIndex, let tapped = queue.first(where: { $0.id == id }),
-              OfflineMode.shared.canPlay(tapped.videoID) else { return }
+              OfflineMode.shared.canPlay(tapped.videoID) || away != nil else { return }
+        if devices?.passes(.jump, entry: id) == true { return }
         let byID = Dictionary(uniqueKeysWithValues: queue.map { ($0.id, $0) })
         let isAdded = { (id: UUID) in byID[id]?.source == .userAdded }
         guard let order = QueueOrdering.jump(to: id, order: queue.map(\.id), current: current, wrap: shownWraps,

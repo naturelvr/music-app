@@ -6,6 +6,8 @@ into the chat, a file or GitHub.
 Done by Claude on 25 Dec 2026: the free project `vela` in Frankfurt with [vela.sql](vela.sql) in it. Checked there: each account reads only its
 own library, only one iPhone saves, 40 MB at most, deleting an account deletes its library, and nobody gets in without signing in.
 
+Since 25 Dec 2026 also [sync.sql](sync.sql), after `vela.sql`: any number of devices save to one library (0.58.0 and the Linux app).
+
 ## 1. A Gmail address just for Vela
 It sends the codes, and people see it as the sender.
 1. Make the address at [accounts.google.com/signup](https://accounts.google.com/signup).

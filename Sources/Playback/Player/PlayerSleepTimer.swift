@@ -8,6 +8,7 @@ extension Player {
     /// Starts or replaces the sleep timer. Timed options keep an absolute end date (not a counter),
     /// so they also run out correctly with the screen locked; playing audio keeps the app running.
     func setSleepTimer(_ choice: SleepChoice) {
+        guard away == nil else { return }
         sleepTask?.cancel()
         sleepTask = nil
         sleepChoice = choice

@@ -41,7 +41,7 @@ struct ImportPickSheetHost: View {
                 },
                 content: AnyView(ImportPickSheet(song: job.songs[place], service: job.service, choices: answer.choices,
                                                  preview: preview, pick: pick)))
-                .onChange(of: player.state) { _, state in
+                .onChange(of: player.shownState) { _, state in
                     if state == .playing { preview.queueStarted() }
                 }
                 .onDisappear { preview.close() }
