@@ -144,4 +144,30 @@ final class DeviceTests: XCTestCase {
         app.alerts.buttons["Sign out"].firstMatch.tap(); sleep(3); shot(app, "14 welcome"); laptop("state"); server("state")
         app.terminate()
     }
+
+    /// What the first two didn't reach: Apple's list from the menu, the laptop's queue changed from here, similar songs.
+    @MainActor func testRest() {
+        let app = start(["QUEUE_TEST": "rest", "SIMILAR": "1"])
+        signIn(app); laptop("come", wait: 2); openPlayer(app)
+        for x in [110.0, 200.0, 300.0] {
+            press(app, "Output device", wait: 1.5); at(app, x, 761).tap(); sleep(4)
+            note("AirPlay row at \(x): the menu closed \(!app.buttons["This iPhone"].firstMatch.exists)"); shot(app, "01 Apple's list \(Int(x))")
+            at(app, 200, 300).tap(); sleep(2); shot(app, "01b after \(Int(x))")
+        }
+        press(app, "Play", wait: 3); menu(app, nil, "Laptop"); press(app, "Queue", wait: 2); shot(app, "02 queue there")
+        at(app, 362, 416).press(forDuration: 0.5, thenDragTo: at(app, 362, 300)); sleep(3); shot(app, "03 moved"); laptop("state")
+        at(app, 200, 350).press(forDuration: 0.05, thenDragTo: at(app, 20, 350)); sleep(3); shot(app, "04 swiped"); laptop("state")
+        at(app, 150, 300).tap(); sleep(3); shot(app, "05 another song from the queue"); laptop("state")
+        press(app, "Queue", wait: 2); press(app, "More options", wait: 2); shot(app, "06 more, timer grey"); at(app, 60, 200).tap(); sleep(2)
+        menu(app, nil, "This iPhone"); laptop("state")
+        at(app, 201, 150).press(forDuration: 0.05, thenDragTo: at(app, 201, 700)); sleep(2)
+        app.buttons["Search"].firstMatch.tap(); sleep(3)
+        for _ in 0..<4 where !app.keyboards.firstMatch.exists { at(app, 200, 92).tap(); _ = app.keyboards.firstMatch.waitForExistence(timeout: 15) }
+        sleep(1); shot(app, "07 search"); app.typeText("blinding lights the weeknd\n"); sleep(7); at(app, 150, 164).tap(); sleep(15)
+        openPlayer(app); press(app, "Queue", wait: 2); shot(app, "08 similar songs here"); press(app, "Queue", wait: 2); laptop("state")
+        menu(app, nil, "Laptop"); laptop("state"); laptop("press&button=next", wait: 1); laptop("press&button=next", wait: 2); shot(app, "09 two further there")
+        menu(app, nil, "This iPhone"); laptop("state"); for _ in 0..<5 { next(app) }; sleep(10)
+        press(app, "Queue", wait: 2); shot(app, "10 more similar songs"); press(app, "Queue", wait: 2); laptop("state")
+        app.terminate()
+    }
 }

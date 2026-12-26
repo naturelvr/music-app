@@ -50,7 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: devices, ref: test/accounts, tests: "DeviceTests/testDevices DeviceTests/testMixes" }
+          - { name: devices, ref: test/accounts, tests: "DeviceTests/testRest" }
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ matrix.ref }}" }

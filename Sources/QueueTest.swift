@@ -1,4 +1,5 @@
 import AVFoundation
+import AVKit
 import MediaPlayer
 import SwiftUI
 import UIKit
@@ -112,6 +113,18 @@ enum QueueTest {
 
     /// What plays, here and as shown, whenever it changes, and that the sound moves on.
     private static func watchPlayer() {
+        Task {
+            // Does Apple's invisible button fill its place?
+            func all(_ v: UIView) -> [UIView] { [v] + v.subviews.flatMap(all) }
+            var last = ""
+            while true {
+                let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+                let now = windows.flatMap(all).filter { $0 is AVRoutePickerView }.map { v in "\(v.convert(v.bounds, to: nil)) in it \(all(v).dropFirst().map { "\(type(of: $0)) \($0.frame)" })" }.joined(separator: " | ")
+                if now != last { log("ROUTE \(now)") }
+                last = now
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
         Task {
             var last = "", n = 0
             while true {
