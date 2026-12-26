@@ -1,3 +1,4 @@
+import AVFoundation
 import MediaPlayer
 import SwiftUI
 import UIKit
@@ -35,6 +36,17 @@ enum QueueTest {
         guard let scenario = env["QUEUE_TEST"] else { return }
         log("=== \(scenario) ===")
         StuckWatch.start()
+        // The lock screen's buttons can't be pressed in a UI test (0.59.0).
+        for name in ["vela.lock.play", "vela.lock.pause"] {
+            CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, name, _, _ in
+                let plays = (name?.rawValue as String?) == "vela.lock.play"
+                Task { @MainActor in
+                    let player = AppModel.shared.player
+                    QueueTest.log("LOCK SCREEN \(plays ? "play" : "pause"): \(plays ? player.remotePlay() : player.remotePause())")
+                }
+            }, name as CFString, nil, .deliverImmediately)
+        }
+        if env["AGAIN"] == "1" { watchLockScreen(); return watchPlayer() }
         // Nothing left from the test before.
         if env["KEEP"] != "1" {
             for file in (try? FileManager.default.contentsOfDirectory(at: .applicationSupportDirectory, includingPropertiesForKeys: nil)) ?? []
@@ -44,7 +56,7 @@ enum QueueTest {
         // These tests begin on Home.
         Profile.shared.finishFirstStart()
         let defaults = UserDefaults.standard
-        defaults.set(AutoplayLab.isOn, forKey: PlaybackSettings.autoplayKey)
+        defaults.set(AutoplayLab.isOn || env["SIMILAR"] == "1", forKey: PlaybackSettings.autoplayKey)
         defaults.set(env["CROSSFADE"] == "1", forKey: PlaybackSettings.crossfadeKey)
         defaults.set(Int(env["LENGTH"] ?? "6") ?? 6, forKey: PlaybackSettings.crossfadeLengthKey)
         let covers = URL.cachesDirectory.appending(path: "TestCovers")
@@ -79,6 +91,7 @@ enum QueueTest {
         store.finishWriting()
         log("saved queue")
         watchLockScreen()
+        if AutoplayLab.gives { watchPlayer() }
         if let text = env["PASTE"] { UIPasteboard.general.string = text }
         if AutoplayLab.isOn { Task { await AutoplayLab.run() } }
         if StatsLab.isOn { Task { await StatsLab.run() } }
@@ -93,6 +106,21 @@ enum QueueTest {
                 if now != last { log("IMPORT \(now)") }
                 last = now
                 try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    /// What plays, here and as shown, whenever it changes, and that the sound moves on.
+    private static func watchPlayer() {
+        Task {
+            var last = "", n = 0
+            while true {
+                let p = AppModel.shared.player, sound = p.player
+                let now = "\(p.nowPlaying?.title ?? "-") [\(p.state), shown \(p.shownState)] away \(p.away != nil) on \(p.devices?.shown?.name ?? "this iPhone"), others \(p.devices?.others.count ?? 0), \(p.queue.count) songs, \(p.queue.filter { $0.source == .autoplay }.count) similar, rate \(sound.rate), volume \(sound.volume), loaded \(p.loaded != nil), mix \(p.mixing != nil)"
+                n += 1
+                if now != last || n % 40 == 0 { log("PLAYER \(now), at \(String(format: "%.1f", p.elapsedSeconds)), sound at \(String(format: "%.1f", sound.currentTime().seconds)) of \((sound.currentItem?.asset as? AVURLAsset)?.url.lastPathComponent ?? "-")") }
+                last = now
+                try? await Task.sleep(for: .milliseconds(100))
             }
         }
     }

@@ -49,6 +49,106 @@ def other(p, do, name):
             else:
                 z = zlib.compressobj(9, zlib.DEFLATED, -15); parts[p, n] = (pack(z.compress(json.dumps(v).encode()) + z.flush()), l["number"])
     print("OTHER", do, name, list(new), flush=True); tell(p, l["number"], str(uuid.uuid4()))
+# The devices on the line (0.59.0): connection -> [owner, key, ref, what it tracks]
+room, queues, laptops, refs = {}, {}, {}, [0]
+def unq(t): return json.loads(zlib.decompress(base64.b64decode(t), -15))
+def packed(v):
+    z = zlib.compressobj(9, zlib.DEFLATED, -15); return pack(z.compress(json.dumps(v).encode()) + z.flush())
+def tell_one(to, owner, event, payload):
+    if callable(to): return to(event, payload)
+    frame(to, json.dumps({"topic": "realtime:library:" + owner, "event": event, "payload": payload, "ref": None}))
+def metas(x): return {x[1]: {"metas": [{**x[3], "phx_ref": x[2]}]}}
+def enter(conn, owner, key):
+    everyone = {}
+    for x in list(room.values()):
+        if x[0] == owner and x[3]: everyone.update(metas(x))
+    room[conn] = [owner, key, None, None]; tell_one(conn, owner, "presence_state", everyone)
+def track(conn, what):
+    refs[0] += 1; x = room[conn]; x[2:] = [f"r{refs[0]}", what]; print("HERE", x[1][:8], what, flush=True)
+    for c, y in list(room.items()):
+        if y[0] == x[0]: tell_one(c, x[0], "presence_diff", {"joins": metas(x), "leaves": {}})
+def left(conn):
+    x = room.pop(conn, None)
+    if x and x[3]:
+        print("LEFT", x[1][:8], flush=True)
+        for c, y in list(room.items()):
+            if y[0] == x[0]: tell_one(c, x[0], "presence_diff", {"joins": {}, "leaves": metas(x)})
+def relay(conn, p):
+    w = unq(p["payload"]["data"]); x = room[conn]
+    print(time.strftime("%H:%M:%S"), "SAYS", x[1][:8], p["event"], {k: (v["title"] if k == "song" else {a: b for a, b in v.items() if a in ("position", "heard")} if k == "place" and isinstance(v, dict) else [z["title"] for z in v] if k == "songs" else v)
+          for k, v in w.items() if k not in ("data", "version", "device")}, flush=True)
+    for c, y in list(room.items()):
+        if c != conn and y[0] == x[0]: tell_one(c, x[0], "broadcast", p)
+class Laptop:
+    """A computer with Vela open: plays what it is told, by a clock."""
+    ID = "99999999-0000-4000-8000-000000000099"
+    def __init__(s, owner):
+        s.owner = owner; s.q = s.ver = s.entry = s.last = None; s.play = str(uuid.uuid4()).upper()
+        s.started = 0; s.on = s.mine = s.mute = False; s.pos = s.at = s.paused = 0; s.pieces = {}
+    def come(s): enter(s.hear, s.owner, s.ID); track(s.hear, {"kind": "laptop", "name": "Laptop"}); s.say("ask", {"device": s.ID})
+    def say(s, e, p): relay(s.hear, {"event": e, "type": "broadcast", "payload": {"data": packed(p)}})
+    def now(s): return s.pos + (time.time() - s.at if s.on else 0)
+    def song(s): return next(x["song"] for x in s.q["entries"] if x["id"] == s.entry)
+    def place(s): return {"entry": s.entry, "position": s.now(), "play": s.play, "heard": 5}
+    def length(s): m = (s.song().get("duration") or "3:41").split(":"); return int(m[0]) * 60 + int(m[1])
+    def pass_queue(s, to=None):
+        t = packed(s.q); c = [t[i:i + 150000] for i in range(0, len(t), 150000)]
+        for i, d in enumerate(c): s.say("queue", {"device": s.ID, "version": s.ver, "piece": i, "pieces": len(c), "data": d, **({"to": to} if to else {})})
+    def tell(s, queue=False):
+        if s.mute or not s.mine: return
+        if queue: s.pass_queue()
+        state = {"device": s.ID, "started": s.started, "version": s.ver, "song": s.song(), "place": s.place(), "length": s.length(), "isPlaying": s.on, "isLoading": False}
+        if not s.on: state["rested"] = time.time() - s.paused
+        s.say("state", state)
+        queues[s.owner] = {"device": s.ID, "started": s.started, "version": s.ver, "data": packed(s.q), "place": json.dumps(s.place())}
+    def start(s, above=0): s.started = max(int(time.time() * 1000), s.started + 1, above + 1); s.mine = True
+    def go(s, at, on=True): s.pos = at; s.at = time.time(); s.on = on; s.paused = time.time()
+    def phone(s): return next(x[1] for x in room.values() if x[0] == s.owner and x[1] != s.ID)
+    def hear(s, event, m):
+        if event != "broadcast" or s.mute: return
+        with lock: s.heard(m["event"], unq(m["payload"]["data"]))
+    def later(s, queue): threading.Timer(.1, lambda: s.tell(queue)).start()
+    def heard(s, e, p):
+        if e == "state":
+            s.started = max(s.started, p["started"]); s.last = p
+            if s.mine and p["isPlaying"]: s.mine = s.on = False; print("LAPTOP stops", flush=True)
+        if e == "queue": s.pieces[p["version"]] = (s.pieces.get(p["version"], "") if p["piece"] else "") + p["data"]
+        if e == "take" and p["to"] == s.ID:
+            s.q = unq(s.pieces[p["version"]]); s.ver = p["version"]; s.start(p["started"]); s.entry = p["place"]["entry"]; s.play = p["place"].get("play") or s.play; s.go(p["place"]["position"], p["plays"])
+            print("LAPTOP takes", [x["song"]["title"] for x in s.q["entries"]][:12], "at", s.song()["title"], round(s.pos, 1), flush=True); s.later(True)
+        if e == "ask" and s.mine: s.tell(True)
+        if e == "press" and p["to"] == s.ID and s.mine: s.pressed(p)
+    def pressed(s, p):
+        ids = [x["id"] for x in s.q["entries"]]; i = ids.index(s.entry); b = p["button"]; q = False
+        if b == "pause": s.go(s.now(), False)
+        if b == "play": s.go(s.now()); s.start()
+        if b in ("next", "previous", "jump"): s.entry = p["entry"] if b == "jump" else ids[(i + (1 if b == "next" else -1)) % len(ids)]; s.go(0)
+        if b == "seek": s.go(p["seconds"], s.on)
+        if b == "remove": s.q["entries"] = [x for x in s.q["entries"] if x["id"] != p["entry"]]; q = True
+        if b == "move": x = s.q["entries"].pop(ids.index(p["entry"])); s.q["entries"].insert(i + 1 + p.get("place", 0), x); q = True
+        if b == "clear": s.q["entries"] = s.q["entries"][:i + 1]; q = True
+        if b == "add": s.q["entries"][i + 1:i + 1] = [{"id": str(uuid.uuid4()).upper(), "song": x, "source": "userAdded"} for x in p["songs"]]; q = True
+        if b == "shuffle": s.q["isShuffled"] ^= True; q = True
+        if b == "repeats": s.q["repeats"] = {"off": "all", "all": "one", "one": "off"}[s.q["repeats"]]; q = True
+        if q: s.ver = str(uuid.uuid4()).upper()
+        s.later(q)
+    def do(s, what, q):
+        if what == "come": s.come()
+        if what == "bye": s.say("bye", {"device": s.ID}); left(s.hear); s.mine = s.on = False
+        if what == "lost": left(s.hear)
+        if what == "press":  # its person presses a button there
+            if s.mine: s.pressed({"button": q["button"], **({"seconds": float(q["s"])} if "s" in q else {})})
+            else: s.say("press", {"to": s.phone(), "button": q["button"], **({"seconds": float(q["s"])} if "s" in q else {})})
+        if what == "prepare": s.say("prepare", {"device": s.ID})
+        if what == "here":  # its person chooses "This laptop"
+            l = s.last; s.q = unq(s.pieces[l["version"]]); s.ver = l["version"]; s.entry = l["place"]["entry"]; s.play = l["place"].get("play") or s.play; s.start(l["started"]); s.go(l["place"]["position"] + float(q.get("s", 0))); s.tell()
+        if what in ("new", "give"):  # new music there while the iPhone plays; or its person chooses "iPhone"
+            if what == "new":
+                songs = [{"videoID": f"testsong{n:03d}", "title": t, "artist": a, "duration": "1:40", "isExplicit": False, "isVideo": False} for n, t, a in ((5, "Laptop Song", "Mara Lind"), (6, "Laptop Second", "Mara Lind"))]
+                s.q = {"entries": [{"id": str(uuid.uuid4()).upper(), "song": x, "source": "list"} for x in songs], "isList": True, "isShuffled": False, "repeats": "off"}
+                s.q["original"] = [x["id"] for x in s.q["entries"]]; s.ver = str(uuid.uuid4()).upper(); s.entry = s.q["original"][0]; s.play = str(uuid.uuid4()).upper(); s.pos = 0; s.at = time.time()
+            s.pass_queue(s.phone()); s.say("take", {"to": s.phone(), "started": s.started, "version": s.ver, "place": s.place(), "plays": True})
+        if what == "play": s.start(); s.go(0); s.tell(True)
 def pack(data): return base64.b64encode(data if isinstance(data, bytes) else data.encode()).decode()
 now = lambda: datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -99,6 +199,11 @@ class H(BaseHTTPRequestHandler):
             if what == "other": other(by_email(q["email"])["id"], q["do"], q.get("name", ""))
             if what == "old":  # as 0.57.1 left the account
                 for l in libraries.values(): l.update(syncs=False, number=0)
+            if what == "laptop":
+                with lock:
+                    o = by_email(q["email"])["id"]; laptop = laptops.get(o) or laptops.setdefault(o, Laptop(o)); print(time.strftime("%H:%M:%S"), "LAPTOP", q, flush=True); laptop.do(q["do"], q)
+                    return self.out(200, {"laptopPlays": laptop.on, "song": laptop.q and laptop.song()["title"], "at": round(laptop.now(), 1), "phone": laptop.last and {"song": laptop.last["song"]["title"], "plays": laptop.last["isPlaying"], "loading": laptop.last["isLoading"], "at": round(laptop.last["place"]["position"], 1)},
+                                          "queue": laptop.q and len(laptop.q["entries"]), "here": [x[1][:8] for x in room.values()]})
             if what == "cut":
                 for all in lines.values():
                     for sock, _ in all: sock.close()
@@ -216,6 +321,15 @@ class H(BaseHTTPRequestHandler):
             people.pop(me); libraries.pop(me, None)
             for k in [k for k in parts if k[0] == me]: del parts[k]
             return self.out(204, b"")
+        if path.endswith("/save_queue"):
+            with lock:
+                k = queues.get(me); st = int(b["started"])
+                if k and (k["started"], k["device"]) > (st, b["device"]): return self.out(200, str(k["started"] + 1).encode())
+                if b["data"] is None and (not k or k["version"] != b["version"]): return self.out(200, b"0")
+                queues[me] = {"device": b["device"], "started": st, "version": b["version"], "data": b["data"] or k["data"], "place": b["place"]}
+                z = json.loads(b["place"]); v = unq(queues[me]["data"]); print("  queue", "whole" if b["data"] else "place", len(v["entries"]), [x["song"]["title"] for x in v["entries"] if x["id"] == z["entry"]], round(z["position"], 1), flush=True)
+                return self.out(200, str(st).encode())
+        if path.endswith("/queues"): return self.out(200, json.dumps([{c: queues[me][c] for c in q["select"].split(",")}] if me in queues else []).encode())
         if path.endswith("/save_parts"):
             l = libraries.setdefault(me, {"device": b["device"], "number": 0, "syncs": False})
             if l["syncs"] or l["device"] != b["device"]: raise No(400, "P0001", "other_device")
@@ -252,11 +366,15 @@ class H(BaseHTTPRequestHandler):
                     owner = access.get(m["payload"]["access_token"]); ok = bool(owner) and m["topic"] == "realtime:library:" + owner and m["payload"]["config"]["private"]
                     if ok: mine = (owner, (sock, m["ref"])); lines.setdefault(owner, []).append(mine[1])
                     print("LINE", "joined" if ok else "refused", flush=True)
+                    if ok:
+                        frame(sock, json.dumps({"topic": m["topic"], "event": "phx_reply", "ref": m["ref"], "payload": {"status": "ok", "response": {}}})); enter(sock, owner, m["payload"]["config"]["presence"]["key"]); continue
+                if m["event"] == "presence" and mine: track(sock, m["payload"]["payload"])
+                if m["event"] == "broadcast" and mine: relay(sock, m["payload"])
                 if m["event"] in ("phx_join", "heartbeat"):
                     frame(sock, json.dumps({"topic": m["topic"], "event": "phx_reply", "ref": m["ref"], "payload": {"status": "ok" if ok else "error", "response": {}}}))
         except (OSError, ValueError): pass
         finally:
-            if mine: lines[mine[0]].remove(mine[1])
+            if mine: lines[mine[0]].remove(mine[1]); left(sock)
             print("LINE gone", flush=True)
     def do(self):
         self.raw = b""

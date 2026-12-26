@@ -5,9 +5,11 @@ import SwiftUI
 enum AutoplayLab {
     nonisolated static let isOn = ProcessInfo.processInfo.environment["AUTOPLAY"] == "1"
 
+    nonisolated static let gives = ProcessInfo.processInfo.environment["GIVE"] == "1"
+
     /// Gives any song a made-up sound, so that nothing depends on what YouTube lets GitHub's Macs play.
     nonisolated static func give(_ id: String) {
-        guard isOn, id.count == 11 else { return }
+        guard isOn || gives, id.count == 11 else { return }
         let file = SavedSongs.folder.appending(path: id + ".m4a")
         guard !FileManager.default.fileExists(atPath: file.path),
               let source = Bundle.main.url(forResource: "tune\(Int(id.utf8.reduce(0) { $0 + UInt32($1) } % 4) + 1)", withExtension: "m4a") else { return }
