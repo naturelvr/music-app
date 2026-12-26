@@ -75,16 +75,17 @@ final class DeviceTests: XCTestCase {
         var app = start(["QUEUE_TEST": "devices"])
         signIn(app); shot(app, "01 home, signed in"); server("state")
         openPlayer(app); shot(app, "02 player, alone")
-        press(app, "Output device", wait: 2); shot(app, "03 Apple's list, directly"); at(app, 200, 60).tap(); sleep(2); shot(app, "03b closed")
+        press(app, "Output device", wait: 2); shot(app, "03 Apple's list, directly"); at(app, 200, 300).tap(); sleep(2); shot(app, "03b closed")
 
         laptop("come", wait: 2); shot(app, "04 the laptop is open")
         press(app, "Output device", wait: 0); for n in 1...3 { shot(app, "05 menu opens \(n)") }
         sleep(1); shot(app, "06 menu"); at(app, 200, 200).tap(); sleep(1); shot(app, "07 closed by a tap beside it")
         press(app, "Output device", wait: 1); let row = app.buttons["AirPlay & Bluetooth"].firstMatch; note("AirPlay row \(row.exists) \(row.exists ? "\(row.frame)" : "")")
-        if row.exists { at(app, row.frame.minX + 30, row.frame.midY).tap() }; sleep(3); shot(app, "08 Apple's list from the row, left"); at(app, 200, 60).tap(); sleep(2)
-        press(app, "Output device", wait: 1); if row.exists { at(app, row.frame.maxX - 25, row.frame.midY).tap() }; sleep(3); shot(app, "09 from the row, right"); at(app, 200, 60).tap(); sleep(2)
+        if row.exists { at(app, row.frame.minX + 30, row.frame.midY).tap() }; sleep(3); note("the menu closed: \(!app.buttons["This iPhone"].firstMatch.exists)"); shot(app, "08 Apple's list from the row, left"); at(app, 200, 300).tap(); sleep(2)
+        press(app, "Output device", wait: 1); if row.exists { at(app, row.frame.maxX - 25, row.frame.midY).tap() }; sleep(3); note("the menu closed: \(!app.buttons["This iPhone"].firstMatch.exists)"); shot(app, "09 from the row, right"); at(app, 200, 300).tap(); sleep(2)
 
         press(app, "Play", wait: 4); shot(app, "10 plays here"); laptop("state")
+        if !app.buttons["Output device"].firstMatch.exists { note("MISSING player"); openPlayer(app) }
         laptop("press&button=pause"); shot(app, "11 paused from the laptop"); laptop("press&button=play"); laptop("press&button=next", wait: 3); shot(app, "12 next from the laptop"); laptop("state")
         menu(app, "13 menu, plays here", "Laptop"); shot(app, "14 plays on the laptop"); laptop("state")
         press(app, "Output device", wait: 1.2); shot(app, "15 menu, laptop lit"); at(app, 200, 200).tap(); sleep(1)
@@ -98,7 +99,7 @@ final class DeviceTests: XCTestCase {
 
         // Music chosen here plays there.
         app.buttons["Search"].firstMatch.tap(); sleep(2); at(app, 200, 92).tap(); sleep(3); app.typeText("blinding lights the weeknd\n"); sleep(7); shot(app, "24 found")
-        at(app, 150, 230).tap(); sleep(4); shot(app, "25 chosen here"); laptop("state")
+        at(app, 150, 164).tap(); sleep(4); shot(app, "25 chosen here"); laptop("state")
         openPlayer(app); shot(app, "26 player"); menu(app, nil, "This iPhone"); shot(app, "27 back here"); laptop("state"); sleep(2); laptop("state")
 
         // The lock screen, in front and in the background; the laptop's buttons while Vela is in the background.
@@ -131,7 +132,7 @@ final class DeviceTests: XCTestCase {
 
         // One song and its similar ones.
         at(app, 201, 150).press(forDuration: 0.05, thenDragTo: at(app, 201, 700)); sleep(2)
-        app.buttons["Search"].firstMatch.tap(); sleep(2); at(app, 200, 92).tap(); sleep(3); app.typeText("blinding lights the weeknd\n"); sleep(7); at(app, 150, 230).tap(); sleep(15)
+        app.buttons["Search"].firstMatch.tap(); sleep(2); at(app, 200, 92).tap(); sleep(3); app.typeText("blinding lights the weeknd\n"); sleep(7); at(app, 150, 164).tap(); sleep(15)
         openPlayer(app); press(app, "Queue", wait: 2); shot(app, "11 similar songs here"); press(app, "Queue", wait: 2); laptop("state")
         menu(app, nil, "Laptop"); laptop("state"); laptop("press&button=next", wait: 1); laptop("press&button=next", wait: 1)
         menu(app, nil, "This iPhone"); laptop("state"); for _ in 0..<3 { next(app) }; sleep(8)
