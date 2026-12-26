@@ -145,6 +145,14 @@ extension Player: DevicePlayer {
         if away == nil, player.currentItem != nil || state != .paused { endSound() }
         away = nil
         guard let entry = currentEntry else { return }
+        // What was loaded before the music left isn't in the player any more: the next song has to be loaded again.
+        for i in queue.indices where queue[i].id != entry.id {
+            switch queue[i].status {
+            case .playing: queue[i].status = .played
+            case .ready, .preparing, .retrying: queue[i].status = .waiting
+            default: break
+            }
+        }
         restoredPosition = max(seconds, 0)
         resumeAt[entry.id] = seconds > 1 ? CMTime(seconds: seconds, preferredTimescale: 1000) : nil
         // It counts once, also when it moves.
