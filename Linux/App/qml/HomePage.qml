@@ -4,7 +4,7 @@ import VelaWindow
 /// Home: what was played last, the mixes and what plays on repeat; new releases until there are mixes.
 Flickable {
     id: root
-    readonly property var home: Mine.home ?? ({ recent: [], mixes: [], onRepeat: [], start: [], releases: [], isMaking: false, problem: "" })
+    readonly property var home: Mine.home ?? ({ recent: [], mixes: [], onRepeat: [], start: [], releases: [], isMaking: false, isLoading: false, isEmpty: false, problem: "" })
     readonly property real side: Window.width > 1400 ? 184 : 160
     contentWidth: width
     contentHeight: column.height + 24
@@ -75,7 +75,7 @@ Flickable {
         height: root.side + 47
         SequentialAnimation on opacity {
             loops: Animation.Infinite
-            running: root.home.isMaking && root.visible
+            running: parent.visible && root.visible
             NumberAnimation { from: 0.55; to: 1; duration: 800; easing.type: Easing.InOutQuad }
             NumberAnimation { from: 1; to: 0.55; duration: 800; easing.type: Easing.InOutQuad }
         }
@@ -130,9 +130,19 @@ Flickable {
             }
         }
 
-        Heading { visible: root.home.releases.length > 0; isFirst: root.home.recent.length === 0; text: "New releases" }
-        Gap { visible: root.home.releases.length > 0 }
+        Heading { visible: root.home.releases.length > 0 || root.home.isLoading; isFirst: root.home.recent.length === 0; text: "New releases" }
+        Gap { visible: root.home.releases.length > 0 || root.home.isLoading }
         Covers { visible: root.home.releases.length > 0; kind: "album"; items: root.home.releases; onChosen: album => Pop.went("album", album.id, album) }
+        Coming { visible: root.home.isLoading }
+        Item { width: 1; height: root.home.releases.length > 0 || root.home.isLoading ? 62 : 170; visible: first.visible }
+        EmptyBlock {
+            id: first
+            visible: root.home.isEmpty && root.home.problem === ""
+            title: "Make Home yours"
+            text: "Pick a few artists and get mixes made from them. Playing something works too."
+            button: "Pick artists"
+            onClicked: Pop.artistsAsked()
+        }
         PageProblem { x: 16; visible: problem !== ""; problem: root.home.problem; onAgain: vela.homeAgain() }
     }
 }

@@ -7,7 +7,7 @@ Item {
     /// This build knows Vela's server.
     property bool isOffered: false
     property bool isIn: false
-    /// What lies over the window: "" until it is known, "none", "welcome", or "greeting" while the library comes in.
+    /// What lies over the window: "" until it is known, "none", "welcome", "greeting" while the library comes in, or "first" for the first start.
     property string cover: ""
     property real progress: 0
     property string problem: ""
@@ -29,7 +29,7 @@ Item {
     property var lists: []
     /// For a new playlist.
     property string newName: ""
-    /// { recent, mixes, onRepeat, start, releases, isMaking, problem }
+    /// { recent, mixes, onRepeat, start, releases, isMaking, isLoading, isEmpty, problem }
     property var home: null
 
     signal formCame(var form)

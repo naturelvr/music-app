@@ -8,6 +8,8 @@ QtObject {
     signal asked(var items, real x, real y, bool isAbove, real width)
     signal askedSmall(var items, real x, real y, real width, bool endsThere)
     /// Open an artist, album or playlist. `known`: what is known of it already, { title, covers }.
+    /// "Pick artists" on an empty Home.
+    signal artistsAsked
     signal went(string kind, string id, var known)
     /// The person's own playlist: its songs, its name and photo, or away with it.
     signal edited(string id)

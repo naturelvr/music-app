@@ -12,7 +12,17 @@ GridView {
         const items = [...Mine.items]
         if (Chosen.libraryByTitle) items.sort((a, b) => a.title.localeCompare(b.title))
         else items.sort((a, b) => b.added - a.added)
-        return [{ kind: "liked", id: "", title: "Liked Songs", line: "Playlist" }, ...isNaming ? [{ kind: "new", id: "", title: "", line: "" }] : [], ...items]
+        return [...isEmpty ? [] : [{ kind: "liked", id: "", title: "Liked Songs", line: "Playlist" }], ...isNaming ? [{ kind: "new", id: "", title: "", line: "" }] : [], ...items]
+    }
+
+    readonly property bool isEmpty: Mine.items.length === 0 && Mine.likeCount === 0 && !isNaming
+    // "Import music" stands here too as soon as it is built (LINUX.md, part 2).
+    EmptyBlock {
+        parent: root.parent
+        y: 60 + 170
+        visible: root.isEmpty && root.visible
+        title: "Nothing saved yet"
+        text: "Songs you like, playlists you make and everything you import are kept here."
     }
 
     // MARK: A new playlist: its name is typed right here

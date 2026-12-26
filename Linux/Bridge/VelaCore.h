@@ -42,7 +42,9 @@ void vela_more(const char *artist, const char *group);
 /// Signing in and out, one step at a time: "google", "browser" (its page again), "stopGoogle", "signIn" (email, password),
 /// "create" (email, password), "forgot" (email), "code" (code), "sendAgain", "newPassword" (password), "loadAgain", "signOut",
 /// "leftCode" (back from the code's page)
-/// and "look" when the window is used again. The messages "account" and "form" say what came of it.
+/// and "look" when the window is used again. The first start: "profile" (name, the address of a photo or ""), "started" when it is
+/// over; "artists" opens the page to pick them, "loadArtists" tries again, "findArtists" (words), "pickArtist" (id), "keepArtists":
+/// the messages "artists" and "foundArtists". The messages "account" and "form" say what came of it.
 void vela_account(const char *action, const char *first, const char *second);
 /// Changes the library. "song" (Liked Songs), "artist", "album", "playlist": `id`, "true" or "false". "new": a playlist, with the
 /// song `id` in it or "", its name; the message "made" follows. "put": playlist `id`, "true" or "false", song. "order": the songs it

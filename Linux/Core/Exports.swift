@@ -2,7 +2,7 @@ import CVela
 import Foundation
 
 // The functions of `VelaCore.h`. `vela_start` comes first and from the main thread, so nothing races for `engine`.
-nonisolated(unsafe) private var vela: (engine: Engine, desk: Desk, pages: Pages, account: Account, home: Home, library: Library, book: SongBook, host: Host)?
+nonisolated(unsafe) private var vela: (engine: Engine, desk: Desk, pages: Pages, account: Account, home: Home, library: Library, book: SongBook, host: Host, first: FirstStart)?
 
 private func tell(_ input: Engine.Input) { vela?.engine.inputs.yield(input) }
 
@@ -26,7 +26,7 @@ public func start(_ host: UnsafePointer<VelaHost>, _ folder: UnsafePointer<CChar
     let pages = Pages(host: host, book: book, library: library, home: home)
     let account = Account(host: host, library: library, home: home, folder: folder)
     let desk = Desk(host: host, book: book, folder: folder)
-    vela = (engine, desk, pages, account, home, library, book, host)
+    vela = (engine, desk, pages, account, home, library, book, host, FirstStart(host: host, book: book, library: library, home: home))
     Task.detached { await engine.run() }
     onMain { desk, _ in desk.start() }
     Task { @MainActor in
@@ -100,9 +100,9 @@ public func more(_ artist: UnsafePointer<CChar>, _ group: UnsafePointer<CChar>) 
 
 @_cdecl("vela_account")
 public func account(_ action: UnsafePointer<CChar>, _ first: UnsafePointer<CChar>, _ second: UnsafePointer<CChar>) {
-    guard let account = vela?.account else { return }
+    guard let vela else { return }
     let action = String(cString: action), first = String(cString: first), second = String(cString: second)
-    Task { @MainActor in account.act(action, first, second) }
+    Task { @MainActor in if !vela.first.act(action, first, second) { vela.account.act(action, first, second) } }
 }
 
 @_cdecl("vela_home_again")

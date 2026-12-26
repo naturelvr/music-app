@@ -59,7 +59,9 @@ final class Home {
                    "mixes": mixes.map { mix in
                        ["id": mix.id.uuidString, "title": mix.artist, "line": Self.line(mix)].merging(pictures(mix, width: 184)) { $1 }
                    },
-                   "isMaking": isMakingFirst, "releases": releases(), "problem": problem])
+                   "isMaking": isMakingFirst, "releases": releases(), "problem": problem,
+                   "isLoading": showsReleases && feed.releases.isEmpty && feed.status == .loading,
+                   "isEmpty": library.canChange && history.entries.isEmpty && library.contents.artists.isEmpty])
     }
 
     /// Of the followed artists' mixes, until there is an On repeat.
@@ -116,6 +118,8 @@ final class Home {
     /// The first ones ever are on their way (grey covers).
     private var isMakingFirst = false
     private var lastTry: Date?
+    /// Artists were picked meanwhile.
+    private var makesOnceMore = false
     /// Counts sign-outs: mixes begun before one don't come in after it.
     private var round = 0
     private static let pause: TimeInterval = 10 * 60
@@ -164,7 +168,17 @@ final class Home {
             isMakingFirst = false
             if mixes.isEmpty { loadReleases() }
             tell()
+            if makesOnceMore { artistsPicked() }
         }
+    }
+
+    /// Artists were picked: their mixes are made at once, also when today's are there.
+    func artistsPicked() {
+        makesOnceMore = isMaking
+        guard !isMaking else { return }
+        isComplete = false
+        lastTry = nil
+        makeMixesIfDue()
     }
 
     private func make(_ now: Date, _ round: Int) async {
@@ -235,12 +249,14 @@ final class Home {
         round += 1
         isShown = false
         isMakingFirst = false
+        makesOnceMore = false
         (mixes, made, isComplete, lastTry) = ([], nil, true, nil)
         history.entries = []
         history.log.all = ""
         history.listening.removeAll()
         likes.entries = []
         try? FileManager.default.removeItem(at: file)
-        host.send(["type": "home", "recent": [Any](), "onRepeat": [Any](), "start": [Any](), "mixes": [Any](), "isMaking": false, "releases": [Any](), "problem": ""])
+        host.send(["type": "home", "recent": [Any](), "onRepeat": [Any](), "start": [Any](), "mixes": [Any](), "isMaking": false, "releases": [Any](), "problem": "",
+                   "isLoading": false, "isEmpty": false])
     }
 }

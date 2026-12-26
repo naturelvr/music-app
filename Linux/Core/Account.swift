@@ -20,6 +20,8 @@ final class Account {
         var needsLibrary: Bool?
         /// The server knows this laptop no more: Welcome comes at the next start, the music goes on until then.
         var isOver: Bool?
+        /// A new account whose first start isn't done: name, music, artists.
+        var isNew: Bool?
     }
 
     private let host: Host
@@ -37,6 +39,7 @@ final class Account {
     var onLine: (Engine.Input) -> Void = { _ in }
     private var needsLibrary = false
     private var isOver = false
+    private var isNew = false
     private var progress = 0.0
     private var problem: ServerProblem?
     private var loading: Task<Void, Never>?
@@ -64,6 +67,7 @@ final class Account {
         if ServerDetails.areHere, let saved = (try? Data(contentsOf: file)).flatMap({ try? JSONDecoder().decode(File.self, from: $0) }) {
             if saved.isOver != true { person = saved.person }
             needsLibrary = saved.needsLibrary ?? false
+            isNew = saved.isNew ?? false
         }
         library.onEdit = { [weak self] in self?.save(in: $0) }
         guard person != nil else {
@@ -80,13 +84,13 @@ final class Account {
     }
 
     private func save() {
-        let data = try? JSONEncoder().encode(File(person: person, needsLibrary: needsLibrary, isOver: isOver))
+        let data = try? JSONEncoder().encode(File(person: person, needsLibrary: needsLibrary, isOver: isOver, isNew: isNew))
         Private.write(data ?? Data(), to: file)
     }
 
     /// What stands over the window, and who it is.
     func tell() {
-        let cover = !ServerDetails.areHere ? "none" : person == nil ? "welcome" : needsLibrary ? "greeting" : "none"
+        let cover = !ServerDetails.areHere ? "none" : person == nil ? "welcome" : needsLibrary ? "greeting" : isNew ? "first" : "none"
         let text = problem.map(AccountStrings.problem)
         host.send(["type": "account", "isOffered": ServerDetails.areHere, "isIn": person != nil, "cover": cover, "progress": progress,
                    "email": person?.email ?? "", "hasGoogle": person?.hasGoogle ?? false,
@@ -108,6 +112,12 @@ final class Account {
             // The name and photo first: they are on the next page.
             let isEmpty = try await library.shelf.begin()
             await library.arrived()
+            // Only an account that can be changed here has something to fill.
+            self.isNew = isEmpty && library.canChange
+            if self.isNew, session.user.hasGoogle, let name = session.user.givenName {
+                library.profile(name: name, photo: nil)
+                await library.arrived()
+            }
             await server.keep()
             Log.write("account: signed in\(isEmpty ? ", nothing on the server" : "")")
             person = Person(id: session.user.id, email: session.user.email ?? "", hasGoogle: session.user.hasGoogle)
@@ -168,6 +178,7 @@ final class Account {
                 _ = await moment
                 guard needsLibrary, person != nil else { return }
                 needsLibrary = false
+                isNew = false
                 lastLook = .now
                 save()
                 home.show()
@@ -253,6 +264,14 @@ final class Account {
         if !kinds.isDisjoint(with: [.liked, .history, .collections]) { home.show() }
     }
 
+    /// The first start is over for good.
+    private func started() {
+        guard isNew else { return }
+        isNew = false
+        save()
+        tell()
+    }
+
     // MARK: Signing out
 
     /// First everything is saved, then the window asks, and says so if something couldn't be saved.
@@ -285,6 +304,7 @@ final class Account {
         onLeave()
         person = nil
         needsLibrary = false
+        isNew = false
         problem = nil
         loading?.cancel()
         looking?.cancel()
@@ -324,6 +344,7 @@ extension Account {
             forms.password = first
             run { await $0.saveNewPassword() ? .done : .stay }
         case "loadAgain": loadLibrary()
+        case "started": started()
         case "askToSignOut": askToSignOut()
         case "signOut": signOut()
         case "look": look()

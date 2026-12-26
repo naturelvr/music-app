@@ -67,6 +67,7 @@ Window {
     Connections {
         target: Pop
         function onWent(kind, id, known) { window.show(kind, id, known) }
+        function onArtistsAsked() { first.openAlone() }
         function onEdited(id) { window.show("edit", id, {}) }
         function onDetailed(id) { details.open(id) }
         function onNamed(song) {
@@ -228,6 +229,7 @@ Window {
         BigPlayer { id: big; width: parent.width; height: parent.height; corner: window.corner }
     }
     SignIn { id: door; anchors.fill: parent; corner: window.corner }
+    FirstStart { id: first; anchors.fill: parent; corner: window.corner }
     DetailsPanel { id: details; anchors.fill: parent }
     Question { id: question; anchors.fill: parent }
     PopMenu { id: menu; anchors.fill: parent; behind: stage }
@@ -266,15 +268,16 @@ Window {
         }
     }
 
-    Shortcut { sequence: "Space"; enabled: !window.isTyping && !door.isOpen; onActivated: Now.toggle() }
+    Shortcut { sequence: "Space"; enabled: !window.isTyping && !door.isOpen && !first.isOpen; onActivated: Now.toggle() }
     // One press, one jump: held down it would run through the song in a second.
-    Shortcut { sequence: "Left"; autoRepeat: false; enabled: !window.isTyping && !door.isOpen; onActivated: Now.jump(-5) }
-    Shortcut { sequence: "Right"; autoRepeat: false; enabled: !window.isTyping && !door.isOpen; onActivated: Now.jump(5) }
+    Shortcut { sequence: "Left"; autoRepeat: false; enabled: !window.isTyping && !door.isOpen && !first.isOpen; onActivated: Now.jump(-5) }
+    Shortcut { sequence: "Right"; autoRepeat: false; enabled: !window.isTyping && !door.isOpen && !first.isOpen; onActivated: Now.jump(5) }
     Shortcut {
         sequence: "Escape"
-        enabled: question.isOpen || details.isOpen || menu.isOpen || small.isOpen || big.isOpen || search.isOpen || settings.isOpen
+        enabled: first.canGoBack && first.isOpen || question.isOpen || details.isOpen || menu.isOpen || small.isOpen || big.isOpen || search.isOpen || settings.isOpen
         onActivated: {
             if (question.isOpen) question.close()
+            else if (first.isOpen) first.stepBack()
             else if (menu.isOpen) menu.close()
             else if (details.isOpen) details.close()
             else if (small.isOpen) small.close()

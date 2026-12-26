@@ -515,3 +515,12 @@ non-negotiable. And okay, let's start with everything"). An account is the same 
   5. **Playlists and look:** songs and whole albums into a playlist, recommended songs, "Go to artist", an own accent colour, moving covers (a moving demo first).
   6. **Playback:** crossfade, DJ, played songs without internet.
   Along the way: a pasted YouTube link in Search, videos that repeat a song left out, autoplay by taste.
+
+**Part 1, built and tried on 26 Dec** with made-up accounts on the imitated server; Nikola hasn't looked yet (`Core/FirstStart.swift`, `FirstStart.qml`, `EmptyBlock.qml`):
+
+- Shown for an account with nothing saved, until "Done" or "Start with an empty library"; closed on the way it comes again from its first page, as on the iPhone. Google gives
+  the name, then "Bring your music" is the first page. An account with a library never sees it.
+- Tried: name, photo, skipping, picking, searching, letting go again, slow and missing answers, the big window, a crash on the way, picking from an empty Home, mixes at once.
+- **Import music** and **Open a backup** aren't on "Bring your music" yet, nor "Import music" on the empty Library: they come with parts 2 and 3, so no button leads nowhere.
+  The name and photo can be changed in Settings from part 3 on.
+- Similar artists come in right behind the picked one, as drawn; on the iPhone they get a row of their own.

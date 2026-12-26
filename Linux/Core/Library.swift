@@ -121,6 +121,37 @@ final class Library {
         }
     }
 
+    /// The first one picked stands first. False: nothing changed.
+    func follow(_ picked: [BrowseArtist], insteadOf before: Set<String>) -> Bool {
+        let ids = Set(picked.map(\.id)), known = Set(contents.artists.map(\.id))
+        let new = picked.filter { !known.contains($0.id) }, gone = before.subtracting(ids).intersection(known)
+        guard !(new.isEmpty && gone.isEmpty) else { return false }
+        let now = Date.now.timeIntervalSinceReferenceDate
+        let items = new.enumerated().map { index, artist in
+            Self.fields(["id": .text(artist.id), "name": .text(artist.name), "photoURL": artist.photoURL.map { .text($0) },
+                         "savedAt": .number(now - Double(index) / 1000)])
+        }
+        edit(LibraryKind.collections.rawValue) { old in
+            var all = old ?? .object(["artists": .list([]), "albums": .list([]), "playlists": .list([])])
+            all["artists"] = .list(items + (all["artists"]?.list ?? []).filter { !gone.contains($0["id"]?.text ?? "") })
+            return all
+        }
+        return true
+    }
+
+    /// `photo`: a new one, or nil to keep what is there.
+    func profile(name: String, photo: Data?) {
+        let name = ProfileRules.cleaned(name)
+        if name != contents.name {
+            edit(LibraryKind.profile.rawValue) { old in
+                var profile = old ?? .object([:])
+                profile["name"] = name.map { .text($0) }
+                return profile
+            }
+        }
+        if let photo { shelf.perform { $0.put(LibraryParts.photo, photo) } }
+    }
+
     // MARK: Playlists
 
     var suggestedName: String { PlaylistNaming.suggestedName(existing: contents.playlists.map(\.name)) }
