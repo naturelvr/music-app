@@ -156,7 +156,7 @@ final class ImportDesk {
         case "leaveLink":
             opening?.cancel()
             (opening, linkProblem) = (nil, [])
-        case "files": open(first.split(separator: "\n").compactMap { URL(string: String($0)) })
+        case "files": open(first.split(separator: "\n").compactMap { URL(string: String($0)) }.filter(\.isFileURL))
         case "list": choose(first)
         case "liked": file?.likedToo.toggle()
         case "plays": file?.playsToo.toggle()
