@@ -19,7 +19,7 @@ that changes how the app looks is drawn first. Everything works on mobile data a
 | 0.57.0 | Lyrics: line to line as on Linux, calm jumps, fetched early | Built (b139). Nikola, 25 Dec: a line "twitches" when it changes |
 | 0.57.1 | The twitch at a line change | Built (b144), tested 26 Dec |
 | 0.58.0 | Library syncing with other devices, the icon on pure black | Built (b146), tested 26 Dec |
-| 0.59.0 | The shared queue, and switching which device plays | Being built (Nikola, 26 Dec: "Build it") |
+| 0.59.0 | The shared queue, and switching which device plays | Built (b151), 26 Dec; waits for Nikola's test |
 | 1.0.0 | The final version: 0.59.x once it is tested and works, no new features | Decided (Nikola, 26 Dec: "Yes, after testing") |
 | beside these | A small Linux trial | Started 25 Dec in a chat of its own, at the same time as the iPhone builds (Nikola); its decisions stand in `LINUX.md` on its branch |
 | later | Syncing, then the full Linux app | Order approved 24 Dec; each needs a plan of its own |
@@ -472,6 +472,7 @@ Small things that weren't drawn, chosen as close to the drawings as possible:
 - While the laptop plays, the lyrics, the queue, its order and the like button work as always; they change the laptop's queue.
 - The song's place on the lock screen stands still, paused, while the laptop plays. Next, back and the time bar there do nothing until the music is here.
 - A song that moves counts once in the stats.
+- The sleep timer is a plain grey row while the laptop plays: iOS never shows a menu inside a menu in grey.
 
 ## Later: a small Linux trial, syncing, then the full Linux app
 
